@@ -42,6 +42,12 @@ templates/new-project/      copy to start a new project
 Rules: one design file per project; no absolute paths in committed files (use `include <../src/..>`
 relative paths); generated artefacts live only under `exports/`; scratch work goes in a temp dir, not the tree.
 
+## Git: push straight to `main`
+Owner's standing instruction (2026-12-17): commit and **push directly to `main` of https://github.com/THAI-passport/3D-model.git**.
+Do **not** open a pull request or a side branch for normal work. Pull first (`git pull origin main`), run `tools/build.sh`
+for the project you touched, then commit and push. Never commit secrets or personal paths/emails; use the GitHub noreply identity.
+Exports (STL/3MF) are meant to be committed and kept forever.
+
 ## Toolchain
 - OpenSCAD **snapshot with Manifold** (`brew install --cask openscad@snapshot`; the plain `openscad`
   cask is disabled). Always call it through `tools/scad.sh`, which finds the binary (`$OPENSCAD`, the macOS app,
