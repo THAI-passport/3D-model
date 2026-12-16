@@ -3,7 +3,8 @@
 # 1) locked-state interference, both modes (every test must print EMPTY or |vol| < 1)
 # 2) positive control: a negative fit clearance must make front∩rear NON-empty
 # 3) trunnion bracket slide-on path (changed in Dec 2026 by the M8 nut trap)
-# 4) tabletop stand: tilt sweep, table clearance, tipping and friction-lock margins (+ positive controls)
+# 4) tabletop stand: tilt sweep, table clearance, stand parts vs each other, tipping and friction-lock margins (+ positive controls)
+# 5) plate packer self-test: a normal pack plus two positive controls (forced overlap, forced margin violation)
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; fail=0
 for m in toolless_twist_lock minimal_screw_hybrid; do
@@ -15,5 +16,6 @@ grep -v CONTROL /tmp/fresnel_verify.txt | awk '/vol=/{v=$NF; sub("vol=","",v); i
 grep CONTROL /tmp/fresnel_verify.txt | grep -q 'vol=' || { echo "POSITIVE CONTROL FAILED (overlap not detected)"; fail=1; }
 rm -f /tmp/fresnel_verify.txt
 python3 -I "$HERE/stand_check.py" --control || fail=1
+python3 -I "$HERE/../../../tools/test_pack_parts.py" || fail=1
 [ $fail -eq 0 ] && echo "ALL PROJECT CHECKS PASSED" || echo "PROJECT CHECKS FAILED"
 exit $fail

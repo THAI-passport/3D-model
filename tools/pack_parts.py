@@ -1,23 +1,35 @@
 #!/usr/bin/env python3
 """Pack part STLs onto as few bed plates as possible (2-D raster nesting, Z-rotation only, parts stay flat).
 
-usage: pack_parts.py --out DIR [--bed 330x320] [--margin 5] [--gap 3] [--step 10] [--max-z 325] part.stl[:count] ...
+usage: pack_parts.py --out DIR [--bed 330x320] [--margin 5] [--gap 3] [--step 10] [--max-z 325] [--brim 0]
+                    [--tries 1] [--groups "a,b;c,d"] part.stl[:count] ...
 
 Writes DIR/plate_01.stl, plate_02.stl, ... (each = the parts arranged on that plate, centred on the origin so that
-tools/make_bambu_project.py can centre it on a bed) and DIR/layout.png (top view of every plate) and prints a report.
+tools/make_bambu_project.py can centre it on a bed), DIR/plates.txt (one plate name per line), DIR/layout.png
+(top view of every plate) and prints a report.
   margin  minimum distance part <-> bed edge (mm)           gap  minimum distance part <-> part (mm)
   step    rotation search step in degrees (smaller = tighter nesting, slower)
+  brim    brim width you will use in the slicer: margin += brim (the brim must stay on the bed), gap >= brim + 1
+          (each part keeps its own brim clear of its neighbours; two neighbouring brims may meet, Studio merges them and they snap apart)
+  tries   number of part orderings tried (1 = largest first only); keeps fewest plates, then largest min margin
+  groups  parts (STL base names) that must land on the same plate, e.g. "stand_knob,tilt_trunnion;rail_wedge,focal_target_collar"
+Silhouettes are cached on disk ($PACK_CACHE, default ~/.cache/3dmodel-pack), keyed by the STL's content hash.
 Method: first-fit decreasing by footprint area; per candidate rotation the silhouette is rasterised at 1 mm, every
 collision-free position is found with an FFT cross-correlation and the one hugging walls/other parts the most is taken
 (so small parts end up inside the concavity of rings / holes of frames).  Silhouettes are inflated by gap/2 so the
 result is conservative; a final exact re-check rasterises the placed meshes at 0.5 mm and fails on any overlap.
 """
-import sys, os, math, struct
+import sys, os, math, struct, hashlib, pickle, random
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stlcheck import load
 
 RES = 1.0   # mm per pixel for the search
+CACHE = os.environ.get('PACK_CACHE', os.path.join(os.path.expanduser('~'), '.cache', '3dmodel-pack'))
+RHO = 1.27e-3   # g/mm3 PETG (solid); grams in the report use x INFILL
+INFILL = 0.6
+
+class PackError(Exception): pass
 
 def write_stl(path, tris):
     n = len(tris); a = tris[:, 1] - tris[:, 0]; b = tris[:, 2] - tris[:, 0]
@@ -36,13 +48,25 @@ def raster(tris_xy, w, h, res):
 
 class Part:
     def __init__(self, path, idx):
-        self.name = os.path.splitext(os.path.basename(path))[0] + ('#%d' % idx if idx else '')
+        self.base = os.path.splitext(os.path.basename(path))[0]
+        self.name = self.base + ('#%d' % idx if idx else '')
+        raw = open(path, 'rb').read(); self.key = hashlib.sha1(raw).hexdigest()
         self.tris = load(path).astype(np.float64)                      # (n,3,3)
+        a = self.tris[:, 1] - self.tris[:, 0]; b = self.tris[:, 2] - self.tris[:, 0]
+        self.volume = abs(float(np.einsum('ij,ij->i', self.tris[:, 0], np.cross(a, b)).sum()) / 6.0)
         xy = self.tris[:, :, :2].reshape(-1, 2)
         self.pivot = (xy.min(0) + xy.max(0)) / 2
         self.tris[:, :, :2] -= self.pivot
         self.tris[:, :, 2] -= self.tris[:, :, 2].min()
         self.height = self.tris[:, :, 2].max()
+        lo, hi = self.tris[:, :, :2].reshape(-1, 2).min(0), self.tris[:, :, :2].reshape(-1, 2).max(0)
+        self.size = hi - lo
+        cf = os.path.join(CACHE, self.key + '.pkl')
+        if os.path.exists(cf):
+            try:
+                self.cnt, self.hole, self.area, self.cache = pickle.load(open(cf, 'rb')); self.cache_file = cf; return
+            except Exception: pass
+        self.cache_file = cf
         xy = self.tris[:, :, :2]; r = np.linalg.norm(xy.reshape(-1, 2), axis=1).max()
         S = int(math.ceil(2 * r / 0.5)) + 8
         img = raster(xy.reshape(-1, 3, 2) + r + 2, S, S, 0.5)           # 0.5 mm silhouette
@@ -58,6 +82,12 @@ class Part:
         self.hole = [dep[i] % 2 == 1 for i in keep]                      # sorted by depth: outers first, nested fills in order
         self.area = float(img.sum()) * 0.25
         self.cache = {}
+
+    def save_cache(self):
+        try:
+            os.makedirs(CACHE, exist_ok=True); tmp = self.cache_file + '.%d' % os.getpid()
+            pickle.dump((self.cnt, self.hole, self.area, self.cache), open(tmp, 'wb')); os.replace(tmp, self.cache_file)
+        except OSError: pass
 
     def mask(self, ang, infl):
         key = (round(ang, 3), infl)
@@ -111,31 +141,89 @@ def placed_tris(part, ang, piv):
     t[:, :, 0] = c * x - s * y + piv[0]; t[:, :, 1] = s * x + c * y + piv[1]
     return t
 
-def pack(paths, bw, bh, margin, gap, step, maxz):
-    parts = []
+def load_parts(paths):
+    parts, seen = [], {}
     for spec in paths:
         p, _, n = spec.partition(':'); n = int(n or 1)
-        parts += [Part(p, i if n > 1 else 0) for i in range(n)]
-    parts.sort(key=lambda q: -q.area)
-    infl = int(math.ceil(gap / 2.0 / RES)); near_px = 12
+        for i in range(n):
+            q = Part(p, i if n > 1 else 0)
+            if q.key in seen: q.cnt, q.hole, q.area, q.cache = seen[q.key].cnt, seen[q.key].hole, seen[q.key].area, seen[q.key].cache
+            else: seen[q.key] = q
+            parts.append(q)
+    return parts, list(seen.values())
+
+def best_spot(pl, part, step, infl, near_px):
+    best = None
+    for ang in np.arange(0, 360, step):
+        r = pl.try_place(part, ang, infl, near_px)
+        if r and (best is None or r[0] > best[0]): best = (r[0], ang, r[1])
+    return best
+
+def place_unit(pl, unit, step, infl, near_px):
+    """place every part of a unit on plate pl, or nothing (state restored)"""
+    occ0, n0, near0 = pl.occ.copy(), len(pl.items), pl.near
+    for part in unit:
+        b = best_spot(pl, part, step, infl, near_px)
+        if not b:
+            pl.occ, pl.near = occ0, near0; del pl.items[n0:]; return False
+        pl.commit(part, b[1], b[2], infl)
+    return True
+
+def pack_once(units, bw, bh, margin, gap, step):
+    infl = int(math.ceil((gap / 2.0 + 0.5) / RES)); near_px = 12   # +0.5 mm: a 1 mm raster edge can fall ~0.5 mm short
     plates = []
-    for part in parts:
-        assert part.height <= maxz, '%s is %.1f mm tall (> %.0f)' % (part.name, part.height, maxz)
-        placed = False
-        for pl in plates:
-            best = None
-            for ang in np.arange(0, 360, step):
-                r = pl.try_place(part, ang, infl, near_px)
-                if r and (best is None or r[0] > best[0]): best = (r[0], ang, r[1])
-            if best: pl.commit(part, best[1], best[2], infl); placed = True; break
-        if not placed:
-            pl = Plate(bw, bh, margin, gap); best = None
-            for ang in np.arange(0, 360, step):
-                r = pl.try_place(part, ang, infl, near_px)
-                if r and (best is None or r[0] > best[0]): best = (r[0], ang, r[1])
-            if not best: raise SystemExit('%s does not fit an empty %gx%g bed with margin %g' % (part.name, bw, bh, margin))
-            pl.commit(part, best[1], best[2], infl); plates.append(pl)
+    for unit in units:
+        if any(place_unit(pl, unit, step, infl, near_px) for pl in plates): continue
+        pl = Plate(bw, bh, margin, gap)
+        if not place_unit(pl, unit, step, infl, near_px):
+            raise PackError('%s does not fit an empty %gx%g bed with margin %g' % ('+'.join(p.name for p in unit), bw, bh, margin))
+        plates.append(pl)
     return plates
+
+def approx_margin(pl, margin):
+    """smallest part-to-edge distance on the plate, from the search raster (mm)"""
+    m = int(math.ceil(margin)) + 2; occ = pl.occ.copy(); occ[:m, :] = 0; occ[-m:, :] = 0; occ[:, :m] = 0; occ[:, -m:] = 0
+    ys, xs = np.nonzero(occ)
+    if not len(xs): return 1e9
+    return min(xs.min(), ys.min(), pl.W - 1 - xs.max(), pl.H - 1 - ys.max()) * RES
+
+def pack(paths, bw, bh, margin, gap, step, maxz, tries=1, groups=(), seed=1):
+    parts, uniq = load_parts(paths)
+    for q in parts:
+        if q.height > maxz: raise PackError('%s is %.1f mm tall (> %.0f)' % (q.name, q.height, maxz))
+    # units: every group = one unit (all its parts on one plate); every other part alone
+    gidx = {}
+    for gi, g in enumerate(groups):
+        for nm in g: gidx[nm] = gi
+    grouped, units = {}, []
+    for q in parts:
+        if q.base in gidx: grouped.setdefault(gidx[q.base], []).append(q)
+        else: units.append([q])
+    for g in grouped.values(): units.append(sorted(g, key=lambda q: -q.area))
+    area = lambda u: sum(q.area for q in u)
+    rng = random.Random(seed); best = None
+    for t in range(max(1, tries)):
+        if t == 0: order = sorted(units, key=lambda u: -area(u))                    # first-fit decreasing
+        else:                                                                        # perturbed: area x random factor
+            order = sorted(units, key=lambda u: -area(u) * rng.uniform(0.6, 1.4))
+        try: plates = pack_once(order, bw, bh, margin, gap, step)
+        except PackError:
+            if t == 0: raise
+            continue
+        score = (len(plates), -min(approx_margin(p, margin) for p in plates))
+        if best is None or score < best[0]: best = (score, plates, t)
+    for q in uniq: q.save_cache()
+    return best[1], best[2]
+
+def plate_name(pl):
+    """'2x stand upright, 2x stand skid +16 small' : the three biggest part kinds first"""
+    kinds = {}
+    for p, _, _ in pl.items: kinds.setdefault(p.base, [0, p.area])[0] += 1
+    ks = sorted(kinds.items(), key=lambda kv: -kv[1][1])
+    big = [k for k in ks if k[1][1] >= 2000][:3] or ks[:1]
+    rest = sum(v[0] for k, v in ks if (k, v) not in big)
+    nm = ', '.join(('%dx ' % v[0] if v[0] > 1 else '') + k.replace('_', ' ') for k, v in big)
+    return nm + (' +%d small' % rest if rest else '')
 
 def verify_and_export(plates, out, bw, bh, margin, gap):
     os.makedirs(out, exist_ok=True); rep = []
@@ -147,7 +235,7 @@ def verify_and_export(plates, out, bw, bh, margin, gap):
         masks = [raster(m[:, :, :2], W, H, res) for m in meshes]
         tot = np.zeros((H, W), np.int32)
         for k in masks: tot += k
-        assert tot.max() <= 1, 'plate %d: parts overlap!' % i
+        if tot.max() > 1: raise PackError('plate %d: parts overlap!' % i)
         mind = 1e9
         for a in range(len(masks)):
             dt = cv2.distanceTransform(1 - masks[a], cv2.DIST_L2, 3) * res
@@ -156,7 +244,8 @@ def verify_and_export(plates, out, bw, bh, margin, gap):
         allv = np.concatenate([m.reshape(-1, 3) for m in meshes])
         lo, hi = allv[:, :2].min(0), allv[:, :2].max(0)
         mg = min(lo[0], lo[1], bw - hi[0], bh - hi[1])
-        assert mg >= margin - 0.25, 'plate %d margin %.2f < %.2f' % (i, mg, margin)
+        if mg < margin - 0.25: raise PackError('plate %d margin %.2f < %.2f' % (i, mg, margin))
+        if len(masks) > 1 and mind < gap - 1.0: raise PackError('plate %d gap %.2f < %.2f' % (i, mind, gap))
         cen = (lo + hi) / 2; out_t = np.concatenate(meshes); out_t[:, :, 0] -= cen[0]; out_t[:, :, 1] -= cen[1]
         write_stl(os.path.join(out, 'plate_%02d.stl' % i), out_t)
         # preview
@@ -172,22 +261,32 @@ def verify_and_export(plates, out, bw, bh, margin, gap):
             canvas[pad + Y[okk], pad + X[okk]] = col
             cv2.putText(canvas, p.name, (pad + int(v[0] * 2) - 30, pad + int(bh * 2 - v[1] * 2)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 1, cv2.LINE_AA)
         cv2.putText(canvas, 'plate %d  %d parts  min margin %.1f  min gap %s' % (i, len(meshes), mg, ('%.1f' % mind if mind < 1e8 else 'n/a')), (12, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 160), 2, cv2.LINE_AA)
-        sheets.append(canvas); rep.append((i, [p.name for p, _, _ in pl.items], mg, mind, allv[:, 2].max()))
+        grams = sum(p.volume for p, _, _ in pl.items) * RHO * INFILL
+        sheets.append(canvas); rep.append((i, [p.name for p, _, _ in pl.items], mg, mind, allv[:, 2].max(), plate_name(pl), grams))
     cols = 2; rows = (len(sheets) + 1) // 2
     hh, ww = sheets[0].shape[:2]; big = np.full((rows * hh, cols * ww, 3), 255, np.uint8)
     for k, s in enumerate(sheets): big[(k // cols) * hh:(k // cols + 1) * hh, (k % cols) * ww:(k % cols + 1) * ww] = s
     cv2.imwrite(os.path.join(out, 'layout.png'), big)
+    with open(os.path.join(out, 'plates.txt'), 'w') as f:
+        for r in rep: f.write(r[5] + '\n')
     return rep
 
 if __name__ == '__main__':
-    a = sys.argv[1:]; opt = dict(bed='330x320', margin='5', gap='3', step='10', out=None, **{'max-z': '325'})
+    a = sys.argv[1:]; opt = dict(bed='330x320', margin='5', gap='3', step='10', out=None, brim='0', tries='1', groups='', **{'max-z': '325'})
     items = []; i = 0
     while i < len(a):
         if a[i].startswith('--'): opt[a[i][2:]] = a[i + 1]; i += 2
         else: items.append(a[i]); i += 1
     bw, bh = (float(x) for x in opt['bed'].split('x'))
-    pls = pack(items, bw, bh, float(opt['margin']), float(opt['gap']), float(opt['step']), float(opt['max-z']))
-    rep = verify_and_export(pls, opt['out'], bw, bh, float(opt['margin']), float(opt['gap']))
-    print('%d plates (bed %gx%g, margin>=%s, gap>=%s)' % (len(rep), bw, bh, opt['margin'], opt['gap']))
-    for i, names, mg, mind, h in rep:
-        print('  plate %d: %2d parts, margin %.1f, min gap %s, height %.1f : %s' % (i, len(names), mg, ('%.1f' % mind if mind < 1e8 else 'n/a'), h, ' '.join(names)))
+    brim = float(opt['brim']); margin = float(opt['margin']) + brim; gap = max(float(opt["gap"]), brim + 1 if brim else 0)
+    groups = [[n.strip() for n in g.split(',') if n.strip()] for g in opt['groups'].split(';') if g.strip()]
+    try:
+        pls, t = pack(items, bw, bh, margin, gap, float(opt['step']), float(opt['max-z']), int(opt['tries']), groups)
+        rep = verify_and_export(pls, opt['out'], bw, bh, margin, gap)
+    except PackError as e: sys.exit('pack_parts: ' + str(e))
+    print('%d plates (bed %gx%g, margin>=%g incl. brim %g, gap>=%g, best of %s orderings: #%d)' % (len(rep), bw, bh, margin, brim, gap, opt['tries'], t + 1))
+    for i, names, mg, mind, h, nm, g in rep:
+        print('  plate %d "%s": %2d parts, margin %.1f, min gap %s, height %.1f, ~%.0f g : %s' % (i, nm, len(names), mg, ('%.1f' % mind if mind < 1e8 else 'n/a'), h, g, ' '.join(names)))
+    big = sorted({p.base for pl in pls for p, _, _ in pl.items if min(p.size) >= 250})
+    if big and brim < 5:
+        print('  WARNING: %s %s >= 250 mm in both axes; PETG this size warps at the corners: use a >= 5 mm brim (--brim 5) or mouse ears' % (', '.join(big), 'is' if len(big) == 1 else 'are'))

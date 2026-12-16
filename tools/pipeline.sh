@@ -33,11 +33,16 @@ for st in $STAGES; do
         while IFS='|' read -r name margin gap step items; do
           [ -n "$name" ] || continue
           items="${items//@BEZEL/${BEZEL_ITEMS:-}}"; items="${items//@STAND/${STAND_ITEMS:-}}"; items="${items//@EXTRA/$extra}"
-          args=(); for it in $items; do args+=("$PROJ/exports/$m/${it%%:*}.stl${it#"${it%%:*}"}"); done
+          # tokens --opt=value are pack_parts options (--brim=5 --tries=6); PACK_OPTS / PACK_GROUPS apply to every line
+          args=(); opts=(${PACK_OPTS:-}); [ -n "${PACK_GROUPS:-}" ] && opts+=(--groups "$PACK_GROUPS")
+          for it in $items; do
+            if [[ "$it" == --*=* ]]; then opts+=("${it%%=*}" "${it#*=}"); else args+=("$PROJ/exports/$m/${it%%:*}.stl${it#"${it%%:*}"}"); fi
+          done
           tmp="$(mktemp -d)"
-          python3 "$HERE/pack_parts.py" --out "$tmp" --bed "$BED" --margin "$margin" --gap "$gap" --step "$step" "${args[@]}"
+          echo "== $m/$name"
+          python3 "$HERE/pack_parts.py" --out "$tmp" --bed "$BED" --max-z "${MAX_Z:-1000}" --margin "$margin" --gap "$gap" --step "$step" "${opts[@]}" "${args[@]}"
           cp "$tmp/layout.png" "$PROJ/exports/$m/$name.layout.png"
-          python3 "$HERE/make_bambu_project.py" "$PROJ/exports/$m/$name.3mf" --bed "$BED" "$tmp"/plate_*.stl
+          python3 "$HERE/make_bambu_project.py" "$PROJ/exports/$m/$name.3mf" --bed "$BED" --names "$tmp/plates.txt" "$tmp"/plate_*.stl
           rm -rf "$tmp"
         done <<< "${AUTOPACK:-}"
       done ;;

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Combine plate STLs into ONE multi-plate Bambu Studio project 3MF (each plate = many parts, pre-arranged).
 
-usage: make_bambu_project.py out.3mf [--bed 330x320] [--settings project_settings.json] plate1.stl plate2.stl ...
+usage: make_bambu_project.py out.3mf [--bed 330x320] [--settings project_settings.json] [--names plates.txt] plate1.stl plate2.stl ...
+  --names  text file, one plate name per line (pack_parts.py writes DIR/plates.txt); default = STL file names
 
 * One input STL = one plate. Its connected bodies stay where they are relative to each other (the nested layout),
   and the plate's XY bounding box is centred on the bed. One 3MF object per body, so you can still move/delete single parts.
@@ -90,7 +91,12 @@ if __name__ == '__main__':
         i = a.index('--bed'); bw, bh = (float(x) for x in a[i + 1].split('x')); del a[i:i + 2]
     if '--settings' in a:
         i = a.index('--settings'); st = a[i + 1]; del a[i:i + 2]
-    rep = build(a[1:], a[0], bw, bh, st)
+    names = None
+    if '--names' in a:
+        i = a.index('--names'); names = [l.strip() for l in open(a[i + 1]) if l.strip()]; del a[i:i + 2]
+        names = ['%d %s' % (k + 1, n) for k, n in enumerate(names)]
+        if len(names) != len(a) - 1: sys.exit('--names has %d lines for %d plates' % (len(names), len(a) - 1))
+    rep = build(a[1:], a[0], bw, bh, st, names)
     cols = max(1, math.ceil(math.sqrt(len(rep))))
     print('%d plates (%d columns), %d parts -> %s' % (len(rep), cols, sum(r[1] for r in rep), a[0]))
     for name, nb, l, r, b, t, h in rep:
