@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Tabletop stand checks: tilt-sweep interference, table clearance, tipping margin, friction-lock margin.
+usage: python3 verify/stand_check.py [--tilts -30,0,15,30,45,60] [--control]
+Renders moving/static solids with OpenSCAD via tools/scad.sh, then uses manifold3d booleans.
+--control also runs positive controls (must come out NON-empty): tilt 75 deg (rail into the table) and the
+ring shifted 4 mm toward one upright (trunnion into the brake boss)."""
+import os, sys, re, subprocess, tempfile, numpy as np, trimesh, manifold3d as m3
+HERE = os.path.dirname(os.path.abspath(__file__)); PROJ = os.path.dirname(HERE)
+SCAD = os.path.join(PROJ, 'src', 'fresnel_300mm_mount_v2.scad')
+SCADSH = os.path.join(PROJ, '..', '..', 'tools', 'scad.sh')   # picks the binary + Manifold backend when available
+EXTRA = os.environ.get('EXTRA', '').split()
+TMP = tempfile.mkdtemp(prefix='stand_')
+
+def render(part, what='all'):
+    out = os.path.join(TMP, f'{part}_{what}.stl')
+    r = subprocess.run([SCADSH, '-o', out, '-D', f'render_part="{part}"', '-D', f'ms_what="{what}"', *EXTRA, SCAD], capture_output=True, text=True)
+    if r.returncode: sys.exit(r.stderr[-2000:])
+    return trimesh.load(out), r.stderr + r.stdout
+
+def to_m(t):
+    return m3.Manifold(m3.Mesh(vert_properties=np.asarray(t.vertices, np.float32), tri_verts=np.asarray(t.faces, np.uint32)))
+
+def tilt_T(e, H, zp, dx=0.0):
+    a = np.radians(90 + e); c, s = np.cos(a), np.sin(a)
+    R = np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+    T = np.eye(4); T[:3, :3] = R; T[:3, 3] = R @ np.array([0, 0, -zp]) + np.array([dx, 0, H])
+    return T
+
+def main():
+    tilts = [-30, 0, 15, 30, 45, 60]
+    a = sys.argv[1:]
+    if '--tilts' in a: tilts = [float(x) for x in a[a.index('--tilts') + 1].split(',')]
+    mov, log = render('moving_solids')
+    sta, _ = render('stand_static')
+    num = [float(x) for x in re.search(r'STANDNUM ([^"]+)"', log).group(1).split()]
+    H, zp, R_rail, z_focus, x_out, foot, m_lens, m_rail, m_tgt, fill, boss_d, bolt_d = num
+    M, S = to_m(mov), to_m(sta)
+    table = m3.Manifold.cube([3000, 3000, 1000]).translate([-1500, -1500, -1000])
+    def check(e, dx=0.0):
+        T = tilt_T(e, H, zp, dx)
+        mm = M.transform(T[:3, :])
+        return (mm ^ S).volume(), (mm ^ table).volume()
+    ok = True
+    print('tilt  moving∩stand  moving∩table  (mm3; |v|<1 = face contact only)')
+    for e in tilts:
+        vs, vt = check(e)
+        bad = vs > 1 or vt > 1; ok &= not bad
+        print(f'{e:5.0f}  {vs:12.1f}  {vt:12.1f}  {"FAIL" if bad else "ok"}')
+    if '--control' in a:
+        print('positive controls (must be NON-empty):')
+        vs, vt = check(75); print(f'  tilt 75 deg, rail into table: table {vt:.0f} mm3 -> {"ok" if vt > 1 else "CONTROL FAILED"}'); ok &= vt > 1
+        vs, vt = check(0, dx=4.0); print(f'  ring +4 mm in x into the boss: stand {vs:.0f} mm3 -> {"ok" if vs > 1 else "CONTROL FAILED"}'); ok &= vs > 1
+    # ---- mass, centre of mass, tipping, friction lock ----
+    rho = 1.27e-3 * fill   # g/mm3 effective for printed parts
+    pr, _ = render('moving_solids', 'printed'); ln, _ = render('moving_solids', 'lens'); rl, _ = render('moving_solids', 'rail')
+    parts = [(pr.volume * rho, pr.center_mass), (m_lens, ln.center_mass), (m_rail, rl.center_mass), (m_tgt, np.array([0, R_rail, z_focus]))]
+    m_mov = sum(p[0] for p in parts); c_mov = sum(p[0] * p[1] for p in parts) / m_mov
+    m_sta = sta.volume * rho + 2 * 25.0       # + two M8x45 bolts, nuts, washers
+    c_sta = sta.center_mass
+    print(f'\nmass: tilting part {m_mov:.0f} g (printed {pr.volume*rho:.0f}, lens {m_lens:.0f}, rail {m_rail:.0f}, target {m_tgt:.0f}); stand {m_sta:.0f} g')
+    worst = (0, None); grav = 0
+    for e in np.arange(min(tilts), max(tilts) + 0.1, 5):
+        T = tilt_T(e, H, zp); cw = T[:3, :3] @ c_mov + T[:3, 3]
+        cy = (m_mov * cw[1] + m_sta * c_sta[1]) / (m_mov + m_sta)
+        grav = max(grav, m_mov * 9.81e-3 * abs(cw[1]) / 1000)          # N*m about the pivot
+        if abs(cy) > abs(worst[0]): worst = (cy, e)
+    margin = foot / abs(worst[0]) if worst[0] else float('inf')
+    print(f'tipping: worst combined CoM y = {worst[0]:.1f} mm at {worst[1]:.0f} deg; foot reaches +-{foot:.0f} mm -> margin {margin:.1f}x (need >= 1.5)')
+    ok &= margin >= 1.5
+    mu, K = 0.30, 0.20; ro, ri = boss_d / 2, bolt_d / 2
+    r_eff = 2 / 3 * (ro**3 - ri**3) / (ro**2 - ri**2)
+    for Tk in (0.5, 1.0, 1.5):
+        F = Tk / (K * 0.008); hold = 2 * mu * F * r_eff / 1000
+        print(f'friction lock @ {Tk:.1f} N*m per knob: clamp {F:.0f} N, holds {hold:.2f} N*m vs gravity {grav:.2f} N*m -> {hold/grav:.1f}x')
+    print('\nRESULT:', 'PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)
+main()

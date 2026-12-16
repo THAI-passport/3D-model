@@ -50,6 +50,8 @@
 //   "front_segment"  "rear_segment"  "tripod_boss"  "tilt_trunnion"
 //   "focal_rail_bracket"  "focal_target_collar"  "rail_wedge"
 //   "safety_pin"  "bowtie_key"
+//   tabletop stand: "stand_assembly" (preview at stand_tilt), "plate_3" (ties, keys, knobs),
+//   "stand_upright" (print 2x), "stand_half_tie" (4x), "stand_tie_key" (2x), "stand_knob" (2x)
 render_part      = "assembly";
 fastener_mode    = "toolless_twist_lock";   // or "minimal_screw_hybrid"
 
@@ -152,7 +154,7 @@ insert_q20_depth     = 12.0;
 insert_m5_d          = 6.6;
 insert_m5_depth      = 10.0;
 trunnion_hole_d      = 8.3;
-trunnion_hole_depth  = 18.0;
+trunnion_hole_depth  = 20.0;   // was 18; 20 leaves room for an M8 x 45 bolt tip
 
 focal_rail_type      = "2020";
 rail_2020_clear      = 20.4;
@@ -172,6 +174,54 @@ pair_d               = 114.0;  // offset of 2nd half into 1st half's cavity
 pair_s               = -24.0;  // sideways slide of 2nd half
 gap_print            = 2.0;
 single_part_rot      = 45.0;   // a lone half-ring is 330.8 wide unrotated (> 330 bed); at 45 deg it is ~282 x 282
+
+// -------------------- 6. TABLETOP TILT STAND (added Dec 2026) --------------------
+// Two identical A-frame uprights (one STL, print 2x) + two tie bars (4 identical half
+// ties joined at the centre by bowtie keys) + 2 printed knobs.  Pivot: one M8 x 45
+// bolt per side through the knob, upright and trunnion into a captive M8 nut in the
+// trunnion.  Tightening the knob clamps the upright boss on the trunnion outer face:
+// friction lock at any angle.  All load goes bracket -> trunnion -> bolt -> upright;
+// nothing touches the lens pocket.
+// World frame for the stand: table z = 0, pivot axis = X, pivot at (0, 0, stand_pivot_h).
+// Elevation e = 0: lens vertical, sun side (front face) facing +Y, rail on top running
+// toward -Y.  e > 0 tips the front face up toward the sun.
+stand_tilt_min       = -30;    // deg, verified range
+stand_tilt_max       = 60;     // deg, verified range (rail tip clears the table up to here)
+stand_pivot_h        = 280.0;  // pivot axis height above the table
+upright_t            = 14.0;   // upright plate thickness (X)
+upright_foot_half    = 150.0;  // foot runs -150..+150 in Y (300 long)
+upright_foot_h       = 45.0;   // solid foot band height
+upright_top_r        = 22.0;   // material radius around the pivot bore
+upright_wall         = 18.0;   // leg width left around the lightening window
+brake_boss_d         = 17.0;   // friction boss on the upright inner face (trunnion face is 36 x 27)
+brake_boss_h         = 3.0;
+pivot_bolt_d         = 8.5;    // M8 clearance
+m8_nut_af            = 13.0;
+m8_nut_t             = 6.5;
+m8_head_af           = 13.0;
+m8_head_h            = 5.3;
+nut_slot_clear       = 0.25;   // per side
+nut_slot_depth0      = 7.0;    // nut slot starts this far in from the trunnion outer face
+trunnion_nut_trap    = true;   // false = plain blind pivot hole (original v2 behaviour)
+knob_d               = 46.0;
+knob_h               = 16.0;
+knob_lobes           = 6;
+tie_u                = 122.0;  // ties at Y = +-tie_u
+tie_w                = 22.0;   // tie width (Y)
+tie_h                = 30.0;   // tie height (Z), rests on the table
+tie_dt_neck          = 10.0;   // tie-end dovetail (top view), 45 deg flanks
+tie_dt_depth         = 5.0;
+tie_dt_clear         = 0.20;   // per side, dovetail channel vs tie end
+tie_center_gap       = 0.30;   // gap between the two half ties at x = 0
+tie_key_len          = 40.0;
+tie_key_wing         = 14.0;
+tie_key_neck         = 7.0;
+tie_key_clear        = 0.20;
+// stability inputs (grams) -- change to your real numbers
+mass_lens_g          = 235;    // 300 mm PMMA Fresnel, ~2.8 mm thick (assumed)
+mass_rail_g          = 205;    // 2020 extrusion ~0.5 kg/m x 410 mm
+mass_target_g        = 50;     // whatever sits in the collar at the focus
+infill_factor        = 0.6;    // printed mass ~= solid volume x 1.27 g/cm3 x this
 
 fn_ring = 180;
 fn_hole = 32;
@@ -596,11 +646,18 @@ module tripod_boss_local() {
     }
 }
 
+trunnion_face_r = R_outer + 25.0;      // trunnion outer face distance from the lens axis
 module tilt_trunnion_local() {
-    outer_y = R_outer + 25.0;
+    outer_y = trunnion_face_r;
     difference() {
         bracket_blank() plan_trunnion(outer_y, R_outer + 4.0);
         translate([0, outer_y + 0.1, asm_total_thick / 2]) teardrop_hole_y(trunnion_hole_d, trunnion_hole_depth + 0.1);
+        // captive M8 nut for the stand pivot bolt: slot opens on the front (z = 0) face,
+        // flats across x, the nut drops in corner-first and self-centres on the bore
+        if (trunnion_nut_trap)
+            translate([-(m8_nut_af / 2 + nut_slot_clear), outer_y - nut_slot_depth0 - m8_nut_t - 2 * nut_slot_clear, -1])
+                cube([m8_nut_af + 2 * nut_slot_clear, m8_nut_t + 2 * nut_slot_clear,
+                      1 + asm_total_thick / 2 + m8_nut_af / sqrt(3) + 0.02]);
     }
 }
 
@@ -759,6 +816,130 @@ module plate_2() {            // the two REAR half-rings, nested + every bracket
 }
 
 // =============================================================================
+// TABLETOP TILT STAND  (see section 6 parameters and docs/STAND.md)
+// =============================================================================
+stand_x_in   = trunnion_face_r + brake_boss_h;    // upright inner face (|x|)
+stand_x_out  = stand_x_in + upright_t;            // upright outer face (|x|)
+z_pivot_ring = asm_total_thick / 2;               // pivot axis height in ring coords
+rail_tip_z   = z_focus + 30;                      // end of the 2020 rail as drawn (rail_box_bot_z + 2 .. here)
+function low_z(y, z, e) = stand_pivot_h + y * cos(e) - (z - z_pivot_ring) * sin(e);
+stand_rail_clear   = low_z(R_rail - rail_core_size / 2, rail_tip_z, stand_tilt_max);
+stand_collar_clear = low_z(R_rail - rail_box_size / 2 - 8, z_focus + 12, stand_tilt_max);
+stand_ring_clear   = stand_pivot_h - (R_outer + 18) - tie_h;      // tripod boss straight down vs tie tops
+upright_print_h    = stand_pivot_h + upright_top_r;
+assert(stand_rail_clear > 5, str("rail tip hits the table at stand_tilt_max: lower the tilt or raise stand_pivot_h (", stand_rail_clear, ")"));
+assert(stand_collar_clear > 5, "focal collar hits the table at stand_tilt_max");
+assert(stand_ring_clear > 20, "ring / tripod boss swings into the ties");
+assert(upright_print_h <= 330 - 2 * 10 && 2 * upright_foot_half <= 320 - 2 * 10, "upright does not fit the A2L bed with 10 mm margin");
+assert(brake_boss_d / 2 < z_pivot_ring + 0.5, "brake boss wider than the trunnion face below the bore");
+echo(str("STANDNUM ", stand_pivot_h, " ", z_pivot_ring, " ", R_rail, " ", z_focus, " ", stand_x_out, " ", upright_foot_half, " ",
+         mass_lens_g, " ", mass_rail_g, " ", mass_target_g, " ", infill_factor, " ", brake_boss_d, " ", pivot_bolt_d));
+echo(str("STAND: pivot h ", stand_pivot_h, " | upright faces |x| ", stand_x_in, "..", stand_x_out,
+         " | rail tip clearance @", stand_tilt_max, " deg ", round(stand_rail_clear * 10) / 10,
+         " | collar ", round(stand_collar_clear * 10) / 10, " | ring vs ties ", stand_ring_clear));
+
+module upright_outline2d() {           // (u, v) = (world Y, world Z) for the -X upright
+    hull() {
+        translate([-upright_foot_half, 0]) square([2 * upright_foot_half, upright_foot_h]);
+        translate([0, stand_pivot_h]) circle(r = upright_top_r, $fn = 64);
+    }
+}
+module upright_window2d() {
+    offset(r = 6, $fn = 24) offset(delta = -6)
+        intersection() {
+            offset(delta = -upright_wall) upright_outline2d();
+            translate([-200, upright_foot_h + 12]) square([400, stand_pivot_h - upright_top_r - 40 - upright_foot_h - 12]);
+        }
+}
+module tie_channel(uc) {               // vertical dovetail channel in the inner face, open at the table
+    nh = tie_dt_neck / 2 + tie_dt_clear;
+    dd = tie_dt_depth + tie_dt_clear;
+    translate([uc, -1, 0]) rotate([-90, 0, 0]) linear_extrude(tie_h + 1.5)
+        polygon([[-nh, -(upright_t + 1)], [nh, -(upright_t + 1)], [nh, -upright_t],
+                 [nh + dd, -(upright_t - dd)], [-nh - dd, -(upright_t - dd)], [-nh, -upright_t]]);
+}
+// print orientation: outer face on the bed, inner face (boss + channels) up.  u -> X, v -> Y.
+module stand_upright_print() {
+    difference() {
+        union() {
+            linear_extrude(upright_t) difference() { upright_outline2d(); upright_window2d(); }
+            translate([0, stand_pivot_h, upright_t - 0.01]) cylinder(d = brake_boss_d, h = brake_boss_h + 0.01, $fn = 48);
+        }
+        translate([0, stand_pivot_h, -1]) cylinder(d = pivot_bolt_d, h = upright_t + brake_boss_h + 2, $fn = fn_hole);
+        for (su = [-1, 1]) tie_channel(su * tie_u);
+    }
+}
+module bowtie_tie2d(c = 0) {
+    offset(delta = c) polygon([[-tie_key_len / 2, -tie_key_wing / 2], [0, -tie_key_neck / 2], [tie_key_len / 2, -tie_key_wing / 2],
+                               [tie_key_len / 2, tie_key_wing / 2], [0, tie_key_neck / 2], [-tie_key_len / 2, tie_key_wing / 2]]);
+}
+// +X half tie in world position (prints standing exactly like this, z = 0 on the bed).  The -X half is the same part turned 180 deg.
+module stand_half_tie() {
+    nh = tie_dt_neck / 2;
+    linear_extrude(tie_h) difference() {
+        union() {
+            translate([tie_center_gap / 2, -tie_w / 2]) square([stand_x_in - 0.1 - tie_center_gap / 2, tie_w]);
+            polygon([[stand_x_in - 0.5, -nh], [stand_x_in, -nh], [stand_x_in + tie_dt_depth, -nh - tie_dt_depth],
+                     [stand_x_in + tie_dt_depth, nh + tie_dt_depth], [stand_x_in, nh], [stand_x_in - 0.5, nh]]);
+        }
+        bowtie_tie2d(tie_key_clear);
+    }
+}
+module stand_tie_key() { linear_extrude(tie_h) bowtie_tie2d(0); }
+module stand_knob() {                  // bottom face bears on the upright outer face; M8 head drops into the top
+    difference() {
+        hull() for (i = [0 : knob_lobes - 1]) rotate([0, 0, i * 360 / knob_lobes]) translate([knob_d / 2 - 6, 0, 0]) cylinder(r = 6, h = knob_h, $fn = 32);
+        for (i = [0 : knob_lobes - 1]) rotate([0, 0, (i + 0.5) * 360 / knob_lobes]) translate([knob_d / 2 + 2.5, 0, -1]) cylinder(r = 6, h = knob_h + 2, $fn = 32);
+        translate([0, 0, -1]) cylinder(d = pivot_bolt_d, h = knob_h + 2, $fn = fn_hole);
+        translate([0, 0, knob_h - m8_head_h - 0.3]) cylinder(d = (m8_head_af + 0.4) / cos(30), h = m8_head_h + 1, $fn = 6);
+    }
+}
+// world placement
+module stand_upright_world(side) {
+    if (side > 0) translate([stand_x_out, 0, 0]) multmatrix([[0, 0, -1, 0], [-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]]) stand_upright_print();
+    else          translate([-stand_x_out, 0, 0]) multmatrix([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]]) stand_upright_print();
+}
+module stand_ties_world() {
+    for (yc = [-tie_u, tie_u]) translate([0, yc, 0]) { stand_half_tie(); rotate([0, 0, 180]) stand_half_tie(); stand_tie_key(); }
+}
+module stand_knobs_world() {
+    translate([stand_x_out, 0, stand_pivot_h]) rotate([0, 90, 0]) stand_knob();
+    translate([-stand_x_out, 0, stand_pivot_h]) rotate([0, -90, 0]) stand_knob();
+}
+module stand_static() { stand_upright_world(1); stand_upright_world(-1); stand_ties_world(); stand_knobs_world(); }
+module tilt_frame(e) { translate([0, 0, stand_pivot_h]) rotate([90 + e, 0, 0]) translate([0, 0, -z_pivot_ring]) children(); }
+// solid stand-in for everything that tilts (used by verify/stand_check.py)
+ms_what = "all";                       // "all" | "printed" | "lens" | "rail"
+module moving_solids() {
+    if (ms_what == "all" || ms_what == "printed") {
+        for (i = [0 : num_segments - 1]) { front_segment(i); rear_segment(i); }
+        place_bracket(270) tripod_boss_local();
+        place_bracket(0)   tilt_trunnion_local();
+        place_bracket(180) tilt_trunnion_local();
+        place_bracket(90)  focal_rail_bracket_local();
+        translate([0, R_rail, z_focus - 12]) focal_target_collar();
+    }
+    if (ms_what == "all" || ms_what == "rail")
+        translate([0, R_rail, rail_box_bot_z + 2]) translate([-10, -10, 0]) cube([20, 20, rail_tip_z - rail_box_bot_z - 2]);
+    if (ms_what == "all" || ms_what == "lens")
+        translate([0, 0, z_lens_bot]) cylinder(r = R_lens, h = lens_edge_thick, $fn = fn_ring);
+}
+stand_tilt = 30;                       // preview angle for render_part = "stand_assembly"
+module stand_assembly() {
+    color([0.55, 0.55, 0.6]) stand_static();
+    tilt_frame(stand_tilt) full_assembly();
+    for (sx = [-1, 1]) %translate([sx * (stand_x_out + knob_h), 0, stand_pivot_h]) rotate([0, sx * -90, 0]) cylinder(d = 8, h = 45, $fn = 24);
+}
+// plate 3: 4 half ties + 2 keys + 2 knobs (all flat on z = 0, >= 8 mm apart)
+module plate_3() {
+    translate([12, 46, 0]) {
+        for (i = [0 : 3]) translate([-99.3 - tie_center_gap / 2, -132 + i * 30, 0]) stand_half_tie();
+        for (i = [0 : 1]) translate([-90 + i * 56, 32, 0]) stand_knob();
+        for (i = [0 : 1]) translate([50, 22 + i * 26, 0]) stand_tie_key();
+    }
+}
+
+// =============================================================================
 // ASSEMBLY
 // =============================================================================
 module place_bracket(a) { rotate([0, 0, a - 90]) children(); }
@@ -809,3 +990,11 @@ else if (render_part == "focal_target_collar") focal_target_collar();
 else if (render_part == "rail_wedge") rail_wedge();
 else if (render_part == "safety_pin") safety_pin();
 else if (render_part == "bowtie_key") bowtie_key();
+else if (render_part == "stand_assembly") stand_assembly();
+else if (render_part == "stand_upright") translate([0, 0, 0]) rotate([0, 0, 90]) translate([0, -upright_print_h / 2 + upright_top_r / 2, 0]) stand_upright_print();   // print 2x
+else if (render_part == "stand_half_tie") translate([-(stand_x_in + tie_dt_depth) / 2, 0, 0]) stand_half_tie();   // print 4x
+else if (render_part == "stand_tie_key") stand_tie_key();       // print 2x
+else if (render_part == "stand_knob") stand_knob();             // print 2x
+else if (render_part == "plate_3") plate_3();
+else if (render_part == "moving_solids") moving_solids();
+else if (render_part == "stand_static") stand_static();
