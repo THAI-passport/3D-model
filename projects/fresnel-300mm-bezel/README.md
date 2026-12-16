@@ -6,10 +6,14 @@ focal rail, and a tabletop stand that tilts -30..+60° and locks with two knobs.
 Prompt and requirements: `spec.md`.
 
 ## Print on the A2L
-- **`exports/<mode>/print_a2l.3mf`** — recommended: one Bambu Studio project with 6 plates: front half, front half,
-  rear halves + brackets + small parts, upright, upright, stand ties/keys/knobs. Every plate keeps >= 3.8 mm to the bed edge.
-- Also: `bezel_only.3mf`, `stand.3mf`, `all_plates.3mf` (old 2-plate layout; plate 1 has only 1.3 mm margin), and
-  single parts.
+- **`exports/<mode>/print_a2l.3mf`** — recommended: ONE Bambu Studio project, **4 plates, 25 parts, auto-nested** by `tools/pack_parts.py`:
+  plate 1 = 20 parts (one stand upright frame with the brackets, trunnions, ties, keys, knobs and pins nested inside and around it),
+  plate 2 = the second stand upright, plates 3 and 4 = one front half + one rear half each. Bed margin >= 4.9 / 5.7 / 10 / 10 mm
+  (as measured from the 3MF; `<mode>/print_a2l.layout.png` shows the layout).
+- `print_a2l_roomy.3mf` — same parts, 6 plates, >= 9 mm margin everywhere (more plates, easier first print).
+- `bezel_only.3mf` (2 plates) / `stand_only.3mf` (2 plates) — print the bezel first, the stand later; plus single-part 3MFs.
+- Layouts come from `AUTOPACK` in `build.conf`; method, limits and open improvements: `../../docs/PLATE_PACKING.md`,
+  `docs/TODO_OPUS_PLATES.md`. **Not verified:** opening in the Bambu Studio GUI, slicing, printing (only the Studio CLI parser was run).
 - Slicer (PETG): 0.4 mm nozzle, 0.2 mm layers, 4 walls, 5 top/bottom, 25 % gyroid, **supports off**, nozzle 250 °C,
   bed 70 °C (A2L max 80), textured PEI (or glue stick on smooth PEI), skirt 0, brim off on the bezel plates
   (5 mm brim is fine on the uprights and plate 3), elephant-foot compensation 0.15 mm, part fan 30–50 %.

@@ -45,7 +45,7 @@ Superseded v1 package: `../legacy/v1_package/`.
 | Printed bowtie key | 0 | 4 | `bowtie_key.stl` |
 | Printed rail wedge | 2 | 2 | bracket + collar |
 | Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
-| Printed plates | 2 (+4 for the stand) | same | PETG, no supports; `print_a2l.3mf` is the recommended 6-plate project |
+| Printed plates | 2 (+4 for the stand) | same | PETG, no supports; `print_a2l.3mf` is the recommended 4-plate auto-nested project (`print_a2l_roomy.3mf` = 6 plates) |
 
 ## 4. Assembly
 **Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),
@@ -68,7 +68,7 @@ lower them straight down, then rotate **both rear halves together as one rigid p
 - Re-verified with `verify/run_all.sh` on OpenSCAD 2021.01 (CGAL, no Manifold available in that environment): every locked-state
   test in both modes EMPTY or a coplanar contact (|vol| < 1), bracket slide at 25/16/8/1 clear, positive control non-empty,
   stand sweep PASS. Unchanged parts export the same volumes as the Manifold build (e.g. front_segment 100346.2 vs 100346.0).
-- New default package `print_a2l.3mf` prints the front halves one per plate (18.9 mm margin) instead of plate 1's 1.3 mm.
+- New default package `print_a2l.3mf` is auto-nested (`tools/pack_parts.py`): 4 plates, every plate >= 4.9 mm from the bed edge, instead of the old plate 1 with 1.3 mm.
 
 ## 6. Not verified / caveats
 - **No physical print.** Snap forces, detent feel, press-fit of nuts and the wedge clamp are untested. Tune `snap_clearance`, `dovetail_clearance` (0.20 total), `bump_h`, `hook_retain_slope` with a test coupon first.

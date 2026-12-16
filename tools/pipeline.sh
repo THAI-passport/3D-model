@@ -4,7 +4,7 @@
 #   spec     check spec.md (the prompt + requirements) and the printer profile exist; print the brief
 #   build    export every part in every mode with OpenSCAD and validate the STLs (tools/build.sh)
 #   verify   run the project's own checks: verify/run_all.sh if present
-#   package  write the 3MF print files listed in build.conf PACKAGES into exports/<mode>/
+#   package  write the 3MF print files (build.conf AUTOPACK = nested multi-plate, PACKAGES = single parts) into exports/<mode>/
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; PROJ="$(cd "$1" && pwd)"; shift || true
 STAGES="${*:-spec build verify package}"
@@ -28,6 +28,18 @@ for st in $STAGES; do
           if [ ${#files[@]} -eq 1 ]; then python3 "$HERE/make3mf.py" "${files[0]}" "$PROJ/exports/$m/$name.3mf" ${BED/x/ } --center
           else python3 "$HERE/make_bambu_project.py" "$PROJ/exports/$m/$name.3mf" --bed "$BED" "${files[@]}"; fi
         done
+        # auto-packed multi-plate files (see build.conf AUTOPACK)
+        extra_var="EXTRA_$m"; extra="${!extra_var:-}"
+        while IFS='|' read -r name margin gap step items; do
+          [ -n "$name" ] || continue
+          items="${items//@BEZEL/${BEZEL_ITEMS:-}}"; items="${items//@STAND/${STAND_ITEMS:-}}"; items="${items//@EXTRA/$extra}"
+          args=(); for it in $items; do args+=("$PROJ/exports/$m/${it%%:*}.stl${it#"${it%%:*}"}"); done
+          tmp="$(mktemp -d)"
+          python3 "$HERE/pack_parts.py" --out "$tmp" --bed "$BED" --margin "$margin" --gap "$gap" --step "$step" "${args[@]}"
+          cp "$tmp/layout.png" "$PROJ/exports/$m/$name.layout.png"
+          python3 "$HERE/make_bambu_project.py" "$PROJ/exports/$m/$name.3mf" --bed "$BED" "$tmp"/plate_*.stl
+          rm -rf "$tmp"
+        done <<< "${AUTOPACK:-}"
       done ;;
     *) echo "unknown stage $st"; exit 1 ;;
   esac

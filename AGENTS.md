@@ -28,10 +28,11 @@ tools/                      generic helpers, project-independent
   stlcheck.py               watertight, volume, bbox, --bed/--max-z/--margin, overhang and bridge counts
   make3mf.py                one STL -> bed-centred 3MF (--center for single parts)
   make_bambu_project.py     several plate STLs -> ONE multi-plate 3MF (Bambu Studio plate list)
+  pack_parts.py             nest many parts (x counts) onto as few plates as possible -> plate_NN.stl + layout.png (docs/PLATE_PACKING.md)
 projects/<name>/
   README.md                 one-page summary + how to print/assemble + slicer settings
   spec.md                   prompt, checkable requirements, open questions, defaults taken
-  build.conf                SCAD path, mode variable, modes, part list, PRINTER, PACKAGES
+  build.conf                SCAD path, mode variable, modes, part list, PRINTER, AUTOPACK, PACKAGES
   src/<name>.scad           THE design file (single source of truth)
   verify/                   project-specific checks; run_all.sh runs them all and exits non-zero on failure
   exports/<mode>/*.stl      generated; never hand-edit; regenerate with tools/build.sh
@@ -48,6 +49,9 @@ Do **not** open a pull request or a side branch for normal work. Pull first (`gi
 for the project you touched, then commit and push. Never commit secrets or personal paths/emails; use the GitHub noreply identity.
 Exports (STL/3MF) are meant to be committed and kept forever.
 
+## Open TODO briefs
+`projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) and `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD).
+
 ## Toolchain
 - OpenSCAD **snapshot with Manifold** (`brew install --cask openscad@snapshot`; the plain `openscad`
   cask is disabled). Always call it through `tools/scad.sh`, which finds the binary (`$OPENSCAD`, the macOS app,
@@ -57,7 +61,8 @@ Exports (STL/3MF) are meant to be committed and kept forever.
 
 ## Bambu Studio multi-plate 3MF
 `tools/make_bambu_project.py out.3mf --bed WxH plate_a.stl plate_b.stl ...` = one plate per STL, parts pre-arranged inside each STL.
-It mirrors a Studio-saved project (needs `Metadata/project_settings.config` or Studio drops all plates; plate grid = ceil(sqrt N) columns,
+Parts are arranged per plate (many parts on each plate, not one per plate) by `tools/pack_parts.py`, driven by `AUTOPACK` in `build.conf`
+(see `docs/PLATE_PACKING.md`). `make_bambu_project.py` mirrors a Studio-saved project (needs `Metadata/project_settings.config` or Studio drops all plates; plate grid = ceil(sqrt N) columns,
 pitch 1.2 x bed, y negative per row). Read `docs/BAMBU_3MF.md` before touching it and verify with the CLI log recipe there.
 Never build a single-row plate layout; never hand-roll a 3MF without `project_settings.config`.
 
@@ -107,4 +112,4 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
 - A lone 330.8 mm half-ring does not fit a 330 mm bed unrotated; rotate 45 deg (`single_part_rot`) or use the nested plate layouts.
 - Report plate margins from the 3MF, not from the STL; and read the printer's real printable area/skirt/brim from the slicer profile
   (`/Applications/BambuStudio.app/Contents/Resources/profiles/BBL/machine|process`) instead of assuming. The Bambu CLI segfaults headless here, so slicing is unverified.
-- After changing parts or plates re-run: `tools/pipeline.sh projects/<p>` (build, verify, package every 3MF in `PACKAGES`).
+- After changing parts or plates re-run: `tools/pipeline.sh projects/<p>` (build, verify, package every 3MF in `AUTOPACK` and `PACKAGES`).
