@@ -11,9 +11,10 @@ SCADSH = os.path.join(PROJ, '..', '..', 'tools', 'scad.sh')   # picks the binary
 EXTRA = os.environ.get('EXTRA', '').split()
 TMP = tempfile.mkdtemp(prefix='stand_')
 
-def render(part, what='all'):
-    out = os.path.join(TMP, f'{part}_{what}.stl')
-    r = subprocess.run([SCADSH, '-o', out, '-D', f'render_part="{part}"', '-D', f'ms_what="{what}"', *EXTRA, SCAD], capture_output=True, text=True)
+def render(part, what='all', ss='all', extra=()):
+    out = os.path.join(TMP, f'{part}_{what}_{ss}_{len(extra)}.stl')
+    r = subprocess.run([SCADSH, '-o', out, '-D', f'render_part="{part}"', '-D', f'ms_what="{what}"', '-D', f'ss_what="{ss}"',
+                        *EXTRA, *extra, SCAD], capture_output=True, text=True)
     if r.returncode: sys.exit(r.stderr[-2000:])
     return trimesh.load(out), r.stderr + r.stdout
 
@@ -46,8 +47,18 @@ def main():
         vs, vt = check(e)
         bad = vs > 1 or vt > 1; ok &= not bad
         print(f'{e:5.0f}  {vs:12.1f}  {vt:12.1f}  {"FAIL" if bad else "ok"}')
+    # stand parts against each other (post in skid slot, lock pin through both, tie ends in the skid channels)
+    def static_pairs(extra=()):
+        g = {k: to_m(render('stand_static', ss=k, extra=extra)[0]) for k in ('posts', 'skids', 'pins', 'ties', 'knobs')}
+        ks = list(g); return {f'{ks[i]}∩{ks[j]}': (g[ks[i]] ^ g[ks[j]]).volume() for i in range(len(ks)) for j in range(i + 1, len(ks))}
+    sp = static_pairs(); bad = {k: v for k, v in sp.items() if v > 1}; ok &= not bad
+    print('stand parts vs each other:', 'all empty' if not bad else f'FAIL {bad}')
     if '--control' in a:
         print('positive controls (must be NON-empty):')
+        cp = static_pairs(('-D', 'lockpin_clear=-0.3', '-D', 'post_slot_clear=-0.3'))
+        hit = cp['posts∩skids'] > 1 and cp['skids∩pins'] > 1 and cp['posts∩pins'] > 1
+        print(f'  clearances -0.3: post∩skid {cp["posts∩skids"]:.0f}, pin∩skid {cp["skids∩pins"]:.0f}, pin∩post {cp["posts∩pins"]:.0f} mm3 -> {"ok" if hit else "CONTROL FAILED"}')
+        ok &= hit
         vs, vt = check(75); print(f'  tilt 75 deg, rail into table: table {vt:.0f} mm3 -> {"ok" if vt > 1 else "CONTROL FAILED"}'); ok &= vt > 1
         vs, vt = check(0, dx=4.0); print(f'  ring +4 mm in x into the boss: stand {vs:.0f} mm3 -> {"ok" if vs > 1 else "CONTROL FAILED"}'); ok &= vs > 1
     # ---- mass, centre of mass, tipping, friction lock ----
@@ -65,12 +76,13 @@ def main():
         grav = max(grav, m_mov * 9.81e-3 * abs(cw[1]) / 1000)          # N*m about the pivot
         if abs(cy) > abs(worst[0]): worst = (cy, e)
     margin = foot / abs(worst[0]) if worst[0] else float('inf')
-    print(f'tipping: worst combined CoM y = {worst[0]:.1f} mm at {worst[1]:.0f} deg; foot reaches +-{foot:.0f} mm -> margin {margin:.1f}x (need >= 1.5)')
-    ok &= margin >= 1.5
+    print(f'tipping: worst combined CoM y = {worst[0]:.1f} mm at {worst[1]:.0f} deg; foot reaches +-{foot:.0f} mm -> margin {margin:.1f}x (need >= 2)')
+    ok &= margin >= 2.0
     mu, K = 0.30, 0.20; ro, ri = boss_d / 2, bolt_d / 2
     r_eff = 2 / 3 * (ro**3 - ri**3) / (ro**2 - ri**2)
     for Tk in (0.5, 1.0, 1.5):
         F = Tk / (K * 0.008); hold = 2 * mu * F * r_eff / 1000
         print(f'friction lock @ {Tk:.1f} N*m per knob: clamp {F:.0f} N, holds {hold:.2f} N*m vs gravity {grav:.2f} N*m -> {hold/grav:.1f}x')
+        if Tk == 1.0: ok &= hold / grav >= 2.0
     print('\nRESULT:', 'PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)
 main()

@@ -188,11 +188,20 @@ single_part_rot      = 45.0;   // a lone half-ring is 330.8 wide unrotated (> 33
 stand_tilt_min       = -30;    // deg, verified range
 stand_tilt_max       = 60;     // deg, verified range (rail tip clears the table up to here)
 stand_pivot_h        = 280.0;  // pivot axis height above the table
-upright_t            = 14.0;   // upright plate thickness (X)
-upright_foot_half    = 150.0;  // foot runs -150..+150 in Y (300 long)
-upright_foot_h       = 45.0;   // solid foot band height
+// Each side = a narrow POST (prints flat) standing in a SKID (the long foot, prints standing) and locked by a
+// square PIN; two TIES join the skids into a flat base.  Narrow parts nest with the bezel on the plates.
+upright_t            = 14.0;   // post plate thickness (X)
+upright_foot_half    = 150.0;  // skid runs -150..+150 in Y (300 long): sets the tipping margin
+upright_foot_h       = 45.0;   // top of the solid band at the post foot (world z)
 upright_top_r        = 22.0;   // material radius around the pivot bore
-upright_wall         = 18.0;   // leg width left around the lightening window
+upright_wall         = 16.0;   // leg width left around the post's lightening window
+post_half            = 60.0;   // post foot runs -60..+60 in Y
+skid_w               = 36.0;   // skid width (X), centred on the post
+skid_h               = 30.0;   // skid height (= tie height, both stand on the table)
+skid_floor           = 6.0;    // material under the post slot
+post_slot_clear      = 0.20;   // per side, post in the skid slot
+lockpin_s            = 7.0;    // square lock pin, inserted along X as a diamond
+lockpin_clear        = 0.20;   // per side
 brake_boss_d         = 17.0;   // friction boss on the upright inner face (trunnion face is 36 x 27)
 brake_boss_h         = 3.0;
 pivot_bolt_d         = 8.5;    // M8 clearance
@@ -206,7 +215,7 @@ trunnion_nut_trap    = true;   // false = plain blind pivot hole (original v2 be
 knob_d               = 46.0;
 knob_h               = 16.0;
 knob_lobes           = 6;
-tie_u                = 122.0;  // ties at Y = +-tie_u
+tie_u                = 100.0;  // ties at Y = +-tie_u (outside the post slot)
 tie_w                = 22.0;   // tie width (Y)
 tie_h                = 30.0;   // tie height (Z), rests on the table
 tie_dt_neck          = 10.0;   // tie-end dovetail (top view), 45 deg flanks
@@ -820,27 +829,34 @@ module plate_2() {            // the two REAR half-rings, nested + every bracket
 // =============================================================================
 stand_x_in   = trunnion_face_r + brake_boss_h;    // upright inner face (|x|)
 stand_x_out  = stand_x_in + upright_t;            // upright outer face (|x|)
+skid_xc      = stand_x_in + upright_t / 2;        // skid / post mid-plane (|x|)
+skid_x_in    = skid_xc - skid_w / 2;              // skid inner face (|x|): the ties end here
+pin_z        = (skid_floor + skid_h) / 2;         // lock pin axis height
 z_pivot_ring = asm_total_thick / 2;               // pivot axis height in ring coords
 rail_tip_z   = z_focus + 30;                      // end of the 2020 rail as drawn (rail_box_bot_z + 2 .. here)
 function low_z(y, z, e) = stand_pivot_h + y * cos(e) - (z - z_pivot_ring) * sin(e);
 stand_rail_clear   = low_z(R_rail - rail_core_size / 2, rail_tip_z, stand_tilt_max);
 stand_collar_clear = low_z(R_rail - rail_box_size / 2 - 8, z_focus + 12, stand_tilt_max);
 stand_ring_clear   = stand_pivot_h - (R_outer + 18) - tie_h;      // tripod boss straight down vs tie tops
-upright_print_h    = stand_pivot_h + upright_top_r;
+upright_print_h    = stand_pivot_h + upright_top_r - skid_floor;
 assert(stand_rail_clear > 5, str("rail tip hits the table at stand_tilt_max: lower the tilt or raise stand_pivot_h (", stand_rail_clear, ")"));
 assert(stand_collar_clear > 5, "focal collar hits the table at stand_tilt_max");
 assert(stand_ring_clear > 20, "ring / tripod boss swings into the ties");
 assert(upright_print_h <= 330 - 2 * 10 && 2 * upright_foot_half <= 320 - 2 * 10, "upright does not fit the A2L bed with 10 mm margin");
 assert(brake_boss_d / 2 < z_pivot_ring + 0.5, "brake boss wider than the trunnion face below the bore");
+assert(tie_u - tie_dt_neck / 2 - tie_dt_depth - 5 > post_half, "tie channels cut into the post slot");
+assert(tie_u + tie_w / 2 + 10 < upright_foot_half, "ties too close to the skid ends");
+assert((skid_w - upright_t) / 2 - post_slot_clear - tie_dt_depth - tie_dt_clear > 0, "skid inner wall too thin");
+assert(pin_z + (lockpin_s / 2 + lockpin_clear) * sqrt(2) < skid_h - 2 && pin_z - (lockpin_s / 2 + lockpin_clear) * sqrt(2) > skid_floor + 2, "lock pin does not fit the post band");
 echo(str("STANDNUM ", stand_pivot_h, " ", z_pivot_ring, " ", R_rail, " ", z_focus, " ", stand_x_out, " ", upright_foot_half, " ",
          mass_lens_g, " ", mass_rail_g, " ", mass_target_g, " ", infill_factor, " ", brake_boss_d, " ", pivot_bolt_d));
 echo(str("STAND: pivot h ", stand_pivot_h, " | upright faces |x| ", stand_x_in, "..", stand_x_out,
          " | rail tip clearance @", stand_tilt_max, " deg ", round(stand_rail_clear * 10) / 10,
          " | collar ", round(stand_collar_clear * 10) / 10, " | ring vs ties ", stand_ring_clear));
 
-module upright_outline2d() {           // (u, v) = (world Y, world Z) for the -X upright
+module upright_outline2d() {           // (u, v) = (world Y, world Z) for the -X post
     hull() {
-        translate([-upright_foot_half, 0]) square([2 * upright_foot_half, upright_foot_h]);
+        translate([-post_half, skid_floor]) square([2 * post_half, upright_foot_h - skid_floor]);
         translate([0, stand_pivot_h]) circle(r = upright_top_r, $fn = 64);
     }
 }
@@ -851,14 +867,30 @@ module upright_window2d() {
             translate([-200, upright_foot_h + 12]) square([400, stand_pivot_h - upright_top_r - 40 - upright_foot_h - 12]);
         }
 }
-module tie_channel(uc) {               // vertical dovetail channel in the inner face, open at the table
+// diamond hole for the square lock pin, axis along the local X given, centred at (y, z)
+module pin_hole_x(len) { rotate([45, 0, 0]) cube([len, lockpin_s + 2 * lockpin_clear, lockpin_s + 2 * lockpin_clear], center = true); }
+// +X skid in world position; prints exactly like this (z = 0 on the bed).  The -X skid is the same part turned 180 deg.
+module stand_skid() {
     nh = tie_dt_neck / 2 + tie_dt_clear;
     dd = tie_dt_depth + tie_dt_clear;
-    translate([uc, -1, 0]) rotate([-90, 0, 0]) linear_extrude(tie_h + 1.5)
-        polygon([[-nh, -(upright_t + 1)], [nh, -(upright_t + 1)], [nh, -upright_t],
-                 [nh + dd, -(upright_t - dd)], [-nh - dd, -(upright_t - dd)], [-nh, -upright_t]]);
+    difference() {
+        translate([skid_x_in, -upright_foot_half, 0]) cube([skid_w, 2 * upright_foot_half, skid_h]);
+        // post slot, open at the top
+        translate([skid_xc - upright_t / 2 - post_slot_clear, -post_half - post_slot_clear, skid_floor])
+            cube([upright_t + 2 * post_slot_clear, 2 * post_half + 2 * post_slot_clear, skid_h]);
+        // lock pin, through both walls
+        translate([skid_xc, 0, pin_z]) pin_hole_x(skid_w + 2);
+        // vertical dovetail channels for the tie ends, through the full height
+        for (yc = [-tie_u, tie_u]) translate([skid_x_in, yc, -1]) linear_extrude(skid_h + 2)
+            polygon([[-1, -nh], [0, -nh], [dd, -nh - dd], [dd, nh + dd], [0, nh], [-1, nh]]);
+        // chamfer the top inner edge of the slot (lead-in)
+        translate([skid_xc, 0, skid_h]) rotate([90, 0, 0]) linear_extrude(2 * post_half + 2, center = true)
+            polygon([[-upright_t / 2 - post_slot_clear - 1, 0.01], [upright_t / 2 + post_slot_clear + 1, 0.01],
+                     [upright_t / 2 + post_slot_clear, -1], [-upright_t / 2 - post_slot_clear, -1]]);
+    }
 }
-// print orientation: outer face on the bed, inner face (boss + channels) up.  u -> X, v -> Y.
+module stand_pin() { translate([-skid_w / 2, -lockpin_s / 2, 0]) cube([skid_w, lockpin_s, lockpin_s]); }   // prints lying flat
+// print orientation: outer face on the bed, inner face (boss) up.  u -> X, v -> Y.
 module stand_upright_print() {
     difference() {
         union() {
@@ -866,7 +898,7 @@ module stand_upright_print() {
             translate([0, stand_pivot_h, upright_t - 0.01]) cylinder(d = brake_boss_d, h = brake_boss_h + 0.01, $fn = 48);
         }
         translate([0, stand_pivot_h, -1]) cylinder(d = pivot_bolt_d, h = upright_t + brake_boss_h + 2, $fn = fn_hole);
-        for (su = [-1, 1]) tie_channel(su * tie_u);
+        translate([0, pin_z, upright_t / 2]) rotate([0, 0, 45]) cube([lockpin_s + 2 * lockpin_clear, lockpin_s + 2 * lockpin_clear, upright_t + 2], center = true);   // lock pin (diamond)
     }
 }
 module bowtie_tie2d(c = 0) {
@@ -878,9 +910,9 @@ module stand_half_tie() {
     nh = tie_dt_neck / 2;
     linear_extrude(tie_h) difference() {
         union() {
-            translate([tie_center_gap / 2, -tie_w / 2]) square([stand_x_in - 0.1 - tie_center_gap / 2, tie_w]);
-            polygon([[stand_x_in - 0.5, -nh], [stand_x_in, -nh], [stand_x_in + tie_dt_depth, -nh - tie_dt_depth],
-                     [stand_x_in + tie_dt_depth, nh + tie_dt_depth], [stand_x_in, nh], [stand_x_in - 0.5, nh]]);
+            translate([tie_center_gap / 2, -tie_w / 2]) square([skid_x_in - 0.1 - tie_center_gap / 2, tie_w]);
+            polygon([[skid_x_in - 0.5, -nh], [skid_x_in, -nh], [skid_x_in + tie_dt_depth, -nh - tie_dt_depth],
+                     [skid_x_in + tie_dt_depth, nh + tie_dt_depth], [skid_x_in, nh], [skid_x_in - 0.5, nh]]);
         }
         bowtie_tie2d(tie_key_clear);
     }
@@ -906,7 +938,16 @@ module stand_knobs_world() {
     translate([stand_x_out, 0, stand_pivot_h]) rotate([0, 90, 0]) stand_knob();
     translate([-stand_x_out, 0, stand_pivot_h]) rotate([0, -90, 0]) stand_knob();
 }
-module stand_static() { stand_upright_world(1); stand_upright_world(-1); stand_ties_world(); stand_knobs_world(); }
+module stand_skids_world() { stand_skid(); rotate([0, 0, 180]) stand_skid(); }
+module stand_pins_world() { for (sx = [-1, 1]) translate([sx * skid_xc, 0, pin_z]) rotate([45, 0, 0]) translate([0, 0, -lockpin_s / 2]) stand_pin(); }
+ss_what = "all";                       // "all" | "posts" | "skids" | "pins" | "ties" | "knobs" (verify/stand_check.py)
+module stand_static() {
+    if (ss_what == "all" || ss_what == "posts") { stand_upright_world(1); stand_upright_world(-1); }
+    if (ss_what == "all" || ss_what == "skids") stand_skids_world();
+    if (ss_what == "all" || ss_what == "pins")  stand_pins_world();
+    if (ss_what == "all" || ss_what == "ties")  stand_ties_world();
+    if (ss_what == "all" || ss_what == "knobs") stand_knobs_world();
+}
 module tilt_frame(e) { translate([0, 0, stand_pivot_h]) rotate([90 + e, 0, 0]) translate([0, 0, -z_pivot_ring]) children(); }
 // solid stand-in for everything that tilts (used by verify/stand_check.py)
 ms_what = "all";                       // "all" | "printed" | "lens" | "rail"
@@ -930,13 +971,13 @@ module stand_assembly() {
     tilt_frame(stand_tilt) full_assembly();
     for (sx = [-1, 1]) %translate([sx * (stand_x_out + knob_h), 0, stand_pivot_h]) rotate([0, sx * -90, 0]) cylinder(d = 8, h = 45, $fn = 24);
 }
-// plate 3: 4 half ties + 2 keys + 2 knobs (all flat on z = 0, >= 8 mm apart)
+// plate 3 (hand layout, kept for reference; print_a2l.3mf is auto-packed): 4 half ties + 2 keys + 2 knobs + 2 pins
 module plate_3() {
-    translate([12, 46, 0]) {
-        for (i = [0 : 3]) translate([-99.3 - tie_center_gap / 2, -132 + i * 30, 0]) stand_half_tie();
-        for (i = [0 : 1]) translate([-90 + i * 56, 32, 0]) stand_knob();
-        for (i = [0 : 1]) translate([50, 22 + i * 26, 0]) stand_tie_key();
-    }
+    tx = -(skid_x_in + tie_dt_depth) / 2;
+    for (i = [0 : 3]) translate([tx, -110 + i * 30, 0]) stand_half_tie();
+    for (i = [0 : 1]) translate([-60 + i * 56, 40, 0]) stand_knob();
+    for (i = [0 : 1]) translate([50, 22 + i * 26, 0]) stand_tie_key();
+    for (i = [0 : 1]) translate([0, 90 + i * 16, 0]) stand_pin();
 }
 
 // =============================================================================
@@ -991,8 +1032,10 @@ else if (render_part == "rail_wedge") rail_wedge();
 else if (render_part == "safety_pin") safety_pin();
 else if (render_part == "bowtie_key") bowtie_key();
 else if (render_part == "stand_assembly") stand_assembly();
-else if (render_part == "stand_upright") translate([0, 0, 0]) rotate([0, 0, 90]) translate([0, -upright_print_h / 2 + upright_top_r / 2, 0]) stand_upright_print();   // print 2x
-else if (render_part == "stand_half_tie") translate([-(stand_x_in + tie_dt_depth) / 2, 0, 0]) stand_half_tie();   // print 4x
+else if (render_part == "stand_upright") rotate([0, 0, 90]) translate([0, -(stand_pivot_h + upright_top_r + skid_floor) / 2, 0]) stand_upright_print();   // post, print 2x
+else if (render_part == "stand_skid") translate([-skid_xc, 0, 0]) stand_skid();   // print 2x
+else if (render_part == "stand_pin") stand_pin();               // print 2x
+else if (render_part == "stand_half_tie") translate([-(skid_x_in + tie_dt_depth) / 2, 0, 0]) stand_half_tie();   // print 4x
 else if (render_part == "stand_tie_key") stand_tie_key();       // print 2x
 else if (render_part == "stand_knob") stand_knob();             // print 2x
 else if (render_part == "plate_3") plate_3();
