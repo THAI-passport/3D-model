@@ -21,7 +21,9 @@ single-row layout did for plates 4-6 of the first `print_a2l.3mf`).
 
 ## One input STL = one plate
 Put the nested layout for a plate into one STL (positions relative to each other are kept; the bbox is centred on the bed). Each connected
-body becomes its own object (movable/deletable in Studio). The generator prints per-plate parts count, margins and height; `<-- TIGHT` < 5 mm.
+body becomes its own object (movable/deletable in Studio), named after its part when pack_parts' `plate_NN.parts` is beside the STL; with
+`--profile` each object also carries `wall_loops`, `top_shell_layers`, `bottom_shell_layers`, `sparse_infill_density` as object metadata
+(Studio's per-object overrides; written to Studio's format but not yet opened in the Studio GUI here). The generator prints per-plate parts count, margins and height; `<-- TIGHT` < 5 mm.
 
 ## Verification recipe (no GUI needed)
 ```bash

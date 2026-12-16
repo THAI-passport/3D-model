@@ -3,18 +3,20 @@
 Status: **designed and checked in CAD; not printed.** Brief: `TODO_TABLETOP_STAND.md`. Design: section 6 and the
 TABLETOP TILT STAND section of `../src/fresnel_300mm_mount_v2.scad`.
 
-## Design (Dec 16 rev: post + skid, was a one-piece 302 x 300 triangle)
+## Design (Dec 16 rev: post + skid, was a one-piece 302 x 300 triangle; lightened later on Dec 16 to cut print time)
 The one-piece triangular uprights took a whole plate each: two of them need at least 326 x 326 mm side by side (checked with a
 polygon search), so the stand cost 2 plates. Each upright is now three parts that fit together without tools:
 - **Post (`stand_upright.stl`, print 2):** 296 x 120 x 17 mm, printed flat on its outer face. Foot band 120 mm long, pivot at the top with the
   8.5 mm hole and the 3 mm friction boss, one 7 mm diamond hole for the lock pin.
-- **Skid (`stand_skid.stl`, print 2):** 36 x 300 x 30 mm bar printed upright. A slot (17.4 x 120.4 mm, 24 mm deep, chamfered lead-in)
+- **Skid (`stand_skid.stl`, print 2):** 36 x 300 mm bar printed upright, 30 mm tall over the middle 144 mm (round the post) and
+  15 mm tall at both ends (Dec 16: halves the material in the ends; `skid_end_h`, `skid_band_half`). A slot (17.4 x 120.4 mm, 24 mm deep, chamfered lead-in)
   takes the post; a 7.4 mm diamond hole runs across it for the lock pin; two vertical 45° dovetail channels on the inner
   face take the ties. The second skid is the same part turned 180°.
 - **Lock pin (`stand_pin.stl`, print 2):** 36 x 7 x 7 mm square bar, printed flat, pushed in turned 45°: the holes are diamonds, so they print without a flat roof.
 - **Ties (print 4 halves + 2 keys)** and **knobs (print 2)**: as before; the ties are 22 mm shorter because they end at the
-  skid. Tie spacing ±100 mm (was ±122), upright wall 16 mm (was 18).
-- Parameters: `post_half`, `skid_w`, `skid_h`, `skid_floor`, `post_slot_clear` (0.20), `lockpin_s`, `lockpin_clear` (0.20).
+  skid, and 15 mm tall (was 30; Dec 16) so they stand in the low end of the skid. Tie spacing ±100 mm (was ±122),
+  upright wall 12 mm (was 16, then 18): a bigger lightening window in the post.
+- Parameters: `post_half`, `skid_w`, `skid_h`, `skid_end_h`, `skid_band_half`, `tie_h`, `upright_wall`, `skid_floor`, `post_slot_clear` (0.20), `lockpin_s`, `lockpin_clear` (0.20).
 - **Trunnion:** captive M8 nut slot on the front face, 20 mm blind pivot hole (unchanged from the first stand version).
 - Lock: tighten the knob; the bolt clamps the post boss against the trunnion face. Hand-tight is enough.
 

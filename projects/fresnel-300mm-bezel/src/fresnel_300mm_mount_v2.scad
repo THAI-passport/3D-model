@@ -52,6 +52,7 @@
 //   "safety_pin"  "bowtie_key"
 //   tabletop stand: "stand_assembly" (preview at stand_tilt), "plate_3" (ties, keys, knobs),
 //   "stand_upright" (print 2x), "stand_half_tie" (4x), "stand_tie_key" (2x), "stand_knob" (2x)
+//   "lens_cover" (sun cover, 1x)
 render_part      = "assembly";
 fastener_mode    = "toolless_twist_lock";   // or "minimal_screw_hybrid"
 
@@ -194,10 +195,12 @@ upright_t            = 14.0;   // post plate thickness (X)
 upright_foot_half    = 150.0;  // skid runs -150..+150 in Y (300 long): sets the tipping margin
 upright_foot_h       = 45.0;   // top of the solid band at the post foot (world z)
 upright_top_r        = 22.0;   // material radius around the pivot bore
-upright_wall         = 16.0;   // leg width left around the post's lightening window
+upright_wall         = 12.0;   // leg width left around the post's lightening window (was 16; Dec 16 time cut)
 post_half            = 60.0;   // post foot runs -60..+60 in Y
 skid_w               = 36.0;   // skid width (X), centred on the post
-skid_h               = 30.0;   // skid height (= tie height, both stand on the table)
+skid_h               = 30.0;   // skid height round the post slot
+skid_end_h           = 15.0;   // skid height outside the post band (was 30 all along; Dec 16 time cut). Ties stand in this part
+skid_band_half       = 72.0;   // full-height band runs -72..+72 in Y (post foot is +-60)
 skid_floor           = 6.0;    // material under the post slot
 post_slot_clear      = 0.20;   // per side, post in the skid slot
 lockpin_s            = 7.0;    // square lock pin, inserted along X as a diamond
@@ -217,7 +220,7 @@ knob_h               = 16.0;
 knob_lobes           = 6;
 tie_u                = 100.0;  // ties at Y = +-tie_u (outside the post slot)
 tie_w                = 22.0;   // tie width (Y)
-tie_h                = 30.0;   // tie height (Z), rests on the table
+tie_h                = 15.0;   // tie height (Z), rests on the table (was 30; Dec 16 time cut)
 tie_dt_neck          = 10.0;   // tie-end dovetail (top view), 45 deg flanks
 tie_dt_depth         = 5.0;
 tie_dt_clear         = 0.20;   // per side, dovetail channel vs tie end
@@ -231,6 +234,20 @@ mass_lens_g          = 235;    // 300 mm PMMA Fresnel, ~2.8 mm thick (assumed)
 mass_rail_g          = 205;    // 2020 extrusion ~0.5 kg/m x 410 mm
 mass_target_g        = 50;     // whatever sits in the collar at the focus
 infill_factor        = 0.6;    // printed mass ~= solid volume x 1.27 g/cm3 x this
+
+// -------------------- LENS COVER (sun cover; lens not in use) --------------------
+// One printed disc that plugs into the front ring's opening. Light PETG: it blocks and scatters the sun so the lens
+// cannot form a hot spot; dark colours heat up in front of the lens (see docs/PRINT_SETTINGS_AND_LIMITS.md).
+cover_t              = 1.2;    // disc thickness (5 layers at 0.24 mm)
+cover_overlap        = 5.0;    // disc reaches this far past the opening onto the front face
+cover_plug_h         = 4.0;    // plug ring depth into the opening (opening is base_thick deep, lens sits behind it)
+cover_plug_w         = 1.6;    // plug ring wall (flexes in the print plane)
+cover_clear          = 0.40;   // radial clearance, plug ring vs opening
+cover_bump_h         = 0.50;   // friction ribs on the plug ring: 0.10 mm radial interference
+cover_n_bumps        = 6;
+cover_tab_len        = 14.0;   // pull tab reaches this far beyond the bezel OD
+cover_tab_w          = 30.0;
+cover_tab_angle      = 45;     // between the brackets at 0 / 90 / 180 / 270 deg
 
 fn_ring = 180;
 fn_hole = 32;
@@ -846,6 +863,8 @@ assert(upright_print_h <= 330 - 2 * 10 && 2 * upright_foot_half <= 320 - 2 * 10,
 assert(brake_boss_d / 2 < z_pivot_ring + 0.5, "brake boss wider than the trunnion face below the bore");
 assert(tie_u - tie_dt_neck / 2 - tie_dt_depth - 5 > post_half, "tie channels cut into the post slot");
 assert(tie_u + tie_w / 2 + 10 < upright_foot_half, "ties too close to the skid ends");
+assert(skid_band_half >= post_half + 10 && skid_band_half + 5 < tie_u - tie_dt_neck / 2 - tie_dt_depth, "skid full-height band must cover the post foot and stop short of the tie channels");
+assert(tie_h <= skid_end_h + 1e-6, "ties taller than the low part of the skid they stand in");
 assert((skid_w - upright_t) / 2 - post_slot_clear - tie_dt_depth - tie_dt_clear > 0, "skid inner wall too thin");
 assert(pin_z + (lockpin_s / 2 + lockpin_clear) * sqrt(2) < skid_h - 2 && pin_z - (lockpin_s / 2 + lockpin_clear) * sqrt(2) > skid_floor + 2, "lock pin does not fit the post band");
 echo(str("STANDNUM ", stand_pivot_h, " ", z_pivot_ring, " ", R_rail, " ", z_focus, " ", stand_x_out, " ", upright_foot_half, " ",
@@ -874,7 +893,10 @@ module stand_skid() {
     nh = tie_dt_neck / 2 + tie_dt_clear;
     dd = tie_dt_depth + tie_dt_clear;
     difference() {
-        translate([skid_x_in, -upright_foot_half, 0]) cube([skid_w, 2 * upright_foot_half, skid_h]);
+        union() {
+            translate([skid_x_in, -upright_foot_half, 0]) cube([skid_w, 2 * upright_foot_half, skid_end_h]);
+            translate([skid_x_in, -skid_band_half, 0]) cube([skid_w, 2 * skid_band_half, skid_h]);
+        }
         // post slot, open at the top
         translate([skid_xc - upright_t / 2 - post_slot_clear, -post_half - post_slot_clear, skid_floor])
             cube([upright_t + 2 * post_slot_clear, 2 * post_half + 2 * post_slot_clear, skid_h]);
@@ -926,6 +948,35 @@ module stand_knob() {                  // bottom face bears on the upright outer
         translate([0, 0, knob_h - m8_head_h - 0.3]) cylinder(d = (m8_head_af + 0.4) / cos(30), h = m8_head_h + 1, $fn = 6);
     }
 }
+// ---- lens cover --------------------------------------------------------------
+R_cover      = R_clear + cover_overlap;               // disc radius
+R_cover_plug = R_clear - cover_clear;                 // plug ring outer radius
+assert(cover_plug_h < base_thick - 0.5, "cover plug would reach the lens");
+assert(R_cover < R_outer - 2, "cover disc must stay inside the bezel OD (the brackets sit on the OD)");
+assert(2 * R_cover + 2 * 8 <= 320 - 2, "cover disc too big for the A2L bed with a 5 mm brim");
+assert(cover_bump_h > cover_clear && cover_bump_h - cover_clear < 0.3, "cover ribs: want a light (0.05..0.3 mm) interference");
+echo(str("COVER: disc D ", 2 * R_cover, " x ", cover_t, " mm | plug D ", 2 * R_cover_plug, " x ", cover_plug_h,
+         " | tab to r ", R_outer + cover_tab_len, " at ", cover_tab_angle, " deg"));
+// print orientation: outer (sun) face on the bed, plug ring up.  In ring coords it sits at z = -cover_t.
+module lens_cover() {
+    union() {
+        cylinder(r = R_cover, h = cover_t, $fn = fn_ring);
+        rotate([0, 0, cover_tab_angle]) hull() {
+            translate([R_cover - 12, -cover_tab_w / 2, 0]) cube([1, cover_tab_w, cover_t]);
+            translate([R_outer + cover_tab_len - cover_tab_w / 2, 0, 0]) cylinder(d = cover_tab_w, h = cover_t, $fn = 48);
+        }
+        translate([0, 0, cover_t - 0.01]) difference() {
+            cylinder(r = R_cover_plug, h = cover_plug_h + 0.01, $fn = fn_ring);
+            translate([0, 0, -1]) cylinder(r = R_cover_plug - cover_plug_w, h = cover_plug_h + 2, $fn = fn_ring);
+        }
+        for (i = [0 : cover_n_bumps - 1]) rotate([0, 0, i * 360 / cover_n_bumps + cover_tab_angle + 30])   // ribs, with a 45 deg lead-in at the top
+            translate([R_cover_plug - 0.5, 0, cover_t - 0.01]) hull() {
+                translate([0, -2, 0]) cube([0.5 + cover_bump_h, 4, cover_plug_h - cover_bump_h]);
+                translate([0, -2, 0]) cube([0.5, 4, cover_plug_h]);
+            }
+    }
+}
+
 // world placement
 module stand_upright_world(side) {
     if (side > 0) translate([stand_x_out, 0, 0]) multmatrix([[0, 0, -1, 0], [-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]]) stand_upright_print();
@@ -1039,5 +1090,6 @@ else if (render_part == "stand_half_tie") translate([-(skid_x_in + tie_dt_depth)
 else if (render_part == "stand_tie_key") stand_tie_key();       // print 2x
 else if (render_part == "stand_knob") stand_knob();             // print 2x
 else if (render_part == "plate_3") plate_3();
+else if (render_part == "lens_cover") lens_cover();            // print 1x, outer face down
 else if (render_part == "moving_solids") moving_solids();
 else if (render_part == "stand_static") stand_static();

@@ -33,3 +33,9 @@ if (t=="slide_f90") intersection(){ brs(90, dd); front_ring_full(); }
 if (t=="slide_r0") intersection(){ brs(0, dd); rear_t(); }
 if (t=="slide_f0") intersection(){ brs(0, dd); front_ring_full(); }
 if (t=="ffin") intersection(){ cylinder(r=R_rear_out-0.6, h=100, $fn=180); front_ring_full(); rear_t(); }
+// lens cover in place (ring coords: outer face at z = -cover_t). Expected: cover_front = the rib interference only
+// (EMPTY with -D cover_bump_h=0), cover_lens / cover_b EMPTY.
+module cover_w() { translate([0, 0, -cover_t]) lens_cover(); }
+if (t=="cover_front") intersection(){ cover_w(); front_ring_full(); }
+if (t=="cover_lens") intersection(){ cover_w(); lens_solid(); }
+if (t=="cover_b") intersection(){ cover_w(); union(){ br(0); br(90); br(180); br(270); } }

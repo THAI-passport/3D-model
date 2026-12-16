@@ -26,6 +26,6 @@ The lens itself is bought, not printed.
 - Pivot: M8x45 ISO 4017 bolt through the upright into a captive M8 nut in each trunnion; a printed 6-lobe knob is the
   friction lock (no metal tilt brake). Tilt range -30..+60 deg. Pivot height 280 mm.
 - Stand = 2 posts that drop into 2 skids (locked by printed pins) + 2 ties (each tie is 2 printed halves joined by a bowtie key)
-  that slide into dovetail channels in the skids. Every part fits a 330 x 320 plate together with others (7 plates for everything, each under ~4.6 h estimated so none passes 6 h).
+  that slide into dovetail channels in the skids. Every part fits a 330 x 320 plate together with others (5 plates for everything incl. the lens cover, each under 5.5 h estimated so none should pass 6 h).
 - Tripod boss kept on the ring (it does not clash with the stand).
 - PETG at 250 C nozzle / 70 C bed (A2L max bed 80 C).

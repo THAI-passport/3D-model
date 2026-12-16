@@ -43,7 +43,7 @@ for st in $STAGES; do
           echo "== $m/$name"
           python3 "$HERE/pack_parts.py" --out "$tmp" --bed "$BED" --max-z "${MAX_Z:-1000}" --margin "$margin" --gap "$gap" --step "$step" "${opts[@]}" "${args[@]}"
           cp "$tmp/layout.png" "$PROJ/exports/$m/$name.layout.png"
-          python3 "$HERE/make_bambu_project.py" "$PROJ/exports/$m/$name.3mf" --bed "$BED" --names "$tmp/plates.txt" "$tmp"/plate_*.stl
+          python3 "$HERE/make_bambu_project.py" "$PROJ/exports/$m/$name.3mf" --bed "$BED" --names "$tmp/plates.txt" ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} "$tmp"/plate_*.stl
           rm -rf "$tmp"
         done <<< "${AUTOPACK:-}"
       done ;;

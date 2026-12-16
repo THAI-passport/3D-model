@@ -135,7 +135,10 @@ class Plate:
     def __init__(self, bw, bh, margin, gap):
         self.W, self.H = int(round(bw / RES)), int(round(bh / RES))
         self.occ = np.zeros((self.H, self.W), np.uint8)
-        m = int(math.ceil((margin - gap / 2.0) / RES)) + 1
+        # border band: the part mask is already inflated by infl px (gap/2 + 0.5 mm), so the band is the margin minus that,
+        # plus 1 px of raster slack; the 0.5 mm re-check in verify_and_export still enforces the real margin
+        infl = int(math.ceil((gap / 2.0 + 0.5) / RES))
+        m = int(math.ceil(margin / RES)) + 1 - infl
         if m > 0: self.occ[:m, :] = 1; self.occ[-m:, :] = 1; self.occ[:, :m] = 1; self.occ[:, -m:] = 1
         self.items = []     # (part, angle, pivot_xy_mm)
         self.near = None
@@ -279,6 +282,10 @@ def verify_and_export(plates, out, bw, bh, margin, gap):
         if len(masks) > 1 and mind < gap - 1.0: raise PackError('plate %d gap %.2f < %.2f' % (i, mind, gap))
         cen = (lo + hi) / 2; out_t = np.concatenate(meshes); out_t[:, :, 0] -= cen[0]; out_t[:, :, 1] -= cen[1]
         write_stl(os.path.join(out, 'plate_%02d.stl' % i), out_t)
+        with open(os.path.join(out, 'plate_%02d.parts' % i), 'w') as f:   # part name + bbox centre in plate STL coords (for per-object settings)
+            for (p, _, _), m in zip(pl.items, meshes):
+                c = (m[:, :, :2].reshape(-1, 2).min(0) + m[:, :, :2].reshape(-1, 2).max(0)) / 2 - cen
+                f.write('%s %.3f %.3f\n' % (p.base, c[0], c[1]))
         # preview
         pad = 4; canvas = np.full((int(bh) * 2 + 2 * pad, int(bw) * 2 + 2 * pad, 3), 245, np.uint8)
         cv2.rectangle(canvas, (pad, pad), (pad + int(bw) * 2, pad + int(bh) * 2), (120, 120, 120), 2)

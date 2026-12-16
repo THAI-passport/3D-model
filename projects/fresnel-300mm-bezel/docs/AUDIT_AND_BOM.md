@@ -46,7 +46,8 @@ Superseded v1 package: `../legacy/v1_package/`.
 | Printed rail wedge | 2 | 2 | bracket + collar |
 | Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
 | Printed stand lock pin | 2 | 2 | `stand_pin.stl`, 7 mm square, pushed in turned 45° |
-| Printed plates | 3 (bezel + stand together) | same | PETG, no supports; `print_a2l.3mf` is the recommended 3-plate auto-nested project (`print_a2l_roomy.3mf` = 5 plates) |
+| Printed lens cover | 1 | 1 | `lens_cover.stl`, D301 x 1.2 mm disc + 4 mm plug ring that presses into the front ring's lens window (6 ribs, 0.10 mm interference), pull tab between two brackets; light-coloured PETG |
+| Printed plates | 5 (bezel + stand + lens cover) | same | PETG, no supports; `print_a2l.3mf` is the recommended auto-nested project, each plate <= 5.5 h estimated, about 23.6 h total (`print_a2l_roomy.3mf` = 6 plates) |
 
 ## 4. Assembly
 **Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),
@@ -90,11 +91,11 @@ Every part is emitted flat on z=0 with no supports. Layer lines are the weak dir
 |---|---|---|---|
 | Front / rear half rings | flat, mating face down | lens weight, twist lugs, detents | in plane: lugs and detents are XY profiles, they flex along the layers (rule 4) |
 | Tripod boss, trunnion, rail bracket | flipped, flange on the bed | clamp / pivot bolt along the bore, bracket arm snap | bores are horizontal teardrops; bolt clamp acts along the layers. The bracket arm snap flexes in XY |
-| Rail bracket socket tower (36 mm tall) | vertical prism | rail weight as a side load on the tower | **across layers** at the tower base: the one bezel part loaded this way. Use 4 walls; check for cracks at the base after the first print |
+| Rail bracket socket tower (36 mm tall) | vertical prism | rail weight as a side load on the tower | **across layers** at the tower base: the one bezel part loaded this way. 3 walls in the 3MF since the Dec 16 time cut (stress 0.13-0.5 MPa); set 4 walls on this one object if you want the extra margin (about +0.1 h); check for cracks at the base after the first print |
 | Focal target collar | socket axis vertical | wedge clamp pushes the wall outwards | across layers, small load (hand-pushed wedge) |
-| Rail wedges, bowtie keys, tie keys, safety pins | flat extrusions | shear / slide in their own plane | in plane |
+| Rail wedges, bowtie keys, tie keys, safety pins, lens cover | flat extrusions | shear / slide in their own plane | in plane |
 | Stand post | flat on its outer face | side push and fore-aft push at the pivot | in plane (bending tension runs along the layers) |
-| Stand skid | upright, slot open on top | post rocks sideways in the slot | **across layers** in the 7.8 mm slot walls: ≈6.9 MPa at a 20 N side push, ≈3x below PETG's cross-layer strength |
+| Stand skid | upright, slot open on top | post rocks sideways in the slot | **across layers** in the 7.8 mm slot walls: ≈6.9 MPa at a 20 N side push, ≈3x below PETG's cross-layer strength with 4 walls; the 3MF now uses 3 walls / 10 % (Dec 16 time cut), so less margin (not re-calculated) |
 | Stand lock pin, half ties, knobs | flat | shear / tension / torque in plane | in plane |
 
 **Warping.** The half rings are 282 x 282 mm (front) and 277 x 277 mm (rear) on the bed and thin, so their arc ends can lift on the open-frame A2L.

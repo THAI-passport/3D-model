@@ -50,7 +50,7 @@ write them into `docs/AUDIT_AND_BOM.md`. Only then change clearance parameters.
 - **A4 done in docs** (`AUDIT_AND_BOM.md` section 7). Two parts take load across layer lines: the rail bracket's socket tower and the
   skid slot walls (≈3x margin by hand calc). Not changed.
 - **B1, B3, B4, B5, B6 done** (`--tries`, disk cache, `--groups`, `--brim`, height gate and gram estimate per plate, `tools/test_pack_parts.py`
-  in `verify/run_all.sh`). Print time per plate: estimated by a volumetric model in `pack_parts.py` (`--profile`, `--max-hours`; uncalibrated, ±30 %), capped at 4.6 h so no plate passes 6 h (Dec 16). Real slicer times still unverified. **B2 not done:** no part here has a second printable face.
+  in `verify/run_all.sh`). Print time per plate: estimated by a volumetric model in `pack_parts.py` (`--profile`, `--max-hours`; uncalibrated, ±30 %), capped at 5.5 h estimated (Dec 16; was 4.6 h, raised to cut the plate count) so no plate should pass 6 h. Real slicer times still unverified. **B2 not done:** no part here has a second printable face.
 - **C2 done:** plates are named from their parts (`plates.txt` -> `make_bambu_project.py --names`). Per-plate brim settings in
   `model_settings.config` were not added (not confirmed that Studio honours them).
 - **C1 and C3 not done:** the Studio GUI check needs the owner, and no slicer could be run headless here (OrcaSlicer/Studio downloads blocked).

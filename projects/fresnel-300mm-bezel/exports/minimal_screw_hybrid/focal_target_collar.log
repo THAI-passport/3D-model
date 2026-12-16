@@ -6,12 +6,13 @@ ECHO: "Assembled thickness 17.15 | cone half-angle 22.62"
 ECHO: "Lug head top z 14.55 vs tunnel ceiling 15.55 (margin 1)"
 ECHO: "R_pin 156.85 | rail centre R_rail 180.6 | nearest rail face to cone edge 20.4 mm"
 ECHO: "STANDNUM 280 8.575 180.6 369.975 207.4 150 235 205 50 0.6 17 8.5"
-ECHO: "STAND: pivot h 280 | upright faces |x| 193.4..207.4 | rail tip clearance @60 deg 26.2 | collar 35.3 | ring vs ties 66.6"
+ECHO: "STAND: pivot h 280 | upright faces |x| 193.4..207.4 | rail tip clearance @60 deg 26.2 | collar 35.3 | ring vs ties 81.6"
+ECHO: "COVER: disc D 301 x 1.2 mm | plug D 290.2 x 4 | tab to r 179.4 at 45 deg"
 Geometries in cache: 16
 Geometry cache size in bytes: 32384
 CGAL Polyhedrons in cache: 4
 CGAL cache size in bytes: 573840
-Total rendering time: 0:00:00.255
+Total rendering time: 0:00:00.244
    Top level object is a 3D object:
    Simple:        yes
    Vertices:      184
