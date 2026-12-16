@@ -13,7 +13,7 @@ Prompt and requirements: `spec.md`.
   Bed margin >= 4.7 mm on every plate, measured from the 3MF; `<mode>/print_a2l.layout.png` shows the layout.
   Settings per part and how the time is estimated: `docs/PRINT_SETTINGS_AND_LIMITS.md`.
 - `print_a2l_brim.3mf` — 7 plates with room for a 5 mm brim round every part. `print_a2l_roomy.3mf` — 7 plates, >= 8.8 mm margin.
-- `bezel_only.3mf` (3 plates) / `stand_only.3mf` (4 plates) — print the bezel first, the stand later; plus single-part 3MFs. `plate_1-3.3mf` are the old hand layouts, kept for reference only: they put far more than 6 h on one plate.
+- `bezel_only.3mf` (3 plates) / `stand_only.3mf` (4 plates) — print the bezel first, the stand later; plus single-part 3MFs. `plate_1-3.3mf` are the old hand layouts, kept for reference only: they were not split by print time, so do not use them for the 6 h limit.
 - Layouts come from `AUTOPACK` in `build.conf`; method and limits: `../../docs/PLATE_PACKING.md`; what is done and open:
   `docs/TODO_OPUS_PLATES.md`. **Not verified:** opening in the Bambu Studio GUI, slicing, printing.
 - The 3MFs carry Bambu's PLA preset; pick your PETG filament preset in Studio before slicing.
