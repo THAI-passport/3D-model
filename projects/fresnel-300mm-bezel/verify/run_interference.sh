@@ -4,12 +4,12 @@
 # tests: ff lens_front lens_rear cclr_rear cclr_front b{0,90,180,270}{f,r} bb cone_b ffin slide_{r,f}{0,90,270}
 # Expected for a healthy design: every test EMPTY/0, EXCEPT intentional snap interference
 #   (detent bumps/hooks: ff at twist 0.1..1, slide_f* while the leg bump rides the front OD).
-HERE="$(cd "$(dirname "$0")" && pwd)"; OS="${OPENSCAD:-/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD}"
+HERE="$(cd "$(dirname "$0")" && pwd)"; OS="$HERE/../../../tools/scad.sh"   # finds OpenSCAD, adds --backend=manifold when supported
 OUT="${OUT:-${TMPDIR:-/tmp}/fresnel_interf}"; mkdir -p "$OUT"
 m=$1; tw=$2; shift 2; dd=${DD:-0}
 for t in "$@"; do
  ( f=$OUT/i_${m}_${tw}_${dd}_${t}$TAG
-   $OS --backend=manifold -o $f.stl -D 'render_part="none"' -D "fastener_mode=\"$m\"" -D "t=\"$t\"" -D "tw=$tw" -D "dd=$dd" $EXTRA "$HERE/interference.scad" > $f.log 2>&1
+   $OS -o $f.stl -D 'render_part="none"' -D "fastener_mode=\"$m\"" -D "t=\"$t\"" -D "tw=$tw" -D "dd=$dd" $EXTRA "$HERE/interference.scad" > $f.log 2>&1
    if [ -s $f.stl ]; then v=$(python3 "$HERE/../../../tools/stlcheck.py" $f.stl | grep -o 'vol=[^m]*'); else v="EMPTY (0)"; fi
    echo "$m tw=$tw dd=$dd $t$TAG -> $v" ) &
 done; wait

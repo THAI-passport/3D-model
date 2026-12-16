@@ -5,13 +5,18 @@ ECHO: "Pocket ID 301.8 | pocket depth 3.15 (lens 2.8, play 0.35)"
 ECHO: "Assembled thickness 17.15 | cone half-angle 22.62"
 ECHO: "Lug head top z 14.55 vs tunnel ceiling 15.55 (margin 1)"
 ECHO: "R_pin 156.85 | rail centre R_rail 180.6 | nearest rail face to cone edge 20.4 mm"
-Geometries in cache: 39
-Geometry cache size in bytes: 269704
-CGAL Polyhedrons in cache: 31
-CGAL cache size in bytes: 4947250
-Total rendering time: 0:00:00.059
-   Top level object is a 3D object (manifold):
-   Status:     NoError
-   Genus:      0
-   Vertices:     1131
-   Facets:       2258
+ECHO: "STANDNUM 280 8.575 180.6 369.975 207.4 150 235 205 50 0.6 17 8.5"
+ECHO: "STAND: pivot h 280 | upright faces |x| 193.4..207.4 | rail tip clearance @60 deg 26.2 | collar 35.3 | ring vs ties 66.6"
+Geometries in cache: 36
+Geometry cache size in bytes: 363976
+CGAL Polyhedrons in cache: 18
+CGAL cache size in bytes: 11538024
+Total rendering time: 0:00:02.282
+   Top level object is a 3D object:
+   Simple:        yes
+   Vertices:     1115
+   Halfedges:    3604
+   Edges:        1802
+   Halffacets:   1386
+   Facets:        693
+   Volumes:         2

@@ -1,0 +1,19 @@
+#!/bin/bash
+# Project checks for `tools/pipeline.sh projects/fresnel-300mm-bezel verify`.
+# 1) locked-state interference, both modes (every test must print EMPTY or |vol| < 1)
+# 2) positive control: a negative fit clearance must make front∩rear NON-empty
+# 3) trunnion bracket slide-on path (changed in Dec 2026 by the M8 nut trap)
+# 4) tabletop stand: tilt sweep, table clearance, tipping and friction-lock margins (+ positive controls)
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"; fail=0
+for m in toolless_twist_lock minimal_screw_hybrid; do
+  "$HERE/run_interference.sh" $m 0 ff lens_front lens_rear cclr_rear cclr_front b0f b0r b90f b90r b180f b180r b270f b270r cone_b bb | tee -a /tmp/fresnel_verify.txt
+  for d in 1 8 16 25; do DD=$d "$HERE/run_interference.sh" $m 0 slide_r0; done | tee -a /tmp/fresnel_verify.txt
+done
+EXTRA="-D fit_clearance=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 ff | tee -a /tmp/fresnel_verify.txt
+grep -v CONTROL /tmp/fresnel_verify.txt | awk '/vol=/{v=$NF; sub("vol=","",v); if (v+0 > 1 || v+0 < -1) {print "OVERLAP:", $0; bad=1}} END{exit bad}' || fail=1
+grep CONTROL /tmp/fresnel_verify.txt | grep -q 'vol=' || { echo "POSITIVE CONTROL FAILED (overlap not detected)"; fail=1; }
+rm -f /tmp/fresnel_verify.txt
+python3 -I "$HERE/stand_check.py" --control || fail=1
+[ $fail -eq 0 ] && echo "ALL PROJECT CHECKS PASSED" || echo "PROJECT CHECKS FAILED"
+exit $fail

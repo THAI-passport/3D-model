@@ -1,6 +1,7 @@
 # TODO — printable tabletop stand with tilt
 
-Status: **not started** (v2 has trunnion pivot points but no stand). Written as a brief so another agent/session can design it
+Status: **done in CAD (not printed)**, see `STAND.md`. Open questions answered with defaults recorded in `../spec.md`.
+Original brief kept below. Written as a brief so another agent/session can design it
 without re-deriving the interface. Read `AGENTS.md` and the top of `src/fresnel_300mm_mount_v2.scad` first.
 
 ## Goal

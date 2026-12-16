@@ -1,3 +1,10 @@
+#!/usr/bin/env python3
+"""Validate printable STLs: watertight, volume, size, bed fit, edge margin, overhang/bridge report.
+usage: stlcheck.py [--bed WxH] [--max-z Z] [--margin M] file.stl ...
+Exit 1 on an open mesh, a part larger than the bed or taller than MAX_Z.  Margins below M only warn.
+Margin assumes the slicer centres the part's bounding box on the bed.
+ovh  = area (mm2) of downward faces steeper than 45 deg from vertical, not on the bed (needs support unless it bridges)
+brg  = area of flat downward faces above the bed (bridges / roofs; fine when short)"""
 import sys, numpy as np, struct, re
 def load(p):
     b=open(p,'rb').read()
@@ -17,15 +24,26 @@ def info(p):
     d={}
     for a,b in e: d[(a,b)]=d.get((a,b),0)+1
     bad=sum(1 for (a,b),c in d.items() if d.get((b,a),0)!=c)
-    return dict(tris=len(v),vol=round(vol,1),bbox=(lo.round(2).tolist(),hi.round(2).tolist()),size=(hi-lo).round(2).tolist(),open_edges=bad)
+    cr=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]); ar=np.linalg.norm(cr,axis=1)/2
+    nz=np.divide(cr[:,2],2*ar,out=np.zeros_like(ar),where=ar>0)
+    above=v[:,:,2].min(1)>lo[2]+0.05
+    ovh=ar[above&(nz<-0.7072)&(nz>-0.999)].sum(); brg=ar[above&(nz<=-0.999)].sum()
+    return dict(tris=len(v),vol=round(vol,1),bbox=(lo.round(2).tolist(),hi.round(2).tolist()),size=(hi-lo).round(2).tolist(),
+                open_edges=bad,ovh=round(float(ovh)),brg=round(float(brg)))
 if __name__=='__main__':
-    # usage: stlcheck.py [--bed WxH] file.stl ...   -> prints volume/bbox/open edges; exit 1 on open edges or bed overflow
-    args=sys.argv[1:]; bed=None; rc=0
-    if args and args[0]=='--bed':
-        bed=[float(x) for x in args[1].lower().split('x')]; args=args[2:]
+    args=sys.argv[1:]; bed=None; maxz=None; mm=0.0; rc=0
+    while args and args[0].startswith('--'):
+        k=args.pop(0); val=args.pop(0)
+        if k=='--bed': bed=[float(x) for x in val.lower().split('x')]
+        elif k=='--max-z': maxz=float(val)
+        elif k=='--margin': mm=float(val)
     for p in args:
-        i=info(p); sz=i['size']; flag=[]
+        i=info(p); sz=i['size']; flag=[]; marg=''
         if i['open_edges']: flag.append('NOT WATERTIGHT'); rc=1
-        if bed and (sz[0]>bed[0] or sz[1]>bed[1]): flag.append('EXCEEDS BED'); rc=1
-        print('%-34s vol=%9.1f mm3  size=%s  tris=%d  %s'%(p.split('/')[-1],float(i['vol']),[float(x) for x in sz],i['tris'],' '.join(flag) or 'ok'))
+        if bed:
+            m=min((bed[0]-sz[0])/2,(bed[1]-sz[1])/2); marg=' margin=%5.1f'%m
+            if m<0: flag.append('EXCEEDS BED'); rc=1
+            elif m<mm: flag.append('WARN margin<%g'%mm)
+        if maxz and sz[2]>maxz: flag.append('TOO TALL'); rc=1
+        print('%-30s vol=%9.1f mm3 size=%s%s ovh=%d brg=%d  %s'%(p.split('/')[-1],float(i['vol']),[float(x) for x in sz],marg,i['ovh'],i['brg'],' '.join(flag) or 'ok'))
     sys.exit(rc)

@@ -39,13 +39,13 @@ Superseded v1 package: `../legacy/v1_package/`.
 | M3 hex nut | **0** | **4** | pressed into the rear ring before joining |
 | 1/4"-20 heat-set insert (8.3 mm hole) | 1 | 1 | tripod boss |
 | M5 heat-set insert (6.6 mm hole) | 2 (tripod anti-rotation, optional) + 1 (collar) | same | + 2 more only if `rail_clamp_mode="m5_insert"` |
-| Trunnion pivot hardware (8.3 mm hole x 2) | 2 | 2 | M8 insert or bolt per your pivot |
-| 2020 aluminium extrusion | 1, **≥ 400 mm** | same | starts ~9 mm ahead of the lens plane |
+| Trunnion pivot hardware | 2 x M8x45 bolt + 2 x M8 nut | same | nut is captive in a slot in each trunnion; see `STAND.md` |
+| 2020 aluminium extrusion | 1, **400–410 mm** | same | starts ~9 mm ahead of the lens plane; longer hits the table at +60° on the stand |
 | Printed T-safety-pin | 4 (optional) | 0 | `safety_pin.stl` |
 | Printed bowtie key | 0 | 4 | `bowtie_key.stl` |
 | Printed rail wedge | 2 | 2 | bracket + collar |
 | Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
-| Printed plates | 2 | 2 | PETG or annealed HT-PLA, no supports |
+| Printed plates | 2 (+4 for the stand) | same | PETG, no supports; `print_a2l.3mf` is the recommended 6-plate project |
 
 ## 4. Assembly
 **Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),
@@ -61,6 +61,14 @@ lower them straight down, then rotate **both rear halves together as one rigid p
 - Mode B axial push-on: hooks overlap the skirt only while riding in (intended flex); 0 when seated; catch within 0.5 mm of lift.
 - Bracket slide-on, 25°→1°: rear ring 0 overlap in both modes; Mode A leg bump overlaps the front OD by ≤ 0.6 mm (≈21 mm3, designed flex) and 0 when seated.
 - Hand-calc flexure strain: detent/hook arms 0.33 %, bracket leg arm ≈ 0.5 % (PETG yield ≈ 4 %).
+
+## 5b. Changes for the A2L and the stand (Dec 2026)
+- Printer profile `printers/bambu_a2l.conf` (330 x 320 x 325, open frame, max bed 80 °C, from Bambu's A2L page). 0.4 mm nozzle assumed.
+- `tilt_trunnion`: captive M8 nut slot added, pivot hole deepened 18 → 20 mm. Stand added (`STAND.md`).
+- Re-verified with `verify/run_all.sh` on OpenSCAD 2021.01 (CGAL, no Manifold available in that environment): every locked-state
+  test in both modes EMPTY or a coplanar contact (|vol| < 1), bracket slide at 25/16/8/1 clear, positive control non-empty,
+  stand sweep PASS. Unchanged parts export the same volumes as the Manifold build (e.g. front_segment 100346.2 vs 100346.0).
+- New default package `print_a2l.3mf` prints the front halves one per plate (18.9 mm margin) instead of plate 1's 1.3 mm.
 
 ## 6. Not verified / caveats
 - **No physical print.** Snap forces, detent feel, press-fit of nuts and the wedge clamp are untested. Tune `snap_clearance`, `dovetail_clearance` (0.20 total), `bump_h`, `hook_retain_slope` with a test coupon first.

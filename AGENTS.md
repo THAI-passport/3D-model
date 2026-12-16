@@ -9,21 +9,31 @@ verification scripts, exported STLs and documentation. Current projects:
 
 | Project | What | Status |
 |---|---|---|
-| `projects/fresnel-300mm-bezel` | 300 mm / 360 mm-FL Fresnel bezel + focal rail for a Bambu Lab A2L; v2 has `fastener_mode` = tool-less twist-lock or 4-screw hybrid | v2 geometry verified in CAD only; **never test-printed**. Open: tabletop tilt stand (`docs/TODO_TABLETOP_STAND.md`) |
+| `projects/fresnel-300mm-bezel` | 300 mm / 360 mm-FL Fresnel bezel + focal rail + tilt stand for a Bambu Lab A2L; `fastener_mode` = tool-less twist-lock or 4-screw hybrid | verified in CAD only; **never test-printed** |
+
+## The pipeline (read `docs/PIPELINE.md`)
+prompt → `spec.md` → `src/<name>.scad` → STL → validation → 3MF. Drive it with `tools/pipeline.sh projects/<p> [spec build verify package]`;
+start a project with `tools/new_project.sh <name> "<prompt>" <printer>`. Write the spec (requirements, open questions,
+defaults you chose) before the SCAD. A stage's gate must pass before the next stage.
 
 ## Repo layout (every project follows this)
 ```
 AGENTS.md  CLAUDE.md  README.md
+printers/<id>.conf          printer profile: BED, MAX_Z, NOZZLE, MAX_BED_C, ENCLOSED, MATERIALS, MIN_MARGIN
 tools/                      generic helpers, project-independent
+  pipeline.sh               stage driver (spec/build/verify/package)
+  new_project.sh            copy the template, fill name/prompt/printer
+  scad.sh                   finds OpenSCAD; adds --backend=manifold when supported
   build.sh                  export all parts x all modes, then verify  (tools/build.sh projects/<p>)
-  stlcheck.py               watertight check, volume, bbox, --bed WxH overflow check
+  stlcheck.py               watertight, volume, bbox, --bed/--max-z/--margin, overhang and bridge counts
   make3mf.py                one STL -> bed-centred 3MF (--center for single parts)
   make_bambu_project.py     several plate STLs -> ONE multi-plate 3MF (Bambu Studio plate list)
 projects/<name>/
-  README.md                 one-page summary + how to print/assemble
-  build.conf                SCAD path, mode variable, modes, part list, bed size
+  README.md                 one-page summary + how to print/assemble + slicer settings
+  spec.md                   prompt, checkable requirements, open questions, defaults taken
+  build.conf                SCAD path, mode variable, modes, part list, PRINTER, PACKAGES
   src/<name>.scad           THE design file (single source of truth)
-  verify/                   project-specific checks (interference.scad, run_interference.sh, plate packer)
+  verify/                   project-specific checks; run_all.sh runs them all and exits non-zero on failure
   exports/<mode>/*.stl      generated; never hand-edit; regenerate with tools/build.sh
   docs/                     AUDIT_AND_BOM.md etc. (findings, BOM, assembly, caveats)
   legacy/                   superseded inputs, kept read-only for reference
@@ -34,8 +44,8 @@ relative paths); generated artefacts live only under `exports/`; scratch work go
 
 ## Toolchain
 - OpenSCAD **snapshot with Manifold** (`brew install --cask openscad@snapshot`; the plain `openscad`
-  cask is disabled). Binary: `/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD`; always pass `--backend=manifold`
-  (full-ring CGAL renders take minutes; Manifold takes seconds). Override with `OPENSCAD=...`.
+  cask is disabled). Always call it through `tools/scad.sh`, which finds the binary (`$OPENSCAD`, the macOS app,
+  `openscad-nightly`, `openscad`) and adds `--backend=manifold` when supported. Plain OpenSCAD 2021 (CGAL) works, slower.
 - Python 3 + numpy for `tools/stlcheck.py`; the plate packer also needs opencv-python + matplotlib.
 - OpenSCAD PNG export needs a GL context and fails headless — verify numerically, not by screenshot.
 
@@ -51,13 +61,13 @@ relative paths); generated artefacts live only under `exports/`; scratch work go
 5. **Hard stops for anything that could pinch or crush**: the stop must be a face-to-face contact, not a fastener preload.
 6. Prefer **one STL printed N times** over N distinct STLs; check symmetry before claiming two halves are identical.
 7. Provide a `fastener_mode`-style switch when the user wants variants; both variants must pass the same verification.
-8. Design for the user's printer: bed size comes from `build.conf` (`BED=330x320` for the A2L). Whole-plate layouts are
+8. Design for the user's printer: bed and height come from `printers/<PRINTER>.conf` (A2L: 330 x 320 x 325). Whole-plate layouts are
    tuned for default dimensions — keep a warning/echo when a parameter change invalidates them.
 
 ## Workflow for any new or changed part
 1. Read `projects/<p>/docs/` and the top of the `.scad` first — they record decisions and known limits.
 2. Edit `src/*.scad`. Compile the affected part: `OpenSCAD --backend=manifold -o /tmp/x.stl -D 'render_part="..."' file.scad`.
-3. `tools/build.sh projects/<p>` — must finish with every STL **watertight (`open_edges=0`) and within the bed** in **every mode**.
+3. `tools/pipeline.sh projects/<p> build` — must finish with every STL **watertight (`open_edges=0`) and within the bed** in **every mode**.
 4. Run `projects/<p>/verify/run_interference.sh` for the relevant tests. Expected result for a healthy design is `EMPTY`
    everywhere **except intentional snap interference** (document each exception). Always run a **positive control**
    (deliberately break a clearance with `EXTRA="-D x=-0.5"` and confirm the check turns non-empty) so an empty result means something.
@@ -85,4 +95,4 @@ relative paths); generated artefacts live only under `exports/`; scratch work go
 - A lone 330.8 mm half-ring does not fit a 330 mm bed unrotated; rotate 45 deg (`single_part_rot`) or use the nested plate layouts.
 - Report plate margins from the 3MF, not from the STL; and read the printer's real printable area/skirt/brim from the slicer profile
   (`/Applications/BambuStudio.app/Contents/Resources/profiles/BBL/machine|process`) instead of assuming. The Bambu CLI segfaults headless here, so slicing is unverified.
-- After changing parts or plates re-run: `tools/build.sh`, then `tools/make_bambu_project.py exports/<mode>/all_plates.3mf --bed 330x320 exports/<mode>/plate_1.stl exports/<mode>/plate_2.stl` for each mode.
+- After changing parts or plates re-run: `tools/pipeline.sh projects/<p>` (build, verify, package every 3MF in `PACKAGES`).

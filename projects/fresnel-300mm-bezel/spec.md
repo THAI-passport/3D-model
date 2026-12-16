@@ -1,0 +1,30 @@
+# fresnel-300mm-bezel — spec
+
+## Prompt
+Bezel and focal rail for a 300 mm / 360 mm focal-length circular Fresnel lens (PMMA, 2.8 mm rim), printable on a
+Bambu Lab A2L, plus a tabletop stand that tilts the lens and locks at any angle (`docs/TODO_TABLETOP_STAND.md`).
+The lens itself is bought, not printed.
+
+## Requirements (each one is checked by `verify/run_all.sh` or `tools/build.sh`)
+- Function: hold the lens without pinching it (floating pocket, hard face-to-face stops); carry a 2020 focal rail and a
+  target collar at the focus; tilt about the two trunnions and hold any angle from -30 to +60 deg.
+- Fit: lens 300 mm dia, 2.8 mm rim (measure the real lens before printing); 2020 extrusion; M8 pivot bolts.
+- Printer: bambu_a2l (`../../printers/bambu_a2l.conf`, 330 x 320 x 325 mm, open frame). Every part fits; parts printed
+  on their own keep >= 10 mm to the bed edge. Plate 1 (both front halves together) has only 1.3 mm, so the A2L package
+  prints the front halves one at a time.
+- Material: PETG (sun and heat near the focal spot; the A2L is open-frame, so no ABS/ASA).
+- Hardware: bezel 0 screws (twist-lock) or 4 x M3 (hybrid); stand 2 x M8x45 bolts + 2 x M8 nuts; inserts as in the BOM.
+- Acceptance checks: zero interference in the locked state in both modes, assembly sweeps clear, positive controls
+  fire; stand tilt sweep clear of the stand and the table from -30 to +60 deg; tipping margin >= 1.5;
+  friction lock holds the front-heavy load at hand torque.
+
+## Open questions for the user
+- Real lens rim thickness and OD (pocket clearances assume the supplied 2.8 mm / 300 mm).
+- Rail length: at +60 deg tilt the rail tip must stay above the table; keep the 2020 rail <= about 410 mm.
+
+## Decisions taken without the user (defaults)
+- Pivot: M8x45 ISO 4017 bolt through the upright into a captive M8 nut in each trunnion; a printed 6-lobe knob is the
+  friction lock (no metal tilt brake). Tilt range -30..+60 deg. Pivot height 280 mm.
+- Stand = 2 uprights + 2 ties (each tie is 2 printed halves joined by a bowtie key) that slide into dovetail channels.
+- Tripod boss kept on the ring (it does not clash with the stand).
+- PETG at 250 C nozzle / 70 C bed (A2L max bed 80 C).
