@@ -6,13 +6,14 @@ focal rail, and a tabletop stand that tilts -30..+60° and locks with two knobs.
 Prompt and requirements: `spec.md`.
 
 ## Print on the A2L
-- **`exports/<mode>/print_a2l.3mf`** — recommended: ONE Bambu Studio project, **3 plates, 29 parts, auto-nested** by `tools/pack_parts.py`
-  (plate names in Studio say what is on them):
-  plate 1 = both stand posts and skids with the brackets, trunnions, knobs, pins and keys (17 parts, ~990 g),
-  plate 2 = one front + one rear half ring with the 4 tie halves inside the ring, plate 3 = the other two half rings.
-  Bed margin >= 5.4 / 5.7 / 5.7 mm (Mode B 5.3 / 5.6 / 5.6), measured from the 3MF; `<mode>/print_a2l.layout.png` shows the layout.
-- `print_a2l_brim.3mf` — 5 plates with room for a 5 mm brim round every part. `print_a2l_roomy.3mf` — 5 plates, >= 7 mm margin.
-- `bezel_only.3mf` (2 plates) / `stand_only.3mf` (2 plates) — print the bezel first, the stand later; plus single-part 3MFs.
+- **`exports/<mode>/print_a2l.3mf`** — recommended: ONE Bambu Studio project, **7 plates, 29 parts, auto-nested** by `tools/pack_parts.py`,
+  **each plate about 4.6 h or less** (estimate at 0.24 mm layers, PETG; capped so no plate passes 6 h even if the estimate is 30 % low):
+  plates 1-2 = a stand post + a front half ring each, 3-4 = a skid + a rear half ring each, 5 = tripod boss, trunnions and small parts,
+  6 = three half ties, knobs and pins, 7 = the last half tie and the rail bracket. About 29 h and 1.1-1.2 kg in total.
+  Bed margin >= 4.7 mm on every plate, measured from the 3MF; `<mode>/print_a2l.layout.png` shows the layout.
+  Settings per part and how the time is estimated: `docs/PRINT_SETTINGS_AND_LIMITS.md`.
+- `print_a2l_brim.3mf` — 7 plates with room for a 5 mm brim round every part. `print_a2l_roomy.3mf` — 7 plates, >= 8.8 mm margin.
+- `bezel_only.3mf` (3 plates) / `stand_only.3mf` (4 plates) — print the bezel first, the stand later; plus single-part 3MFs. `plate_1-3.3mf` are the old hand layouts, kept for reference only: they put far more than 6 h on one plate.
 - Layouts come from `AUTOPACK` in `build.conf`; method and limits: `../../docs/PLATE_PACKING.md`; what is done and open:
   `docs/TODO_OPUS_PLATES.md`. **Not verified:** opening in the Bambu Studio GUI, slicing, printing.
 - The 3MFs carry Bambu's PLA preset; pick your PETG filament preset in Studio before slicing.

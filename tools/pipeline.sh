@@ -35,6 +35,7 @@ for st in $STAGES; do
           items="${items//@BEZEL/${BEZEL_ITEMS:-}}"; items="${items//@STAND/${STAND_ITEMS:-}}"; items="${items//@EXTRA/$extra}"
           # tokens --opt=value are pack_parts options (--brim=5 --tries=6); PACK_OPTS / PACK_GROUPS apply to every line
           args=(); opts=(${PACK_OPTS:-}); [ -n "${PACK_GROUPS:-}" ] && opts+=(--groups "$PACK_GROUPS")
+          [ -n "${PRINT_PROFILE:-}" ] && opts+=(--profile "$PRINT_PROFILE")
           for it in $items; do
             if [[ "$it" == --*=* ]]; then opts+=("${it%%=*}" "${it#*=}"); else args+=("$PROJ/exports/$m/${it%%:*}.stl${it#"${it%%:*}"}"); fi
           done

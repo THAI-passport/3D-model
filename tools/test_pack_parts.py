@@ -2,7 +2,8 @@
 """Self-test for pack_parts.py (run by verify/run_all.sh; exits non-zero on failure).
 1. a normal pack of simple boxes verifies (no overlap, margins, gap) and honours a group;
 2. POSITIVE CONTROL: two parts forced onto overlapping positions must be rejected by the 0.5 mm re-check;
-3. POSITIVE CONTROL: a part forced past the requested bed margin must be rejected."""
+3. POSITIVE CONTROL: a part forced past the requested bed margin must be rejected;
+4. a print-time cap (--max-hours) splits plates that would fit by area, and every plate stays under it."""
 import os, sys, tempfile, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('PACK_CACHE', tempfile.mkdtemp(prefix='packcache_'))
@@ -32,4 +33,10 @@ pl = pp.Plate(330, 320, 5, 3); p = pp.Part(A, 0); pl.items = [(p, 0.0, np.array(
 try: pp.verify_and_export([pl], os.path.join(d, 'ctl2'), 330, 320, 5, 3); e2 = None
 except pp.PackError as e: e2 = str(e)
 print('control margin   ->', e2 or 'NOT CAUGHT'); ok &= e2 is not None and 'margin' in e2
+free, _ = pp.pack([B + ':4'], 330, 320, 5, 3, 15, 325)
+one = pp.Part(B, 0).hours; pp.MAX_H = pp.PLATE_SETUP_H + 2.5 * one
+capped, _ = pp.pack([B + ':4'], 330, 320, 5, 3, 15, 325); pp.MAX_H = None
+hrs = [round(pl.hours, 2) for pl in capped]
+print('time cap: %d plate(s) free, %d with a cap of %.2f h, plate hours %s' % (len(free), len(capped), pp.PLATE_SETUP_H + 2.5 * one, hrs))
+ok &= len(free) == 1 and len(capped) == 2 and max(hrs) <= pp.PLATE_SETUP_H + 2.5 * one + 1e-9
 print('RESULT:', 'PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)

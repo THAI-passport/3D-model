@@ -13,8 +13,8 @@
  "filament_prime_volume": [
   "30"
  ],
- "layer_height": "0.2",
- "wall_loops": "2",
+ "layer_height": "0.24",
+ "wall_loops": "3",
  "sparse_infill_density": "15%",
  "enable_support": "0",
  "support_type": "tree(auto)",

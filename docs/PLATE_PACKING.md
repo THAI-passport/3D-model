@@ -24,8 +24,12 @@ the item list is ignored). `--brim B` adds B to the margin (the brim must stay o
 stays clear of its neighbours; two neighbouring brims may meet, Studio merges them). `--max-z` rejects parts taller than the printer.
 Silhouettes and rotated masks are cached on disk by STL hash in `$PACK_CACHE` (default `~/.cache/3dmodel-pack/`), so a rerun skips the
 rasterising. Each plate gets a name from its biggest parts ("2x stand upright, 2x stand skid +12 small"), written to `plates.txt` and
-used by `make_bambu_project.py --names` as the plate name in Studio, and a filament estimate (volume x 1.27 g/cm3 x 0.6 for
-walls + infill; not from a slicer).
+used by `make_bambu_project.py --names` as the plate name in Studio, and a print-time and filament estimate per part (below).
+**Print time** (Dec 16): `--profile "name:walls:top_bottom:infill% ..."` (default 3:4:15), `--layer` (0.24), `--flow` (max volumetric
+flow, mm3/s; 12 = generic PETG) drive a volumetric model: wall volume = side area x walls x 0.45 mm, top/bottom = flat area x layers x
+layer height, the rest x infill; each printed at min(speed x line area, flow) x 0.8, plus 2 s per layer and 15 min per plate. Uncalibrated
+(no slicer here), so about +-30 %. `--max-hours H` closes a plate once adding the next unit would pass H; a unit alone over H is an error.
+The Fresnel project uses H = 4.6 so that no plate passes 6 h even 30 % slow (`build.conf` `PACK_OPTS`, `PRINT_PROFILE`).
 `margin` = minimum part-to-bed-edge distance, `gap` = minimum part-to-part distance, `step` = rotation search step (1-2 deg is tight and slow;
 10-15 deg is fast but costs a plate). Output per plate: part count, achieved margin, min gap, height. `*.layout.png` is a top view of every plate.
 
@@ -46,26 +50,26 @@ walls + infill; not from a slicer).
 
 Only Z-rotation, parts stay flat in their print orientation (the SCAD already emits every part flat on z=0, no supports).
 
-## Result for the Fresnel bezel (Mode A, 29 parts incl. 4 safety pins; Dec 16, after the stand split into post + skid)
-| package | plates | plate 1 | min margin (from the 3MF) |
+## Result for the Fresnel bezel (29 parts incl. 4 safety pins / bowtie keys; Dec 16, capped at 4.6 h estimated per plate)
+| package | plates | longest plate (est.) | min margin per plate (from the 3MF, Mode A) |
 |---|---|---|---|
-| `print_a2l` (margin 3.5) | **3** (was 4) | 17 parts: both posts and skids + brackets, trunnions, knobs, pins, keys | 5.4, 5.7, 5.7 mm |
-| `print_a2l_brim` (margin 3 + brim 5) | 5 | stand parts + small parts | >= 10 mm |
-| `print_a2l_roomy` (margin 7) | 5 | 16 parts | >= 8.9 mm |
-| `bezel_only` | 2 | 13 parts | 5.4 mm (Mode B 4.7, flagged TIGHT) |
-| `stand_only` | 2 | 11 parts | 7.2 mm |
-Mode B (bowtie keys) gives the same plate counts. Two plates are not reachable with this part set: the posts (296 mm) and skids
-(300 mm) do not fit inside the half rings' opening, and the parts' footprints add up to ~127 000 mm², 63 % of two usable plates.
+| `print_a2l` (margin 3.5) | **7** | 4.6 h | 5.2, 5.4, 5.5, 5.5, 5.2, 4.7, 34.7 mm |
+| `print_a2l_brim` (margin 3 + brim 5) | 7 | 4.6 h | >= 10.1 mm |
+| `print_a2l_roomy` (margin 7) | 7 | 4.6 h | >= 8.8 mm |
+| `bezel_only` | 3 | 4.6 h | 4.7, 5.6, 5.5 mm (Mode B 5.0, 5.5, 5.5) |
+| `stand_only` | 4 | 4.5 h | >= 7.4 mm |
+Mode B gives the same plate counts. Total for everything: about 29 h and 1.1-1.2 kg PETG (estimate). Without the time cap the same parts
+nest on 3 plates, but the stand plate is about 17 h (old settings) or 11-17 h (lean settings); see `PRINT_SETTINGS_AND_LIMITS.md`.
 
 ## Verified / not verified
-Verified: no overlaps at 0.5 mm raster, min gap >= 3.2 mm, margins above, heights <= 36 mm, `test_pack_parts.py` (normal pack, group kept
-together, forced overlap and forced margin violation both caught). Earlier (Dec 15) the Bambu Studio CLI parsed the 3MFs; it was not run on this machine. **Not verified:** opening in the Studio GUI, slicing (the CLI crashes headless), print time,
+Verified: no overlaps at 0.5 mm raster, min gap >= 3.3 mm, margins above, heights <= 36 mm, `test_pack_parts.py` (normal pack, group kept
+together, forced overlap and forced margin violation both caught, time cap splits 4 boxes onto 2 plates each under the cap). Earlier (Dec 15) the Bambu Studio CLI parsed the 3MFs; it was not run on this machine. **Not verified:** opening in the Studio GUI, slicing (the CLI crashes headless), real print time (the hours are a model),
 bed adhesion / warping of the half rings, any physical print. Grams are an estimate. The margin is a raster estimate (+-0.25 mm).
 
 ## Known limits
 - Z-rotation only (no flip to another face): no part in this project has a second printable face declared, so no allow-list yet.
 - Raster search at 1 mm: covered by the gap/2 + 0.5 mm inflation and caught by the 0.5 mm re-check, not by theory.
-- Greedy first-fit with restarts: better than one ordering, still not optimal. No print-time balancing between plates.
+- Greedy first-fit with restarts: better than one ordering, still not optimal. The time cap fills plates in order, so the last plate is often short (2.7 h).
 - One brim width for every part. A brim only on the big parts (what you want for the half rings) is set in Studio.
-- No headless slice: Bambu Studio's CLI crashed headless before, and downloading OrcaSlicer was not possible here, so no time/grams gate.
+- No headless slice: Bambu Studio's CLI crashed headless before, and downloading OrcaSlicer was not possible here, so the time/grams gate uses the model above, not a slice.
 - Full package run: ~8-10 min for 10 packages x 4 tries on a cold cache.

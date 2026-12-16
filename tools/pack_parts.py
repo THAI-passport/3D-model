@@ -2,7 +2,8 @@
 """Pack part STLs onto as few bed plates as possible (2-D raster nesting, Z-rotation only, parts stay flat).
 
 usage: pack_parts.py --out DIR [--bed 330x320] [--margin 5] [--gap 3] [--step 10] [--max-z 325] [--brim 0]
-                    [--tries 1] [--groups "a,b;c,d"] part.stl[:count] ...
+                    [--tries 1] [--groups "a,b;c,d"] [--max-hours 11] [--layer 0.24] [--flow 12]
+                    [--profile "name:walls:top_bottom:infill% ..."] part.stl[:count] ...
 
 Writes DIR/plate_01.stl, plate_02.stl, ... (each = the parts arranged on that plate, centred on the origin so that
 tools/make_bambu_project.py can centre it on a bed), DIR/plates.txt (one plate name per line), DIR/layout.png
@@ -13,6 +14,7 @@ tools/make_bambu_project.py can centre it on a bed), DIR/plates.txt (one plate n
           (each part keeps its own brim clear of its neighbours; two neighbouring brims may meet, Studio merges them and they snap apart)
   tries   number of part orderings tried (1 = largest first only); keeps fewest plates, then largest min margin
   groups  parts (STL base names) that must land on the same plate, e.g. "stand_knob,tilt_trunnion;rail_wedge,focal_target_collar"
+  max-hours  estimated print time per plate (volumetric model, see estimate()); profile = per-part walls/top-bottom/infill
 Silhouettes are cached on disk ($PACK_CACHE, default ~/.cache/3dmodel-pack), keyed by the STL's content hash.
 Method: first-fit decreasing by footprint area; per candidate rotation the silhouette is rasterised at 1 mm, every
 collision-free position is found with an FFT cross-correlation and the one hugging walls/other parts the most is taken
@@ -28,6 +30,29 @@ RES = 1.0   # mm per pixel for the search
 CACHE = os.environ.get('PACK_CACHE', os.path.join(os.path.expanduser('~'), '.cache', '3dmodel-pack'))
 RHO = 1.27e-3   # g/mm3 PETG (solid); grams in the report use x INFILL
 INFILL = 0.6
+# ---- print-time model (no slicer here; see docs/PLATE_PACKING.md "Print time").  Per part: walls + top/bottom + sparse infill.
+PROFILE = {}            # base name -> (walls, top/bottom layers, infill fraction); --profile "name:walls:tb:infill% ..."
+DEFAULT_PROFILE = (3, 4, 0.15)
+LAYER, LINE_W = 0.24, 0.45          # mm
+FLOW = 12.0                         # mm3/s max volumetric speed of the filament (Bambu "Generic PETG" class; PETG HF is faster)
+V_OUTER, V_INNER, V_FILL, V_SOLID = 120.0, 200.0, 250.0, 150.0   # mm/s requested speeds (capped by FLOW)
+ACCEL_EFF = 0.8                     # fraction of the requested flow reached on average (corners, short moves)
+SEC_PER_LAYER = 2.0                 # travel / layer change per part per layer
+PLATE_SETUP_H = 0.25                # heat-up, levelling, purge per plate
+MAX_H = None                        # --max-hours: open a new plate rather than exceed this estimate
+
+def estimate(tris, volume, height, base):
+    """(hours, grams) for one part with PROFILE settings: a volumetric-flow model, +-30 % until checked against a slice"""
+    walls, tb, fill = PROFILE.get(base, DEFAULT_PROFILE)
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]); ar = np.linalg.norm(n, axis=1) / 2
+    nz = n[:, 2] / np.maximum(2 * ar, 1e-12)
+    a_side, a_flat = ar[np.abs(nz) < 0.7].sum(), ar[np.abs(nz) >= 0.7].sum()
+    wall = min(volume, a_side * walls * LINE_W); solid = min(volume - wall, a_flat * tb * LAYER)
+    sparse = max(0.0, volume - wall - solid) * fill
+    f = lambda v: min(FLOW, v * LINE_W * LAYER) * ACCEL_EFF
+    outer = min(wall, a_side * LINE_W)
+    sec = outer / f(V_OUTER) + (wall - outer) / f(V_INNER) + solid / f(V_SOLID) + sparse / f(V_FILL) + SEC_PER_LAYER * height / LAYER
+    return sec / 3600.0, (wall + solid + sparse) * RHO
 
 class PackError(Exception): pass
 
@@ -61,6 +86,7 @@ class Part:
         self.height = self.tris[:, :, 2].max()
         lo, hi = self.tris[:, :, :2].reshape(-1, 2).min(0), self.tris[:, :, :2].reshape(-1, 2).max(0)
         self.size = hi - lo
+        self.hours, self.grams = estimate(self.tris, self.volume, self.height, self.base)
         cf = os.path.join(CACHE, self.key + '.pkl')
         if os.path.exists(cf):
             try:
@@ -113,6 +139,7 @@ class Plate:
         if m > 0: self.occ[:m, :] = 1; self.occ[-m:, :] = 1; self.occ[:, :m] = 1; self.occ[:, -m:] = 1
         self.items = []     # (part, angle, pivot_xy_mm)
         self.near = None
+        self.hours = PLATE_SETUP_H
 
     def try_place(self, part, ang, infl, near_px):
         img, lo = part.mask(ang, infl)
@@ -161,12 +188,14 @@ def best_spot(pl, part, step, infl, near_px):
 
 def place_unit(pl, unit, step, infl, near_px):
     """place every part of a unit on plate pl, or nothing (state restored)"""
+    if MAX_H and pl.items and pl.hours + sum(p.hours for p in unit) > MAX_H: return False
     occ0, n0, near0 = pl.occ.copy(), len(pl.items), pl.near
     for part in unit:
         b = best_spot(pl, part, step, infl, near_px)
         if not b:
             pl.occ, pl.near = occ0, near0; del pl.items[n0:]; return False
         pl.commit(part, b[1], b[2], infl)
+    pl.hours += sum(p.hours for p in unit)
     return True
 
 def pack_once(units, bw, bh, margin, gap, step):
@@ -175,6 +204,8 @@ def pack_once(units, bw, bh, margin, gap, step):
     for unit in units:
         if any(place_unit(pl, unit, step, infl, near_px) for pl in plates): continue
         pl = Plate(bw, bh, margin, gap)
+        if MAX_H and PLATE_SETUP_H + sum(p.hours for p in unit) > MAX_H:
+            raise PackError('%s alone needs ~%.1f h (> --max-hours %g)' % ('+'.join(p.name for p in unit), PLATE_SETUP_H + sum(p.hours for p in unit), MAX_H))
         if not place_unit(pl, unit, step, infl, near_px):
             raise PackError('%s does not fit an empty %gx%g bed with margin %g' % ('+'.join(p.name for p in unit), bw, bh, margin))
         plates.append(pl)
@@ -261,14 +292,14 @@ def verify_and_export(plates, out, bw, bh, margin, gap):
             canvas[pad + Y[okk], pad + X[okk]] = col
             cv2.putText(canvas, p.name, (pad + int(v[0] * 2) - 30, pad + int(bh * 2 - v[1] * 2)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 1, cv2.LINE_AA)
         cv2.putText(canvas, 'plate %d  %d parts  min margin %.1f  min gap %s' % (i, len(meshes), mg, ('%.1f' % mind if mind < 1e8 else 'n/a')), (12, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 160), 2, cv2.LINE_AA)
-        grams = sum(p.volume for p, _, _ in pl.items) * RHO * INFILL
-        sheets.append(canvas); rep.append((i, [p.name for p, _, _ in pl.items], mg, mind, allv[:, 2].max(), plate_name(pl), grams))
+        grams = sum(p.grams for p, _, _ in pl.items)
+        sheets.append(canvas); rep.append((i, [p.name for p, _, _ in pl.items], mg, mind, allv[:, 2].max(), plate_name(pl), grams, pl.hours))
     cols = 2; rows = (len(sheets) + 1) // 2
     hh, ww = sheets[0].shape[:2]; big = np.full((rows * hh, cols * ww, 3), 255, np.uint8)
     for k, s in enumerate(sheets): big[(k // cols) * hh:(k // cols + 1) * hh, (k % cols) * ww:(k % cols + 1) * ww] = s
     cv2.imwrite(os.path.join(out, 'layout.png'), big)
     with open(os.path.join(out, 'plates.txt'), 'w') as f:
-        for r in rep: f.write(r[5] + '\n')
+        for r in rep: f.write('%s (~%.1f h)\n' % (r[5], r[7]))
     return rep
 
 if __name__ == '__main__':
@@ -280,13 +311,18 @@ if __name__ == '__main__':
     bw, bh = (float(x) for x in opt['bed'].split('x'))
     brim = float(opt['brim']); margin = float(opt['margin']) + brim; gap = max(float(opt["gap"]), brim + 1 if brim else 0)
     groups = [[n.strip() for n in g.split(',') if n.strip()] for g in opt['groups'].split(';') if g.strip()]
+    for e in opt.get('profile', '').split():           # name:walls:top_bottom:infill%   (default 3:4:15)
+        nm, w_, tb_, f_ = e.split(':'); PROFILE[nm] = (int(w_), int(tb_), float(f_.rstrip('%')) / 100.0)
+    LAYER = float(opt.get('layer', LAYER)); FLOW = float(opt.get('flow', FLOW))
+    MAX_H = float(opt['max-hours']) if opt.get('max-hours') else None
     try:
         pls, t = pack(items, bw, bh, margin, gap, float(opt['step']), float(opt['max-z']), int(opt['tries']), groups)
         rep = verify_and_export(pls, opt['out'], bw, bh, margin, gap)
     except PackError as e: sys.exit('pack_parts: ' + str(e))
-    print('%d plates (bed %gx%g, margin>=%g incl. brim %g, gap>=%g, best of %s orderings: #%d)' % (len(rep), bw, bh, margin, brim, gap, opt['tries'], t + 1))
-    for i, names, mg, mind, h, nm, g in rep:
-        print('  plate %d "%s": %2d parts, margin %.1f, min gap %s, height %.1f, ~%.0f g : %s' % (i, nm, len(names), mg, ('%.1f' % mind if mind < 1e8 else 'n/a'), h, g, ' '.join(names)))
+    print('%d plates (bed %gx%g, margin>=%g incl. brim %g, gap>=%g, best of %s orderings: #%d; time model: layer %g mm, flow %g mm3/s%s)'
+          % (len(rep), bw, bh, margin, brim, gap, opt['tries'], t + 1, LAYER, FLOW, ', max %g h/plate' % MAX_H if MAX_H else ''))
+    for i, names, mg, mind, h, nm, g, hrs in rep:
+        print('  plate %d "%s": %2d parts, margin %.1f, min gap %s, height %.1f, ~%.0f g, ~%.1f h : %s' % (i, nm, len(names), mg, ('%.1f' % mind if mind < 1e8 else 'n/a'), h, g, hrs, ' '.join(names)))
     big = sorted({p.base for pl in pls for p, _, _ in pl.items if min(p.size) >= 250})
     if big and brim < 5:
         print('  WARNING: %s %s >= 250 mm in both axes; PETG this size warps at the corners: use a >= 5 mm brim (--brim 5) or mouse ears' % (', '.join(big), 'is' if len(big) == 1 else 'are'))
