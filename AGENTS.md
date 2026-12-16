@@ -55,6 +55,12 @@ Exports (STL/3MF) are meant to be committed and kept forever.
 - Python 3 + numpy for `tools/stlcheck.py`; the plate packer also needs opencv-python + matplotlib.
 - OpenSCAD PNG export needs a GL context and fails headless — verify numerically, not by screenshot.
 
+## Bambu Studio multi-plate 3MF
+`tools/make_bambu_project.py out.3mf --bed WxH plate_a.stl plate_b.stl ...` = one plate per STL, parts pre-arranged inside each STL.
+It mirrors a Studio-saved project (needs `Metadata/project_settings.config` or Studio drops all plates; plate grid = ceil(sqrt N) columns,
+pitch 1.2 x bed, y negative per row). Read `docs/BAMBU_3MF.md` before touching it and verify with the CLI log recipe there.
+Never build a single-row plate layout; never hand-roll a 3MF without `project_settings.config`.
+
 ## Design conventions for `.scad` files
 1. **All critical dimensions are parameters at the top**, with units and a comment. Derived values below, never inline magic numbers.
 2. A `render_part` string selects `"assembly"`, every printable part, and every build plate. Each printable part is emitted

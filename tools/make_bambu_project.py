@@ -1,54 +1,97 @@
 #!/usr/bin/env python3
-"""Combine several plate STLs into ONE multi-plate 3MF (Bambu Studio / OrcaSlicer project layout).
+"""Combine plate STLs into ONE multi-plate Bambu Studio project 3MF (each plate = many parts, pre-arranged).
 
-usage: make_bambu_project.py out.3mf [--bed 330x320] plate1.stl plate2.stl ...
-Each STL's XY bounding box is centred on its plate (the same part may be listed twice). Plate i (0-based) is placed at
-x offset i * bed_w * 1.2 (Bambu Studio's plate grid pitch) and listed in Metadata/model_settings.config
-so the slicer assigns every object to its plate.  One object per connected body.
-No printer/filament preset is embedded: choose the A2L preset after opening.
+usage: make_bambu_project.py out.3mf [--bed 330x320] [--settings project_settings.json] plate1.stl plate2.stl ...
+
+* One input STL = one plate. Its connected bodies stay where they are relative to each other (the nested layout),
+  and the plate's XY bounding box is centred on the bed. One 3MF object per body, so you can still move/delete single parts.
+* Layout mirrors a file saved by Bambu Studio (verified against MakerWorld's forming.3mf, see docs/BAMBU_3MF.md):
+  production-extension main model with per-object sub-models, Metadata/model_settings.config (objects, <plate>, <assemble>)
+  and Metadata/project_settings.config (the presets; WITHOUT it Studio drops all plates and loads geometry only).
+* Plate grid: Studio arranges N plates in ceil(sqrt(N)) columns, pitch bed_w*1.2 (x, to the right) and bed_h*1.2 (y, DOWN =
+  negative y per row). Plate i (0-based) origin = (col*bed_w*1.2, -row*bed_h*1.2); its bed centre is origin + (bed_w/2, bed_h/2).
+* No thumbnails are embedded (Studio regenerates them). Tested by Bambu Studio 2.9 CLI log (plate count, origins); see docs.
 """
-import sys, os, zipfile
+import sys, os, json, math, uuid, zipfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make3mf import load_objs
 
-def build(stls, out, bw=330.0, bh=320.0, names=None):
-    res, items, cfg_obj, cfg_plates = [], [], [], []
-    oid = 0
+HERE = os.path.dirname(os.path.abspath(__file__))
+NS_MODEL = 'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p"'
+
+def plate_origin(i, n, bw, bh):
+    cols = max(1, math.ceil(math.sqrt(n))); r, c = divmod(i, cols)
+    return c * bw * 1.2, -r * bh * 1.2
+
+def esc(s): return s.replace('&', '&amp;').replace('<', '&lt;').replace('"', '&quot;')
+
+def build(stls, out, bw=330.0, bh=320.0, settings=None, names=None):
+    settings = settings or os.path.join(HERE, 'bambu_templates', 'project_settings_a2l.json')
+    n = len(stls); nid = 0
+    main_objs, items, files, rels, cfg_obj, cfg_plates, cfg_asm, report = [], [], {}, [], [], [], [], []
     for pi, stl in enumerate(stls):
-        objs = load_objs(stl)
-        zmin = min(o[0][:, 2].min() for o in objs)
-        allv = np.concatenate([o[0] for o in objs])
-        ox = -(allv[:, 0].min() + allv[:, 0].max()) / 2; oy = -(allv[:, 1].min() + allv[:, 1].max()) / 2
-        ids = []
-        for vv, tt in objs:
-            oid += 1; ids.append(oid)
-            vs = "".join('<vertex x="%.4f" y="%.4f" z="%.4f"/>' % tuple(p) for p in vv)
+        bodies = load_objs(stl)
+        allv = np.concatenate([b[0] for b in bodies])
+        cx = (allv[:, 0].min() + allv[:, 0].max()) / 2; cy = (allv[:, 1].min() + allv[:, 1].max()) / 2
+        zmin = allv[:, 2].min()
+        ox, oy = plate_origin(pi, n, bw, bh)
+        pname = names[pi] if names else os.path.splitext(os.path.basename(stl))[0]
+        inst, lo, hi = [], np.array([1e9, 1e9]), np.array([-1e9, -1e9])
+        for bi, (vv, tt) in enumerate(bodies, 1):
+            bcx = (vv[:, 0].min() + vv[:, 0].max()) / 2; bcy = (vv[:, 1].min() + vv[:, 1].max()) / 2
+            local = vv - np.array([bcx, bcy, zmin])          # body-local mesh: XY-centred, z from 0
+            part_id = nid + 1; obj_id = nid + 2; nid += 2
+            bname = "%s_%02d" % (pname, bi)
+            vs = "".join('<vertex x="%.5f" y="%.5f" z="%.5f"/>' % tuple(p) for p in local)
             ts = "".join('<triangle v1="%d" v2="%d" v3="%d"/>' % tuple(t) for t in tt)
-            res.append('<object id="%d" type="model" name="p%d_body_%02d"><mesh><vertices>%s</vertices><triangles>%s</triangles></mesh></object>' % (oid, pi + 1, len(ids), vs, ts))
-            items.append('<item objectid="%d" transform="1 0 0 0 1 0 0 0 1 %.3f %.3f %.3f" printable="1"/>' % (oid, bw / 2 + ox + pi * bw * 1.2, bh / 2 + oy, -zmin))
-            cfg_obj.append('<object id="%d"><metadata key="name" value="p%d_body_%02d"/><metadata key="extruder" value="1"/></object>' % (oid, pi + 1, len(ids)))
-        pname = names[pi] if names else "%d %s" % (pi + 1, os.path.splitext(os.path.basename(stl))[0])
-        inst = "".join('<model_instance><metadata key="object_id" value="%d"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="%d"/></model_instance>' % (i, 100 + i) for i in ids)
-        cfg_plates.append('<plate><metadata key="plater_id" value="%d"/><metadata key="plater_name" value="%s"/><metadata key="locked" value="false"/>%s</plate>' % (pi + 1, pname, inst))
-    model = ('<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
-             '<metadata name="Title">%s</metadata><metadata name="Application">BambuStudio-02.00.00.00</metadata><resources>%s</resources><build>%s</build></model>'
-             % (os.path.basename(out), "".join(res), "".join(items)))
-    cfg = '<?xml version="1.0" encoding="UTF-8"?><config>%s%s</config>' % ("".join(cfg_obj), "".join(cfg_plates))
+            path = '3D/Objects/object-%d.model' % obj_id
+            files[path] = ('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06" '
+                           'xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" requiredextensions="p" >'
+                           '<metadata name="BambuStudio:3mfVersion"> 1 </metadata><resources><object id="%d" type="model"><mesh><vertices>%s</vertices><triangles>%s</triangles></mesh></object></resources><build/></model>'
+                           % (part_id, vs, ts))
+            rels.append('<Relationship Target="/%s" Id="rel-%d" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>' % (path, obj_id))
+            u = str(uuid.uuid4())
+            main_objs.append('<object id="%d" p:uuid="%s" type="model"><components><component p:path="/%s" objectid="%d"/></components></object>' % (obj_id, u, path, part_id))
+            wx = ox + bw / 2 + (bcx - cx); wy = oy + bh / 2 + (bcy - cy)
+            items.append('<item objectid="%d" p:uuid="%s" transform="1 0 0 0 1 0 0 0 1 %.4f %.4f 0" printable="1"/>' % (obj_id, u + "2", wx, wy))
+            cfg_obj.append('<object id="%d"><metadata key="name" value="%s"/><metadata key="extruder" value="1"/>'
+                           '<part id="%d" subtype="normal_part"><metadata key="name" value="%s"/><metadata key="extruder" value="1"/>'
+                           '<mesh_stat edges_fixed="0" degenerate_facets="0" facets_removed="0" facets_reversed="0" backwards_edges="0"/></part></object>'
+                           % (obj_id, esc(bname), part_id, esc(bname)))
+            inst.append('<model_instance><metadata key="object_id" value="%d"/><metadata key="instance_id" value="0"/></model_instance>' % obj_id)
+            cfg_asm.append('<assemble_item object_id="%d" instance_id="0" offset="0 0 0"/>' % obj_id)
+            ext = (vv[:, :2].max(0) - vv[:, :2].min(0)) / 2
+            lo = np.minimum(lo, [wx - ox - ext[0], wy - oy - ext[1]]); hi = np.maximum(hi, [wx - ox + ext[0], wy - oy + ext[1]])
+        cfg_plates.append('<plate><metadata key="plater_id" value="%d"/><metadata key="plater_name" value="%s"/>%s<metadata key="filament_maps" value="1"/></plate>' % (pi + 1, esc(pname), "".join(inst)))
+        report.append((pname, len(bodies), lo[0], bw - hi[0], lo[1], bh - hi[1], allv[:, 2].max() - zmin))
+    model = ('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" %s><metadata name="Application">BambuStudio-02.00.00.00</metadata>'
+             '<metadata name="Title">%s</metadata><resources>%s</resources><build p:uuid="%s">%s</build></model>'
+             % (NS_MODEL, esc(os.path.splitext(os.path.basename(out))[0]), "".join(main_objs), str(uuid.uuid4()), "".join(items)))
+    cfg = '<?xml version="1.0" encoding="UTF-8"?>\n<config>%s%s<assemble>%s</assemble></config>' % ("".join(cfg_obj), "".join(cfg_plates), "".join(cfg_asm))
     ct = ('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
           '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
           '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>'
-          '<Default Extension="config" ContentType="text/xml"/></Types>')
-    rels = ('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-            '<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+          '<Default Extension="png" ContentType="image/png"/><Default Extension="gcode" ContentType="text/x.gcode"/></Types>')
+    rootrels = ('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                '<Relationship Id="rel-1" Target="/3D/3dmodel.model" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+    modrels = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s</Relationships>' % "".join(rels)
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('[Content_Types].xml', ct); z.writestr('_rels/.rels', rels)
-        z.writestr('3D/3dmodel.model', model); z.writestr('Metadata/model_settings.config', cfg)
-    return oid, len(stls)
+        z.writestr('[Content_Types].xml', ct); z.writestr('_rels/.rels', rootrels)
+        z.writestr('3D/3dmodel.model', model); z.writestr('3D/_rels/3dmodel.model.rels', modrels)
+        for p, c in files.items(): z.writestr(p, c)
+        z.writestr('Metadata/model_settings.config', cfg)
+        z.writestr('Metadata/project_settings.config', open(settings).read())
+    return report
 
 if __name__ == '__main__':
-    a = sys.argv[1:]; bw, bh = 330.0, 320.0
+    a = sys.argv[1:]; bw, bh, st = 330.0, 320.0, None
     if '--bed' in a:
         i = a.index('--bed'); bw, bh = (float(x) for x in a[i + 1].split('x')); del a[i:i + 2]
-    n, p = build(a[1:], a[0], bw, bh)
-    print('%d objects on %d plates -> %s' % (n, p, a[0]))
+    if '--settings' in a:
+        i = a.index('--settings'); st = a[i + 1]; del a[i:i + 2]
+    rep = build(a[1:], a[0], bw, bh, st)
+    cols = max(1, math.ceil(math.sqrt(len(rep))))
+    print('%d plates (%d columns), %d parts -> %s' % (len(rep), cols, sum(r[1] for r in rep), a[0]))
+    for name, nb, l, r, b, t, h in rep:
+        mn = min(l, r, b, t); print('  %-22s %2d parts  margins L%.1f R%.1f B%.1f T%.1f (min %.1f mm)  height %.1f%s' % (name, nb, l, r, b, t, mn, h, '   <-- TIGHT' if mn < 5 else ''))
