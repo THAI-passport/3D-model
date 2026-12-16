@@ -22,7 +22,7 @@ Prompt and requirements: `spec.md`.
   The A2L is open-frame: keep it out of drafts for the 300 mm parts.
 
 ## Hardware and assembly
-Bezel: `docs/AUDIT_AND_BOM.md`. Stand (2 x M8x45 bolt, 2 x M8 nut, washers optional; posts drop into skids, printed lock pins): `docs/STAND.md`.
+Bezel: `docs/AUDIT_AND_BOM.md`. Infill per part, wind, heat and lens-load limits: `docs/PRINT_SETTINGS_AND_LIMITS.md`. Stand (2 x M8x45 bolt, 2 x M8 nut, washers optional; posts drop into skids, printed lock pins): `docs/STAND.md`.
 Rail: 2020 extrusion, 400–410 mm (longer hits the table at +60° tilt).
 
 ## Rebuild and check
