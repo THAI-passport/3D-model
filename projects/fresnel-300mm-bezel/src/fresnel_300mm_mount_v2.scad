@@ -1,0 +1,811 @@
+// =============================================================================
+// 300 mm f/1.2 (360 mm FL) Fresnel Lens Bezel & Focal-Rail System  --  v2
+// TOOL-LESS TWIST-LOCK  /  MINIMAL-SCREW HYBRID          (Bambu Lab A2L, 330x320)
+// -----------------------------------------------------------------------------
+// fastener_mode = "toolless_twist_lock"   0 screws on bezel + brackets
+//                 "minimal_screw_hybrid"  4x M3 bolt+nut (one per bracket) total
+//
+// ARCHITECTURE (both modes)
+//   FRONT ring (sun side) : lens land + pocket + a 2.8 mm SKIRT that wraps the
+//                           REAR ring.  Printed front-face down.
+//   REAR ring  (focus side): printed mating-face down (same orientation as in the
+//                           assembly), carries the 4 dovetail rails on its back.
+//   Hard stop              : the rear ring's mating face lands on the front ring's
+//                           mating face at z = front_mate_z.  Nothing else can
+//                           close the gap, so the lens (pocket_depth > lens
+//                           thickness) can never be pinched.
+//   Seams                  : front seams at 0/180, rear seams at 90/270 (90 deg
+//                           stagger).  Every seam is bridged by the other ring.
+//
+// MODE A  twist-lock
+//   n_lugs T-head lugs on the FRONT ring drop into keyhole entry windows in the
+//   REAR ring (one window per lug), then the rear ring is twisted twist_angle deg.
+//   Each lug rides in a tangential T-slot "tunnel" (45 deg flanks, no supports).
+//   n_detents in-plane (XY) flexure arms, cut out of the rear ring wall, click
+//   their bump into a notch in the front skirt at the end of the twist.
+//
+// MODE B  hybrid
+//   Bowtie (double-dovetail) keys lock each ring's own two halves at the seams;
+//   n_clips in-plane flexure arms with a hook snap the rear ring axially into a
+//   groove in the front skirt (push to close, pry the arms to open).
+//   One M3 bolt + nut per bracket pins the bracket to the rear ring.
+//
+// BRACKETS (both modes)  slide on tangentially along a tapered, self-wedging
+//   dovetail rail on the rear back face (rotation about the lens axis), hug the
+//   bezel OD with a leg, and are retained by an in-plane flexure arm that clicks
+//   into a notch in the front ring OD (Mode A) or by the M3 bolt (Mode B).
+//   Optional printed safety pin through each bracket ear.
+//
+// PRINT RULES USED THROUGHOUT
+//   * every snap / detent / flexure arm is a 2D XY profile extruded along Z, so it
+//     flexes IN the print plane (layer lines run along the arm, never across it)
+//   * every overhang is <= 45 deg or a bridge <= ~7 mm  ->  zero supports
+// =============================================================================
+
+// -------------------- RENDER SELECTOR --------------------
+//   "assembly"            full colour-coded assembly (+ lens / cone preview)
+//   "plate_1"             front ring pair nested on ONE plate + small parts
+//   "plate_2"             rear  ring pair nested on ONE plate + brackets + collar
+//   single printable parts (each flat on the bed, no supports):
+//   "front_segment"  "rear_segment"  "tripod_boss"  "tilt_trunnion"
+//   "focal_rail_bracket"  "focal_target_collar"  "rail_wedge"
+//   "safety_pin"  "bowtie_key"
+render_part      = "assembly";
+fastener_mode    = "toolless_twist_lock";   // or "minimal_screw_hybrid"
+
+// assembly preview options (ignored for STL parts)
+show_lens        = true;
+show_light_cone  = true;
+show_brackets    = true;
+show_focal_rail  = true;
+show_safety_pins = true;
+explode_z        = 0.0;
+assembly_twist   = 0.0;   // Mode A only: 0 = locked, 1 = open (entry) position
+
+// -------------------- 1. LENS --------------------
+lens_od              = 300.0;
+focal_length         = 360.0;
+lens_edge_thick      = 2.8;
+lens_dome_preview_h  = 8.0;
+radial_clearance     = 0.9;    // per side
+axial_clearance      = 0.35;   // total axial play in pocket
+rim_contact_width    = 3.0;
+relief_zone_width    = 1.5;
+relief_step_depth    = 1.0;
+
+// -------------------- 2. RINGS --------------------
+num_segments         = 2;      // v2 is designed for 2 (180 deg halves, 90 deg stagger)
+flange_width         = 14.5;
+base_thick           = 6.0;
+seam_gap             = 0.25;
+skirt_wall           = 2.8;    // front-ring skirt thickness (radial)
+fit_clearance        = 0.30;   // radial fit rear-OD <-> skirt-ID, and bracket leg <-> OD
+snap_clearance       = 0.25;   // sliding clearance for lugs / bumps / keys (per side)
+
+// -------------------- 3A. TWIST-LOCK (Mode A) --------------------
+n_lugs               = 8;      // 4 per half, must divide 360; 8 gives seam bridging
+lug_phase            = 22.5;   // angle of first lug (deg)
+twist_angle          = 12.0;   // closing rotation of rear ring (deg), 10..15
+lug_len              = 10.0;   // lug length along the arc
+neck_w               = 3.0;    // lug neck (radial)
+head_w               = 6.2;    // lug head (radial); flare = (head_w-neck_w)/2 at 45 deg
+head_h               = 0.6;    // straight part of head above flare
+ledge_t              = 2.0;    // retaining ledge thickness in rear ring
+lug_axial_play       = 0.2;    // free axial play of locked lugs (no preload)
+chamber_h            = 3.4;    // tunnel height above ledge top
+ceil_chamfer         = 0.8;
+entry_slop           = 2.0;    // extra window length so alignment is forgiving (mm)
+lug_wall_in          = 2.6;    // wall between lens pocket and tunnel
+
+n_detents            = 4;      // rear flexure arms / front skirt notches
+det_phase            = 18.0;   // arm centre offset from nearest lug (deg)
+arm_len              = 26.0;
+arm_t                = 2.5;
+slit_w               = 1.0;
+bump_h               = 0.9;
+bump_w               = 6.2;
+bump_z0              = 11.6;   // bump z range (assembly coords)
+bump_z1              = 16.2;
+
+// -------------------- 3B. HYBRID (Mode B) --------------------
+n_clips              = 8;      // axial snap-fit arms on the rear ring
+clip_phase           = 20.0;   // keeps clip arms clear of rails (+-13.2 deg) and bracket pins (-17.2 deg)
+hook_h               = 0.9;
+hook_w               = 12.0;
+hook_z0              = 12.6;
+hook_z1              = 15.4;
+hook_retain_slope    = 30;     // deg; ceiling slope. 0 = flat/permanent, bigger = easier to release
+key_len              = 26.0;   // bowtie key
+key_wing             = 9.0;
+key_neck             = 4.6;
+key_neck_len         = 4.0;
+key_clear            = 0.20;
+m3_hole_d            = 3.4;
+m3_cbore_d           = 6.2;
+m3_cbore_depth       = 3.4;
+m3_nut_af            = 5.8;
+m3_nut_depth         = 2.8;
+add_print_bridges    = true;
+bridge_layer_h       = 0.2;
+
+// -------------------- 4. BRACKETS & FOCAL RAIL --------------------
+bracket_flange_t     = 10.0;   // flange top above back face
+bracket_gap          = 0.30;   // flange underside clearance above back face
+bracket_width        = 78.0;
+ear_w                = 32.0;   // trailing ear (arm / safety pin / M3 bolt)
+x_pin                = 47.0;   // safety pin / M3 bolt tangential offset from bracket centre
+rail_len             = 72.0;   // dovetail rail arc length
+rail_top_w           = 9.0;
+rail_h               = 3.0;    // 45 deg flanks -> neck = top - 2*h
+dovetail_clearance   = 0.20;   // total horizontal clearance at the fully-seated position (tune with a test print)
+dovetail_taper       = 0.60;   // rail widens by this over its length (self-wedging)
+leg_arm_t            = 1.8;
+leg_arm_len          = 22.0;
+ret_bump_z0          = 3.0;
+ret_bump_z1          = 9.0;
+pin_d                = 3.0;
+pin_clear            = 0.2;
+pin_hole_depth       = 4.0;
+
+insert_q20_d         = 8.3;
+insert_q20_depth     = 12.0;
+insert_m5_d          = 6.6;
+insert_m5_depth      = 10.0;
+trunnion_hole_d      = 8.3;
+trunnion_hole_depth  = 18.0;
+
+focal_rail_type      = "2020";
+rail_2020_clear      = 20.4;
+focal_rod_d          = 16.0;
+rail_wall            = 5.0;
+rail_socket_len      = 36.0;
+rail_clamp_mode      = "wedge";   // "wedge" (printable, no screw)  or "m5_insert"
+wedge_pocket_w       = 5.2;       // pocket depth measured from extrusion face
+wedge_len            = 26.0;
+wedge_thin           = 3.8;       // wedge thickness at tip
+wedge_thick          = 6.6;       // wedge thickness at head (> pocket => jams)
+wedge_width          = 14.0;
+
+// -------------------- 5. PLATE LAYOUT (A2L 330 x 320) --------------------
+pair_rot             = 12.0;   // rotation of the nested pair (deg)
+pair_d               = 114.0;  // offset of 2nd half into 1st half's cavity
+pair_s               = -24.0;  // sideways slide of 2nd half
+gap_print            = 2.0;
+single_part_rot      = 45.0;   // a lone half-ring is 330.8 wide unrotated (> 330 bed); at 45 deg it is ~282 x 282
+
+fn_ring = 180;
+fn_hole = 32;
+
+// =============================================================================
+// DERIVED GEOMETRY
+// =============================================================================
+mode_A = (fastener_mode == "toolless_twist_lock");
+mode_B = (fastener_mode == "minimal_screw_hybrid");
+
+R_lens         = lens_od / 2;
+R_pocket       = R_lens + radial_clearance;
+R_contact_in   = R_lens - rim_contact_width;
+R_clear        = R_contact_in - relief_zone_width;
+R_outer        = R_pocket + flange_width;
+R_skirt_in     = R_outer - skirt_wall;
+R_rear_out     = R_skirt_in - fit_clearance;
+
+pocket_depth   = lens_edge_thick + axial_clearance;
+front_contact_z= base_thick + relief_step_depth;
+front_mate_z   = front_contact_z + pocket_depth;
+rear_thick     = base_thick + relief_step_depth;
+asm_total_thick= front_mate_z + rear_thick;
+skirt_lead     = 1.0;
+
+rear_seam_offset = 180 / num_segments;
+
+head_flare     = (head_w - neck_w) / 2;
+slot_w         = neck_w + 2 * snap_clearance;
+chamber_w      = head_w + 2 * snap_clearance;
+R_pin          = R_pocket + lug_wall_in + chamber_w / 2;
+function deg_per_mm(r) = 180 / (PI * r);
+e_in_deg       = (lug_len / 2 + snap_clearance + entry_slop) * deg_per_mm(R_pin);
+e_end_deg      = (lug_len / 2 + 0.3) * deg_per_mm(R_pin);
+
+// bracket / rail
+R_rc           = R_pin;                       // rail centre radius
+R_leg_in       = R_outer + fit_clearance;
+R_f_in         = R_pocket + 0.4;
+flange_z0      = asm_total_thick + bracket_gap;
+bracket_z_top  = asm_total_thick + bracket_flange_t;
+bracket_angles = [0, 90, 180, 270];           // trunnion, rail, trunnion, tripod
+ear_x0         = bracket_width / 2;           // ear spans ear_x0 .. ear_x0+ear_w (trailing side)
+
+rail_core_size = (focal_rail_type == "2020") ? rail_2020_clear : (focal_rod_d + 0.3);
+rail_box_size  = rail_core_size + 2 * rail_wall;
+R_rail         = R_outer + rail_wall + rail_core_size / 2;
+
+cone_half_angle  = atan2(R_lens, focal_length);
+z_lens_bot       = front_contact_z + axial_clearance / 2;
+z_lens_top       = z_lens_bot + lens_edge_thick;
+z_focus          = z_lens_top + focal_length;
+pin_top_z        = front_mate_z + ledge_t + lug_axial_play + head_flare + head_h;
+ceiling_z        = front_mate_z + ledge_t + chamber_h;
+
+assert(num_segments == 2, "v2 lock geometry is designed for num_segments = 2");
+assert(R_contact_in - relief_step_depth > R_clear, "relief chamfer wider than relief zone");
+assert(ceiling_z > pin_top_z + 0.3, "lug head would touch tunnel ceiling");
+assert(ledge_t + chamber_h < rear_thick - 1.2, "rear roof over tunnel too thin");
+assert(abs(front_mate_z - front_contact_z - pocket_depth) < 1e-6, "pocket depth mismatch");
+assert(pocket_depth > lens_edge_thick, "lens would be pinched: pocket_depth <= lens_edge_thick");
+assert(R_rear_out - (R_pin + chamber_w / 2) >= 1.5, "outer wall over tunnel < 1.5 mm");
+
+echo("=== FRESNEL BEZEL v2 SUMMARY ===");
+echo(str("Mode: ", fastener_mode));
+echo(str("Bezel OD ", 2 * R_outer, " | rear ring OD ", 2 * R_rear_out, " | clear aperture ", 2 * R_clear));
+echo(str("Pocket ID ", 2 * R_pocket, " | pocket depth ", pocket_depth, " (lens ", lens_edge_thick, ", play ", axial_clearance, ")"));
+echo(str("Assembled thickness ", asm_total_thick, " | cone half-angle ", round(cone_half_angle * 100) / 100));
+echo(str("Lug head top z ", pin_top_z, " vs tunnel ceiling ", ceiling_z, " (margin ", ceiling_z - pin_top_z, ")"));
+echo(str("R_pin ", R_pin, " | rail centre R_rail ", R_rail, " | nearest rail face to cone edge ", R_rail - rail_core_size / 2 - R_lens, " mm"));
+
+// =============================================================================
+// HELPERS
+// =============================================================================
+module arc_ex(a0, a1) {            // revolve a 2D (r,z) profile from angle a0 to a1
+    rotate([0, 0, a0]) rotate_extrude(angle = a1 - a0, $fn = fn_ring) children();
+}
+
+module bridged_pocket_hole(hole_d, pocket_d, pdepth, total_h, is_hex = false, hex_rot = 0) {
+    translate([0, 0, -0.05])
+        if (is_hex) rotate([0, 0, hex_rot]) cylinder(d = pocket_d / cos(30), h = pdepth + 0.05, $fn = 6);
+        else cylinder(d = pocket_d, h = pdepth + 0.05, $fn = fn_hole);
+    if (add_print_bridges) {
+        intersection() {
+            translate([0, 0, pdepth - 0.01])
+                if (is_hex) rotate([0, 0, hex_rot]) cylinder(d = pocket_d / cos(30), h = bridge_layer_h + 0.02, $fn = 6);
+                else cylinder(d = pocket_d, h = bridge_layer_h + 0.02, $fn = fn_hole);
+            translate([0, 0, pdepth - 0.02]) linear_extrude(height = bridge_layer_h + 0.04)
+                rotate([0, 0, hex_rot]) square([pocket_d * 1.5, hole_d], center = true);
+        }
+        translate([0, 0, pdepth + bridge_layer_h - 0.01]) linear_extrude(height = bridge_layer_h + 0.02)
+            rotate([0, 0, hex_rot]) square([hole_d, hole_d], center = true);
+        translate([0, 0, pdepth + 2 * bridge_layer_h - 0.01])
+            cylinder(d = hole_d, h = total_h - pdepth - 2 * bridge_layer_h + 0.15, $fn = fn_hole);
+    } else {
+        translate([0, 0, pdepth - 0.01]) cylinder(d = hole_d, h = total_h - pdepth + 0.15, $fn = fn_hole);
+    }
+}
+
+// horizontal hole along local +Y (bores in from y=0 plane going -Y), teardrop top (no sag)
+module teardrop_hole_y(d, depth) {
+    rotate([90, 0, 0]) union() {
+        cylinder(d = d, h = depth, $fn = fn_hole);
+        rotate([0, 0, 45]) translate([0, 0, 0]) cube([d / 2 / sqrt(2) * sqrt(2) * 0.7071 * 1.4142, d / 2 / sqrt(2) * sqrt(2) * 0.7071 * 1.4142, depth]);
+    }
+}
+
+// ---- segment masks -----------------------------------------------------------
+module seg_mask(idx, start_ang, gap = seam_gap) {
+    seg_ang = 360 / num_segments;
+    a0 = start_ang + idx * seg_ang;
+    a1 = a0 + seg_ang;
+    steps = 90;
+    pts = [for (i = [0 : steps]) let(a = a0 + (a1 - a0) * i / steps) [(R_outer + 12) * cos(a), (R_outer + 12) * sin(a)]];
+    translate([0, 0, -10]) linear_extrude(height = 80)
+        difference() {
+            polygon(pts);
+            rotate([0, 0, a0]) translate([0, -gap / 2]) square([R_outer + 20, gap]);
+            rotate([0, 0, a1]) translate([0, -gap / 2]) square([R_outer + 20, gap]);
+        }
+}
+
+// =============================================================================
+// FRONT RING
+// =============================================================================
+module front_profile() {
+    polygon([
+        [R_clear, 0], [R_outer, 0], [R_outer, asm_total_thick],
+        [R_skirt_in + skirt_lead, asm_total_thick], [R_skirt_in, asm_total_thick - skirt_lead],
+        [R_skirt_in, front_mate_z], [R_pocket, front_mate_z], [R_pocket, front_contact_z],
+        [R_contact_in, front_contact_z], [R_contact_in, base_thick], [R_clear, base_thick]
+    ]);
+}
+
+module lug_pin() {          // local: x radial, y tangential, z up from mating face
+    h_neck = ledge_t + lug_axial_play;
+    translate([0, 0, -0.2]) translate([-neck_w / 2, -lug_len / 2, 0]) cube([neck_w, lug_len, h_neck + 0.2 + 0.01]);
+    hull() {
+        translate([-neck_w / 2, -lug_len / 2, h_neck]) cube([neck_w, lug_len, 0.01]);
+        translate([-head_w / 2, -lug_len / 2, h_neck + head_flare]) cube([head_w, lug_len, 0.01]);
+    }
+    translate([-head_w / 2, -lug_len / 2, h_neck + head_flare]) cube([head_w, lug_len, head_h]);
+}
+
+// ---- bump / notch primitives (local: x = radial outward*dir, y = tangential) ----
+module bump_plan(h, wtop, dir) {
+    wb = wtop + 2 * h;
+    polygon([[-0.5 * dir, -wb / 2], [h * dir, -wtop / 2], [h * dir, wtop / 2], [-0.5 * dir, wb / 2]]);
+}
+module bump_solid(h, wtop, z0, z1, dir = 1) {
+    hull() {
+        translate([0, 0, z0 + h]) linear_extrude(z1 - z0 - h) bump_plan(h, wtop, dir);
+        translate([0, 0, z0]) linear_extrude(0.01) polygon([[-0.5 * dir, -(wtop / 2 + h)], [0.01 * dir, -(wtop / 2 + h)], [0.01 * dir, (wtop / 2 + h)], [-0.5 * dir, (wtop / 2 + h)]]);
+    }
+}
+module notch_cut(depth, wbot, z0, z1, dir = 1) {
+    translate([0, 0, z0]) linear_extrude(z1 - z0)
+        polygon([[-0.4 * dir, -(wbot / 2 + depth + 0.4)], [depth * dir, -wbot / 2], [depth * dir, wbot / 2], [-0.4 * dir, (wbot / 2 + depth + 0.4)]]);
+}
+
+// detent geometry shared by rear (bumps) and front (notches)
+det_bump_off_mm = arm_len / 2 - 5.5;                       // bump sits near arm tip
+function det_arm_angle(j)  = lug_phase + e_end_deg + det_phase + j * 360 / n_detents;
+function det_bump_angle(j) = det_arm_angle(j) - det_bump_off_mm * deg_per_mm(R_rear_out);
+notch_depth = bump_h + (R_rear_out + 0.0 - R_skirt_in) + 0.15;   // bump tip must sit inside
+
+// Mode B groove: continuous annular groove in skirt
+groove_depth = hook_h + 0.15;
+module skirt_groove() {
+    z0 = hook_z0 - 0.3;
+    z1 = hook_z1 + lug_axial_play;
+    rotate_extrude($fn = fn_ring)
+        polygon([[R_skirt_in - 0.01, z0], [R_skirt_in + groove_depth, z0],
+                 [R_skirt_in + groove_depth, z1 + groove_depth * tan(hook_retain_slope)],
+                 [R_skirt_in - 0.01, z1]]);
+}
+
+// ---- bracket retention geometry in the front OD (Mode A) ---------------------
+ret_x_off = ear_x0 + ear_w - leg_arm_len / 2 - 3;           // arm centre (tangential, trailing)
+ret_bump_x = ret_x_off - leg_arm_len / 2 + 5.5;             // bump near arm tip? tip toward -x? see bracket()
+function ret_notch_angle(a) = a - (ret_bump_x) * deg_per_mm(R_leg_in);
+
+module front_ring_full() {
+    difference() {
+        union() {
+            rotate_extrude($fn = fn_ring) front_profile();
+            if (mode_A)
+                for (k = [0 : n_lugs - 1])
+                    rotate([0, 0, lug_phase + k * 360 / n_lugs])
+                        translate([R_pin, 0, front_mate_z - 0.01]) lug_pin();
+        }
+        if (mode_A) {
+            for (j = [0 : n_detents - 1])
+                rotate([0, 0, det_bump_angle(j)]) translate([R_skirt_in, 0, 0])
+                    notch_cut(notch_depth, bump_w + 2 * snap_clearance, bump_z0 - 0.3, bump_z1 + 0.5, 1);
+        }
+        if (mode_B) {
+            skirt_groove();
+            for (a = [0, 180]) key_pocket_at(a, front_mate_z - 7.5, 7.6);
+        }
+        // bracket retention notches in front OD (Mode A)
+        if (mode_A)
+            for (a = bracket_angles)
+                rotate([0, 0, ret_notch_angle(a)]) translate([R_outer, 0, 0])
+                    notch_cut(bump_h + 0.15, bump_w + 2 * snap_clearance, ret_bump_z0 - 0.3, ret_bump_z1 + 0.3, -1);
+    }
+}
+
+// bowtie key (Mode B) ---------------------------------------------------------
+module bowtie_2d(clear = 0) {
+    L = key_len / 2 + clear; W = key_wing / 2 + clear; N = key_neck / 2 + clear; NL = key_neck_len / 2;
+    polygon([[-L, -W], [-L, W], [-NL, N], [NL, N], [L, W], [L, -W], [NL, -N], [-NL, -N]]);
+}
+module key_pocket_at(a, z0, h) {        // pocket straddling the seam at global angle a, centred on R_pin
+    rotate([0, 0, a]) translate([R_pin, 0, z0]) rotate([0, 0, 90]) linear_extrude(h) bowtie_2d(key_clear);
+}
+
+// =============================================================================
+// REAR RING
+// =============================================================================
+module rear_profile() {
+    polygon([
+        [R_clear, asm_total_thick], [R_rear_out, asm_total_thick], [R_rear_out, front_mate_z],
+        [R_contact_in, front_mate_z], [R_contact_in - relief_step_depth, front_mate_z + relief_step_depth],
+        [R_clear, front_mate_z + relief_step_depth]
+    ]);
+}
+
+// dovetail rail (male) on the back face, tapered: narrow at -angle end, wide at +angle end
+module rail_profile2d(tw) {
+    bw = tw - 2 * rail_h;
+    polygon([[R_rc - bw / 2, asm_total_thick - 0.02], [R_rc + bw / 2, asm_total_thick - 0.02],
+             [R_rc + tw / 2, asm_total_thick + rail_h], [R_rc - tw / 2, asm_total_thick + rail_h]]);
+}
+module rail_arc(a_c) {
+    span = rail_len * deg_per_mm(R_rc);
+    a0 = a_c - span / 2;
+    n = ceil(span / 1.5);
+    for (i = [0 : n - 1]) {
+        u1 = (i + 1) / n;
+        arc_ex(a0 + span * i / n, a0 + span * u1 + 0.02) rail_profile2d(rail_top_w + dovetail_taper * u1);
+    }
+}
+
+// Mode A tunnel (T-slot) for lug k
+module tunnel_cut(p) {
+    a0 = p - twist_angle - e_in_deg;
+    a1 = p + e_end_deg;
+    s = slot_w / 2; w = chamber_w / 2; fl = (chamber_w - slot_w) / 2;
+    z0 = front_mate_z;
+    arc_ex(a0, a1)
+        polygon([[R_pin - s, z0 - 0.05], [R_pin + s, z0 - 0.05], [R_pin + s, z0 + ledge_t],
+                 [R_pin + w, z0 + ledge_t + fl], [R_pin + w, z0 + ledge_t + chamber_h - ceil_chamfer],
+                 [R_pin + w - ceil_chamfer, z0 + ledge_t + chamber_h],
+                 [R_pin - w + ceil_chamfer, z0 + ledge_t + chamber_h],
+                 [R_pin - w, z0 + ledge_t + chamber_h - ceil_chamfer], [R_pin - w, z0 + ledge_t + fl],
+                 [R_pin - s, z0 + ledge_t]]);
+    // keyhole entry window: vertical prism through the ledge
+    rotate([0, 0, p - twist_angle]) translate([R_pin, 0, z0 - 0.05])
+        translate([-chamber_w / 2, -(lug_len / 2 + snap_clearance + entry_slop), 0])
+            cube([chamber_w, lug_len + 2 * (snap_clearance + entry_slop), ledge_t + fl + 0.05]);
+}
+
+// flexure arm slits (in-plane XY).  Arm centred at polar angle ac, tip toward -angle.
+module arm_slits(ac, len, r_out, t, z0, z1) {
+    r_in = r_out - t;
+    half = len / 2 * deg_per_mm(r_out);
+    sa = slit_w * deg_per_mm(r_out);
+    arc_ex(ac - half - sa, ac + half)
+        polygon([[r_in - slit_w, z0], [r_in, z0], [r_in, z1], [r_in - slit_w, z1]]);
+    arc_ex(ac - half - sa, ac - half)
+        polygon([[r_in - slit_w, z0], [r_out + 0.6, z0], [r_out + 0.6, z1], [r_in - slit_w, z1]]);
+    rotate([0, 0, ac + half]) translate([r_in - slit_w / 2, 0, z0]) cylinder(d = slit_w * 2.2, h = z1 - z0, $fn = 24);
+}
+
+module hook_solid() {       // Mode B tooth on arm outer face (profile in r,z, revolved over hook_w)
+    span = hook_w * deg_per_mm(R_rear_out);
+    ex = hook_h * tan(hook_retain_slope);
+    arc_ex(-span / 2, span / 2)
+        polygon([[R_rear_out - 0.5, hook_z0], [R_rear_out, hook_z0], [R_rear_out + hook_h, hook_z0 + hook_h],
+                 [R_rear_out + hook_h, hook_z1 - ex], [R_rear_out, hook_z1], [R_rear_out - 0.5, hook_z1]]);
+}
+
+function ear_angle(a) = a - asin(x_pin / R_pin);   // global angle of safety pin / bolt
+module rear_ring_full() {
+    union() {
+        difference() {
+            union() {
+                rotate_extrude($fn = fn_ring) rear_profile();
+                for (a = bracket_angles) rail_arc(a);
+            }
+            if (mode_A) {
+                for (k = [0 : n_lugs - 1]) tunnel_cut(lug_phase + k * 360 / n_lugs);
+                for (j = [0 : n_detents - 1])
+                    arm_slits(det_arm_angle(j), arm_len, R_rear_out, arm_t, front_mate_z - 0.1, asm_total_thick + 0.1);
+            }
+            if (mode_B) {
+                for (k = [0 : n_clips - 1])
+                    arm_slits(clip_phase + k * 360 / n_clips, arm_len, R_rear_out, arm_t, front_mate_z - 0.1, asm_total_thick + 0.1);
+                for (a = [90, 270]) key_pocket_at(a, front_mate_z - 0.05, 5.0);
+                // captive M3 nut pocket on the mating face (nut is pressed in BEFORE the rings are
+                // joined; the front ring then closes the pocket).  Bolt enters later from the top.
+                for (a = bracket_angles)
+                    rotate([0, 0, ear_angle(a)]) translate([R_pin, 0, front_mate_z])
+                        bridged_pocket_hole(m3_hole_d, m3_nut_af + 0.2, m3_nut_depth, rear_thick, true, 30);
+            }
+            if (mode_A)       // blind seat for the optional printed safety pin
+                for (a = bracket_angles)
+                    rotate([0, 0, ear_angle(a)]) translate([R_pin, 0, asm_total_thick - pin_hole_depth])
+                        cylinder(d = pin_d + 2 * pin_clear + 0.2, h = pin_hole_depth + 0.1, $fn = 24);
+        }
+        if (mode_A)
+            for (j = [0 : n_detents - 1])
+                rotate([0, 0, det_bump_angle(j)]) translate([R_rear_out, 0, 0]) bump_solid(bump_h, bump_w, bump_z0, bump_z1, 1);
+        if (mode_B)
+            for (k = [0 : n_clips - 1])
+                rotate([0, 0, clip_phase + k * 360 / n_clips - (arm_len / 2 - 6) * deg_per_mm(R_rear_out)]) hook_solid();
+    }
+}
+
+module front_segment(i = 0) { intersection() { front_ring_full(); seg_mask(i, 0); } }
+module rear_segment(i = 0)  { intersection() { rear_ring_full();  seg_mask(i, rear_seam_offset); } }
+
+// =============================================================================
+// BRACKETS  (local frame: bracket centre on +Y; sliding direction = +angle = -X)
+// =============================================================================
+// Tapered dovetail slot (female), revolved about the lens axis.  The bracket is drawn
+// onto the rail by rotating it +angle about the lens axis; the slot is blind at its
+// trailing (-angle) end (hard stop = repeatable pin-hole alignment) and open at the
+// leading end.  Slot width follows the rail taper (same rate), so the fit tightens
+// uniformly with insertion depth -> self-wedging.  dovetail_clearance = total
+// horizontal clearance at the fully seated position.
+slot_stop_gap = 0.3;       // mm between rail end and blind end when seated
+slot_open_ext = 40.0;      // mm of open run-in beyond the rail's leading end
+module dovetail_slot() {
+    k   = dovetail_taper / rail_len;                 // width growth per mm
+    mm  = 1.5;                                       // slice length
+    s0  = -rail_len / 2 - slot_stop_gap;
+    n   = ceil((rail_len / 2 - s0 + slot_open_ext) / mm);
+    zb  = asm_total_thick;
+    for (i = [0 : n - 1]) {
+        se  = s0 + (i + 1) * mm;                     // slice end position from rail centre (mm)
+        tw  = rail_top_w + dovetail_taper * (se + rail_len / 2) / rail_len + dovetail_clearance;
+        h   = tw / 2;
+        pts = [[R_rc - (h - rail_h - 0.5), zb - 0.5], [R_rc + (h - rail_h - 0.5), zb - 0.5],
+               [R_rc + h, zb + rail_h], [R_rc + h + 0.35, zb + rail_h + 0.35],
+               [R_rc - h - 0.35, zb + rail_h + 0.35], [R_rc - h, zb + rail_h]];
+        arc_ex(90 + (s0 + i * mm) * deg_per_mm(R_rc), 90 + se * deg_per_mm(R_rc) + 0.02) polygon(pts);
+    }
+}
+
+// generic bracket blank:  plan2d = 2D footprint in local XY (x tangential, y radial)
+module bracket_blank() {   // child(0) = 2D footprint
+    difference() {
+        linear_extrude(bracket_z_top) children(0);
+        // cradle around bezel OD (below flange)
+        translate([0, 0, -1]) cylinder(r = R_leg_in, h = flange_z0 + 1, $fn = fn_ring);
+        // keep lens pocket / light path clear above flange underside
+        translate([0, 0, flange_z0 - 0.01]) cylinder(r = R_f_in, h = bracket_z_top, $fn = fn_ring);
+        dovetail_slot();
+        // safety-pin hole + (Mode B) M3 bolt hole in the ear
+        translate([0, 0, 0]) ear_holes();
+        if (mode_A) ret_arm_cut();
+    }
+    if (mode_A) ret_bump();
+}
+
+// retention flexure arm in the leg (Mode A).  tip toward -x ... see ret_x_off
+module ret_arm_cut() {
+    ac = 90 - ret_x_off * deg_per_mm(R_leg_in + leg_arm_t);
+    arm_slits_in(ac);
+}
+module arm_slits_in(ac) {             // arm hangs off the INNER (cradle) face of the leg
+    r_in = R_leg_in + leg_arm_t;      // inner boundary of slit
+    half = leg_arm_len / 2 * deg_per_mm(r_in);
+    sa = slit_w * deg_per_mm(r_in);
+    z0 = -0.5; z1 = bracket_z_top + 0.5;
+    // tip toward +x (= -angle).  slit behind arm, tip slit, root relief hole at -x end
+    arc_ex(ac - half, ac + half + sa) polygon([[r_in, z0], [r_in + slit_w, z0], [r_in + slit_w, z1], [r_in, z1]]);
+    arc_ex(ac + half, ac + half + sa) polygon([[R_leg_in - 0.6, z0], [r_in + slit_w, z0], [r_in + slit_w, z1], [R_leg_in - 0.6, z1]]);
+    rotate([0, 0, ac - half]) translate([r_in + slit_w / 2, 0, z0]) cylinder(d = slit_w * 2.2, h = z1 - z0, $fn = 24);
+}
+module ret_bump() {
+    ac = 90 - ret_x_off * deg_per_mm(R_leg_in + leg_arm_t);
+    half = leg_arm_len / 2 * deg_per_mm(R_leg_in + leg_arm_t);
+    ab = ac + half - 5.5 * deg_per_mm(R_leg_in);
+    intersection() {
+        rotate([0, 0, ab]) translate([R_leg_in, 0, 0]) bump_solid(bump_h, bump_w, ret_bump_z0, ret_bump_z1, -1);
+        // keep only the part belonging to the arm
+        translate([0, 0, 0]) cylinder(r = R_leg_in + leg_arm_t + 0.01, h = bracket_z_top, $fn = fn_ring);
+    }
+}
+
+module ear_holes() {            // trailing ear = +x side (bracket slides toward -x = +angle)
+    yp = sqrt(R_pin * R_pin - x_pin * x_pin);
+    translate([x_pin, yp, 0]) {
+        if (mode_A)   // safety-pin through-hole
+            translate([0, 0, asm_total_thick - 1]) cylinder(d = pin_d + 2 * pin_clear + 0.2, h = bracket_z_top, $fn = 24);
+        if (mode_B)   // M3 bolt from the top: head in a flush counterbore (prints on the bed -> bridged roof)
+            translate([0, 0, bracket_z_top]) mirror([0, 0, 1])
+                bridged_pocket_hole(m3_hole_d, m3_cbore_d, m3_cbore_depth, bracket_z_top - (asm_total_thick - 1));
+    }
+}
+
+// plan shapes ------------------------------------------------------------------
+module plan_block(outer_y) {
+    translate([-bracket_width / 2, 0]) square([bracket_width + ear_w, outer_y]);
+}
+module plan_trunnion(outer_y, flare_y, pw = 36) {
+    hull() {
+        translate([-pw / 2, outer_y - 0.5]) square([pw, 0.5]);
+        translate([-bracket_width / 2, 0]) square([bracket_width + ear_w, flare_y]);
+    }
+}
+
+module tripod_boss_local() {
+    outer_y = R_outer + 18.0;
+    difference() {
+        bracket_blank() plan_block(outer_y);
+        translate([0, outer_y + 0.1, asm_total_thick / 2]) teardrop_hole_y(insert_q20_d, insert_q20_depth + 0.1);
+        for (sx = [-20, 20]) translate([sx, outer_y + 0.1, asm_total_thick / 2]) teardrop_hole_y(insert_m5_d, insert_m5_depth + 0.1);
+    }
+}
+
+module tilt_trunnion_local() {
+    outer_y = R_outer + 25.0;
+    difference() {
+        bracket_blank() plan_trunnion(outer_y, R_outer + 4.0);
+        translate([0, outer_y + 0.1, asm_total_thick / 2]) teardrop_hole_y(trunnion_hole_d, trunnion_hole_depth + 0.1);
+    }
+}
+
+// 2020 / rod socket (vertical)
+module focal_rail_socket_cutout(z0, len) {
+    if (focal_rail_type == "2020") {
+        translate([0, 0, z0]) {
+            translate([-rail_2020_clear / 2, -rail_2020_clear / 2, 0]) cube([rail_2020_clear, rail_2020_clear, len]);
+            for (sx = [-1, 1], sy = [-1, 1])
+                translate([sx * (rail_2020_clear / 2 - 0.2), sy * (rail_2020_clear / 2 - 0.2), 0]) cylinder(d = 2.4, h = len, $fn = 16);
+        }
+    } else translate([0, 0, z0]) cylinder(d = rail_core_size, h = len, $fn = 48);
+}
+// clamp on +X side of the socket : printable wedge pocket or M5 insert
+module rail_clamp_cut(z_top, z_bot) {
+    if (rail_clamp_mode == "wedge")
+        translate([rail_core_size / 2 - 0.01, -wedge_width / 2 - 0.2, z_bot]) cube([wedge_pocket_w, wedge_width + 0.4, z_top - z_bot + 0.5]);
+    else
+        for (dz = [10, z_top - z_bot - 10])
+            translate([rail_core_size / 2 - 0.5, 0, z_bot + dz]) rotate([0, 90, 0]) cylinder(d = insert_m5_d, h = rail_wall + 1, $fn = fn_hole);
+}
+
+// The socket tower stands BESIDE the bezel OD, from the flange top DOWN past the
+// front face (the 2020 extrusion simply starts ~9 mm ahead of the lens plane; it is
+// outside the lens acceptance cone so it casts no shadow).  Printed flipped, the tower
+// is a plain vertical prism rising from the bed -> no overhang, no supports.
+box_x_extra     = 3.0;                       // extra wall on the wedge-pocket side (+x)
+rail_box_bot_z  = bracket_z_top - rail_socket_len;
+module focal_rail_bracket_local() {
+    difference() {
+        union() {
+            bracket_blank_core();
+            difference() {
+                translate([-rail_box_size / 2, R_leg_in - 1.5, rail_box_bot_z])
+                    cube([rail_box_size + box_x_extra, R_rail + rail_box_size / 2 - (R_leg_in - 1.5), rail_socket_len]);
+                translate([0, 0, rail_box_bot_z - 1]) cylinder(r = R_leg_in, h = flange_z0 - rail_box_bot_z + 1, $fn = fn_ring);
+            }
+        }
+        translate([0, R_rail, 0]) {
+            focal_rail_socket_cutout(rail_box_bot_z - 0.2, rail_socket_len + 0.4);
+            rail_clamp_cut(bracket_z_top + 0.1, rail_box_bot_z + 2);
+        }
+    }
+}
+module bracket_blank_core() { bracket_blank() plan_block(R_outer + 8); }
+
+// =============================================================================
+// FOCAL TARGET COLLAR + PRINTED WEDGE + SAFETY PIN + BOWTIE KEY
+// =============================================================================
+module focal_target_collar(h = 24.0) {
+    difference() {
+        union() {
+            translate([-rail_box_size / 2, -rail_box_size / 2, 0]) cube([rail_box_size, rail_box_size, h]);
+            translate([-rail_box_size / 2, -rail_box_size / 2 - 8.0, 0]) cube([rail_box_size, 8.1, h]);
+        }
+        focal_rail_socket_cutout(-0.2, h + 0.4);
+        rail_clamp_cut(h + 0.1, 1.5);
+        translate([0, -rail_box_size / 2 - 8.1, h / 2]) rotate([-90, 0, 0]) cylinder(d = insert_m5_d, h = 10.0, $fn = fn_hole);
+    }
+}
+
+module rail_wedge() {           // profile in XY (thin tip at -y), extruded flat
+    linear_extrude(wedge_width)
+        polygon([[0, 0], [wedge_thin, 0], [wedge_thick, wedge_len], [0, wedge_len]]);
+}
+
+module safety_pin() {           // T-pin lying flat; stem length crosses flange + into rear ring
+    stem = bracket_flange_t - bracket_gap + pin_hole_depth - 0.6;
+    translate([0, 0, 0]) {
+        linear_extrude(pin_d) union() {
+            translate([0, -pin_d / 2]) square([stem, pin_d]);
+            translate([-2.2, -pin_d]) square([2.4, 2 * pin_d]);
+        }
+    }
+}
+
+module bowtie_key() { linear_extrude(7.2) bowtie_2d(0); }
+
+// =============================================================================
+// PRINT PLACEMENT
+// =============================================================================
+// segment i printed "arc up", flat on the bed
+module seg_up(i, start_ang) { rotate([0, 0, 90 - (start_ang + i * 360 / num_segments + 180 / num_segments)]) children(); }
+
+module front_print(i) { seg_up(i, 0) front_segment(i); }
+module rear_print(i)  { translate([0, 0, -front_mate_z]) seg_up(i, rear_seam_offset) rear_segment(i); }
+
+module pair_place(pair_i) {      // first half at origin, second nested in its cavity
+    rotate([0, 0, pair_rot]) {
+        if (pair_i == 0) children();
+        else translate([pair_s, -pair_d, 0]) children();
+    }
+}
+
+// bracket in print orientation: flange outer face on the bed, leg rising
+module bracket_print(kind) {
+    translate([0, 0, bracket_z_top]) rotate([180, 0, 0]) translate([0, -(R_outer + 12), 0]) {
+        if (kind == "tripod") tripod_boss_local();
+        else if (kind == "trunnion") tilt_trunnion_local();
+        else focal_rail_bracket_local();
+    }
+}
+
+// ---- packed small-part placements: [part, rotation deg, tx, ty] (found by raster nesting
+//      search, >= 2 mm between any two parts; tuned for the default 300 mm lens dimensions)
+plate2_parts = [
+    ["focal_rail_bracket", 145, 109.6, 41.05],
+    ["tilt_trunnion", 140, 80.37, 101.09],
+    ["tilt_trunnion", 185, -17.14, 74.41],
+    ["tripod_boss", 0, 87.83, -143.91],
+    ["focal_target_collar", 90, 135.53, 146.29],
+    ["rail_wedge", 15, 133.06, -88.41],
+    ["rail_wedge", 15, 122.56, -88.91]
+];
+plate2_pins = [      // Mode A only (optional safety pins)
+    ["safety_pin", 70, -127.6, -116.32],
+    ["safety_pin", 70, -135.6, -92.32],
+    ["safety_pin", 70, 109.4, -65.32],
+    ["safety_pin", 70, 137.4, -102.32]
+];
+plate2_keys = [      // Mode B only (bowtie seam keys)
+    ["bowtie_key", 90, 41.83, -129.91],
+    ["bowtie_key", 0, -116.17, -145.41],
+    ["bowtie_key", 90, -137.67, -118.91],
+    ["bowtie_key", 0, -115.67, -133.91]
+];
+print_safety_pins = true;
+
+module part_print(name) {
+    if (name == "tripod_boss") bracket_print("tripod");
+    else if (name == "tilt_trunnion") bracket_print("trunnion");
+    else if (name == "focal_rail_bracket") bracket_print("rail");
+    else if (name == "focal_target_collar") focal_target_collar();
+    else if (name == "rail_wedge") rail_wedge();
+    else if (name == "safety_pin") safety_pin();
+    else if (name == "bowtie_key") bowtie_key();
+}
+module place_list(lst) { for (p = lst) translate([p[2], p[3], 0]) rotate([0, 0, p[1]]) part_print(p[0]); }
+
+// plate offsets only re-centre the nested pair on the 330 x 320 bed (slicers re-centre anyway)
+module plate_1() {            // the two FRONT half-rings, nested
+    translate([1.708, -7.318, 0]) {
+        pair_place(0) front_print(0);
+        pair_place(1) front_print(1);
+    }
+}
+module plate_2() {            // the two REAR half-rings, nested + every bracket and small part
+    if (abs(R_outer - 165.4) > 0.01) echo("WARNING: plate layouts were packed for R_outer = 165.4; re-pack or print parts singly");
+    translate([1.674, -6.090, 0]) {
+        pair_place(0) rear_print(0);
+        pair_place(1) rear_print(1);
+        place_list(plate2_parts);
+        if (mode_A && print_safety_pins) place_list(plate2_pins);
+        if (mode_B) place_list(plate2_keys);
+    }
+}
+
+// =============================================================================
+// ASSEMBLY
+// =============================================================================
+module place_bracket(a) { rotate([0, 0, a - 90]) children(); }
+
+module full_assembly() {
+    for (i = [0 : num_segments - 1])
+        color(i % 2 == 0 ? [0.85, 0.87, 0.90] : [0.72, 0.76, 0.82])
+            translate([0, 0, -explode_z]) front_segment(i);
+
+    for (i = [0 : num_segments - 1])
+        color(i % 2 == 0 ? [0.22, 0.48, 0.72] : [0.16, 0.38, 0.60])
+            translate([0, 0, explode_z]) rotate([0, 0, mode_A ? assembly_twist * twist_angle : 0]) rear_segment(i);
+
+    if (show_brackets) {
+        color([0.90, 0.45, 0.15]) translate([0, 0, explode_z * 1.5]) {
+            place_bracket(270) tripod_boss_local();
+            place_bracket(0)   tilt_trunnion_local();
+            place_bracket(180) tilt_trunnion_local();
+        }
+        color([0.20, 0.65, 0.40]) translate([0, 0, explode_z * 1.5]) place_bracket(90) focal_rail_bracket_local();
+    }
+    if (show_focal_rail) {
+        %translate([0, R_rail, rail_box_bot_z + 2]) {
+            if (focal_rail_type == "2020") translate([-10, -10, 0]) cube([20, 20, z_focus + 30 - rail_box_bot_z]);
+            else cylinder(d = focal_rod_d, h = z_focus + 30 - rail_box_bot_z, $fn = 32);
+        }
+        color([0.20, 0.65, 0.40]) translate([0, R_rail, z_focus - 12]) focal_target_collar();
+    }
+    if (show_lens)
+        %translate([0, 0, z_lens_bot]) {
+            cylinder(r = R_lens, h = lens_edge_thick, $fn = fn_ring);
+            translate([0, 0, lens_edge_thick]) scale([1, 1, lens_dome_preview_h / 45])
+                difference() { sphere(r = 45, $fn = 48); translate([-50, -50, -50]) cube([100, 100, 50]); }
+        }
+    if (show_light_cone)
+        color([1.0, 0.85, 0.1, 0.18]) translate([0, 0, z_lens_top]) cylinder(r1 = R_lens, r2 = 2.0, h = focal_length, $fn = 72);
+}
+
+if (render_part == "assembly") full_assembly();
+else if (render_part == "plate_1") plate_1();
+else if (render_part == "plate_2") plate_2();
+else if (render_part == "front_segment") rotate([0, 0, single_part_rot]) front_print(0);   // one half; print 2x
+else if (render_part == "rear_segment") rotate([0, 0, single_part_rot]) rear_print(0);     // one half; print 2x
+else if (render_part == "tripod_boss") bracket_print("tripod");
+else if (render_part == "tilt_trunnion") bracket_print("trunnion");
+else if (render_part == "focal_rail_bracket") bracket_print("rail");
+else if (render_part == "focal_target_collar") focal_target_collar();
+else if (render_part == "rail_wedge") rail_wedge();
+else if (render_part == "safety_pin") safety_pin();
+else if (render_part == "bowtie_key") bowtie_key();

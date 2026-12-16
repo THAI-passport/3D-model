@@ -1,0 +1,3204 @@
+<!DOCTYPE html>
+<html lang="en" data-scribe-recorder-ready="true"><head><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>300mm f/1.2 Fresnel Lens Mount — Interactive 3D CAD Viewer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+    <!-- JSZip for Client-Side .ZIP Bundle Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b1120;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #f8fafc;
+            user-select: none;
+        }
+        #cad-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: grab;
+        }
+        #cad-canvas:active {
+            cursor: grabbing;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Custom subtle scrollbars for inspector drawer */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 9999px;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(51, 65, 85, 0.8);
+            height: 6px;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+        }
+        .callout-tag {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+    </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.inset-0{inset:0px}.bottom-3{bottom:0.75rem}.left-1\/2{left:50%}.left-3{left:0.75rem}.right-3{right:0.75rem}.top-16{top:4rem}.top-3{top:0.75rem}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-4{margin-bottom:1rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-2\.5{margin-top:0.625rem}.mt-3{margin-top:0.75rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-2\.5{height:0.625rem}.h-3{height:0.75rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.max-h-\[90vh\]{max-height:90vh}.max-h-\[calc\(100vh-9\.5rem\)\]{max-height:calc(100vh - 9.5rem)}.w-2\.5{width:0.625rem}.w-3{width:0.75rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-\[calc\(100vw-1\.5rem\)\]{width:calc(100vw - 1.5rem)}.w-full{width:100%}.w-px{width:1px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-\[calc\(100vw-6\.5rem\)\]{max-width:calc(100vw - 6.5rem)}.max-w-xs{max-width:20rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-pointer{cursor:pointer}.select-text{-webkit-user-select:text;user-select:text}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-wrap{white-space:pre-wrap}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.rounded-t-lg{border-top-left-radius:0.5rem;border-top-right-radius:0.5rem}.border{border-width:1px}.border-x{border-left-width:1px;border-right-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400\/80{border-color:rgb(251 191 36 / 0.8)}.border-cyan-400{--tw-border-opacity:1;border-color:rgb(34 211 238 / var(--tw-border-opacity, 1))}.border-sky-400{--tw-border-opacity:1;border-color:rgb(56 189 248 / var(--tw-border-opacity, 1))}.border-sky-700\/60{border-color:rgb(3 105 161 / 0.6)}.border-slate-400{--tw-border-opacity:1;border-color:rgb(148 163 184 / var(--tw-border-opacity, 1))}.border-slate-600{--tw-border-opacity:1;border-color:rgb(71 85 105 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-700\/70{border-color:rgb(51 65 85 / 0.7)}.border-slate-700\/80{border-color:rgb(51 65 85 / 0.8)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-slate-800\/90{border-color:rgb(30 41 59 / 0.9)}.border-amber-400\/70{border-color:rgb(251 191 36 / 0.7)}.border-emerald-400\/70{border-color:rgb(52 211 153 / 0.7)}.border-orange-400\/70{border-color:rgb(251 146 60 / 0.7)}.border-sky-400\/70{border-color:rgb(56 189 248 / 0.7)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500\/20{background-color:rgb(245 158 11 / 0.2)}.bg-blue-500{--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.bg-cyan-300{--tw-bg-opacity:1;background-color:rgb(103 232 249 / var(--tw-bg-opacity, 1))}.bg-cyan-500\/20{background-color:rgb(6 182 212 / 0.2)}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-orange-400{--tw-bg-opacity:1;background-color:rgb(251 146 60 / var(--tw-bg-opacity, 1))}.bg-orange-500{--tw-bg-opacity:1;background-color:rgb(249 115 22 / var(--tw-bg-opacity, 1))}.bg-rose-400{--tw-bg-opacity:1;background-color:rgb(251 113 133 / var(--tw-bg-opacity, 1))}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248 / var(--tw-bg-opacity, 1))}.bg-sky-500\/20{background-color:rgb(14 165 233 / 0.2)}.bg-sky-950\/80{background-color:rgb(8 47 73 / 0.8)}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-800\/60{background-color:rgb(30 41 59 / 0.6)}.bg-slate-800\/90{background-color:rgb(30 41 59 / 0.9)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/85{background-color:rgb(15 23 42 / 0.85)}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-slate-950\/70{background-color:rgb(2 6 23 / 0.7)}.bg-slate-950\/80{background-color:rgb(2 6 23 / 0.8)}.bg-yellow-500{--tw-bg-opacity:1;background-color:rgb(234 179 8 / var(--tw-bg-opacity, 1))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-sky-500{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgb(14 165 233 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-emerald-500{--tw-gradient-to:#10b981 var(--tw-gradient-to-position)}.p-2{padding:0.5rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.pb-4{padding-bottom:1rem}.pt-2\.5{padding-top:0.625rem}.text-center{text-align:center}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[9px\]{font-size:9px}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:0.05em}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-cyan-200{--tw-text-opacity:1;color:rgb(165 243 252 / var(--tw-text-opacity, 1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-orange-200{--tw-text-opacity:1;color:rgb(254 215 170 / var(--tw-text-opacity, 1))}.text-sky-200{--tw-text-opacity:1;color:rgb(186 230 253 / var(--tw-text-opacity, 1))}.accent-rose-400{accent-color:#fb7185}.accent-sky-400{accent-color:#38bdf8}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-emerald-500\/20{--tw-shadow-color:rgb(16 185 129 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-500\/20{--tw-shadow-color:rgb(14 165 233 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-xl{--tw-backdrop-blur:blur(24px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.hover\:bg-amber-500\/30:hover{background-color:rgb(245 158 11 / 0.3)}.hover\:bg-cyan-500\/30:hover{background-color:rgb(6 182 212 / 0.3)}.hover\:bg-emerald-400:hover{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:from-sky-400:hover{--tw-gradient-from:#38bdf8 var(--tw-gradient-from-position);--tw-gradient-to:rgb(56 189 248 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-emerald-400:hover{--tw-gradient-to:#34d399 var(--tw-gradient-to-position)}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:border-sky-400:focus{--tw-border-opacity:1;border-color:rgb(56 189 248 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:left-4{left:1rem}.sm\:right-4{right:1rem}.sm\:top-4{top:1rem}.sm\:block{display:block}.sm\:w-80{width:20rem}.sm\:max-w-md{max-width:28rem}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:gap-2{gap:0.5rem}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-\[11px\]{font-size:11px}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}@media (min-width: 768px){.md\:inline-block{display:inline-block}}</style></head>
+<body>
+
+    <!-- Fullscreen Interactive 3D CAD Viewport -->
+    <canvas id="cad-canvas" width="1896" height="1656" style="width: 948px; height: 828px;"></canvas>
+
+    <!-- 3D Projected CAD Engineering Callouts Layer -->
+    <div id="callouts-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-10" style="display: block;"><div class="callout-tag bg-slate-900/85 backdrop-blur-md border border-sky-400/70 text-sky-200 rounded-lg px-2.5 py-1 shadow-lg" style="opacity: 0.95; left: 764.129px; top: 214.739px;">
+                <div class="text-[10px] font-semibold leading-tight whitespace-nowrap">Floating Pocket (+0.9R / +0.35Z)</div>
+                <div class="text-[9px] text-slate-400 leading-tight whitespace-nowrap mono">1.0 mm Groove Relief • 3.0 mm Smooth Rim Contact</div>
+            </div><div class="callout-tag bg-slate-900/85 backdrop-blur-md border border-emerald-400/70 text-emerald-200 rounded-lg px-2.5 py-1 shadow-lg" style="opacity: 0;">
+                <div class="text-[10px] font-semibold leading-tight whitespace-nowrap">Out-of-Cone 2020 Focal Rail</div>
+                <div class="text-[9px] text-slate-400 leading-tight whitespace-nowrap mono">R = 180.6 mm (Zero Shadow on 22.6° Beam)</div>
+            </div><div class="callout-tag bg-slate-900/85 backdrop-blur-md border border-amber-400/70 text-amber-200 rounded-lg px-2.5 py-1 shadow-lg" style="opacity: 0;">
+                <div class="text-[10px] font-semibold leading-tight whitespace-nowrap">360 mm Focal Point (f/1.2)</div>
+                <div class="text-[9px] text-slate-400 leading-tight whitespace-nowrap mono">Metal Target Arm • Clear of Printed Polymer</div>
+            </div><div class="callout-tag bg-slate-900/85 backdrop-blur-md border border-orange-400/70 text-orange-200 rounded-lg px-2.5 py-1 shadow-lg" style="opacity: 0.95; left: 556.76px; top: 681.011px;">
+                <div class="text-[10px] font-semibold leading-tight whitespace-nowrap">1/4"-20 Brass Insert + 2020 Boss</div>
+                <div class="text-[9px] text-slate-400 leading-tight whitespace-nowrap mono">Aligned Under Optical CG Plane</div>
+            </div></div>
+
+    <!-- Top-Left Header & Live Engineering Specs -->
+    <header class="fixed top-3 left-3 sm:top-4 sm:left-4 z-20 max-w-[calc(100vw-6.5rem)] sm:max-w-md pointer-events-none">
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl p-3 sm:p-4 shadow-2xl pointer-events-auto">
+            <div class="flex items-center gap-2 mb-1">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400 mono">Interactive 3D CAD Preview</span>
+            </div>
+            <h1 class="text-sm sm:text-base font-bold text-white leading-tight">
+                300 mm f/1.2 Fresnel Lens Bezel
+            </h1>
+            <p class="text-xs text-slate-400 mt-0.5 hidden sm:block">
+                Bambu Lab A2L Staggered Split-Ring • 360 mm Focal Rail System
+            </p>
+            <!-- Compact Dimension Pills -->
+            <div class="flex flex-wrap gap-1.5 mt-2.5 text-[10px] sm:text-[11px] mono">
+                <span class="px-2 py-0.5 rounded-md bg-slate-800/90 border border-slate-700 text-slate-200">
+                    OD: 330.8 mm
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-800/90 border border-slate-700 text-slate-200">
+                    Bore: 291.0 mm
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-sky-950/80 border border-sky-700/60 text-sky-300">
+                    Gap: +0.9R / +0.35Z
+                </span>
+            </div>
+            <!-- Export ZIP + Claude Prompt Action -->
+            <div class="mt-3 pt-2.5 border-t border-slate-800/90 flex flex-wrap items-center gap-2">
+                <button id="open-zip-modal-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 shadow-lg shadow-sky-500/20 active:scale-95 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Download .ZIP + Claude Prompt</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile / Tablet Toggle Button for Right Inspector Drawer -->
+    <button id="toggle-drawer-btn" class="fixed top-3 right-3 sm:top-4 sm:right-4 z-30 flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 backdrop-blur-md border border-slate-700 text-xs font-semibold text-white shadow-xl transition">
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+        </svg>
+        <span id="drawer-btn-label">Inspector</span>
+    </button>
+
+    <!-- Right Inspector Panel (Collapsible) -->
+    <aside id="inspector-drawer" class="fixed top-16 right-3 sm:right-4 z-20 w-[calc(100vw-1.5rem)] max-w-xs sm:w-80 max-h-[calc(100vh-9.5rem)] overflow-y-auto bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 rounded-2xl p-4 shadow-2xl transition-all duration-200" style="display: block;">
+        
+        <!-- Section 1: Part / Build-Plate Isolation -->
+        <div class="mb-4">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                Render Mode / Printable STL
+            </label>
+            <select id="part-select" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-sky-400">
+                <option value="assembly">Full Bezel &amp; Focal Assembly</option>
+                <option value="front_segment">STL: Front Ring Segment (on A2L Bed)</option>
+                <option value="rear_segment">STL: Rear Ring Segment (on A2L Bed)</option>
+                <option value="tripod_boss">STL: Bottom 1/4"-20 Tripod Boss</option>
+                <option value="tilt_trunnion">STL: Side Tilt Trunnion (2x)</option>
+                <option value="focal_rail_bracket">STL: Out-of-Cone 2020 Rail Bracket</option>
+                <option value="focal_target_collar">STL: 360mm Sliding Target Collar</option>
+            </select>
+            <p id="part-hint" class="text-[11px] text-slate-400 mt-1.5 leading-snug">
+                Showing complete assembly with staggered seams and out-of-cone focal rail.
+            </p>
+        </div>
+
+        <!-- Section 2: Exploded View Slider -->
+        <div id="explode-control-group" class="mb-4 pb-4 border-b border-slate-800" style="opacity: 1;">
+            <div class="flex justify-between items-center mb-1.5">
+                <label for="explode-slider" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Exploded View
+                </label>
+                <span id="explode-val" class="text-xs mono text-sky-400 font-semibold">0 mm</span>
+            </div>
+            <input id="explode-slider" type="range" min="0" max="60" step="1" value="0" class="w-full">
+        </div>
+
+        <!-- Section 3: Split-Ring Configuration -->
+        <div id="split-control-group" class="mb-4 pb-4 border-b border-slate-800">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                Split-Ring Layout
+            </label>
+            <div class="grid grid-cols-2 gap-1.5">
+                <button id="split-2-btn" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 border border-sky-400 text-sky-300 transition">
+                    2-Pc A2L (90°)
+                </button>
+                <button id="split-4-btn" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-750 transition">
+                    4-Pc Quad (45°)
+                </button>
+            </div>
+        </div>
+
+        <!-- Section 4: Visibility Toggles -->
+        <div class="mb-4 pb-4 border-b border-slate-800 space-y-2">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Component Visibility
+            </span>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 cursor-pointer">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-300"></span>
+                    300mm Fresnel Lens
+                </span>
+                <input id="chk-lens" type="checkbox" checked="" class="w-4 h-4 accent-sky-400 rounded">
+            </label>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 cursor-pointer">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    22.6° Solar Light Cone
+                </span>
+                <input id="chk-cone" type="checkbox" checked="" class="w-4 h-4 accent-sky-400 rounded">
+            </label>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 cursor-pointer">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span>
+                    Brackets &amp; 2020 Rail
+                </span>
+                <input id="chk-brackets" type="checkbox" checked="" class="w-4 h-4 accent-sky-400 rounded">
+            </label>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 cursor-pointer">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-yellow-500"></span>
+                    M3 Bolts &amp; Brass Inserts
+                </span>
+                <input id="chk-hardware" type="checkbox" checked="" class="w-4 h-4 accent-sky-400 rounded">
+            </label>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 cursor-pointer">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                    Cross-Section Cutaway
+                </span>
+                <input id="chk-cutaway" type="checkbox" class="w-4 h-4 accent-rose-400 rounded">
+            </label>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 cursor-pointer">
+                <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    CAD Callout Labels
+                </span>
+                <input id="chk-labels" type="checkbox" checked="" class="w-4 h-4 accent-sky-400 rounded">
+            </label>
+        </div>
+
+        <!-- Section 5: Color Legend -->
+        <div class="text-[11px] text-slate-400 space-y-1">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded bg-slate-200 border border-slate-400 inline-block"></span>
+                <span>Front Ring (White/Silver PETG)</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded bg-blue-500 inline-block"></span>
+                <span>Rear Ring (90° Staggered Seams)</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded bg-orange-500 inline-block"></span>
+                <span>Tripod 1/4"-20 &amp; Tilt Trunnions</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span>
+                <span>Out-of-Cone Focal Rail &amp; Collar</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Bottom Floating Quick-Action Bar (Primary Controls Always Accessible) -->
+    <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1.5rem)] max-w-2xl">
+        <div class="bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 rounded-2xl p-2 shadow-2xl flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+            
+            <!-- Primary Toggle: With / Without Lens -->
+            <button id="quick-lens-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-500/20 border border-cyan-400 text-cyan-200 hover:bg-cyan-500/30 active:scale-95 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <circle cx="12" cy="12" r="5"></circle>
+                </svg>
+                <span id="quick-lens-text">Lens: ON</span>
+            </button>
+
+            <!-- Toggle Light Cone -->
+            <button id="quick-cone-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 border border-amber-400/80 text-amber-200 hover:bg-amber-500/30 active:scale-95 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"></path>
+                </svg>
+                <span id="quick-cone-text">Cone: ON</span>
+            </button>
+
+            <!-- Toggle Cutaway Section -->
+            <button id="quick-cutaway-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-200 hover:bg-slate-700 active:scale-95 transition">
+                <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"></path>
+                </svg>
+                <span>Cutaway</span>
+            </button>
+
+            <div class="h-5 w-px bg-slate-700 hidden sm:block"></div>
+
+            <!-- Camera Presets -->
+            <button data-cam="iso" class="cam-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 active:scale-95 transition">
+                3/4 Iso
+            </button>
+            <button data-cam="pocket" class="cam-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 active:scale-95 transition">
+                Rim Pocket
+            </button>
+            <button data-cam="focal" class="cam-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 active:scale-95 transition">
+                360mm Focus
+            </button>
+            <button data-cam="front" class="cam-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 active:scale-95 transition hidden md:inline-block">
+                Front
+            </button>
+        </div>
+        <p class="text-center text-[10px] text-slate-500 mt-1 hidden sm:block">
+            Drag to Orbit • Right-Drag / Two-Finger Drag to Pan • Scroll / Pinch to Zoom
+        </p>
+    </div>
+
+    <!-- ZIP Package & Claude Handoff Modal -->
+    <div id="zip-modal" class="fixed inset-0 z-50 items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md flex">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-4 py-3.5 sm:px-6 border-b border-slate-800">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        Complete CAD Package &amp; Claude Handoff Bundle
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Includes OpenSCAD source, offline 3D viewer, A2L print/BOM guide, and less-screw conversion prompt
+                    </p>
+                </div>
+                <button id="close-zip-modal-btn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Primary ZIP Download Banner -->
+            <div class="px-4 py-3 sm:px-6 bg-slate-800/60 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-slate-300 space-y-0.5">
+                    <div class="font-semibold text-white mono">fresnel_300mm_mount_package.zip</div>
+                    <div class="text-[11px] text-slate-400">
+                        4 files: <span class="text-sky-300 mono">fresnel_300mm_mount.scad</span> • <span class="text-emerald-300 mono">CLAUDE_HANDOFF_PROMPT.md</span> • <span class="text-amber-300 mono">BOM_AND_A2L_PRINT_GUIDE.md</span> • <span class="text-cyan-300 mono">fresnel_300mm_viewer.html</span>
+                    </div>
+                </div>
+                <button id="download-zip-btn" class="shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span id="download-zip-label">Building .ZIP...</span>
+                </button>
+            </div>
+
+            <!-- File Inspector Tabs -->
+            <div class="px-4 pt-2.5 sm:px-6 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
+                <div class="flex flex-wrap gap-1.5">
+                    <button data-doc="prompt" class="doc-tab-btn px-3 py-1.5 rounded-t-lg text-xs font-semibold bg-slate-800 text-emerald-300 border-t border-x border-slate-700">
+                        Claude Prompt (.md)
+                    </button>
+                    <button data-doc="scad" class="doc-tab-btn px-3 py-1.5 rounded-t-lg text-xs font-semibold text-slate-400 hover:text-white">
+                        OpenSCAD (.scad)
+                    </button>
+                    <button data-doc="bom" class="doc-tab-btn px-3 py-1.5 rounded-t-lg text-xs font-semibold text-slate-400 hover:text-white">
+                        BOM &amp; A2L Guide (.md)
+                    </button>
+                </div>
+                <button id="copy-doc-btn" class="mb-1.5 flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 active:scale-95 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+                    </svg>
+                    <span id="copy-doc-label">Copy Active Text</span>
+                </button>
+            </div>
+
+            <!-- Scrollable Document Preview -->
+            <div class="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-950/70">
+                <pre id="doc-preview-box" class="text-[11px] sm:text-xs mono text-slate-200 whitespace-pre-wrap leading-relaxed select-text"># Engineering Audit &amp; No-Screw / Minimal-Screw Conversion Request (OpenSCAD)
+
+I have attached `fresnel_300mm_mount.scad` (and an interactive 3D preview `fresnel_300mm_viewer.html`) for a **300 mm diameter, 360 mm focal length (f/1.2) circular Fresnel lens mounting bezel &amp; focal-rail system**, designed specifically for a **Bambu Lab A2L** 3D printer (**330 × 320 × 325 mm** build volume).
+
+Please perform two tasks in order:
+
+---
+
+## Task 1: Comprehensive Engineering &amp; CAD Audit of `fresnel_300mm_mount.scad`
+Review the existing parametric OpenSCAD code and verify every critical mechanical, optical, and 3D-printing interface:
+1. **Non-Pinching PMMA Floating Pocket:** Verify that `R_pocket = 150.9 mm` (`+0.9 mm` radial thermal expansion clearance per side) and `pocket_depth = 3.15 mm` (`+0.35 mm` axial play over the `2.8 mm` lens rim) prevent thermal buckling or optical stress, and that the `1.0 mm` stepped inner relief lip strictly contacts only the outermost `3.0 mm` smooth rim (`R = 147–150 mm`) while clearing the steep outer f/1.2 Fresnel grooves and central convex dome.
+2. **Bambu Lab A2L Bed Fitment &amp; Staggered Split-Ring:** Verify that `num_segments = 2` (180° halves rotated 45° on the bed, ~282 × 282 mm footprint) fits comfortably inside the A2L's `330 × 320 mm` build area with 90°-staggered front/rear seams, and check whether any boolean intersections, manifoldness issues, or bridging tolerances could fail in OpenSCAD / Bambu Studio.
+3. **Shadow-Free 360 mm Focal Alignment:** Verify that the `2020` extrusion rail socket at `R_rail = 180.6 mm` stays completely outside the `~22.6°` converging light cone (`atan2(150, 360)`) so zero rays are blocked between the lens and the 360 mm focus.
+
+Report any edge cases, tolerance improvements, or structural weak points you find.
+
+---
+
+## Task 2: Convert the Design to a No-Screw or Less-Screw Architecture
+Currently, the bezel uses **16× M3 bolts + 16× M3 hex nuts** around the perimeter plus brass heat-set inserts. Redesign `fresnel_300mm_mount.scad` to eliminate or drastically reduce fasteners by adding a top-level `fastener_mode` parameter with two selectable options:
+
+### Mode A: `fastener_mode = "toolless_twist_lock"` (Zero Screws on the Bezel &amp; Brackets)
+1. **Perimeter Bayonet / Helical Twist-Lock + Compliant Snap Detents:**
+   - Replace all 16 M3 perimeter bolts/nuts with an **interlocking perimeter bayonet lug system** (e.g., 8 or 12 chamfered helical/stepped twist-lock lugs around the outer rabbet) combined with **in-plane (XY-oriented) compliant cantilever snap-fit locking tabs** that click into detent notches when twisted ~10–15° closed, preventing accidental un-twisting.
+   - **Critical 3D-Printing Layer-Line Rule:** Because the Bambu Lab A2L is an open-frame printer (80°C bed max), parts will be printed in **PETG** or **annealed HT-PLA**. Never orient thin snap-fit hooks vertically along the Z-axis (where layer delamination would snap them). Design all compliant snap latches to flex **in the XY print plane** (perpendicular to Z layers) and give bayonet lugs generous 45° lead-in chamfers so **zero supports** are required.
+   - Ensure the **90° staggered front/rear seams** still lock each other into a rigid hoop once twisted together (e.g., alternating bayonet lugs span across the split seams).
+2. **Tool-Free Dovetail Slide-Lock Brackets:**
+   - Convert `tripod_boss`, `tilt_trunnion` (left &amp; right), and `focal_rail_bracket` to attach onto the rear bezel perimeter using **tapered self-wedging dovetail tracks** with an **XY-printed compliant spring-clip retainer** (plus an optional safety pin/wedge), eliminating the 8 bracket M3 bolts/nuts while still bridging across the split seams.
+   - Keep only the threaded metal interfaces where high mechanical loads occur (`1/4"-20` tripod insert, U-yoke trunnion pivot, and 2020 rail clamp—or provide a printable cam-lever/wedge clamp option for the 2020 rail).
+
+### Mode B: `fastener_mode = "minimal_screw_hybrid"` (4 Screws Total Instead of 16)
+- Replace the 12 non-bracket perimeter bolts with **interlocking dovetail keys + XY snap-fit perimeter clips**, and retain only **4× M3 bolts/nuts** (1 per cardinal bracket or 2 per seam-bridging boss) solely to lock the load-bearing tripod/trunnion/focal-rail brackets across the split-ring seams.
+
+---
+
+## Strict Deliverables &amp; Constraints for Your Response
+1. Keep all critical dimensions adjustable at the top of the file (`lens_od`, `focal_length`, `lens_edge_thick`, `radial_clearance`, `axial_clearance`, `num_segments`, `fastener_mode`, `snap_clearance`).
+2. Keep the `render_part` selector working for `"assembly"` and every individual printable STL part oriented flat on the build plate with **zero supports**.
+3. Ensure the floating pocket height (`3.15 mm`) remains **positively stopped by hard flange contact** so neither twist-lock cams nor snap clips can ever pinch the acrylic Fresnel lens.
+4. Provide the complete, runnable, well-commented OpenSCAD code and an updated minimal BOM comparing Mode A and Mode B.
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // =========================================================================
+        // 1. PARAMETRIC ENGINEERING DIMENSIONS (Matches OpenSCAD Spec 1:1)
+        // =========================================================================
+        const SPEC = {
+            lens_od: 300.0,
+            focal_length: 360.0,
+            lens_edge_thick: 2.8,
+            lens_dome_h: 8.0,
+
+            radial_clearance: 0.9,     // Per-side PMMA expansion gap
+            axial_clearance: 0.35,     // Non-pinching axial play
+            rim_contact_width: 3.0,    // Smooth rim contact land
+            relief_zone_width: 1.5,    // Stepped groove clearance zone
+            relief_step_depth: 1.0,    // Axial step-back away from optical surfaces
+
+            flange_width: 14.5,
+            base_thick: 6.0,
+            rabbet_width: 2.2,
+            rabbet_height: 1.5,
+            rabbet_clearance: 0.2,
+            seam_gap: 0.35,            // Slightly exaggerated visually so seam lines read clearly
+
+            num_bolts: 16,
+            m3_hole_d: 3.4,
+            m3_cbore_d: 6.2,
+            m3_cbore_depth: 3.4,
+            m3_nut_af: 5.8,
+            m3_nut_depth: 2.8,
+
+            bracket_flange_t: 10.0,
+            bracket_width: 78.0,
+            rail_2020_clear: 20.4,
+            rail_wall: 5.0,
+            rail_socket_len: 36.0
+        };
+
+        // Derived radial & axial coordinates (mm)
+        const R_lens = SPEC.lens_od / 2;                               // 150.0
+        const R_pocket = R_lens + SPEC.radial_clearance;               // 150.9
+        const R_contact_in = R_lens - SPEC.rim_contact_width;          // 147.0
+        const R_clear = R_contact_in - SPEC.relief_zone_width;         // 145.5
+        const R_outer = R_pocket + SPEC.flange_width;                  // 165.4
+
+        const R_rabbet_front_in = R_outer - SPEC.rabbet_width;         // 163.2
+        const R_rabbet_rear_out = R_rabbet_front_in - SPEC.rabbet_clearance; // 163.0
+        const R_bolt = (R_pocket + R_rabbet_rear_out) / 2;             // 156.95
+
+        const pocket_depth = SPEC.lens_edge_thick + SPEC.axial_clearance; // 3.15
+        const front_contact_z = SPEC.base_thick + SPEC.relief_step_depth; // 7.0
+        const front_mate_z = front_contact_z + pocket_depth;              // 10.15
+        const front_total_h = front_mate_z + SPEC.rabbet_height;          // 11.65
+
+        const rear_mate_z = SPEC.base_thick + SPEC.relief_step_depth;     // 7.0
+        const rear_rabbet_z = rear_mate_z - (SPEC.rabbet_height + SPEC.rabbet_clearance); // 5.3
+        const asm_total_thick = front_mate_z + rear_mate_z;               // 17.15
+
+        const rail_box_size = SPEC.rail_2020_clear + 2 * SPEC.rail_wall;  // 30.4
+        const R_rail = R_outer + SPEC.rail_wall + SPEC.rail_2020_clear / 2; // 180.6
+
+        const bolt_step_ang = (Math.PI * 2) / SPEC.num_bolts;
+        const bolt_start_ang = bolt_step_ang / 2; // 11.25 deg
+
+        // =========================================================================
+        // 2. THREE.JS SCENE, RENDERER & STUDIO LIGHTING SETUP
+        // =========================================================================
+        const canvas = document.getElementById('cad-canvas');
+        const renderer = new THREE.WebGLRenderer({
+            canvas: canvas,
+            antialias: true,
+            powerPreference: 'high-performance'
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        renderer.localClippingEnabled = true;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1120);
+        scene.fog = new THREE.FogExp2(0x0b1120, 0.00055);
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 4000);
+
+        // Procedural Studio Environment Map (for realistic acrylic, aluminum, and brass reflections)
+        (function setupEnvMap() {
+            const pmrem = new THREE.PMREMGenerator(renderer);
+            const envScene = new THREE.Scene();
+            envScene.background = new THREE.Color(0x1e293b);
+
+            const topLight = new THREE.Mesh(
+                new THREE.PlaneGeometry(400, 400),
+                new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+            );
+            topLight.position.set(0, 200, 0);
+            topLight.rotation.x = Math.PI / 2;
+            envScene.add(topLight);
+
+            const sideWarm = new THREE.Mesh(
+                new THREE.PlaneGeometry(300, 300),
+                new THREE.MeshBasicMaterial({ color: 0xfef3c7, side: THREE.DoubleSide })
+            );
+            sideWarm.position.set(220, 40, 120);
+            sideWarm.lookAt(0, 0, 0);
+            envScene.add(sideWarm);
+
+            const sideCool = new THREE.Mesh(
+                new THREE.PlaneGeometry(300, 300),
+                new THREE.MeshBasicMaterial({ color: 0xbae6fd, side: THREE.DoubleSide })
+            );
+            sideCool.position.set(-220, -20, -120);
+            sideCool.lookAt(0, 0, 0);
+            envScene.add(sideCool);
+
+            const envRT = pmrem.fromScene(envScene, 0.04);
+            scene.environment = envRT.texture;
+            pmrem.dispose();
+        })();
+
+        // Studio Lights
+        const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.75);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+        keyLight.position.set(260, 380, 320);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 2048;
+        keyLight.shadow.mapSize.height = 2048;
+        keyLight.shadow.camera.near = 50;
+        keyLight.shadow.camera.far = 1200;
+        const d = 320;
+        keyLight.shadow.camera.left = -d;
+        keyLight.shadow.camera.right = d;
+        keyLight.shadow.camera.top = d;
+        keyLight.shadow.camera.bottom = -d;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+        rimLight.position.set(-280, 160, -280);
+        scene.add(rimLight);
+
+        // Clipping Plane for Cross-Section Cutaway (cuts right through bolt #0 at 11.25 deg)
+        const cutAngle = bolt_start_ang;
+        const clipNormal = new THREE.Vector3(-Math.sin(cutAngle), Math.cos(cutAngle), 0).normalize();
+        const sectionClipPlane = new THREE.Plane(clipNormal, 0);
+
+        // =========================================================================
+        // 3. CAD MATERIALS
+        // =========================================================================
+        const materials = {
+            frontRingA: new THREE.MeshStandardMaterial({
+                color: 0xf1f5f9,
+                roughness: 0.38,
+                metalness: 0.06,
+                clippingPlanes: []
+            }),
+            frontRingB: new THREE.MeshStandardMaterial({
+                color: 0xdbe4ee,
+                roughness: 0.40,
+                metalness: 0.06,
+                clippingPlanes: []
+            }),
+            rearRingA: new THREE.MeshStandardMaterial({
+                color: 0x2563eb,
+                roughness: 0.36,
+                metalness: 0.08,
+                clippingPlanes: []
+            }),
+            rearRingB: new THREE.MeshStandardMaterial({
+                color: 0x1d4ed8,
+                roughness: 0.38,
+                metalness: 0.08,
+                clippingPlanes: []
+            }),
+            orangeBracket: new THREE.MeshStandardMaterial({
+                color: 0xea580c,
+                roughness: 0.38,
+                metalness: 0.08,
+                clippingPlanes: []
+            }),
+            greenBracket: new THREE.MeshStandardMaterial({
+                color: 0x10b981,
+                roughness: 0.38,
+                metalness: 0.08,
+                clippingPlanes: []
+            }),
+            aluminum: new THREE.MeshStandardMaterial({
+                color: 0xcbd5e1,
+                roughness: 0.26,
+                metalness: 0.85,
+                clippingPlanes: []
+            }),
+            steel: new THREE.MeshStandardMaterial({
+                color: 0x94a3b8,
+                roughness: 0.25,
+                metalness: 0.9,
+                clippingPlanes: []
+            }),
+            brass: new THREE.MeshStandardMaterial({
+                color: 0xf59e0b,
+                roughness: 0.28,
+                metalness: 0.88,
+                clippingPlanes: []
+            }),
+            fresnelLens: new THREE.MeshPhysicalMaterial({
+                color: 0xcffafe,
+                emissive: 0x083344,
+                emissiveIntensity: 0.18,
+                roughness: 0.12,
+                metalness: 0.02,
+                transparent: true,
+                opacity: 0.56,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.08,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+                clippingPlanes: []
+            }),
+            fresnelRim: new THREE.MeshPhysicalMaterial({
+                color: 0x67e8f9,
+                roughness: 0.15,
+                metalness: 0.05,
+                transparent: true,
+                opacity: 0.78,
+                side: THREE.DoubleSide,
+                clippingPlanes: []
+            }),
+            lightCone: new THREE.MeshBasicMaterial({
+                color: 0xfbbf24,
+                transparent: true,
+                opacity: 0.16,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            }),
+            edgeLine: new THREE.LineBasicMaterial({
+                color: 0x0f172a,
+                transparent: true,
+                opacity: 0.35
+            }),
+            buildPlate: new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                roughness: 0.65,
+                metalness: 0.2
+            })
+        };
+
+        // Helper to attach crisp CAD edge lines to any mesh
+        function addCadEdges(mesh, threshold = 28) {
+            const edgesGeo = new THREE.EdgesGeometry(mesh.geometry, threshold);
+            const lines = new THREE.LineSegments(edgesGeo, materials.edgeLine);
+            mesh.add(lines);
+            return mesh;
+        }
+
+        // =========================================================================
+        // 4. MANIFOLD REVOLVED SEGMENT GEOMETRY BUILDER (Exact Stepped CAD Profile)
+        // =========================================================================
+        /**
+         * Builds a solid manifold 3D BufferGeometry by revolving a closed 2D polygon
+         * [ [r0, z0], [r1, z1], ... ] around the Z-axis from startAngle to endAngle,
+         * including triangulated start & end caps at the split seams.
+         */
+        function createRevolvedSegmentGeometry(profile2D, startAngle, endAngle, steps) {
+            const nPts = profile2D.length;
+            const positions = [];
+            const indices = [];
+
+            // Generate ring vertices for each angular step
+            for (let s = 0; s <= steps; s++) {
+                const t = s / steps;
+                const theta = startAngle + (endAngle - startAngle) * t;
+                const cosT = Math.cos(theta);
+                const sinT = Math.sin(theta);
+
+                for (let p = 0; p < nPts; p++) {
+                    const r = profile2D[p][0];
+                    const z = profile2D[p][1];
+                    positions.push(r * cosT, r * sinT, z);
+                }
+            }
+
+            // Side quads along the revolution sweep
+            for (let s = 0; s < steps; s++) {
+                const rowA = s * nPts;
+                const rowB = (s + 1) * nPts;
+                for (let p = 0; p < nPts; p++) {
+                    const pNext = (p + 1) % nPts;
+                    const a = rowA + p;
+                    const b = rowB + p;
+                    const c = rowB + pNext;
+                    const d = rowA + pNext;
+                    indices.push(a, b, c);
+                    indices.push(a, c, d);
+                }
+            }
+
+            // Triangulate 2D profile polygon for start and end seam caps
+            const contour = profile2D.map(pt => new THREE.Vector2(pt[0], pt[1]));
+            const capTris = THREE.ShapeUtils.triangulateShape(contour, []);
+
+            // Start cap (s = 0)
+            for (let i = 0; i < capTris.length; i++) {
+                const tri = capTris[i];
+                indices.push(tri[0], tri[2], tri[1]);
+            }
+
+            // End cap (s = steps)
+            const endOffset = steps * nPts;
+            for (let i = 0; i < capTris.length; i++) {
+                const tri = capTris[i];
+                indices.push(endOffset + tri[0], endOffset + tri[1], endOffset + tri[2]);
+            }
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.setIndex(indices);
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        // Exact Front Ring 2D Cross-Section (r, z) in assembly coordinates (front face z = 0)
+        const frontProfile2D = [
+            [R_clear, 0.0],
+            [R_outer, 0.0],
+            [R_outer, front_total_h],             // 11.65 (outer rabbet tip)
+            [R_rabbet_front_in, front_total_h],   // 11.65 (inner rabbet step)
+            [R_rabbet_front_in, front_mate_z],    // 10.15 (hard flange mating plane)
+            [R_pocket, front_mate_z],             // 10.15 (outer pocket wall)
+            [R_pocket, front_contact_z],          // 7.00  (smooth-rim contact land)
+            [R_contact_in, front_contact_z],      // 7.00  (1.0 mm stepped relief drop)
+            [R_contact_in, SPEC.base_thick],      // 6.00  (groove-clearing relief lip)
+            [R_clear, SPEC.base_thick]            // 6.00  (inner clear bore)
+        ];
+
+        // Exact Rear Ring 2D Cross-Section (r, z) in assembly coordinates (rear face z = 17.15)
+        const rearMatZ = front_mate_z;                             // 10.15
+        const rearStepZ = front_mate_z + SPEC.relief_step_depth;   // 11.15
+        const rearRabbetShoulderZ = front_mate_z + (SPEC.rabbet_height + SPEC.rabbet_clearance); // 11.85
+        const rearProfile2D = [
+            [R_clear, rearStepZ],                 // 11.15 (groove-clearing relief lip)
+            [R_contact_in, rearStepZ],            // 11.15 (1.0 mm stepped relief rise)
+            [R_contact_in, rearMatZ],             // 10.15 (smooth-rim contact land)
+            [R_rabbet_rear_out, rearMatZ],        // 10.15 (hard flange mating plane)
+            [R_rabbet_rear_out, rearRabbetShoulderZ], // 11.85 (rabbet receiving step)
+            [R_outer, rearRabbetShoulderZ],       // 11.85
+            [R_outer, asm_total_thick],           // 17.15 (exterior rear face)
+            [R_clear, asm_total_thick]            // 17.15
+        ];
+
+        // =========================================================================
+        // 5. BUILD SCENE OBJECTS & MODULAR GROUPS
+        // =========================================================================
+        const rootGroup = new THREE.Group();
+        scene.add(rootGroup);
+
+        // Studio Floor Grid (positioned just below the tripod boss bottom at Y = -188)
+        const floorY = -(R_outer + 20);
+        const gridHelper = new THREE.GridHelper(900, 30, 0x334155, 0x1e293b);
+        gridHelper.position.set(0, floorY, 150);
+        scene.add(gridHelper);
+
+        // Simulated Bambu Lab A2L Build Plate (330 x 320 mm) — shown when isolating STL parts
+        const buildPlateGroup = new THREE.Group();
+        const plateMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(330, 3, 320),
+            materials.buildPlate
+        );
+        plateMesh.position.set(0, -1.5, 0);
+        plateMesh.receiveShadow = true;
+        buildPlateGroup.add(plateMesh);
+        const plateGrid = new THREE.GridHelper(320, 16, 0x38bdf8, 0x334155);
+        plateGrid.position.set(0, 0.1, 0);
+        buildPlateGroup.add(plateGrid);
+        buildPlateGroup.visible = false;
+        scene.add(buildPlateGroup);
+
+        // Dynamic Groups
+        const frontRingGroup = new THREE.Group();
+        const rearRingGroup = new THREE.Group();
+        const hardwareGroup = new THREE.Group();
+        const bracketsGroup = new THREE.Group();
+        const lensGroup = new THREE.Group();
+        const lightConeGroup = new THREE.Group();
+        const isolatedPartGroup = new THREE.Group();
+
+        rootGroup.add(frontRingGroup);
+        rootGroup.add(rearRingGroup);
+        rootGroup.add(hardwareGroup);
+        rootGroup.add(bracketsGroup);
+        rootGroup.add(lensGroup);
+        rootGroup.add(lightConeGroup);
+        scene.add(isolatedPartGroup);
+
+        let currentNumSegments = 2;
+
+        // Build Front & Rear Staggered Ring Segments
+        function rebuildRings(numSegs) {
+            currentNumSegments = numSegs;
+            while (frontRingGroup.children.length) frontRingGroup.remove(frontRingGroup.children[0]);
+            while (rearRingGroup.children.length) rearRingGroup.remove(rearRingGroup.children[0]);
+
+            const segAng = (Math.PI * 2) / numSegs;
+            const gapAng = SPEC.seam_gap / R_outer;
+            const rearOffset = Math.PI / numSegs; // 90 deg stagger for 2-piece; 45 deg for 4-piece
+            const arcSteps = numSegs === 2 ? 72 : 40;
+
+            for (let i = 0; i < numSegs; i++) {
+                // Front Segment
+                const fStart = i * segAng + gapAng / 2;
+                const fEnd = (i + 1) * segAng - gapAng / 2;
+                const fGeom = createRevolvedSegmentGeometry(frontProfile2D, fStart, fEnd, arcSteps);
+                const fMesh = new THREE.Mesh(fGeom, i % 2 === 0 ? materials.frontRingA : materials.frontRingB);
+                fMesh.castShadow = true;
+                fMesh.receiveShadow = true;
+                addCadEdges(fMesh, 28);
+                fMesh.userData.segIndex = i;
+                fMesh.userData.midAngle = (fStart + fEnd) / 2;
+                frontRingGroup.add(fMesh);
+
+                // Rear Segment (Staggered!)
+                const rStart = rearOffset + i * segAng + gapAng / 2;
+                const rEnd = rearOffset + (i + 1) * segAng - gapAng / 2;
+                const rGeom = createRevolvedSegmentGeometry(rearProfile2D, rStart, rEnd, arcSteps);
+                const rMesh = new THREE.Mesh(rGeom, i % 2 === 0 ? materials.rearRingA : materials.rearRingB);
+                rMesh.castShadow = true;
+                rMesh.receiveShadow = true;
+                addCadEdges(rMesh, 28);
+                rMesh.userData.segIndex = i;
+                rMesh.userData.midAngle = (rStart + rEnd) / 2;
+                rearRingGroup.add(rMesh);
+            }
+        }
+        rebuildRings(2);
+
+        // Build 16 Perimeter M3 Bolts & Hex Nuts
+        (function buildHardware() {
+            const boltHeadGeo = new THREE.CylinderGeometry(2.75, 2.75, 3.0, 20);
+            boltHeadGeo.rotateX(Math.PI / 2);
+            const boltShaftGeo = new THREE.CylinderGeometry(1.5, 1.5, 18.0, 14);
+            boltShaftGeo.rotateX(Math.PI / 2);
+            const nutGeo = new THREE.CylinderGeometry(3.2, 3.2, 2.4, 6);
+            nutGeo.rotateX(Math.PI / 2);
+
+            for (let k = 0; k < SPEC.num_bolts; k++) {
+                const ang = bolt_start_ang + k * bolt_step_ang;
+                const bx = R_bolt * Math.cos(ang);
+                const by = R_bolt * Math.sin(ang);
+
+                // Front M3 Socket Head Cap Screw
+                const boltUnit = new THREE.Group();
+                const head = new THREE.Mesh(boltHeadGeo, materials.steel);
+                head.position.set(bx, by, 1.9);
+                const shaft = new THREE.Mesh(boltShaftGeo, materials.steel);
+                shaft.position.set(bx, by, 10.5);
+                boltUnit.add(head, shaft);
+                boltUnit.userData.partType = 'frontBolt';
+                hardwareGroup.add(boltUnit);
+
+                // Rear M3 Hex Nut
+                const nut = new THREE.Mesh(nutGeo, materials.steel);
+                nut.position.set(bx, by, asm_total_thick - 1.5);
+                nut.rotation.z = ang;
+                nut.userData.partType = 'rearNut';
+                hardwareGroup.add(nut);
+            }
+        })();
+
+        // Build 300mm Fresnel Lens (Smooth Rim + 30 Concentric Sawtooth Grooves + Central Convex Dome)
+        (function buildFresnelLens() {
+            const lensZ0 = front_contact_z + SPEC.axial_clearance / 2; // 7.175 mm (centered in 3.15mm pocket!)
+
+            // Smooth Outer Rim (R = 146.5 .. 150.0, thickness = 2.8 mm)
+            const rimProfile = [
+                [146.5, lensZ0],
+                [R_lens, lensZ0],
+                [R_lens, lensZ0 + SPEC.lens_edge_thick],
+                [146.5, lensZ0 + SPEC.lens_edge_thick]
+            ];
+            const rimGeo = createRevolvedSegmentGeometry(rimProfile, 0, Math.PI * 2, 128);
+            const rimMesh = new THREE.Mesh(rimGeo, materials.fresnelRim);
+            lensGroup.add(rimMesh);
+
+            // Concentric Fresnel Prism Ridges + Central Convex Dome via LatheGeometry
+            const lathePts = [];
+            // Flat sun-facing front surface at z = lensZ0
+            lathePts.push(new THREE.Vector2(0.0, lensZ0));
+            lathePts.push(new THREE.Vector2(146.5, lensZ0));
+            lathePts.push(new THREE.Vector2(146.5, lensZ0 + SPEC.lens_edge_thick));
+
+            // 28 Concentric Sawtooth Fresnel Ridges from R = 146.5 down to R = 44 mm
+            const rOuterGroove = 146.5;
+            const rInnerGroove = 44.0;
+            const numGrooves = 28;
+            const pitch = (rOuterGroove - rInnerGroove) / numGrooves;
+
+            for (let g = 0; g < numGrooves; g++) {
+                const rOut = rOuterGroove - g * pitch;
+                const rIn = rOut - pitch;
+                // Steeper prism facet toward outer perimeter (f/1.2 fast lens)
+                const grooveH = 0.65 + 0.55 * (rOut / rOuterGroove);
+                lathePts.push(new THREE.Vector2(rOut - pitch * 0.12, lensZ0 + SPEC.lens_edge_thick + grooveH));
+                lathePts.push(new THREE.Vector2(rIn, lensZ0 + SPEC.lens_edge_thick));
+            }
+
+            // Central Convex Dome ("Bump") from R = 44 mm to R = 0 mm
+            const domeSteps = 18;
+            for (let d = 1; d <= domeSteps; d++) {
+                const t = d / domeSteps;
+                const r = rInnerGroove * (1 - t);
+                const domeZ = lensZ0 + SPEC.lens_edge_thick + SPEC.lens_dome_h * Math.cos((1 - t) * Math.PI * 0.5);
+                lathePts.push(new THREE.Vector2(r, domeZ));
+            }
+
+            const opticalGeo = new THREE.LatheGeometry(lathePts, 128);
+            opticalGeo.rotateX(Math.PI / 2); // Align lathe Y-axis to Z optical axis
+            const opticalMesh = new THREE.Mesh(opticalGeo, materials.fresnelLens);
+            lensGroup.add(opticalMesh);
+
+            // Subtle concentric ring lines on Fresnel ridges so grooves remain legible at all angles
+            for (let rLine = 52; rLine <= 144; rLine += 12) {
+                const ringCurve = new THREE.EllipseCurve(0, 0, rLine, rLine, 0, Math.PI * 2, false, 0);
+                const ringPts = ringCurve.getPoints(96).map(p => new THREE.Vector3(p.x, p.y, lensZ0 + SPEC.lens_edge_thick + 0.5));
+                const ringGeo = new THREE.BufferGeometry().setFromPoints(ringPts);
+                const ringLine = new THREE.Line(ringGeo, new THREE.LineBasicMaterial({
+                    color: 0x67e8f9,
+                    transparent: true,
+                    opacity: 0.25
+                }));
+                lensGroup.add(ringLine);
+            }
+        })();
+
+        // =========================================================================
+        // 6. BUILD MODULAR BOLT-ON BRACKETS & 360mm FOCAL RAIL
+        // =========================================================================
+        function createTripodBossMesh() {
+            const grp = new THREE.Group();
+            const totalZ = asm_total_thick + SPEC.bracket_flange_t; // 27.15
+            const outerR = R_outer + 18.0; // 183.4
+
+            // Curved saddle + rear bolt flange using ExtrudeGeometry in X-Y plane
+            const shape = new THREE.Shape();
+            const wHalf = SPEC.bracket_width / 2;
+            const innerR = R_outer + 0.25;
+            const angSpan = Math.asin(wHalf / innerR);
+
+            shape.moveTo(-wHalf, -outerR);
+            shape.lineTo(wHalf, -outerR);
+            shape.lineTo(wHalf, -innerR * Math.cos(angSpan));
+            shape.absarc(0, 0, innerR, -Math.PI / 2 + angSpan, -Math.PI / 2 - angSpan, true);
+            shape.closePath();
+
+            const saddleGeo = new THREE.ExtrudeGeometry(shape, { depth: totalZ, bevelEnabled: false, curveSegments: 32 });
+            const saddleMesh = new THREE.Mesh(saddleGeo, materials.orangeBracket);
+            saddleMesh.castShadow = true;
+            saddleMesh.receiveShadow = true;
+            addCadEdges(saddleMesh, 25);
+            grp.add(saddleMesh);
+
+            // Rear bolt flange overlapping bezel rear face (z = 17.15 .. 27.15)
+            const flangeShape = new THREE.Shape();
+            const flangeInR = R_pocket + 0.5;
+            const fAng = Math.asin(wHalf / flangeInR);
+            flangeShape.moveTo(-wHalf, -outerR);
+            flangeShape.lineTo(wHalf, -outerR);
+            flangeShape.lineTo(wHalf, -flangeInR * Math.cos(fAng));
+            flangeShape.absarc(0, 0, flangeInR, -Math.PI / 2 + fAng, -Math.PI / 2 - fAng, true);
+            flangeShape.closePath();
+
+            const flangeGeo = new THREE.ExtrudeGeometry(flangeShape, { depth: SPEC.bracket_flange_t, bevelEnabled: false, curveSegments: 32 });
+            const flangeMesh = new THREE.Mesh(flangeGeo, materials.orangeBracket);
+            flangeMesh.position.z = asm_total_thick;
+            flangeMesh.castShadow = true;
+            addCadEdges(flangeMesh, 25);
+            grp.add(flangeMesh);
+
+            // Brass 1/4"-20 Center Heat-Set Insert + Flanking M5 Inserts
+            const q20Insert = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 10, 20), materials.brass);
+            q20Insert.position.set(0, -outerR + 4.8, asm_total_thick / 2);
+            q20Insert.userData.isHardware = true;
+            grp.add(q20Insert);
+
+            [-20, 20].forEach(dx => {
+                const m5Insert = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 9, 16), materials.brass);
+                m5Insert.position.set(dx, -outerR + 4.3, asm_total_thick / 2);
+                m5Insert.userData.isHardware = true;
+                grp.add(m5Insert);
+            });
+
+            return grp;
+        }
+
+        function createTiltTrunnionMesh(sideSign) {
+            // sideSign = +1 (Right +X) or -1 (Left -X)
+            const grp = new THREE.Group();
+            const totalZ = asm_total_thick + SPEC.bracket_flange_t;
+            const outerR = R_outer + 25.0; // 190.4
+            const wHalf = SPEC.bracket_width / 2;
+            const pivotHalf = 18.0;
+            const innerR = R_outer + 0.25;
+            const angSpan = Math.asin(wHalf / innerR);
+
+            // 45-degree tapered trunnion saddle
+            const shape = new THREE.Shape();
+            shape.moveTo(sideSign * (R_outer + 4.0), -wHalf);
+            shape.lineTo(sideSign * outerR, -pivotHalf);
+            shape.lineTo(sideSign * outerR, pivotHalf);
+            shape.lineTo(sideSign * (R_outer + 4.0), wHalf);
+            shape.lineTo(sideSign * innerR * Math.cos(angSpan), wHalf);
+            if (sideSign > 0) {
+                shape.absarc(0, 0, innerR, angSpan, -angSpan, true);
+            } else {
+                shape.absarc(0, 0, innerR, Math.PI - angSpan, Math.PI + angSpan, false);
+            }
+            shape.closePath();
+
+            const bodyGeo = new THREE.ExtrudeGeometry(shape, { depth: totalZ, bevelEnabled: false, curveSegments: 32 });
+            const bodyMesh = new THREE.Mesh(bodyGeo, materials.orangeBracket);
+            bodyMesh.castShadow = true;
+            addCadEdges(bodyMesh, 25);
+            grp.add(bodyMesh);
+
+            // Rear bolt flange
+            const flangeInR = R_pocket + 0.5;
+            const fAng = Math.asin(wHalf / flangeInR);
+            const fShape = new THREE.Shape();
+            fShape.moveTo(sideSign * (R_outer + 4.0), -wHalf);
+            fShape.lineTo(sideSign * (R_outer + 4.0), wHalf);
+            fShape.lineTo(sideSign * flangeInR * Math.cos(fAng), wHalf);
+            if (sideSign > 0) {
+                fShape.absarc(0, 0, flangeInR, fAng, -fAng, true);
+            } else {
+                fShape.absarc(0, 0, flangeInR, Math.PI - fAng, Math.PI + fAng, false);
+            }
+            fShape.closePath();
+
+            const fGeo = new THREE.ExtrudeGeometry(fShape, { depth: SPEC.bracket_flange_t, bevelEnabled: false, curveSegments: 32 });
+            const fMesh = new THREE.Mesh(fGeo, materials.orangeBracket);
+            fMesh.position.z = asm_total_thick;
+            addCadEdges(fMesh, 25);
+            grp.add(fMesh);
+
+            // Brass Pivot Heat-Set Insert
+            const pivotInsert = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 12, 20), materials.brass);
+            pivotInsert.rotation.z = Math.PI / 2;
+            pivotInsert.position.set(sideSign * (outerR - 5.8), 0, asm_total_thick / 2);
+            pivotInsert.userData.isHardware = true;
+            grp.add(pivotInsert);
+
+            return grp;
+        }
+
+        function createFocalRailBracketMesh() {
+            const grp = new THREE.Group();
+            const wHalf = SPEC.bracket_width / 2;
+            const flangeInR = R_pocket + 0.5;
+            const fAng = Math.asin(wHalf / flangeInR);
+
+            // Rear bolt flange at top (+Y)
+            const fShape = new THREE.Shape();
+            fShape.moveTo(-wHalf, R_outer + 2.0);
+            fShape.lineTo(wHalf, R_outer + 2.0);
+            fShape.lineTo(wHalf, flangeInR * Math.cos(fAng));
+            fShape.absarc(0, 0, flangeInR, Math.PI / 2 - fAng, Math.PI / 2 + fAng, false);
+            fShape.closePath();
+
+            const fGeo = new THREE.ExtrudeGeometry(fShape, { depth: SPEC.bracket_flange_t, bevelEnabled: false, curveSegments: 32 });
+            const fMesh = new THREE.Mesh(fGeo, materials.greenBracket);
+            fMesh.position.z = asm_total_thick;
+            fMesh.castShadow = true;
+            addCadEdges(fMesh, 25);
+            grp.add(fMesh);
+
+            // Hollow Square Socket Housing for 2020 Aluminum Extrusion (centered at Y = R_rail = 180.6)
+            const outerY = R_rail + rail_box_size / 2;
+            const socShape = new THREE.Shape();
+            socShape.moveTo(-rail_box_size / 2, R_outer);
+            socShape.lineTo(rail_box_size / 2, R_outer);
+            socShape.lineTo(rail_box_size / 2, outerY);
+            socShape.lineTo(-rail_box_size / 2, outerY);
+            socShape.closePath();
+
+            const holePath = new THREE.Path();
+            const cHalf = SPEC.rail_2020_clear / 2;
+            holePath.moveTo(-cHalf, R_rail - cHalf);
+            holePath.lineTo(cHalf, R_rail - cHalf);
+            holePath.lineTo(cHalf, R_rail + cHalf);
+            holePath.lineTo(-cHalf, R_rail + cHalf);
+            holePath.closePath();
+            socShape.holes.push(holePath);
+
+            const socGeo = new THREE.ExtrudeGeometry(socShape, { depth: SPEC.rail_socket_len, bevelEnabled: false });
+            const socMesh = new THREE.Mesh(socGeo, materials.greenBracket);
+            socMesh.position.z = asm_total_thick;
+            socMesh.castShadow = true;
+            addCadEdges(socMesh, 25);
+            grp.add(socMesh);
+
+            // Two Brass M5 Locking Inserts on Top Face
+            [12, SPEC.rail_socket_len - 10].forEach(dz => {
+                const m5 = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 6, 16), materials.brass);
+                m5.position.set(0, outerY - 2.8, asm_total_thick + dz);
+                m5.userData.isHardware = true;
+                grp.add(m5);
+            });
+
+            return grp;
+        }
+
+        function createTargetCollarMesh() {
+            const grp = new THREE.Group();
+            const h = 22.0;
+            const outerY = R_rail + rail_box_size / 2;
+            const innerY = R_rail - rail_box_size / 2 - 8.0;
+
+            const shape = new THREE.Shape();
+            shape.moveTo(-rail_box_size / 2, innerY);
+            shape.lineTo(rail_box_size / 2, innerY);
+            shape.lineTo(rail_box_size / 2, outerY);
+            shape.lineTo(-rail_box_size / 2, outerY);
+            shape.closePath();
+
+            const holePath = new THREE.Path();
+            const cHalf = SPEC.rail_2020_clear / 2;
+            holePath.moveTo(-cHalf, R_rail - cHalf);
+            holePath.lineTo(cHalf, R_rail - cHalf);
+            holePath.lineTo(cHalf, R_rail + cHalf);
+            holePath.lineTo(-cHalf, R_rail + cHalf);
+            holePath.closePath();
+            shape.holes.push(holePath);
+
+            const collarGeo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+            const collarMesh = new THREE.Mesh(collarGeo, materials.greenBracket);
+            collarMesh.castShadow = true;
+            addCadEdges(collarMesh, 25);
+            grp.add(collarMesh);
+
+            // Metal Target Drop-Arm & Focal Target Disc reaching down from Y = innerY to Optical Axis (Y = 0)
+            const armLen = innerY;
+            const dropArm = new THREE.Mesh(new THREE.BoxGeometry(16, armLen, 3.0), materials.aluminum);
+            dropArm.position.set(0, armLen / 2, h / 2);
+            addCadEdges(dropArm, 25);
+            grp.add(dropArm);
+
+            const targetDisc = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 3.5, 32), materials.steel);
+            targetDisc.rotation.x = Math.PI / 2;
+            targetDisc.position.set(0, 0, h / 2);
+            addCadEdges(targetDisc, 25);
+            grp.add(targetDisc);
+
+            return grp;
+        }
+
+        // Instantiate Brackets + 2020 Extrusion Rail + Target Collar
+        const tripodBoss = createTripodBossMesh();
+        const rightTrunnion = createTiltTrunnionMesh(1);
+        const leftTrunnion = createTiltTrunnionMesh(-1);
+        const focalRailBracket = createFocalRailBracketMesh();
+        const targetCollar = createTargetCollarMesh();
+
+        // 2020 Aluminum Extrusion Profile (length 390 mm, extending past 360 mm focus)
+        const railLen = 390.0;
+        const rail2020 = (function create2020Extrusion() {
+            const s = 10.0; // half of 20 mm
+            const slotW = 3.0;
+            const slotD = 3.5;
+            const p = new THREE.Shape();
+            // Simplified T-slot 2020 cross-section
+            p.moveTo(-s, -s);
+            p.lineTo(-slotW, -s); p.lineTo(-slotW, -s + slotD); p.lineTo(slotW, -s + slotD); p.lineTo(slotW, -s);
+            p.lineTo(s, -s);
+            p.lineTo(s, -slotW); p.lineTo(s - slotD, -slotW); p.lineTo(s - slotD, slotW); p.lineTo(s, slotW);
+            p.lineTo(s, s);
+            p.lineTo(slotW, s); p.lineTo(slotW, s - slotD); p.lineTo(-slotW, s - slotD); p.lineTo(-slotW, s);
+            p.lineTo(-s, s);
+            p.lineTo(-s, slotW); p.lineTo(-s + slotD, slotW); p.lineTo(-s + slotD, -slotW); p.lineTo(-s, -slotW);
+            p.closePath();
+
+            const geo = new THREE.ExtrudeGeometry(p, { depth: railLen, bevelEnabled: false });
+            const mesh = new THREE.Mesh(geo, materials.aluminum);
+            mesh.position.set(0, R_rail, asm_total_thick);
+            mesh.castShadow = true;
+            addCadEdges(mesh, 25);
+            return mesh;
+        })();
+
+        const focusZ = front_contact_z + SPEC.focal_length; // 367.0 mm
+        targetCollar.position.z = focusZ - 11.0;
+
+        bracketsGroup.add(tripodBoss, rightTrunnion, leftTrunnion, focalRailBracket, rail2020, targetCollar);
+
+        // =========================================================================
+        // 7. CONVERGING 22.6° SOLAR LIGHT CONE & FOCAL HOTSPOT
+        // =========================================================================
+        (function buildLightCone() {
+            const lensExitZ = front_contact_z + SPEC.lens_edge_thick; // 9.8 mm
+            const coneGeo = new THREE.CylinderGeometry(1.8, R_lens, SPEC.focal_length, 72, 1, true);
+            coneGeo.rotateX(Math.PI / 2);
+            const coneMesh = new THREE.Mesh(coneGeo, materials.lightCone);
+            coneMesh.position.z = lensExitZ + SPEC.focal_length / 2;
+            lightConeGroup.add(coneMesh);
+
+            // Outer boundary wireframe rays (4 cardinal rays showing clearance below 2020 rail)
+            const rayMat = new THREE.LineBasicMaterial({
+                color: 0xfcd34d,
+                transparent: true,
+                opacity: 0.55
+            });
+            [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(ang => {
+                const pts = [
+                    new THREE.Vector3(R_lens * Math.cos(ang), R_lens * Math.sin(ang), lensExitZ),
+                    new THREE.Vector3(0, 0, focusZ)
+                ];
+                const geo = new THREE.BufferGeometry().setFromPoints(pts);
+                lightConeGroup.add(new THREE.Line(geo, rayMat));
+            });
+
+            // Glowing Focal Spot Sphere at (0, 0, 367)
+            const spotGeo = new THREE.SphereGeometry(4.2, 24, 24);
+            const spotMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+            const spotMesh = new THREE.Mesh(spotGeo, spotMat);
+            spotMesh.position.set(0, 0, focusZ);
+            lightConeGroup.add(spotMesh);
+        })();
+
+        // =========================================================================
+        // 8. INTERACTIVE ORBIT, PAN & ZOOM CAMERA CONTROLLER
+        // =========================================================================
+        const camState = {
+            target: new THREE.Vector3(0, 10, 95),
+            radius: 560,
+            theta: 0.62,  // Azimuth (rad)
+            phi: 1.24,    // Polar angle from +Y (rad)
+            goalTarget: new THREE.Vector3(0, 10, 95),
+            goalRadius: 560,
+            goalTheta: 0.62,
+            goalPhi: 1.24
+        };
+
+        function setCameraPreset(preset) {
+            if (preset === 'iso') {
+                camState.goalTarget.set(0, 10, 95);
+                camState.goalRadius = 560;
+                camState.goalTheta = 0.62;
+                camState.goalPhi = 1.24;
+            } else if (preset === 'pocket') {
+                // Zoom directly into top-right rim pocket & stepped groove relief
+                camState.goalTarget.set(112, 112, 10);
+                camState.goalRadius = 88;
+                camState.goalTheta = 0.78;
+                camState.goalPhi = 1.38;
+            } else if (preset === 'focal') {
+                // Side-three-quarter view showing full 360mm converging light cone & zero-shadow rail
+                camState.goalTarget.set(0, 45, 185);
+                camState.goalRadius = 640;
+                camState.goalTheta = 1.28;
+                camState.goalPhi = 1.36;
+            } else if (preset === 'front') {
+                camState.goalTarget.set(0, 0, 10);
+                camState.goalRadius = 460;
+                camState.goalTheta = 0.0;
+                camState.goalPhi = Math.PI / 2;
+            } else if (preset === 'plate') {
+                camState.goalTarget.set(0, 0, 0);
+                camState.goalRadius = 470;
+                camState.goalTheta = 0.45;
+                camState.goalPhi = 0.92;
+            }
+        }
+
+        // Pointer & Touch Gesture Handling
+        let isDragging = false;
+        let dragMode = 'orbit'; // 'orbit' or 'pan'
+        let prevX = 0;
+        let prevY = 0;
+        let pinchDist = 0;
+
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+        canvas.addEventListener('pointerdown', e => {
+            isDragging = true;
+            prevX = e.clientX;
+            prevY = e.clientY;
+            dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+            canvas.setPointerCapture(e.pointerId);
+        });
+
+        canvas.addEventListener('pointermove', e => {
+            if (!isDragging) return;
+            const dx = e.clientX - prevX;
+            const dy = e.clientY - prevY;
+            prevX = e.clientX;
+            prevY = e.clientY;
+
+            if (dragMode === 'orbit') {
+                camState.goalTheta -= dx * 0.0065;
+                camState.goalPhi = Math.max(0.12, Math.min(Math.PI - 0.12, camState.goalPhi - dy * 0.0065));
+            } else {
+                panCamera(dx, dy);
+            }
+        });
+
+        canvas.addEventListener('pointerup', e => {
+            isDragging = false;
+            try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            const factor = e.deltaY > 0 ? 1.09 : 0.91;
+            camState.goalRadius = Math.max(35, Math.min(1600, camState.goalRadius * factor));
+        }, { passive: false });
+
+        // Multi-touch Pinch Zoom & Two-Finger Pan
+        canvas.addEventListener('touchstart', e => {
+            if (e.touches.length === 2) {
+                isDragging = false;
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                pinchDist = Math.hypot(dx, dy);
+                prevX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                prevY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', e => {
+            if (e.touches.length === 2) {
+                e.preventDefault();
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const dist = Math.hypot(dx, dy);
+                if (pinchDist > 0 && dist > 0) {
+                    camState.goalRadius = Math.max(35, Math.min(1600, camState.goalRadius * (pinchDist / dist)));
+                }
+                pinchDist = dist;
+
+                const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                panCamera(midX - prevX, midY - prevY);
+                prevX = midX;
+                prevY = midY;
+            }
+        }, { passive: false });
+
+        function panCamera(dx, dy) {
+            const panScale = camState.radius * 0.0012;
+            const forward = new THREE.Vector3().subVectors(camState.target, camera.position).normalize();
+            const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+            const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+            camState.goalTarget.addScaledVector(right, -dx * panScale);
+            camState.goalTarget.addScaledVector(up, dy * panScale);
+        }
+
+        // =========================================================================
+        // 9. UI CONTROLS & STATE SYNCHRONIZATION
+        // =========================================================================
+        const state = {
+            part: 'assembly',
+            explode: 0,
+            showLens: true,
+            showCone: true,
+            showBrackets: true,
+            showHardware: true,
+            cutaway: false,
+            showLabels: true
+        };
+
+        const elPartSelect = document.getElementById('part-select');
+        const elPartHint = document.getElementById('part-hint');
+        const elExplodeSlider = document.getElementById('explode-slider');
+        const elExplodeVal = document.getElementById('explode-val');
+        const elChkLens = document.getElementById('chk-lens');
+        const elChkCone = document.getElementById('chk-cone');
+        const elChkBrackets = document.getElementById('chk-brackets');
+        const elChkHardware = document.getElementById('chk-hardware');
+        const elChkCutaway = document.getElementById('chk-cutaway');
+        const elChkLabels = document.getElementById('chk-labels');
+
+        const elQuickLensBtn = document.getElementById('quick-lens-btn');
+        const elQuickLensText = document.getElementById('quick-lens-text');
+        const elQuickConeBtn = document.getElementById('quick-cone-btn');
+        const elQuickConeText = document.getElementById('quick-cone-text');
+        const elQuickCutawayBtn = document.getElementById('quick-cutaway-btn');
+
+        function syncVisibilityAndUI() {
+            const isAsm = state.part === 'assembly';
+
+            rootGroup.visible = isAsm;
+            gridHelper.visible = isAsm;
+            isolatedPartGroup.visible = !isAsm;
+            buildPlateGroup.visible = !isAsm;
+
+            document.getElementById('explode-control-group').style.opacity = isAsm ? '1' : '0.4';
+            elExplodeSlider.disabled = !isAsm;
+
+            lensGroup.visible = state.showLens;
+            lightConeGroup.visible = state.showCone && state.showLens;
+            bracketsGroup.visible = state.showBrackets;
+            hardwareGroup.visible = state.showHardware;
+
+            // Update hardware inserts inside brackets
+            bracketsGroup.traverse(obj => {
+                if (obj.userData && obj.userData.isHardware) {
+                    obj.visible = state.showHardware;
+                }
+            });
+
+            // Sync checkboxes
+            elChkLens.checked = state.showLens;
+            elChkCone.checked = state.showCone;
+            elChkBrackets.checked = state.showBrackets;
+            elChkHardware.checked = state.showHardware;
+            elChkCutaway.checked = state.cutaway;
+            elChkLabels.checked = state.showLabels;
+
+            // Sync Quick-Action Buttons
+            elQuickLensText.textContent = state.showLens ? 'Lens: ON' : 'Lens: OFF';
+            elQuickLensBtn.className = state.showLens
+                ? 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-500/20 border border-cyan-400 text-cyan-200 hover:bg-cyan-500/30 active:scale-95 transition'
+                : 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-300 hover:bg-slate-700 active:scale-95 transition';
+
+            elQuickConeText.textContent = (state.showCone && state.showLens) ? 'Cone: ON' : 'Cone: OFF';
+            elQuickConeBtn.className = (state.showCone && state.showLens)
+                ? 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 border border-amber-400/80 text-amber-200 hover:bg-amber-500/30 active:scale-95 transition'
+                : 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-300 hover:bg-slate-700 active:scale-95 transition';
+
+            elQuickCutawayBtn.className = state.cutaway
+                ? 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/25 border border-rose-400 text-rose-200 hover:bg-rose-500/35 active:scale-95 transition'
+                : 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-200 hover:bg-slate-700 active:scale-95 transition';
+
+            // Apply Cross-Section Clipping Plane
+            const activePlanes = (state.cutaway && isAsm) ? [sectionClipPlane] : [];
+            Object.values(materials).forEach(mat => {
+                if (mat.clippingPlanes !== undefined) {
+                    mat.clippingPlanes = activePlanes;
+                    mat.needsUpdate = true;
+                }
+            });
+        }
+
+        // Build Isolated Printable STL Part Flat on the 330x320 mm Bambu Lab A2L Bed
+        function showIsolatedPart(partName) {
+            while (isolatedPartGroup.children.length) {
+                isolatedPartGroup.remove(isolatedPartGroup.children[0]);
+            }
+
+            if (partName === 'assembly') {
+                elPartHint.textContent = 'Showing complete assembly with staggered seams and out-of-cone focal rail.';
+                setCameraPreset('iso');
+                syncVisibilityAndUI();
+                return;
+            }
+
+            setCameraPreset('plate');
+
+            if (partName === 'front_segment') {
+                const segAng = (Math.PI * 2) / currentNumSegments;
+                const geom = createRevolvedSegmentGeometry(frontProfile2D, 0, segAng, 72);
+                const mesh = new THREE.Mesh(geom, materials.frontRingA);
+                // Lay flat on build plate (exterior face z=0 -> y=0)
+                mesh.rotation.x = -Math.PI / 2;
+                if (currentNumSegments === 2) {
+                    // Orient 180° arc diagonally at 45° on 330x320 A2L bed
+                    const off = 0.14645 * R_outer;
+                    mesh.rotation.z = -Math.PI / 4;
+                    mesh.position.set(-off, 0, off);
+                    elPartHint.textContent = '180° Front Half rotated 45° (282×282 mm footprint) — fits A2L 330×320 mm bed with 0% supports.';
+                } else {
+                    mesh.rotation.z = Math.PI / 4;
+                    mesh.position.set(0, 0, R_outer * 0.72);
+                    elPartHint.textContent = '90° Front Quadrant (~234×115 mm footprint) — fits standard 220/256 mm beds with 0% supports.';
+                }
+                addCadEdges(mesh, 28);
+                isolatedPartGroup.add(mesh);
+            } else if (partName === 'rear_segment') {
+                const segAng = (Math.PI * 2) / currentNumSegments;
+                const geom = createRevolvedSegmentGeometry(rearProfile2D, 0, segAng, 72);
+                const mesh = new THREE.Mesh(geom, materials.rearRingA);
+                // Flip exterior rear face (z = asm_total_thick) onto build plate y = 0
+                mesh.rotation.x = Math.PI / 2;
+                mesh.position.y = asm_total_thick;
+                if (currentNumSegments === 2) {
+                    const off = 0.14645 * R_outer;
+                    mesh.rotation.z = Math.PI / 4;
+                    mesh.position.set(-off, asm_total_thick, -off);
+                    elPartHint.textContent = '180° Rear Half (staggered 90° from front seams) — prints flat with bridged hex nut pockets.';
+                } else {
+                    mesh.rotation.z = -Math.PI / 4;
+                    mesh.position.set(0, asm_total_thick, -R_outer * 0.72);
+                    elPartHint.textContent = '90° Rear Quadrant (staggered 45° from front seams) — prints flat with bridged hex nut pockets.';
+                }
+                addCadEdges(mesh, 28);
+                isolatedPartGroup.add(mesh);
+            } else if (partName === 'tripod_boss') {
+                const m = createTripodBossMesh();
+                m.rotation.x = -Math.PI / 2;
+                m.position.set(0, R_outer + 18.0, -13.5);
+                isolatedPartGroup.add(m);
+                elPartHint.textContent = 'Bottom 1/4"-20 Tripod & 2020 Base Boss — prints flat with zero supports.';
+            } else if (partName === 'tilt_trunnion') {
+                const m = createTiltTrunnionMesh(1);
+                m.rotation.z = -Math.PI / 2;
+                m.rotation.x = -Math.PI / 2;
+                m.position.set(0, R_outer + 25.0, -13.5);
+                isolatedPartGroup.add(m);
+                elPartHint.textContent = 'Side Tilt Trunnion (print 2×) — 45° self-supporting gusseted U-yoke pivot.';
+            } else if (partName === 'focal_rail_bracket') {
+                const m = createFocalRailBracketMesh();
+                m.rotation.x = -Math.PI / 2;
+                m.position.set(0, -asm_total_thick, 165);
+                isolatedPartGroup.add(m);
+                elPartHint.textContent = 'Out-of-Cone 2020 Focal Rail Bracket — prints flat on flange face with corner dogbone reliefs.';
+            } else if (partName === 'focal_target_collar') {
+                const m = createTargetCollarMesh();
+                m.rotation.x = -Math.PI / 2;
+                m.position.set(0, 0, 95);
+                isolatedPartGroup.add(m);
+                elPartHint.textContent = 'Sliding Target Collar — clamps on 2020 rail at 360 mm focal plane.';
+            }
+
+            syncVisibilityAndUI();
+        }
+
+        // Event Listeners
+        elPartSelect.addEventListener('change', e => {
+            state.part = e.target.value;
+            showIsolatedPart(state.part);
+        });
+
+        elExplodeSlider.addEventListener('input', e => {
+            state.explode = parseFloat(e.target.value);
+            elExplodeVal.textContent = `${state.explode} mm`;
+        });
+
+        document.getElementById('split-2-btn').addEventListener('click', () => {
+            rebuildRings(2);
+            document.getElementById('split-2-btn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 border border-sky-400 text-sky-300 transition';
+            document.getElementById('split-4-btn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-750 transition';
+            if (state.part !== 'assembly') showIsolatedPart(state.part);
+            syncVisibilityAndUI();
+        });
+
+        document.getElementById('split-4-btn').addEventListener('click', () => {
+            rebuildRings(4);
+            document.getElementById('split-4-btn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 border border-sky-400 text-sky-300 transition';
+            document.getElementById('split-2-btn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-750 transition';
+            if (state.part !== 'assembly') showIsolatedPart(state.part);
+            syncVisibilityAndUI();
+        });
+
+        elChkLens.addEventListener('change', e => { state.showLens = e.target.checked; syncVisibilityAndUI(); });
+        elChkCone.addEventListener('change', e => { state.showCone = e.target.checked; syncVisibilityAndUI(); });
+        elChkBrackets.addEventListener('change', e => { state.showBrackets = e.target.checked; syncVisibilityAndUI(); });
+        elChkHardware.addEventListener('change', e => { state.showHardware = e.target.checked; syncVisibilityAndUI(); });
+        elChkCutaway.addEventListener('change', e => { state.cutaway = e.target.checked; syncVisibilityAndUI(); });
+        elChkLabels.addEventListener('change', e => { state.showLabels = e.target.checked; syncVisibilityAndUI(); });
+
+        elQuickLensBtn.addEventListener('click', () => {
+            state.showLens = !state.showLens;
+            syncVisibilityAndUI();
+        });
+
+        elQuickConeBtn.addEventListener('click', () => {
+            if (!state.showLens) state.showLens = true;
+            state.showCone = !state.showCone;
+            syncVisibilityAndUI();
+        });
+
+        elQuickCutawayBtn.addEventListener('click', () => {
+            state.cutaway = !state.cutaway;
+            if (state.cutaway && state.part === 'assembly') {
+                setCameraPreset('pocket');
+            }
+            syncVisibilityAndUI();
+        });
+
+        document.querySelectorAll('.cam-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (state.part !== 'assembly') {
+                    state.part = 'assembly';
+                    elPartSelect.value = 'assembly';
+                    showIsolatedPart('assembly');
+                }
+                setCameraPreset(btn.dataset.cam);
+            });
+        });
+
+        // Responsive Inspector Drawer Collapse (starts collapsed on narrow mobile screens)
+        const drawer = document.getElementById('inspector-drawer');
+        let drawerOpen = window.innerWidth >= 768;
+        function updateDrawerState() {
+            drawer.style.display = drawerOpen ? 'block' : 'none';
+        }
+        updateDrawerState();
+
+        document.getElementById('toggle-drawer-btn').addEventListener('click', () => {
+            drawerOpen = !drawerOpen;
+            updateDrawerState();
+        });
+
+        // =========================================================================
+        // 10. 3D PROJECTED CAD ENGINEERING CALLOUTS
+        // =========================================================================
+        const calloutsLayer = document.getElementById('callouts-layer');
+        const calloutDefs = [
+            {
+                id: 'c-pocket',
+                pos: new THREE.Vector3(106.5, 106.5, 8.6),
+                title: 'Floating Pocket (+0.9R / +0.35Z)',
+                sub: '1.0 mm Groove Relief • 3.0 mm Smooth Rim Contact',
+                accent: 'border-sky-400/70 text-sky-200'
+            },
+            {
+                id: 'c-rail',
+                pos: new THREE.Vector3(0, R_rail + 18, 120),
+                title: 'Out-of-Cone 2020 Focal Rail',
+                sub: 'R = 180.6 mm (Zero Shadow on 22.6° Beam)',
+                accent: 'border-emerald-400/70 text-emerald-200'
+            },
+            {
+                id: 'c-focus',
+                pos: new THREE.Vector3(0, -14, focusZ),
+                title: '360 mm Focal Point (f/1.2)',
+                sub: 'Metal Target Arm • Clear of Printed Polymer',
+                accent: 'border-amber-400/70 text-amber-200'
+            },
+            {
+                id: 'c-tripod',
+                pos: new THREE.Vector3(0, -(R_outer + 20), 8.6),
+                title: '1/4"-20 Brass Insert + 2020 Boss',
+                sub: 'Aligned Under Optical CG Plane',
+                accent: 'border-orange-400/70 text-orange-200'
+            }
+        ];
+
+        const calloutElements = calloutDefs.map(def => {
+            const el = document.createElement('div');
+            el.className = `callout-tag bg-slate-900/85 backdrop-blur-md border ${def.accent} rounded-lg px-2.5 py-1 shadow-lg`;
+            el.innerHTML = `
+                <div class="text-[10px] font-semibold leading-tight whitespace-nowrap">${def.title}</div>
+                <div class="text-[9px] text-slate-400 leading-tight whitespace-nowrap mono">${def.sub}</div>
+            `;
+            calloutsLayer.appendChild(el);
+            return { def, el };
+        });
+
+        function updateCallouts() {
+            const show = state.showLabels && state.part === 'assembly';
+            calloutsLayer.style.display = show ? 'block' : 'none';
+            if (!show) return;
+
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const proj = new THREE.Vector3();
+
+            calloutElements.forEach(({ def, el }) => {
+                // Hide focus/rail callouts when zoomed tightly into the pocket
+                if (camState.radius < 150 && def.id !== 'c-pocket') {
+                    el.style.opacity = '0';
+                    return;
+                }
+                if (def.id === 'c-focus' && (!state.showLens || !state.showCone)) {
+                    el.style.opacity = '0';
+                    return;
+                }
+
+                proj.copy(def.pos).project(camera);
+                if (proj.z > 1) {
+                    el.style.opacity = '0';
+                    return;
+                }
+                const sx = (proj.x * 0.5 + 0.5) * w;
+                const sy = (-proj.y * 0.5 + 0.5) * h;
+
+                // Keep inside safe viewport margins
+                if (sx < 40 || sx > w - 40 || sy < 70 || sy > h - 80) {
+                    el.style.opacity = '0';
+                } else {
+                    el.style.opacity = '0.95';
+                    el.style.left = `${sx}px`;
+                    el.style.top = `${sy}px`;
+                }
+            });
+        }
+
+        // =========================================================================
+        // 11. ANIMATION LOOP & WINDOW RESIZE
+        // =========================================================================
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Smooth camera damping
+            const damp = 0.14;
+            camState.radius += (camState.goalRadius - camState.radius) * damp;
+            camState.theta += (camState.goalTheta - camState.theta) * damp;
+            camState.phi += (camState.goalPhi - camState.phi) * damp;
+            camState.target.lerp(camState.goalTarget, damp);
+
+            const sinPhi = Math.sin(camState.phi);
+            camera.position.set(
+                camState.target.x + camState.radius * sinPhi * Math.sin(camState.theta),
+                camState.target.y + camState.radius * Math.cos(camState.phi),
+                camState.target.z + camState.radius * sinPhi * Math.cos(camState.theta)
+            );
+            camera.lookAt(camState.target);
+
+            // Apply Exploded View Offsets
+            const ex = state.explode;
+            frontRingGroup.position.z = -ex;
+            rearRingGroup.position.z = ex;
+            bracketsGroup.position.z = ex * 1.9;
+            lightConeGroup.position.z = 0;
+            lensGroup.position.z = 0;
+
+            // Subtle radial split separation during explode so staggered seams pop visually
+            frontRingGroup.children.forEach(seg => {
+                const a = seg.userData.midAngle || 0;
+                seg.position.set(Math.cos(a) * ex * 0.18, Math.sin(a) * ex * 0.18, 0);
+            });
+            rearRingGroup.children.forEach(seg => {
+                const a = seg.userData.midAngle || 0;
+                seg.position.set(Math.cos(a) * ex * 0.18, Math.sin(a) * ex * 0.18, 0);
+            });
+
+            // Move M3 bolts & nuts with their respective rings
+            hardwareGroup.children.forEach(item => {
+                if (item.userData.partType === 'frontBolt') {
+                    item.position.z = -ex * 1.65;
+                } else {
+                    item.position.z = ex * 1.45;
+                }
+            });
+
+            updateCallouts();
+            renderer.render(scene, camera);
+        }
+
+        // =========================================================================
+        // 12. ZIP BUNDLE GENERATOR & CLAUDE HANDOFF PROMPT MANAGER
+        // =========================================================================
+        const SCAD_SOURCE = `// =============================================================================
+// 300 mm f/1.2 (360 mm FL) Fresnel Lens Mounting Bezel & Focal-Rail System
+// Optimized for Bambu Lab A2L (330 x 320 mm bed) — 100% Support-Free
+// =============================================================================
+
+// -------------------- RENDER SELECTOR --------------------
+// Options:
+//   "assembly"           - Full color-coded assembly + lens & light-cone preview
+//   "front_segment"      - Printable front ring arc (print num_segments x)
+//   "rear_segment"       - Printable rear ring arc  (print num_segments x)
+//   "tripod_boss"        - Bottom 1/4"-20 & 2020 base block (print 1x)
+//   "tilt_trunnion"      - Side U-yoke pivot boss (print 2x)
+//   "focal_rail_bracket" - Out-of-cone 2020 / rod focal arm mount (print 1x)
+//   "focal_target_collar"- Sliding 2020 collar for 360 mm focal target (print 1x)
+render_part = "assembly";
+
+// Assembly preview visual options (ignored for individual STL exports)
+show_lens            = true;
+show_light_cone      = true;   // Shows converging cone to verify zero shadowing
+show_brackets        = true;
+show_focal_rail      = true;   // Shows virtual 2020 extrusion / rod to 360 mm focus
+explode_z            = 0.0;    // Set e.g. 20 to inspect internal pocket & rabbet
+
+// -------------------- 1. LENS PARAMETERS --------------------
+lens_od              = 300.0;  // Outer diameter of Fresnel lens (mm)
+focal_length         = 360.0;  // Focal length (mm) -> f/1.2
+lens_edge_thick      = 2.8;    // Measured thickness at smooth outer rim (2.5 - 3.0 mm)
+lens_dome_preview_h  = 8.0;    // Visual preview bump height only (frame is open-center)
+
+radial_clearance     = 0.9;    // Per-side PMMA thermal expansion gap (0.8 - 1.0 mm)
+axial_clearance      = 0.35;   // Axial play in pocket (0.3 - 0.4 mm)
+rim_contact_width    = 3.0;    // Smooth outer rim width contacted by frame (3 - 4 mm)
+relief_zone_width    = 1.5;    // Inboard stepped relief width (clears outer grooves)
+relief_step_depth    = 1.0;    // Axial step-back away from optical surfaces (mm)
+
+// -------------------- 2. FRAME & SPLIT-RING PARAMETERS --------------------
+// num_segments = 2 -> 180 deg halves, 90 deg staggered seams (~282x282 mm @ 45 deg, best for A2L)
+// num_segments = 4 -> 90 deg quadrants, 45 deg staggered seams (fits 220/256 mm beds)
+// num_segments = 1 -> monolithic ring (requires >=332 mm bed or flange_width <= 7.5 mm)
+num_segments         = 2;
+flange_width         = 14.5;   // Radial wall outside lens pocket (mm)
+base_thick           = 6.0;    // Solid backing thickness of front & rear rings (mm)
+rabbet_width         = 2.2;    // Interlocking perimeter registration lip width (mm)
+rabbet_height        = 1.5;    // Registration lip axial engagement (mm)
+rabbet_clearance     = 0.2;    // Clearance on interlocking rabbet (mm)
+seam_gap             = 0.25;   // Cut gap between adjacent ring segments (mm)
+
+// -------------------- 3. HARDWARE & PRINTABILITY --------------------
+num_bolts            = 16;     // Must be a multiple of 8 for cardinal-axis symmetry
+m3_hole_d            = 3.4;    // M3 clearance hole (mm)
+m3_cbore_d           = 6.2;    // M3 SHCS head counterbore (5.5 mm nominal head)
+m3_cbore_depth       = 3.4;    // Recessed depth for 3.0 mm tall SHCS head
+m3_nut_af            = 5.8;    // M3 hex nut across-flats (5.5 mm nominal)
+m3_nut_depth         = 2.8;    // Recessed depth for 2.4 mm tall M3 nut
+
+add_print_bridges    = true;   // Adds 2-layer sequential bridges inside counterbores/nuts
+bridge_layer_h       = 0.2;    // Match your slicer layer height (mm)
+
+// -------------------- 4. MOUNTING & FOCAL RAIL PARAMETERS --------------------
+bracket_flange_t     = 10.0;   // Thickness of rear bolt-on bracket flanges (mm)
+bracket_width        = 78.0;   // Tangential width spanning two adjacent M3 bolts (mm)
+
+// 1/4"-20 & M5 heat-set inserts (adjust for your specific brass inserts)
+insert_q20_d         = 8.3;    // Bore for standard 1/4"-20 brass heat-set insert (mm)
+insert_q20_depth     = 12.0;   // Bore depth (mm)
+insert_m5_d          = 6.6;    // Bore for M5 heat-set insert (or 5.2 mm for through-bolt)
+insert_m5_depth      = 10.0;
+
+// Side tilt trunnions (for U-yoke)
+trunnion_hole_d      = 8.3;    // 8.3 mm for M6 or 1/4"-20 brass insert (6.4 mm for bare M6)
+trunnion_hole_depth  = 18.0;
+
+// Focal-point alignment rail (positioned outside the ~22.6 deg light cone)
+focal_rail_type      = "2020"; // "2020" for 2020 aluminum extrusion, or "rod" for round tube
+rail_2020_clear      = 20.4;   // Clearance socket size for 20x20 mm extrusion (mm)
+focal_rod_d          = 16.0;   // Outer diameter if focal_rail_type == "rod" (mm)
+rail_wall            = 5.0;    // Wall thickness around focal rail socket (mm)
+rail_socket_len      = 36.0;   // Axial engagement length of rail bracket (mm)
+
+// Resolution
+fn_ring              = 180;    // High facet count for smooth 300 mm circle
+fn_hole              = 32;
+
+// =============================================================================
+// DERIVED GEOMETRY (DO NOT EDIT DIRECTLY)
+// =============================================================================
+R_lens               = lens_od / 2;
+R_pocket             = R_lens + radial_clearance;
+R_contact_in         = R_lens - rim_contact_width;
+R_clear              = R_contact_in - relief_zone_width;
+R_outer              = R_pocket + flange_width;
+
+R_rabbet_front_in    = R_outer - rabbet_width;
+R_rabbet_rear_out    = R_rabbet_front_in - rabbet_clearance;
+R_bolt               = (R_pocket + R_rabbet_rear_out) / 2;
+
+pocket_depth         = lens_edge_thick + axial_clearance;
+front_contact_z      = base_thick + relief_step_depth;
+front_mate_z         = front_contact_z + pocket_depth;
+front_total_h        = front_mate_z + rabbet_height;
+
+rear_mate_z          = base_thick + relief_step_depth;
+rear_rabbet_z        = rear_mate_z - (rabbet_height + rabbet_clearance);
+
+asm_total_thick      = front_mate_z + rear_mate_z;
+bolt_step_ang        = 360 / num_bolts;
+bolt_start_ang       = bolt_step_ang / 2;   // 11.25 deg -> straddles 0, 90, 180, 270 deg
+rear_seam_offset     = (num_segments > 1) ? (180 / num_segments) : 0;
+
+rail_core_size       = (focal_rail_type == "2020") ? rail_2020_clear : (focal_rod_d + 0.3);
+rail_box_size        = rail_core_size + 2 * rail_wall;
+R_rail               = R_outer + rail_wall + rail_core_size / 2;
+
+cone_half_angle      = atan2(R_lens, focal_length);
+rear_face_to_focus   = focal_length - (asm_total_thick - (front_contact_z + lens_edge_thick));
+
+echo("=== FRESNEL BEZEL ENGINEERING SUMMARY ===");
+echo(str("Bezel Outer Diameter: ", R_outer * 2, " mm | Clear Aperture: ", R_clear * 2, " mm"));
+echo(str("Pocket ID: ", R_pocket * 2, " mm | Pocket Height: ", pocket_depth, " mm (axial play: ", axial_clearance, " mm)"));
+echo(str("Assembled Thickness: ", asm_total_thick, " mm | Converging Half-Angle: ", round(cone_half_angle*100)/100, " deg"));
+echo(str("Focal Rail Center Radius: ", R_rail, " mm (clearance outside lens edge: ", R_rail - rail_core_size/2 - R_lens, " mm)"));
+echo(str("Approx. Distance from Rear Bezel Face to 360 mm Focus: ", round(rear_face_to_focus*10)/10, " mm"));
+
+module hollow_cyl(r_in, r_out, h) {
+    difference() {
+        cylinder(r = r_out, h = h, $fn = fn_ring);
+        translate([0, 0, -0.05])
+            cylinder(r = r_in, h = h + 0.1, $fn = fn_ring);
+    }
+}
+
+module bridged_pocket_hole(hole_d, pocket_d, pocket_depth, total_h, is_hex=false, hex_rot=0) {
+    translate([0, 0, -0.05])
+        if (is_hex)
+            rotate([0, 0, hex_rot])
+                cylinder(d = pocket_d / cos(30), h = pocket_depth + 0.05, $fn = 6);
+        else
+            cylinder(d = pocket_d, h = pocket_depth + 0.05, $fn = fn_hole);
+
+    if (add_print_bridges) {
+        intersection() {
+            translate([0, 0, pocket_depth - 0.01])
+                if (is_hex)
+                    rotate([0, 0, hex_rot])
+                        cylinder(d = pocket_d / cos(30), h = bridge_layer_h + 0.02, $fn = 6);
+                else
+                    cylinder(d = pocket_d, h = bridge_layer_h + 0.02, $fn = fn_hole);
+            translate([0, 0, pocket_depth - 0.02])
+                linear_extrude(height = bridge_layer_h + 0.04)
+                    rotate([0, 0, hex_rot])
+                        square([pocket_d * 1.5, hole_d], center = true);
+        }
+        translate([0, 0, pocket_depth + bridge_layer_h - 0.01])
+            linear_extrude(height = bridge_layer_h + 0.02)
+                rotate([0, 0, hex_rot])
+                    square([hole_d, hole_d], center = true);
+        translate([0, 0, pocket_depth + 2 * bridge_layer_h - 0.01])
+            cylinder(d = hole_d, h = total_h - pocket_depth - 2 * bridge_layer_h + 0.15, $fn = fn_hole);
+    } else {
+        translate([0, 0, pocket_depth - 0.01])
+            cylinder(d = hole_d, h = total_h - pocket_depth + 0.15, $fn = fn_hole);
+    }
+}
+
+module arc_mask(seg_idx, num_segs, start_angle, gap) {
+    if (num_segs <= 1) {
+        cylinder(r = R_outer + 5, h = 50, center = true, $fn = fn_ring);
+    } else {
+        seg_ang = 360 / num_segs;
+        a0 = start_angle + seg_idx * seg_ang;
+        a1 = a0 + seg_ang;
+        steps = 64;
+        arc_pts = [for (i = [0 : steps])
+            let(a = a0 + (a1 - a0) * i / steps)
+            [(R_outer + 10) * cos(a), (R_outer + 10) * sin(a)]
+        ];
+        poly_pts = (seg_ang == 180) ? arc_pts : concat([[0, 0]], arc_pts);
+
+        difference() {
+            linear_extrude(height = 50, center = true)
+                polygon(poly_pts);
+            rotate([0, 0, a0])
+                translate([0, -gap / 2, -30])
+                    cube([R_outer + 15, gap, 60]);
+            rotate([0, 0, a1])
+                translate([0, -gap / 2, -30])
+                    cube([R_outer + 15, gap, 60]);
+        }
+    }
+}
+
+module center_segment_for_print(start_ang) {
+    if (num_segments <= 1) {
+        children();
+    } else if (num_segments == 2) {
+        offset_xy = 0.14645 * R_outer;
+        translate([-offset_xy, -offset_xy, 0])
+            rotate([0, 0, -45 - start_ang])
+                children();
+    } else {
+        seg_ang = 360 / num_segments;
+        mid_y = (R_outer + R_clear * cos(seg_ang / 2)) / 2;
+        translate([0, -mid_y, 0])
+            rotate([0, 0, 90 - seg_ang / 2 - start_ang])
+                children();
+    }
+}
+
+module front_ring_full() {
+    difference() {
+        union() {
+            hollow_cyl(R_clear, R_contact_in + 0.1, base_thick);
+            hollow_cyl(R_contact_in, R_pocket + 0.1, front_contact_z);
+            hollow_cyl(R_pocket, R_rabbet_front_in + 0.1, front_mate_z);
+            hollow_cyl(R_rabbet_front_in, R_outer, front_total_h);
+        }
+        for (k = [0 : num_bolts - 1]) {
+            ang = bolt_start_ang + k * bolt_step_ang;
+            rotate([0, 0, ang])
+                translate([R_bolt, 0, 0])
+                    bridged_pocket_hole(m3_hole_d, m3_cbore_d, m3_cbore_depth, front_mate_z, is_hex=false);
+        }
+    }
+}
+
+module rear_ring_full() {
+    difference() {
+        union() {
+            hollow_cyl(R_clear, R_contact_in + 0.1, base_thick);
+            hollow_cyl(R_contact_in, R_rabbet_rear_out, rear_mate_z);
+            hollow_cyl(R_rabbet_rear_out - 0.1, R_outer, rear_rabbet_z);
+        }
+        for (k = [0 : num_bolts - 1]) {
+            ang = bolt_start_ang + k * bolt_step_ang;
+            rotate([0, 0, ang])
+                translate([R_bolt, 0, 0])
+                    bridged_pocket_hole(m3_hole_d, m3_nut_af, m3_nut_depth, rear_mate_z, is_hex=true, hex_rot=90);
+        }
+    }
+}
+
+module front_segment(seg_idx = 0) {
+    intersection() {
+        front_ring_full();
+        arc_mask(seg_idx, num_segments, 0, seam_gap);
+    }
+}
+
+module rear_segment(seg_idx = 0) {
+    intersection() {
+        rear_ring_full();
+        arc_mask(seg_idx, num_segments, rear_seam_offset, seam_gap);
+    }
+}
+
+module bracket_bolt_holes_local() {
+    for (s = [-1, 1]) {
+        bx = s * R_bolt * sin(bolt_start_ang);
+        by = R_bolt * cos(bolt_start_ang);
+        translate([bx, by, asm_total_thick - 0.5])
+            cylinder(d = m3_hole_d, h = bracket_flange_t + 1.0, $fn = fn_hole);
+        translate([bx, by, asm_total_thick + bracket_flange_t - m3_nut_depth])
+            cylinder(d = m3_nut_af / cos(30), h = m3_nut_depth + 0.2, $fn = 6);
+    }
+}
+
+module tripod_boss_local() {
+    outer_y = R_outer + 18.0;
+    total_z = asm_total_thick + bracket_flange_t;
+
+    difference() {
+        union() {
+            translate([-bracket_width / 2, R_outer - 6.0, 0])
+                cube([bracket_width, outer_y - (R_outer - 6.0), total_z]);
+            translate([-bracket_width / 2, R_pocket - 2.0, asm_total_thick])
+                cube([bracket_width, outer_y - (R_pocket - 2.0), bracket_flange_t]);
+        }
+        translate([0, 0, -0.05])
+            cylinder(r = R_outer + 0.25, h = asm_total_thick + 0.06, $fn = fn_ring);
+        translate([0, 0, asm_total_thick - 0.1])
+            cylinder(r = R_pocket + 0.4, h = bracket_flange_t + 0.2, $fn = fn_ring);
+        bracket_bolt_holes_local();
+        translate([0, outer_y + 0.1, asm_total_thick / 2])
+            rotate([90, 0, 0])
+                cylinder(d = insert_q20_d, h = insert_q20_depth + 0.1, $fn = fn_hole);
+        for (sx = [-20, 20])
+            translate([sx, outer_y + 0.1, asm_total_thick / 2])
+                rotate([90, 0, 0])
+                    cylinder(d = insert_m5_d, h = insert_m5_depth + 0.1, $fn = fn_hole);
+    }
+}
+
+module tilt_trunnion_local() {
+    flare_start_y = R_outer + 4.0;
+    outer_y       = R_outer + 25.0;
+    pivot_face_w  = 36.0;
+    total_z       = asm_total_thick + bracket_flange_t;
+
+    difference() {
+        union() {
+            hull() {
+                translate([-pivot_face_w / 2, outer_y - 0.5, 0])
+                    cube([pivot_face_w, 0.5, total_z]);
+                translate([-bracket_width / 2, flare_start_y, 0])
+                    cube([bracket_width, 0.5, total_z]);
+            }
+            translate([-bracket_width / 2, R_outer - 6.0, 0])
+                cube([bracket_width, flare_start_y - (R_outer - 6.0) + 0.1, total_z]);
+            translate([-bracket_width / 2, R_pocket - 2.0, asm_total_thick])
+                cube([bracket_width, flare_start_y - (R_pocket - 2.0) + 0.1, bracket_flange_t]);
+        }
+        translate([0, 0, -0.05])
+            cylinder(r = R_outer + 0.25, h = asm_total_thick + 0.06, $fn = fn_ring);
+        translate([0, 0, asm_total_thick - 0.1])
+            cylinder(r = R_pocket + 0.4, h = bracket_flange_t + 0.2, $fn = fn_ring);
+        bracket_bolt_holes_local();
+        translate([0, outer_y + 0.1, asm_total_thick / 2])
+            rotate([90, 0, 0])
+                cylinder(d = trunnion_hole_d, h = trunnion_hole_depth + 0.1, $fn = fn_hole);
+    }
+}
+
+module focal_rail_socket_cutout(z0, len) {
+    if (focal_rail_type == "2020") {
+        translate([0, R_rail, z0]) {
+            translate([-rail_2020_clear / 2, -rail_2020_clear / 2, 0])
+                cube([rail_2020_clear, rail_2020_clear, len]);
+            for (sx = [-1, 1], sy = [-1, 1])
+                translate([sx * (rail_2020_clear / 2 - 0.2), sy * (rail_2020_clear / 2 - 0.2), 0])
+                    cylinder(d = 2.4, h = len, $fn = 16);
+        }
+    } else {
+        translate([0, R_rail, z0])
+            cylinder(d = rail_core_size, h = len, $fn = 48);
+    }
+}
+
+module focal_rail_bracket_local() {
+    outer_y = R_rail + rail_box_size / 2;
+
+    difference() {
+        union() {
+            translate([-bracket_width / 2, R_pocket - 2.0, asm_total_thick])
+                cube([bracket_width, (R_outer + 2.0) - (R_pocket - 2.0), bracket_flange_t]);
+            translate([-rail_box_size / 2, R_outer, asm_total_thick])
+                cube([rail_box_size, outer_y - R_outer, rail_socket_len]);
+            for (s = [-1, 1])
+                hull() {
+                    translate([s * (rail_box_size / 2 - 1), R_outer, asm_total_thick])
+                        cube([1, rail_box_size * 0.75, rail_socket_len - 4]);
+                    translate([s * (bracket_width / 2 - 4), R_outer - 2, asm_total_thick])
+                        cube([4, 6, bracket_flange_t]);
+                }
+        }
+        translate([0, 0, asm_total_thick - 0.1])
+            cylinder(r = R_pocket + 0.4, h = bracket_flange_t + 0.2, $fn = fn_ring);
+        bracket_bolt_holes_local();
+        focal_rail_socket_cutout(asm_total_thick - 0.2, rail_socket_len + 0.4);
+        for (dz = [12, rail_socket_len - 10])
+            translate([0, outer_y + 0.1, asm_total_thick + dz])
+                rotate([90, 0, 0])
+                    cylinder(d = insert_m5_d, h = rail_wall + 2.0, $fn = fn_hole);
+    }
+}
+
+module focal_target_collar(h = 22.0) {
+    difference() {
+        union() {
+            translate([-rail_box_size / 2, -rail_box_size / 2, 0])
+                cube([rail_box_size, rail_box_size, h]);
+            translate([-rail_box_size / 2, -rail_box_size / 2 - 8.0, 0])
+                cube([rail_box_size, 8.1, h]);
+        }
+        translate([0, -R_rail, 0])
+            focal_rail_socket_cutout(-0.2, h + 0.4);
+        translate([0, rail_box_size / 2 + 0.1, h / 2])
+            rotate([90, 0, 0])
+                cylinder(d = insert_m5_d, h = rail_wall + 2.0, $fn = fn_hole);
+        translate([0, -rail_box_size / 2 - 8.1, h / 2])
+            rotate([-90, 0, 0])
+                cylinder(d = insert_m5_d, h = 10.0, $fn = fn_hole);
+    }
+}
+
+module full_assembly() {
+    for (i = [0 : num_segments - 1])
+        color(i % 2 == 0 ? [0.85, 0.87, 0.90] : [0.72, 0.76, 0.82])
+            translate([0, 0, -explode_z])
+                front_segment(i);
+
+    for (i = [0 : num_segments - 1])
+        color(i % 2 == 0 ? [0.22, 0.48, 0.72] : [0.16, 0.38, 0.60])
+            translate([0, 0, asm_total_thick + explode_z])
+                rotate([180, 0, 0])
+                    rear_segment(i);
+
+    if (show_brackets) {
+        color([0.90, 0.45, 0.15])
+            translate([0, 0, explode_z * 1.5])
+                rotate([0, 0, 180])
+                    tripod_boss_local();
+        color([0.90, 0.45, 0.15])
+            translate([0, 0, explode_z * 1.5]) {
+                rotate([0, 0, -90]) tilt_trunnion_local();
+                rotate([0, 0,  90]) tilt_trunnion_local();
+            }
+        color([0.20, 0.65, 0.40])
+            translate([0, 0, explode_z * 1.5])
+                focal_rail_bracket_local();
+    }
+
+    if (show_focal_rail) {
+        rail_len = focal_length + 30;
+        %translate([0, R_rail, asm_total_thick]) {
+            if (focal_rail_type == "2020")
+                translate([-10, -10, 0]) cube([20, 20, rail_len]);
+            else
+                cylinder(d = focal_rod_d, h = rail_len, $fn = 32);
+        }
+        color([0.20, 0.65, 0.40])
+            translate([0, R_rail, front_contact_z + focal_length - 11])
+                focal_target_collar();
+    }
+
+    if (show_lens) {
+        %translate([0, 0, front_contact_z + axial_clearance / 2]) {
+            cylinder(r = R_lens, h = lens_edge_thick, $fn = fn_ring);
+            translate([0, 0, lens_edge_thick])
+                scale([1, 1, lens_dome_preview_h / 45])
+                    difference() {
+                        sphere(r = 45, $fn = 48);
+                        translate([-50, -50, -50]) cube([100, 100, 50]);
+                    }
+        }
+    }
+
+    if (show_light_cone) {
+        color([1.0, 0.85, 0.1, 0.18])
+            translate([0, 0, front_contact_z + lens_edge_thick])
+                cylinder(r1 = R_lens, r2 = 2.0, h = focal_length, $fn = 72);
+    }
+}
+
+if (render_part == "assembly") {
+    full_assembly();
+} else if (render_part == "front_segment") {
+    center_segment_for_print(0)
+        front_segment(0);
+} else if (render_part == "rear_segment") {
+    center_segment_for_print(rear_seam_offset)
+        rear_segment(0);
+} else if (render_part == "tripod_boss") {
+    translate([0, -(asm_total_thick + bracket_flange_t) / 2, R_outer + 18.0])
+        rotate([-90, 0, 0])
+            tripod_boss_local();
+} else if (render_part == "tilt_trunnion") {
+    translate([0, -(asm_total_thick + bracket_flange_t) / 2, R_outer + 25.0])
+        rotate([-90, 0, 0])
+            tilt_trunnion_local();
+} else if (render_part == "focal_rail_bracket") {
+    translate([0, -(R_pocket + R_rail) / 2, -asm_total_thick])
+        focal_rail_bracket_local();
+} else if (render_part == "focal_target_collar") {
+    focal_target_collar();
+}
+`;
+
+        const CLAUDE_PROMPT_TEXT = `# Engineering Audit & No-Screw / Minimal-Screw Conversion Request (OpenSCAD)
+
+I have attached \`fresnel_300mm_mount.scad\` (and an interactive 3D preview \`fresnel_300mm_viewer.html\`) for a **300 mm diameter, 360 mm focal length (f/1.2) circular Fresnel lens mounting bezel & focal-rail system**, designed specifically for a **Bambu Lab A2L** 3D printer (**330 × 320 × 325 mm** build volume).
+
+Please perform two tasks in order:
+
+---
+
+## Task 1: Comprehensive Engineering & CAD Audit of \`fresnel_300mm_mount.scad\`
+Review the existing parametric OpenSCAD code and verify every critical mechanical, optical, and 3D-printing interface:
+1. **Non-Pinching PMMA Floating Pocket:** Verify that \`R_pocket = 150.9 mm\` (\`+0.9 mm\` radial thermal expansion clearance per side) and \`pocket_depth = 3.15 mm\` (\`+0.35 mm\` axial play over the \`2.8 mm\` lens rim) prevent thermal buckling or optical stress, and that the \`1.0 mm\` stepped inner relief lip strictly contacts only the outermost \`3.0 mm\` smooth rim (\`R = 147–150 mm\`) while clearing the steep outer f/1.2 Fresnel grooves and central convex dome.
+2. **Bambu Lab A2L Bed Fitment & Staggered Split-Ring:** Verify that \`num_segments = 2\` (180° halves rotated 45° on the bed, ~282 × 282 mm footprint) fits comfortably inside the A2L's \`330 × 320 mm\` build area with 90°-staggered front/rear seams, and check whether any boolean intersections, manifoldness issues, or bridging tolerances could fail in OpenSCAD / Bambu Studio.
+3. **Shadow-Free 360 mm Focal Alignment:** Verify that the \`2020\` extrusion rail socket at \`R_rail = 180.6 mm\` stays completely outside the \`~22.6°\` converging light cone (\`atan2(150, 360)\`) so zero rays are blocked between the lens and the 360 mm focus.
+
+Report any edge cases, tolerance improvements, or structural weak points you find.
+
+---
+
+## Task 2: Convert the Design to a No-Screw or Less-Screw Architecture
+Currently, the bezel uses **16× M3 bolts + 16× M3 hex nuts** around the perimeter plus brass heat-set inserts. Redesign \`fresnel_300mm_mount.scad\` to eliminate or drastically reduce fasteners by adding a top-level \`fastener_mode\` parameter with two selectable options:
+
+### Mode A: \`fastener_mode = "toolless_twist_lock"\` (Zero Screws on the Bezel & Brackets)
+1. **Perimeter Bayonet / Helical Twist-Lock + Compliant Snap Detents:**
+   - Replace all 16 M3 perimeter bolts/nuts with an **interlocking perimeter bayonet lug system** (e.g., 8 or 12 chamfered helical/stepped twist-lock lugs around the outer rabbet) combined with **in-plane (XY-oriented) compliant cantilever snap-fit locking tabs** that click into detent notches when twisted ~10–15° closed, preventing accidental un-twisting.
+   - **Critical 3D-Printing Layer-Line Rule:** Because the Bambu Lab A2L is an open-frame printer (80°C bed max), parts will be printed in **PETG** or **annealed HT-PLA**. Never orient thin snap-fit hooks vertically along the Z-axis (where layer delamination would snap them). Design all compliant snap latches to flex **in the XY print plane** (perpendicular to Z layers) and give bayonet lugs generous 45° lead-in chamfers so **zero supports** are required.
+   - Ensure the **90° staggered front/rear seams** still lock each other into a rigid hoop once twisted together (e.g., alternating bayonet lugs span across the split seams).
+2. **Tool-Free Dovetail Slide-Lock Brackets:**
+   - Convert \`tripod_boss\`, \`tilt_trunnion\` (left & right), and \`focal_rail_bracket\` to attach onto the rear bezel perimeter using **tapered self-wedging dovetail tracks** with an **XY-printed compliant spring-clip retainer** (plus an optional safety pin/wedge), eliminating the 8 bracket M3 bolts/nuts while still bridging across the split seams.
+   - Keep only the threaded metal interfaces where high mechanical loads occur (\`1/4"-20\` tripod insert, U-yoke trunnion pivot, and 2020 rail clamp—or provide a printable cam-lever/wedge clamp option for the 2020 rail).
+
+### Mode B: \`fastener_mode = "minimal_screw_hybrid"\` (4 Screws Total Instead of 16)
+- Replace the 12 non-bracket perimeter bolts with **interlocking dovetail keys + XY snap-fit perimeter clips**, and retain only **4× M3 bolts/nuts** (1 per cardinal bracket or 2 per seam-bridging boss) solely to lock the load-bearing tripod/trunnion/focal-rail brackets across the split-ring seams.
+
+---
+
+## Strict Deliverables & Constraints for Your Response
+1. Keep all critical dimensions adjustable at the top of the file (\`lens_od\`, \`focal_length\`, \`lens_edge_thick\`, \`radial_clearance\`, \`axial_clearance\`, \`num_segments\`, \`fastener_mode\`, \`snap_clearance\`).
+2. Keep the \`render_part\` selector working for \`"assembly"\` and every individual printable STL part oriented flat on the build plate with **zero supports**.
+3. Ensure the floating pocket height (\`3.15 mm\`) remains **positively stopped by hard flange contact** so neither twist-lock cams nor snap clips can ever pinch the acrylic Fresnel lens.
+4. Provide the complete, runnable, well-commented OpenSCAD code and an updated minimal BOM comparing Mode A and Mode B.
+`;
+
+        const BOM_AND_GUIDE_TEXT = `# 300 mm f/1.2 Fresnel Lens Bezel — Hardware BOM & Bambu Lab A2L Print Guide
+
+## 1. Key Engineering Dimensions
+- **Lens Outer Diameter:** 300.0 mm (Pocket ID: 301.8 mm -> +0.9 mm per-side PMMA thermal expansion gap)
+- **Focal Length:** 360.0 mm (f/1.2, converging beam half-angle: ~22.62°)
+- **Pocket Axial Height:** 3.15 mm (for 2.8 mm rim thickness -> +0.35 mm non-pinching axial play)
+- **Smooth Rim Contact Land:** Outermost 3.0 mm only (R = 147.0 to 150.0 mm)
+- **Stepped Groove Relief Lip:** 1.0 mm axial step-back clearing outer Fresnel prisms; open 291.0 mm clear bore
+- **Assembled Bezel OD:** 330.8 mm (2-piece 180° halves rotated 45° = 282 × 282 mm print footprint)
+- **Focal Rail Center Radius:** R = 180.6 mm (strictly outside the 22.62° light cone for zero shadowing)
+
+---
+
+## 2. Hardware Bill of Materials (Current 16-Bolt Baseline)
+| Qty | Item | Purpose |
+| :--- | :--- | :--- |
+| 8 | M3 × 14 mm Socket Head Cap Screws (SHCS) | Clamps open bezel perimeter holes |
+| 8 | M3 × 25 mm Socket Head Cap Screws (SHCS) | Bolts through bezel + rear bracket flanges (2 per bracket × 4 brackets) |
+| 16 | M3 Hex Nuts (DIN 934, 5.5 mm AF) | Seated in Rear Ring nut traps (8×) and Bracket nut traps (8×) |
+| 16 | M3 Washers (optional) | Distributes clamping load on PETG counterbores |
+| 1 | 1/4"-20 Brass Heat-Set Insert (8.3 mm OD × 10–12 mm) | Tripod mounting thread in \`tripod_boss\` |
+| 2 | M6 or 1/4"-20 Brass Heat-Set Inserts (8.3 mm OD) | Side U-yoke pivot threads in \`tilt_trunnion\` (left & right) |
+| 4–6 | M5 Brass Heat-Set Inserts (6.6 mm OD) + M5 × 10 mm screws | Clamping 2020 extrusion in \`focal_rail_bracket\` & \`focal_target_collar\` |
+| 1 | 2020 Aluminum Extrusion (400–450 mm length) | Shadow-free focal rail extending past the 360 mm focus |
+| 1 | Aluminum Flat Bar (~200 × 20 × 3 mm) | Bolts to \`focal_target_collar\` to reach inward to the 360 mm hotspot |
+
+---
+
+## 3. Bambu Lab A2L Print Settings & Solar Thermal Safety
+- **Recommended Filament (Open-Frame 80°C Bed):**
+  - **White or Silver PETG** (best all-around for the A2L: prints reliably at 70–80°C bed, UV-resistant, ~70–75°C heat deflection, reflects sunlight instead of absorbing heat like black filament).
+  - **PETG-CF** (higher stiffness, requires installing a hardened steel nozzle on the A2L).
+  - **Annealed HT-PLA** (~110–130°C HDT after oven annealing; test XY shrinkage ~1–2% first).
+- **Bambu Studio Slicer Settings:**
+  - Layer height: \`0.20 mm\` (matches \`bridge_layer_h = 0.2\` for support-free counterbore/nut bridges)
+  - Wall loops: \`4\` | Infill: \`25–30% Gyroid\` | Supports: \`None (0%)\`
+  - Bed adhesion: Textured PEI plate; optional \`5 mm\` outer brim if room is drafty; disable part cooling for first 3 layers.
+- **Stray-Focus & Heat Protection:**
+  - Wrap the inner 291 mm aperture lip and lens-facing bevel with **reflective aluminum foil HVAC tape** (e.g., 3M 425) to reflect >90% of stray off-axis rays.
+  - Keep all 3D-printed polymers at \`R ≥ 150 mm\`; always use a **metal bar/rod** to hold targets at the 360 mm focal point.
+  - Cover the lens with an opaque shield when adjusting hardware outdoors and wear Shade #5–#10 solar/welding eye protection.
+`;
+
+        const DOCS_MAP = {
+            prompt: CLAUDE_PROMPT_TEXT,
+            scad: SCAD_SOURCE,
+            bom: BOM_AND_GUIDE_TEXT
+        };
+
+        let activeDocKey = 'prompt';
+        const zipModal = document.getElementById('zip-modal');
+        const docPreviewBox = document.getElementById('doc-preview-box');
+        const copyDocLabel = document.getElementById('copy-doc-label');
+        const downloadZipLabel = document.getElementById('download-zip-label');
+
+        function selectDocTab(key) {
+            activeDocKey = key;
+            docPreviewBox.textContent = DOCS_MAP[key];
+            document.querySelectorAll('.doc-tab-btn').forEach(btn => {
+                const isSelected = btn.dataset.doc === key;
+                btn.className = isSelected
+                    ? 'doc-tab-btn px-3 py-1.5 rounded-t-lg text-xs font-semibold bg-slate-800 text-emerald-300 border-t border-x border-slate-700'
+                    : 'doc-tab-btn px-3 py-1.5 rounded-t-lg text-xs font-semibold text-slate-400 hover:text-white';
+            });
+        }
+        selectDocTab('prompt');
+
+        document.querySelectorAll('.doc-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => selectDocTab(btn.dataset.doc));
+        });
+
+        document.getElementById('open-zip-modal-btn').addEventListener('click', () => {
+            zipModal.classList.remove('hidden');
+            zipModal.classList.add('flex');
+        });
+
+        document.getElementById('close-zip-modal-btn').addEventListener('click', () => {
+            zipModal.classList.add('hidden');
+            zipModal.classList.remove('flex');
+        });
+
+        zipModal.addEventListener('click', e => {
+            if (e.target === zipModal) {
+                zipModal.classList.add('hidden');
+                zipModal.classList.remove('flex');
+            }
+        });
+
+        // Copy active document text using execCommand('copy') for iFrame compatibility
+        document.getElementById('copy-doc-btn').addEventListener('click', () => {
+            const ta = document.createElement('textarea');
+            ta.value = DOCS_MAP[activeDocKey];
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                copyDocLabel.textContent = 'Copied!';
+                setTimeout(() => { copyDocLabel.textContent = 'Copy Active Text'; }, 2000);
+            } catch (err) {
+                copyDocLabel.textContent = 'Select & Ctrl+C';
+                setTimeout(() => { copyDocLabel.textContent = 'Copy Active Text'; }, 2500);
+            }
+            document.body.removeChild(ta);
+        });
+
+        // Build & Download real .ZIP bundle via JSZip
+        document.getElementById('download-zip-btn').addEventListener('click', async () => {
+            if (typeof JSZip === 'undefined') {
+                downloadZipLabel.textContent = 'JSZip Offline — Copy Tabs Below';
+                return;
+            }
+            downloadZipLabel.textContent = 'Building .ZIP...';
+            try {
+                const zip = new JSZip();
+                zip.file('fresnel_300mm_mount.scad', SCAD_SOURCE);
+                zip.file('CLAUDE_HANDOFF_PROMPT.md', CLAUDE_PROMPT_TEXT);
+                zip.file('BOM_AND_A2L_PRINT_GUIDE.md', BOM_AND_GUIDE_TEXT);
+
+                // Capture clean standalone HTML snapshot of the interactive 3D CAD viewer
+                const htmlSnapshot = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                zip.file('fresnel_300mm_viewer.html', htmlSnapshot);
+
+                const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'fresnel_300mm_mount_package.zip';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+                downloadZipLabel.textContent = 'Downloaded .ZIP!';
+                setTimeout(() => { downloadZipLabel.textContent = 'Download .ZIP Archive'; }, 2500);
+            } catch (err) {
+                downloadZipLabel.textContent = 'Download Failed — Copy Tabs';
+                setTimeout(() => { downloadZipLabel.textContent = 'Download .ZIP Archive'; }, 2500);
+            }
+        });
+
+        // Start on Window Load
+        window.onload = function () {
+            syncVisibilityAndUI();
+            animate();
+        };
+    })();
+    </script>
+
+</body></html>

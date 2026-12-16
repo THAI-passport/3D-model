@@ -1,0 +1,17 @@
+ECHO: "=== FRESNEL BEZEL v2 SUMMARY ==="
+ECHO: "Mode: minimal_screw_hybrid"
+ECHO: "Bezel OD 330.8 | rear ring OD 324.6 | clear aperture 291"
+ECHO: "Pocket ID 301.8 | pocket depth 3.15 (lens 2.8, play 0.35)"
+ECHO: "Assembled thickness 17.15 | cone half-angle 22.62"
+ECHO: "Lug head top z 14.55 vs tunnel ceiling 15.55 (margin 1)"
+ECHO: "R_pin 156.85 | rail centre R_rail 180.6 | nearest rail face to cone edge 20.4 mm"
+Geometries in cache: 809
+Geometry cache size in bytes: 1120864
+CGAL Polyhedrons in cache: 161
+CGAL cache size in bytes: 33533750
+Total rendering time: 0:00:00.451
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      -2
+   Vertices:     6464
+   Facets:      12916

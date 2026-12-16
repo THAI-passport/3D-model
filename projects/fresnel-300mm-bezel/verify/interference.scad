@@ -1,0 +1,35 @@
+include <../src/fresnel_300mm_mount_v2.scad>
+t = "ff";      // which pair
+tw = 0; dd = 0; zz = 0;        // twist fraction of rear ring (0=locked)
+module rear_t() { translate([0,0,zz]) rotate([0,0,mode_A ? tw*twist_angle : 0]) rear_ring_full(); }
+module br(a) { place_bracket(a) { if (a==270) tripod_boss_local(); else if (a==90) focal_rail_bracket_local(); else tilt_trunnion_local(); } }
+module lens_solid() { translate([0,0,z_lens_bot]) cylinder(r=R_lens, h=lens_edge_thick, $fn=180); }
+module cone_clear() { translate([0,0,z_lens_top]) cylinder(r1=R_clear, r2=2, h=focal_length, $fn=90); }
+module cone() { translate([0,0,z_lens_top]) cylinder(r1=R_lens, r2=2, h=focal_length, $fn=90); }
+if (t=="ff") intersection(){ front_ring_full(); rear_t(); }
+else if (t=="lens_front") intersection(){ lens_solid(); front_ring_full(); }
+else if (t=="lens_rear") intersection(){ lens_solid(); rear_t(); }
+else if (t=="cone_rear") intersection(){ cone(); rear_t(); }
+else if (t=="cclr_rear") intersection(){ cone_clear(); rear_t(); }
+else if (t=="cclr_front") intersection(){ cone_clear(); front_ring_full(); }
+else if (t=="cone_front") intersection(){ cone(); front_ring_full(); }
+else if (t=="b0f") intersection(){ br(0); front_ring_full(); }
+else if (t=="b90f") intersection(){ br(90); front_ring_full(); }
+else if (t=="b180f") intersection(){ br(180); front_ring_full(); }
+else if (t=="b270f") intersection(){ br(270); front_ring_full(); }
+else if (t=="b0r") intersection(){ br(0); rear_t(); }
+else if (t=="b90r") intersection(){ br(90); rear_t(); }
+else if (t=="b180r") intersection(){ br(180); rear_t(); }
+else if (t=="b270r") intersection(){ br(270); rear_t(); }
+else if (t=="cone_b") intersection(){ cone(); union(){ br(0); br(90); br(180); br(270);} }
+else if (t=="bb") intersection(){ br(0); br(90); }
+
+// bracket slide path: bracket at angle a rotated by -d degrees
+module brs(a, d) { rotate([0,0,-d]) br(a); }
+if (t=="slide_r270") intersection(){ brs(270, dd); rear_t(); }
+if (t=="slide_f270") intersection(){ brs(270, dd); front_ring_full(); }
+if (t=="slide_r90") intersection(){ brs(90, dd); rear_t(); }
+if (t=="slide_f90") intersection(){ brs(90, dd); front_ring_full(); }
+if (t=="slide_r0") intersection(){ brs(0, dd); rear_t(); }
+if (t=="slide_f0") intersection(){ brs(0, dd); front_ring_full(); }
+if (t=="ffin") intersection(){ cylinder(r=R_rear_out-0.6, h=100, $fn=180); front_ring_full(); rear_t(); }

@@ -1,0 +1,78 @@
+# Fresnel 300 mm bezel — audit, v2 design, BOM
+
+Lens: 300 mm dia, 360 mm FL (f/1.2), 2.8 mm rim. Printer: Bambu Lab A2L (330 x 320 x 325 mm, dimensions as supplied by the user).
+Design file: `../src/fresnel_300mm_mount_v2.scad` (`fastener_mode` = `toolless_twist_lock` | `minimal_screw_hybrid`).
+Superseded v1 package: `../legacy/v1_package/`.
+
+> **Status: verified in CAD only. Nothing has been printed.** See "Not verified" at the end.
+
+## 1. Audit of v1 (`fresnel_300mm_mount.scad`)
+
+| Topic | Finding | v2 action |
+|---|---|---|
+| Floating pocket | Sound. `R_pocket` 150.9 (+0.9/side), depth 3.15 (+0.35 over 2.8 rim). Rear mating face lands on front mating face at z = 10.15; lens top is at 9.8–9.975, so the faces stop before the lens is touched. Relief lip contacts only the outer rim (R 147–150). | Kept. Boolean lens ∩ (front, rear ring) = 0 in both modes. Added `assert(pocket_depth > lens_edge_thick)`. |
+| Axial margin | Only 0.35 mm total; a 330 mm PETG part can warp 0.3–0.5 mm. | **Recommend `axial_clearance` = 0.5** after measuring the real lens thickness (left at 0.35 as supplied). |
+| Radial margin | 0.9/side mostly absorbs lens OD tolerance and print error; PETG and PMMA expand similarly (~70e-6/K). `$fn=180` polygon is inscribed (0.023 mm). | Kept. |
+| Clear aperture | `R_clear` 145.5 → 291 mm, i.e. **5.9 % of lens area is covered** by the retaining ring by design. | Kept; documented. Cone (clear-aperture) ∩ rings = 0. |
+| Focus z | Cone apex (lens top + 360) and collar position disagreed by ~2.8 mm; lens z differed from cone start by 0.175 mm. | Unified `z_lens_bot`, `z_lens_top`, `z_focus`. |
+| Bed fit | Unrotated half-ring is 330.8 mm wide (> 330). | Halves rotated 45° (282 x 282 mm); nested pairs fit 327.4 x 316.2. |
+| Rail shadow | Rail face is ≥ 20.4 mm outside the 22.6° cone edge at the lens plane (grows with z). v1 flange edge margin was only 4.3 mm. | Flange inner edge R 151.3; brackets ∩ lens cone (R 150) = 0, all 4 brackets. |
+| Seams | v1 seams were only bridged by the 16 bolts. | Front/rear seams staggered 90°; each seam is bridged by the other ring (twist-lock) or by bowtie keys (hybrid). |
+
+## 2. v2 design in one page
+- **Front ring** (sun side): lens land + pocket + 2.8 mm skirt wrapping the rear ring. **Rear ring**: retains the lens, carries four tapered dovetail rails on its back.
+  Front halves seam at 0°/180°, rear halves at 90°/270°.
+- **Mode A — tool-less**: 8 T-head lugs on the front ring, 8 T-slot tunnels in the rear ring, twist **12°** to lock. 4 in-plane flexure arms click bumps into front-skirt notches.
+  The tunnel end and the entry-window end are hard rotational stops. Lug head has ≥ 1.0 mm to the tunnel ceiling and 0.2 mm axial play (no preload).
+- **Mode B — hybrid**: continuous groove in the skirt + 8 in-plane snap arms with hooks on the rear ring; bowtie keys at each seam; **4 × M3** (one per bracket).
+- **Brackets** (both modes): slide on tangentially (rotate +angle about the lens axis) over a tapered self-wedging dovetail rail, hard stop at the blind end of the slot, leg hugs the front OD.
+  Mode A: in-plane flexure arm on the leg clicks into a notch in the front OD; optional printed T-safety-pin. Mode B: M3 bolt into a nut captive in the rear ring.
+- **Rail**: 2020 socket tower beside the bezel, standing from the flange down past the front face (prints as a plain vertical prism). Printed wedge clamp by default (`rail_clamp_mode`), M5 inserts optional.
+- **Plates**: **2** plates. Plate 1 = 2 front half-rings nested. Plate 2 = 2 rear half-rings nested + 3 brackets (tripod, 2 trunnions) + rail bracket + collar + 2 wedges + 4 safety pins (A) or 4 keys (B).
+  Plate bounding boxes 327.4 x 316.2 (front) and 321.3 x 312.4 (rear) in a 330 x 320 bed; the tight axis has ~2.6 mm total margin.
+
+## 3. Bill of materials
+
+| Item | Mode A (twist-lock) | Mode B (hybrid) | Note |
+|---|---|---|---|
+| M3 x 12 bolt | **0** | **4** | one per bracket, enters from the top |
+| M3 hex nut | **0** | **4** | pressed into the rear ring before joining |
+| 1/4"-20 heat-set insert (8.3 mm hole) | 1 | 1 | tripod boss |
+| M5 heat-set insert (6.6 mm hole) | 2 (tripod anti-rotation, optional) + 1 (collar) | same | + 2 more only if `rail_clamp_mode="m5_insert"` |
+| Trunnion pivot hardware (8.3 mm hole x 2) | 2 | 2 | M8 insert or bolt per your pivot |
+| 2020 aluminium extrusion | 1, **≥ 400 mm** | same | starts ~9 mm ahead of the lens plane |
+| Printed T-safety-pin | 4 (optional) | 0 | `safety_pin.stl` |
+| Printed bowtie key | 0 | 4 | `bowtie_key.stl` |
+| Printed rail wedge | 2 | 2 | bracket + collar |
+| Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
+| Printed plates | 2 | 2 | PETG or annealed HT-PLA, no supports |
+
+## 4. Assembly
+**Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),
+lower them straight down, then rotate **both rear halves together as one rigid pair** (two-handed grips at the seams) 12° until the detents click. Slide each bracket on from the −angle side until its arm clicks. Optional pins.
+**Mode B**: insert bowtie keys at the seams; press an M3 nut into each rear-ring nut pocket (mating face); push the rear ring down until the 8 hooks click; slide brackets on; drop an M3 x 12 through each bracket ear into its nut.
+
+## 5. Verification performed (OpenSCAD 2026.12.14, Manifold)
+- All parts and plates, both modes: watertight (`open_edges=0`), inside 330 x 320 (`tools/build.sh`).
+- Plate 2 volume equals the sum of its parts (no overlaps); a positive control (negative fit clearance) correctly produced non-empty overlaps.
+- Locked state, both modes: front ∩ rear = 0, lens ∩ rings = 0, brackets ∩ front/rear/each other = 0, lens-edge cone ∩ brackets = 0, clear-aperture cone ∩ rings = 0.
+- Mode A twist sweep 0→1 (0, .1, .25, .5, .75, 1): 0 interference inside R_rear_out−0.6; axial insertion at the open position (z offsets 0–12): 0; over-twist (> open) and under-twist (< 0) collide, i.e. both stops work.
+  Lifting the locked rear ring 0.3 mm: free; 1.0 mm: lugs catch (real axial rattle is ~0.5 mm).
+- Mode B axial push-on: hooks overlap the skirt only while riding in (intended flex); 0 when seated; catch within 0.5 mm of lift.
+- Bracket slide-on, 25°→1°: rear ring 0 overlap in both modes; Mode A leg bump overlaps the front OD by ≤ 0.6 mm (≈21 mm3, designed flex) and 0 when seated.
+- Hand-calc flexure strain: detent/hook arms 0.33 %, bracket leg arm ≈ 0.5 % (PETG yield ≈ 4 %).
+
+## 6. Not verified / caveats
+- **No physical print.** Snap forces, detent feel, press-fit of nuts and the wedge clamp are untested. Tune `snap_clearance`, `dovetail_clearance` (0.20 total), `bump_h`, `hook_retain_slope` with a test coupon first.
+- No FEA; strain figures are beam hand-calcs. PETG/annealed HT-PLA creep under sustained snap load was not assessed.
+- Mode A rear halves **cannot twist independently** (they collide at the seam); twist them together.
+- **Plate margins (measured on the 3MFs, bed 330 x 320):** plate 1 = **1.3 mm** left/right, **1.9 mm** top/bottom (tightest); plate 2 = 4.4 mm / 3.8 mm.
+  Bambu Studio 2.9's own A2L profile says: printable area exactly 330 x 320, no excluded zones, skirt 0 loops, no default brim, so the plates are
+  *legal*, but 1.3 mm leaves no room for a brim, skirt, first-layer elephant-foot/oozing, or a few tenths of a mm of belt/bed calibration error
+  (and PETG corner lift pulls parts outward). Keep skirt = 0 and brim = none for plate 1, or use the safer layout below.
+  **Safer layout:** `exports/<mode>/front_segment.3mf` and `rear_segment.3mf` (one half each, rotated 45 deg, centred; margins 19-27 mm) — print each twice.
+  Not verified: an actual slice (the Bambu CLI crashes headless on this machine) and an actual print.
+- Plate placements are tuned for the default dimensions; changing lens/ring size requires re-running `verify/pack_plates.py`.
+- Rear-ring / dovetail geometry assumes A2L bed dimensions and lens specs as given; measure the real lens rim before printing.
+- `fresnel_300mm_viewer.html` (v1) was **not** updated.
+- The rail-clamp wedge and collar geometry were only checked for manifoldness and clearance, not for clamping force.
