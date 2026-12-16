@@ -28,7 +28,8 @@ tools/                      generic helpers, project-independent
   stlcheck.py               watertight, volume, bbox, --bed/--max-z/--margin, overhang and bridge counts
   make3mf.py                one STL -> bed-centred 3MF (--center for single parts)
   make_bambu_project.py     several plate STLs -> ONE multi-plate 3MF (Bambu Studio plate list)
-  pack_parts.py             nest many parts (x counts) onto as few plates as possible -> plate_NN.stl + layout.png (docs/PLATE_PACKING.md)
+  pack_parts.py             nest many parts (x counts) onto as few plates as possible -> plate_NN.stl + plates.txt + layout.png (docs/PLATE_PACKING.md)
+  test_pack_parts.py        packer self-test with positive controls (overlap, margin); run by the fresnel project's verify/run_all.sh
 projects/<name>/
   README.md                 one-page summary + how to print/assemble + slicer settings
   spec.md                   prompt, checkable requirements, open questions, defaults taken

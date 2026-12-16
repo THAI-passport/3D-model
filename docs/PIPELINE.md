@@ -13,8 +13,8 @@ Then slice (Bambu Studio), print, and write what was and wasn't verified in the 
 ## Files that drive it
 - `printers/<id>.conf` — `BED=WxH`, `MAX_Z`, `NOZZLE`, `MAX_BED_C`, `ENCLOSED`, `MATERIALS`, `MIN_MARGIN`. Add a file to support another printer.
 - `projects/<p>/build.conf` — `SCAD`, `MODE_VAR`, `MODES`, `PARTS` (render_part values), `PRINTER`,
-  `AUTOPACK` (one line per 3MF: `name|margin_mm|gap_mm|step_deg|items`, items = `@GROUP` or `part[:count]`) -> parts are nested onto as few plates
-  as possible, see `docs/PLATE_PACKING.md`; `PACKAGES="name=part,part ..."` = hand-listed, one part (or STL) per plate.
+  `AUTOPACK` (one line per 3MF: `name|margin_mm|gap_mm|step_deg|items`, items = `@GROUP`, `part[:count]` or `--opt=value`) -> parts are nested onto as few plates
+  as possible, see `docs/PLATE_PACKING.md`; `PACK_OPTS` / `PACK_GROUPS` apply to every AUTOPACK line (restarts, parts kept together); `PACKAGES="name=part,part ..."` = hand-listed, one part (or STL) per plate.
 - `projects/<p>/verify/run_all.sh` — project checks; exit non-zero on failure.
 
 ## Importing a mesh instead of designing one

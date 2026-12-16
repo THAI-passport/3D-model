@@ -3,16 +3,20 @@
 Status: **designed and checked in CAD; not printed.** Brief: `TODO_TABLETOP_STAND.md`. Design: section 6 and the
 TABLETOP TILT STAND section of `../src/fresnel_300mm_mount_v2.scad`.
 
-## Design
-- **Uprights (print 2):** 302 x 300 x 17 mm plates printed flat (outer face on the bed). Foot 300 mm long, pivot at
-  280 mm, a lightening window, a 3 mm friction boss around the 8.5 mm pivot hole on the inner face, and two vertical
-  45 deg dovetail channels open at the bottom.
-- **Ties (print 4 halves + 2 bowtie keys):** each tie is two 198 mm halves joined in the middle by a printed bowtie key.
-  The dovetail tenon at each end drops into an upright's channel from above, so the stand assembles without tools.
-- **Knobs (print 2):** 46 mm 6-lobe knob with a hex pocket for the M8 bolt head.
-- **Trunnion change:** each `tilt_trunnion` now has a captive M8 nut slot that opens on its front face (the nut drops in
-  corner first and centres on the bore) and the blind pivot hole is 20 mm deep (was 18) for the bolt tip.
-- Lock: tighten the knob; the bolt clamps the upright boss against the trunnion face. Hand-tight is enough.
+## Design (Dec 16 rev: post + skid, was a one-piece 302 x 300 triangle)
+The one-piece triangular uprights took a whole plate each: two of them need at least 326 x 326 mm side by side (checked with a
+polygon search), so the stand cost 2 plates. Each upright is now three parts that fit together without tools:
+- **Post (`stand_upright.stl`, print 2):** 296 x 120 x 17 mm, printed flat on its outer face. Foot band 120 mm long, pivot at the top with the
+  8.5 mm hole and the 3 mm friction boss, one 7 mm diamond hole for the lock pin.
+- **Skid (`stand_skid.stl`, print 2):** 36 x 300 x 30 mm bar printed upright. A slot (17.4 x 120.4 mm, 24 mm deep, chamfered lead-in)
+  takes the post; a 7.4 mm diamond hole runs across it for the lock pin; two vertical 45° dovetail channels on the inner
+  face take the ties. The second skid is the same part turned 180°.
+- **Lock pin (`stand_pin.stl`, print 2):** 36 x 7 x 7 mm square bar, printed flat, pushed in turned 45°: the holes are diamonds, so they print without a flat roof.
+- **Ties (print 4 halves + 2 keys)** and **knobs (print 2)**: as before; the ties are 22 mm shorter because they end at the
+  skid. Tie spacing ±100 mm (was ±122), upright wall 16 mm (was 18).
+- Parameters: `post_half`, `skid_w`, `skid_h`, `skid_floor`, `post_slot_clear` (0.20), `lockpin_s`, `lockpin_clear` (0.20).
+- **Trunnion:** captive M8 nut slot on the front face, 20 mm blind pivot hole (unchanged from the first stand version).
+- Lock: tighten the knob; the bolt clamps the post boss against the trunnion face. Hand-tight is enough.
 
 ## Hardware
 | Item | Qty |
@@ -25,24 +29,28 @@ Stack per side: knob floor 10.4 + washer 1.6 + upright 14 + boss 3 → about 16 
 sits 7–13.8 mm in, the hole is 20 mm deep.
 
 ## Assembly
-1. Drop an M8 nut into each trunnion's slot. 2. Join each tie's halves with a bowtie key. 3. Slide the ties into one
-upright's channels, then the other. 4. Lift the bezel between the uprights, push the bolts (head in the knob) through
-the uprights into the nuts. 5. Set the angle, tighten the knobs by hand (about 1 N·m; no more than 1.5 N·m).
+1. Drop an M8 nut into each trunnion's slot. 2. Join each tie's halves with a key. 3. Slide the tie ends down into the
+skids' dovetail channels: this is the base. 4. Drop each post into its skid slot (boss facing in) and push a lock pin through
+skid and post, turned 45°. 5. Lift the bezel between the posts and push the bolts (head in the knob) through the posts into the
+nuts. 6. Set the angle, tighten the knobs by hand (about 1 N·m; no more than 1.5 N·m).
 
-## Verification (`verify/stand_check.py --control`, OpenSCAD 2021.01 meshes + manifold3d)
+## Verification (`verify/stand_check.py --control`, OpenSCAD 2021.01 meshes + manifold3d, Dec 16)
 | Check | Result |
 |---|---|
 | Moving parts (rings, brackets, collar, rail, lens) ∩ stand, tilt -30, 0, 15, 30, 45, 60 | 0 mm³ at every angle |
 | Moving parts ∩ table | 0 mm³ at every angle; rail tip 26.2 mm above the table at +60 |
-| Positive controls | tilt 75 → 37056 mm³ into the table; ring shifted 4 mm → 1446 mm³ into the stand (both caught) |
-| Masses (PETG, infill factor 0.6) | tilting part 955 g (printed 465, lens 235, rail 205, target 50); stand 1100 g |
-| Tipping | worst combined CoM 37.7 mm off centre at 35°, foot half-length 150 → **margin 4.0x** (need 1.5) |
-| Friction lock (μ 0.3, K 0.2) vs 0.76 N·m gravity torque | 1.6x at 0.5 N·m, **3.3x at 1.0**, 4.9x at 1.5 N·m knob torque |
-| Bed fit | upright 10.0 mm margin; plate_3 (ties, keys, knobs) 59 mm |
-| Hand calcs | nut-wall shear ≈1.5 MPa at 600 N; upright bending ≈2.4 MPa under a 20 N side push |
+| Stand parts ∩ each other (posts, skids, pins, ties, knobs) | empty for every pair; stand volume = sum of its parts |
+| Positive controls | slot/pin clearance -0.3 → post∩skid 3654, pin∩skid 363, pin∩post 225 mm³; tilt 75 → 37056 mm³ into the table; ring shifted 4 mm → 1446 mm³ into the stand (all caught) |
+| Masses (PETG, infill factor 0.6) | tilting part 955 g; stand 1208 g |
+| Tipping | worst combined CoM 35.8 mm off centre at 35°, skid half-length 150 → **margin 4.2x** (gate 2.0) |
+| Friction lock (μ 0.3, K 0.2) vs gravity torque | 1.6x at 0.5 N·m, **3.3x at 1.0** (gate 2.0), 4.9x at 1.5 N·m |
+| Bed fit | post 17 mm margin, skid 10 mm (single parts); all stand parts pack with the bezel, see `docs/PLATE_PACKING.md` |
+| Hand calcs | post in skid slot, 20 N side push at the pivot: ≈6.9 MPa in the 7.8 mm slot wall, across layer lines (PETG z-strength is roughly half its ~45 MPa in-plane value, so ≈3x); nut-wall shear ≈1.5 MPa at 600 N |
 
 ## Not verified
-- No slice and no print. Friction coefficient of PETG on PETG is an assumption (0.3); if the lock slips, add a washer
+- No slice and no print. The post-in-slot fit (0.20 mm per side) and the diamond lock pin (0.20 mm) are untested; if the
+  post rocks, a strip of tape in the slot takes up the play.
+- Friction coefficient of PETG on PETG is an assumption (0.3); if the lock slips, add a washer
   or rubber pad between boss and trunnion.
 - The bolt clamp pulls the rear halves apart at the 90°/270° seams; the twist lugs carry that. Don't over-tighten.
 - Rail longer than about 410 mm will hit the table at +60°.

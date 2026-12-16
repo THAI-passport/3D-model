@@ -45,7 +45,8 @@ Superseded v1 package: `../legacy/v1_package/`.
 | Printed bowtie key | 0 | 4 | `bowtie_key.stl` |
 | Printed rail wedge | 2 | 2 | bracket + collar |
 | Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
-| Printed plates | 2 (+4 for the stand) | same | PETG, no supports; `print_a2l.3mf` is the recommended 4-plate auto-nested project (`print_a2l_roomy.3mf` = 6 plates) |
+| Printed stand lock pin | 2 | 2 | `stand_pin.stl`, 7 mm square, pushed in turned 45° |
+| Printed plates | 3 (bezel + stand together) | same | PETG, no supports; `print_a2l.3mf` is the recommended 3-plate auto-nested project (`print_a2l_roomy.3mf` = 5 plates) |
 
 ## 4. Assembly
 **Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),
@@ -69,18 +70,36 @@ lower them straight down, then rotate **both rear halves together as one rigid p
   test in both modes EMPTY or a coplanar contact (|vol| < 1), bracket slide at 25/16/8/1 clear, positive control non-empty,
   stand sweep PASS. Unchanged parts export the same volumes as the Manifold build (e.g. front_segment 100346.2 vs 100346.0).
 - New default package `print_a2l.3mf` is auto-nested (`tools/pack_parts.py`): 4 plates, every plate >= 4.9 mm from the bed edge, instead of the old plate 1 with 1.3 mm.
+- Dec 16: stand uprights split into post + skid + lock pin (`STAND.md`), so both posts and both skids share plate 1 with the small parts.
+  `print_a2l.3mf` is now **3 plates** in both modes (bed margins from the 3MF: 5.4 / 5.7 / 5.7 mm Mode A, 5.3 / 5.6 / 5.6 mm Mode B).
 
 ## 6. Not verified / caveats
 - **No physical print.** Snap forces, detent feel, press-fit of nuts and the wedge clamp are untested. Tune `snap_clearance`, `dovetail_clearance` (0.20 total), `bump_h`, `hook_retain_slope` with a test coupon first.
 - No FEA; strain figures are beam hand-calcs. PETG/annealed HT-PLA creep under sustained snap load was not assessed.
 - Mode A rear halves **cannot twist independently** (they collide at the seam); twist them together.
-- **Plate margins (measured on the 3MFs, bed 330 x 320):** plate 1 = **1.3 mm** left/right, **1.9 mm** top/bottom (tightest); plate 2 = 4.4 mm / 3.8 mm.
-  Bambu Studio 2.9's own A2L profile says: printable area exactly 330 x 320, no excluded zones, skirt 0 loops, no default brim, so the plates are
-  *legal*, but 1.3 mm leaves no room for a brim, skirt, first-layer elephant-foot/oozing, or a few tenths of a mm of belt/bed calibration error
-  (and PETG corner lift pulls parts outward). Keep skirt = 0 and brim = none for plate 1, or use the safer layout below.
-  **Safer layout:** `exports/<mode>/front_segment.3mf` and `rear_segment.3mf` (one half each, rotated 45 deg, centred; margins 19-27 mm) — print each twice.
-  Not verified: an actual slice (the Bambu CLI crashes headless on this machine) and an actual print.
+- **Plate margins:** the old hand layouts `plate_1` / `plate_2` (1.3 mm and 3.8 mm from the bed edge) are kept only for reference;
+  use the auto-nested `print_a2l.3mf` (>= 5.3 mm) or the single-part 3MFs. Not verified: an actual slice and an actual print.
 - Plate placements are tuned for the default dimensions; changing lens/ring size requires re-running `verify/pack_plates.py`.
 - Rear-ring / dovetail geometry assumes A2L bed dimensions and lens specs as given; measure the real lens rim before printing.
 - `fresnel_300mm_viewer.html` (v1) was **not** updated.
 - The rail-clamp wedge and collar geometry were only checked for manifoldness and clearance, not for clamping force.
+
+## 7. Print orientation and warping review (Dec 16, CAD reasoning only, nothing printed)
+Every part is emitted flat on z=0 with no supports. Layer lines are the weak direction (PETG across layers is roughly half its in-plane strength).
+| Part | How it prints | Main load | Load vs layers |
+|---|---|---|---|
+| Front / rear half rings | flat, mating face down | lens weight, twist lugs, detents | in plane: lugs and detents are XY profiles, they flex along the layers (rule 4) |
+| Tripod boss, trunnion, rail bracket | flipped, flange on the bed | clamp / pivot bolt along the bore, bracket arm snap | bores are horizontal teardrops; bolt clamp acts along the layers. The bracket arm snap flexes in XY |
+| Rail bracket socket tower (36 mm tall) | vertical prism | rail weight as a side load on the tower | **across layers** at the tower base: the one bezel part loaded this way. Use 4 walls; check for cracks at the base after the first print |
+| Focal target collar | socket axis vertical | wedge clamp pushes the wall outwards | across layers, small load (hand-pushed wedge) |
+| Rail wedges, bowtie keys, tie keys, safety pins | flat extrusions | shear / slide in their own plane | in plane |
+| Stand post | flat on its outer face | side push and fore-aft push at the pivot | in plane (bending tension runs along the layers) |
+| Stand skid | upright, slot open on top | post rocks sideways in the slot | **across layers** in the 7.8 mm slot walls: ≈6.9 MPa at a 20 N side push, ≈3x below PETG's cross-layer strength |
+| Stand lock pin, half ties, knobs | flat | shear / tension / torque in plane | in plane |
+
+**Warping.** The half rings are 282 x 282 mm (front) and 277 x 277 mm (rear) on the bed and thin, so their arc ends can lift on the open-frame A2L.
+Recommended: a brim of at most 5 mm on the half rings only (per object in Studio), or brim ears at the arc ends if your Studio version offers them
+(not checked here); no brim on the rest.
+`print_a2l.3mf` keeps >= 5.3 mm between every part and the bed edge, so a 5 mm brim on the rings stays on the bed (where a ring brim meets a neighbour's edge, Studio merges them; they snap apart). A full 5 mm brim on every part needs
+8 mm from the edge and 6 mm between parts: that is `print_a2l_brim.3mf`, 5 plates (the two-ring plates split). No mouse ears were added to the SCAD.
+The posts and skids are 30 mm or less tall, so they warp less; a 3 mm brim on plate 1 is optional (plate 1 margin 5.4 mm).

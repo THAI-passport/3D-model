@@ -36,3 +36,22 @@ Context: read `AGENTS.md`, `docs/PLATE_PACKING.md`, `docs/BAMBU_3MF.md`, `projec
 ## D. Physical validation plan (needs the user)
 Print one `bezel_only` plate and the knob/trunnion parts first; record fits (lens pocket clearance, dovetail, twist-lock, knob friction) and
 write them into `docs/AUDIT_AND_BOM.md`. Only then change clearance parameters.
+
+## Status (Dec 16, Opus) — what was done, what was not
+- **A1 not done (evaluated).** Splitting the half rings into arcs does not by itself save a plate: the limit is the 296-300 mm stand
+  posts and skids, which do not fit inside a ring's opening. All 29 parts add up to ~127 000 mm² of footprint, 63 % of two usable plates,
+  so 2 plates would also need shorter stand parts. Arcs would add 4 more seams around the lens pocket; that touches the pocket, so it
+  waits for the owner's decision.
+- **A2 done.** Each 302 x 300 triangle is now a 296 x 120 post + a 36 x 300 skid + a printed lock pin (`STAND.md`). `print_a2l` went
+  4 -> 3 plates. `stand_check.py --control` PASS: tipping 4.2x, knob lock 3.3x at 1 N·m (both gated at >= 2x), new positive control on
+  the post/skid/pin clearances.
+- **A3 done in docs.** `print_a2l` keeps >= 5.3 mm to the bed edge, room for a 5 mm brim on the half rings; a 5 mm brim on every part
+  costs 2 plates (`print_a2l_brim`, 5 plates). No ears added to the SCAD. `AUDIT_AND_BOM.md` section 7.
+- **A4 done in docs** (`AUDIT_AND_BOM.md` section 7). Two parts take load across layer lines: the rail bracket's socket tower and the
+  skid slot walls (≈3x margin by hand calc). Not changed.
+- **B1, B3, B4, B5, B6 done** (`--tries`, disk cache, `--groups`, `--brim`, height gate and gram estimate per plate, `tools/test_pack_parts.py`
+  in `verify/run_all.sh`). Print time per plate is not estimated (needs a slicer). **B2 not done:** no part here has a second printable face.
+- **C2 done:** plates are named from their parts (`plates.txt` -> `make_bambu_project.py --names`). Per-plate brim settings in
+  `model_settings.config` were not added (not confirmed that Studio honours them).
+- **C1 and C3 not done:** the Studio GUI check needs the owner, and no slicer could be run headless here (OrcaSlicer/Studio downloads blocked).
+- **D needs the owner:** print `bezel_only` plate 2 or `stand_only` plate 1 first and record the fits.
