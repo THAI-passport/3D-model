@@ -13,6 +13,7 @@ find_bin() {
 }
 BIN="$(find_bin)"
 FLAGS=()
-if "$BIN" --help 2>&1 | grep -q -- '--backend'; then FLAGS=(--backend=manifold); fi
+HELP="$("$BIN" --help 2>&1 || true)"      # capture first: `--help | grep -q` under pipefail fails randomly (SIGPIPE) when builds run in parallel
+case "$HELP" in *--backend*) FLAGS=(--backend=manifold);; esac
 if [ "${1:-}" = "--which" ]; then echo "$BIN ${FLAGS[*]:-}"; exit 0; fi
-exec "$BIN" "${FLAGS[@]}" "$@"
+exec "$BIN" ${FLAGS[@]+"${FLAGS[@]}"} "$@"
