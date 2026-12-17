@@ -168,6 +168,7 @@ wedge_len            = 26.0;
 wedge_thin           = 3.8;       // wedge thickness at tip
 wedge_thick          = 6.6;       // wedge thickness at head (> pocket => jams)
 wedge_width          = 14.0;
+ramp_slope          = 1.06;      // bracket wedge-pocket ceiling ramp: rise per mm of pocket depth (1.0 = 45 deg; >1 steeper = safer; see rail_clamp_cut)
 
 // -------------------- 5. PLATE LAYOUT (A2L 330 x 320) --------------------
 pair_rot             = 12.0;   // rotation of the nested pair (deg)
@@ -698,10 +699,20 @@ module focal_rail_socket_cutout(z0, len) {
     } else translate([0, 0, z0]) cylinder(d = rail_core_size, h = len, $fn = 48);
 }
 // clamp on +X side of the socket : printable wedge pocket or M5 insert
-module rail_clamp_cut(z_top, z_bot) {
-    if (rail_clamp_mode == "wedge")
-        translate([rail_core_size / 2 - 0.01, -wedge_width / 2 - 0.2, z_bot]) cube([wedge_pocket_w, wedge_width + 0.4, z_top - z_bot + 0.5]);
-    else
+// ramp = true: the closed end of the wedge pocket is a one-sided ramp, not a flat roof.  In the bracket's print orientation that
+// end is the pocket's ceiling; a flat 5.2 x 14.4 mm roof hung off one wall beside the open socket (Bambu Studio: "floating
+// cantilever").  The ramp is deepest at the socket face (x = 0, the original roof height) and wedge_pocket_w * ramp_slope
+// shallower at the far wall, so each layer grows outward from the wall at <= 45 deg (ramp_slope >= 1).  The wedge (26 mm) never
+// reaches it: the pocket is still > 30 mm long.
+module rail_clamp_cut(z_top, z_bot, ramp = false) {
+    if (rail_clamp_mode == "wedge") {
+        x0 = rail_core_size / 2 - 0.01; y0 = -wedge_width / 2 - 0.2; yl = wedge_width + 0.4; L = z_top - z_bot + 0.5;
+        if (ramp)
+            translate([x0, y0 + yl, z_bot]) rotate([90, 0, 0]) linear_extrude(yl)
+                polygon([[0, 0], [wedge_pocket_w, wedge_pocket_w * ramp_slope], [wedge_pocket_w, L], [0, L]]);
+        else
+            translate([x0, y0, z_bot]) cube([wedge_pocket_w, yl, L]);
+    } else
         for (dz = [10, z_top - z_bot - 10])
             translate([rail_core_size / 2 - 0.5, 0, z_bot + dz]) rotate([0, 90, 0]) cylinder(d = insert_m5_d, h = rail_wall + 1, $fn = fn_hole);
 }
@@ -724,7 +735,7 @@ module focal_rail_bracket_local() {
         }
         translate([0, R_rail, 0]) {
             focal_rail_socket_cutout(rail_box_bot_z - 0.2, rail_socket_len + 0.4);
-            rail_clamp_cut(bracket_z_top + 0.1, rail_box_bot_z + 2);
+            rail_clamp_cut(bracket_z_top + 0.1, rail_box_bot_z + 2, ramp = true);
         }
     }
 }

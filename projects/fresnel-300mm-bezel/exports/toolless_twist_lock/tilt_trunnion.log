@@ -8,16 +8,13 @@ ECHO: "R_pin 156.85 | rail centre R_rail 180.6 | nearest rail face to cone edge 
 ECHO: "STANDNUM 280 8.575 180.6 369.975 207.4 150 235 205 50 0.6 17 8.5"
 ECHO: "STAND: pivot h 280 | upright faces |x| 193.4..207.4 | rail tip clearance @60 deg 26.2 | collar 35.3 | ring vs ties 81.6"
 ECHO: "COVER: disc D 301 x 1.2 mm | plug D 290.2 x 4 | tab to r 179.4 at 45 deg"
-Geometries in cache: 265
-Geometry cache size in bytes: 371416
-CGAL Polyhedrons in cache: 12
-CGAL cache size in bytes: 9352264
-Total rendering time: 0:00:04.011
-   Top level object is a 3D object:
-   Simple:        yes
-   Vertices:      961
-   Halfedges:    2992
-   Edges:        1496
-   Halffacets:   1076
-   Facets:        538
-   Volumes:         2
+Geometries in cache: 422
+Geometry cache size in bytes: 472080
+CGAL Polyhedrons in cache: 33
+CGAL cache size in bytes: 3791250
+Total rendering time: 0:00:00.072
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      3
+   Vertices:      793
+   Facets:       1594

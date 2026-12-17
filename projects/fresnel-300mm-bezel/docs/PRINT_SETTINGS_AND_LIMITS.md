@@ -7,8 +7,12 @@ stand parts and packing each plate up to **5.5 h estimated** (was 4.6 h).
 
 Material: **PETG in a light colour** (white / natural / grey), the lens cover too: a dark cover sitting in the sun next to the lens
 gets hot. Not PLA: dark PLA in tropical sun reaches its ~60 °C softening point and the snaps and twist lock creep.
-Supports: **off for every part.** Checked on the STLs: the only downward faces are 45° chamfers, teardrop bores, short flat
-teardrop tips and the collar's 6.6 mm round insert hole (it bridges).
+Supports: **off for every part, after the Dec 17 bracket fix.** Bambu Studio's first slice warned "focal_rail_bracket has floating cantilever": the
+wedge pocket in the rail tower ended in a flat 5.2 x 14.4 mm roof (about 65 mm2, ~5 mm span, at z = 34 mm) hung off one wall beside the open
+socket, so the earlier "zero supports" claim was wrong for that part. The pocket end is now a one-sided ramp (`ramp_slope` 1.06, about 43 deg
+from vertical), checked with a 0.5 mm voxel layer-overhang scan of the STL: 0 unsupported regions (was 1). Still flat, not flagged by Studio:
+3.2 mm teardrop tips on the trunnion (2) and tripod boss (3), and the collar's 6.6 mm round insert hole (it bridges). Re-slice with supports
+off and look at the preview before trusting this: the scan is not the slicer.
 
 | Part | Walls | Top / bottom | Infill | Est. per part |
 |---|---|---|---|---|
