@@ -5,9 +5,12 @@ package**. Details: `docs/PIPELINE.md`.
 
 ```
 projects/fresnel-300mm-bezel   300 mm Fresnel bezel + focal rail + tilt stand for a Bambu Lab A2L
-printers/                      printer profiles (bed, height, materials); bambu_a2l.conf
-tools/                         pipeline.sh, new_project.sh, build.sh, scad.sh, stlcheck.py, make3mf.py, make_bambu_project.py
-templates/new-project/         starting point (spec.md, build.conf, src/, verify/)
+printers/                      printer profiles (bed, height, materials, print-time setup); bambu_a2l.conf
+lib/printlib.scad              shared print helpers: fits, metric hardware, teardrops, bridged counterbores, nut traps, foot chamfer
+tools/                         pipeline.sh, new_project.sh, build.sh, scad.sh, scadlint.py, stlcheck.py, overhang_scan.py,
+                               pack_parts.py, time_calib.py, make3mf.py, make_bambu_project.py, selftest.sh
+templates/new-project/         starting point (spec.md, build.conf, a working example src/, verify/)
+docs/                          PIPELINE.md, ONESHOT.md (how to prompt), DESIGN_RULES_A2L.md (the numbers), PLATE_PACKING.md, BAMBU_3MF.md
 AGENTS.md                      rules and workflow for AI agents (CLAUDE.md points to it)
 ```
 
@@ -18,5 +21,8 @@ tools/new_project.sh phone-stand "a phone stand for a Pixel 9, 60 deg, cable slo
 tools/pipeline.sh projects/phone-stand                # spec -> build -> verify -> package
 tools/pipeline.sh projects/fresnel-300mm-bezel build  # one stage
 ```
+Every build checks each part is watertight, fits the A2L bed and **prints without supports** (`overhang_scan.py`), and every
+auto-packed plate stays under ~5.3 h of calibrated model time (owner rule: no plate over 6 h). `tools/selftest.sh` checks the toolchain.
+
 Print files land in `projects/<name>/exports/<mode>/*.3mf` (open in Bambu Studio). OpenSCAD is found by
 `tools/scad.sh` (`$OPENSCAD`, the macOS snapshot app, `openscad-nightly`, then `openscad`).

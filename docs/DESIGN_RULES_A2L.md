@@ -1,0 +1,69 @@
+# Design rules for the Bambu Lab A2L (0.4 mm nozzle, PETG)
+
+The numbers an agent designs to. Each says where it comes from and how the pipeline checks it. Helpers that implement them live in
+`lib/printlib.scad`. **None of the fit values has been test-printed on the owner's A2L yet.** They are common 0.4 mm-nozzle starting
+values. Replace them with measured ones after the first test print (see *Calibrating the fits* below).
+
+## Printer and process (`printers/bambu_a2l.conf`)
+| Item | Value | Source |
+|---|---|---|
+| Bed | 330 × 320 mm, no excluded zones | Bambu Lab A2L page + Studio machine profile |
+| Max height | 325 mm | same |
+| Plate margin | ≥ 3 mm to any bed edge (packer default 3.5 mm) | `MIN_MARGIN`; brim needs more (5 mm brim → margin ≥ 5 + 3) |
+| Material | PETG, light colour ("Generic PETG @BBL A2L": 255 °C nozzle, 70 °C bed, **8 mm³/s** max flow) | owner's Studio setup, Dec 17 |
+| Process | "0.20mm Standard @BBL A2L": 0.20 mm layers, 0.42 mm lines, 2 walls, 15 % grid, 5 top / 3 bottom | Studio process profile |
+| Enclosure | none, so ABS/ASA/PC are out; PETG parts ≥ 250 mm in both axes need a ≥ 5 mm brim or mouse ears | open frame |
+
+## Print time (`tools/pack_parts.py estimate`, `tools/time_calib.py`)
+- At 8 mm³/s the printer is **flow-limited**, so time ≈ extruded volume ÷ flow. Layer height hardly changes the hours. Less plastic
+  does: thinner walls, fewer top layers, less infill, smaller parts. A faster filament (higher max volumetric speed) helps too.
+- The model is calibrated against a real Studio slice (`projects/fresnel-300mm-bezel/verify/studio_slices.txt`):
+  calibration 1.051, worst plate +14.5 % / −7.9 % after calibration. Treat any single plate estimate as ±15 %.
+- **Plate rule (owner): no plate over 6 h by Studio's estimate.** The packer caps calibrated model hours at
+  `PLATE_TARGET_H = 5.3`, which is about 5.75 h if the model is 8 % low. Always read the real time in Studio before printing.
+- **Total hours is the metric, not plate count.** Splitting plates to meet the 6 h cap does not shorten the job.
+- `stlcheck.py` prints `~h ~g` per part. Use it while designing to see what a change costs.
+
+## Geometry that prints without supports (checked by `tools/overhang_scan.py` in every build)
+| Feature | Rule | Helper / check |
+|---|---|---|
+| Overhang | ≤ 45° from vertical. Each 0.2 mm layer may grow ≤ 0.2 mm past the one below | scan: grow = layer·tan 45° |
+| Cantilever (an edge hanging off one side) | ≤ 2 mm reach; more is a design bug, as in the "floating cantilever" Studio reported in `de63458` | scan FAIL |
+| Island (starts in mid-air) | never | scan FAIL |
+| Bridge (anchored on both ends, straight across over material) | ≤ 10 mm span is clean; larger spans get a WARN and should be ≤ ~20 mm with a 45° alternative considered | scan WARN |
+| Horizontal hole | teardrop (45° roof), optionally truncated | `teardrop_hole_x/_y` |
+| Counterbore or nut pocket opening on the bed side | two sacrificial bridge layers (slot, then square), never a plain flat roof with a hole in it | `bridged_counterbore(..., pocket="round"\|"hex")` |
+| Nut from above | hex pocket + clearance hole | `nut_trap_top` |
+| Heat-set insert | hole = insert d, depth = insert length + 0.5 mm, 0.4 mm lead-in | `insert_hole_top` |
+| First layer | 0.4 mm × 45° foot chamfer on bed-side edges (stops elephant's foot ruining fits) | `foot_chamfer_extrude` |
+| Downward-facing ledge | 45° support chamfer underneath | `support_chamfer` |
+
+A part that truly cannot avoid support goes in `SUPPORT_EXCEPTIONS` in `build.conf` (`mode/part`), with the reason written in the
+project's `docs/`. Supports are then enabled **per object** in Studio, never globally (owner rule).
+
+## Fits (clearance per side between two printed parts; diameter = 2×)
+| Name | mm/side | Use |
+|---|---|---|
+| `fit_press` | 0.10 | pins pressed into printed holes, stays put |
+| `fit_snug` | 0.20 | lids, keys: by hand, no play |
+| `fit_slide` | 0.30 | dovetails, hinges, sliding/rotating joints |
+| `fit_loose` | 0.50 | drops in, visible play |
+| `hole_d(d)` | +0.20 on diameter | printed round holes come out small |
+
+Name every clearance as a parameter (`snap_clearance`, `dovetail_clearance`, ...). Verify assemblies with a boolean interference check
+**and a positive control** (shrink the clearance below zero; the check must turn non-empty).
+
+## Walls and strength (rules of thumb, not calculations)
+- Minimum wall = 2 lines (0.84 mm). Structural walls ≥ 4 lines (≈ 1.7 mm). Screw bosses ≥ 2× the screw diameter outside.
+- Layer lines are the weak direction (about 50 % of in-plane strength). Orient parts so the main load runs along the layers.
+- Snap/flexure arms are 2D XY profiles extruded along Z, so they flex in the print plane. Check strain with
+  `snap_strain(t, L, y) = 1.5·t·y / L²`. Limits: PETG 2.5 % repeated / 4 % one-off; PLA 1.5 % / 2.5 % (`snap_ok()`).
+- Never claim a part is strong enough without a hand calc (show it) or a print test.
+
+## Hardware (`hw(m)` in printlib: ISO metric M2–M8)
+Clearance hole, socket-head diameter and height, nut across-flats and height, heat-set insert hole and length. Insert sizes vary by
+brand; check the datasheet. Anything screwed or pinned through a part must be reachable **after** the step that joins the parts.
+
+## Calibrating the fits (first print on a new printer/filament)
+Print a small coupon with a pin and holes at 0.1 / 0.2 / 0.3 / 0.5 mm per side, plus a 3 mm and 6 mm hole.
+Then write the results into `lib/printlib.scad` (`fit_*`, `hole_comp`) and note the date and filament here.

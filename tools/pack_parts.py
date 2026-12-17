@@ -2,7 +2,7 @@
 """Pack part STLs onto as few bed plates as possible (2-D raster nesting, Z-rotation only, parts stay flat).
 
 usage: pack_parts.py --out DIR [--bed 330x320] [--margin 5] [--gap 3] [--step 10] [--max-z 325] [--brim 0]
-                    [--tries 1] [--groups "a,b;c,d"] [--max-hours 11] [--layer 0.24] [--flow 12]
+                    [--tries 1] [--groups "a,b;c,d"] [--max-hours 11] [--layer 0.24] [--flow 12] [--line 0.45] [--calib 1.0]
                     [--profile "name:walls:top_bottom:infill% ..."] part.stl[:count] ...
 
 Writes DIR/plate_01.stl, plate_02.stl, ... (each = the parts arranged on that plate, centred on the origin so that
@@ -39,6 +39,7 @@ V_OUTER, V_INNER, V_FILL, V_SOLID = 120.0, 200.0, 250.0, 150.0   # mm/s requeste
 ACCEL_EFF = 0.8                     # fraction of the requested flow reached on average (corners, short moves)
 SEC_PER_LAYER = 2.0                 # travel / layer change per part per layer
 PLATE_SETUP_H = 0.25                # heat-up, levelling, purge per plate
+TIME_CALIB = 1.0                    # --calib: measured slicer hours / model hours (tools/time_calib.py); reported hours and --max-hours use it
 MAX_H = None                        # --max-hours: open a new plate rather than exceed this estimate
 
 def estimate(tris, volume, height, base):
@@ -52,7 +53,7 @@ def estimate(tris, volume, height, base):
     f = lambda v: min(FLOW, v * LINE_W * LAYER) * ACCEL_EFF
     outer = min(wall, a_side * LINE_W)
     sec = outer / f(V_OUTER) + (wall - outer) / f(V_INNER) + solid / f(V_SOLID) + sparse / f(V_FILL) + SEC_PER_LAYER * height / LAYER
-    return sec / 3600.0, (wall + solid + sparse) * RHO
+    return TIME_CALIB * sec / 3600.0, (wall + solid + sparse) * RHO
 
 class PackError(Exception): pass
 
@@ -320,14 +321,15 @@ if __name__ == '__main__':
     groups = [[n.strip() for n in g.split(',') if n.strip()] for g in opt['groups'].split(';') if g.strip()]
     for e in opt.get('profile', '').split():           # name:walls:top_bottom:infill%   (default 3:4:15)
         nm, w_, tb_, f_ = e.split(':'); PROFILE[nm] = (int(w_), int(tb_), float(f_.rstrip('%')) / 100.0)
-    LAYER = float(opt.get('layer', LAYER)); FLOW = float(opt.get('flow', FLOW))
+    LAYER = float(opt.get('layer', LAYER)); FLOW = float(opt.get('flow', FLOW)); LINE_W = float(opt.get('line', LINE_W))
+    TIME_CALIB = float(opt.get('calib', TIME_CALIB))
     MAX_H = float(opt['max-hours']) if opt.get('max-hours') else None
     try:
         pls, t = pack(items, bw, bh, margin, gap, float(opt['step']), float(opt['max-z']), int(opt['tries']), groups)
         rep = verify_and_export(pls, opt['out'], bw, bh, margin, gap)
     except PackError as e: sys.exit('pack_parts: ' + str(e))
     print('%d plates (bed %gx%g, margin>=%g incl. brim %g, gap>=%g, best of %s orderings: #%d; time model: layer %g mm, flow %g mm3/s%s)'
-          % (len(rep), bw, bh, margin, brim, gap, opt['tries'], t + 1, LAYER, FLOW, ', max %g h/plate' % MAX_H if MAX_H else ''))
+          % (len(rep), bw, bh, margin, brim, gap, opt['tries'], t + 1, LAYER, FLOW, (', line %g, calib x%g' % (LINE_W, TIME_CALIB)) + (', max %g h/plate' % MAX_H if MAX_H else '')))
     for i, names, mg, mind, h, nm, g, hrs in rep:
         print('  plate %d "%s": %2d parts, margin %.1f, min gap %s, height %.1f, ~%.0f g, ~%.1f h : %s' % (i, nm, len(names), mg, ('%.1f' % mind if mind < 1e8 else 'n/a'), h, g, hrs, ' '.join(names)))
     big = sorted({p.base for pl in pls for p, _, _ in pl.items if min(p.size) >= 250})

@@ -1,4 +1,4 @@
-# TODO for Opus - cut the total print time (REVIEW FIRST, nothing here is applied yet)
+# TODO for Opus - cut the total print time (reviewed Dec 17: T0, T1, T2, T5 done; T3, T4, T6 wait for the owner, see "Opus review")
 
 Written Dec 17 by Sonnet 5.5 at the owner's request. **Opus: review this brief before anything is implemented.** Challenge the numbers, the
 ranking and the constraints; say what you would change. The owner will not start any of it until you have reviewed it. Push straight to
@@ -91,4 +91,84 @@ supports to off and say so in the README. Do not make supports global.
 5. Hours available per day (home, before 20:00) so the plate sizes match the real sessions.
 
 ## Opus review
-(empty - Opus, write here)
+Dec 17, Opus 5.5. Numbers are from the repo at this commit. "Model" = `pack_parts.estimate` at 0.20 mm / 0.42 mm line / 8 mm3/s with the per-part
+`PRINT_PROFILE`, times `TIME_CALIB` 1.051 where it says calibrated. Nothing was printed or sliced for this review.
+
+### T0 - the brief
+**Constraints (section 0): stated right; I'd add three things.**
+- The 6 h rule is Studio's estimate. The model is wrong by up to ±15 % per plate (below), so the packer cap has to sit below 6 h. It is now
+  `PLATE_TARGET_H` = 5.3 h of calibrated model time, which is about 5.75 h if the model is as low as its worst plate (−7.9 %).
+- With no printing after 20:00, a 6 h plate must start by 14:00. Two plates a day only fit if the owner is home from about 08:00. That is open
+  question 5, and it sets whether short plates are worth merging.
+- Every extra plate costs about 0.25 h (heat-up, levelling, purge; the model includes it). Splitting to meet the 6 h cap therefore makes the
+  total slightly **worse**, by 0.25 h per added plate. Only less plastic or more flow makes it shorter.
+
+**Section 1 numbers: confirmed, with one correction.**
+- Re-running the model on the slice's plates (`tools/time_calib.py verify/studio_slices.txt`): raw model 32.27 h vs Studio 33.90 h, ratio 1.051.
+- Per plate after calibration: +14.5 % (plate 1), −1.4 %, +1.0 %, −5.4 %, −7.9 %. The brief's "−12 % / +8 %" was before calibration.
+- **T1's acceptance "within 10 % per plate" is not met:** plate 1 stays at +14.5 %. That is the plate with the 100 % solid lens cover. Studio prints
+  solid infill faster than the model assumes, so the model is too high there, which is the safe side for the 6 h rule. Line width 0.45 brings the
+  worst plate to 13.2 % but the total ratio to 1.031. Fitting a per-layer time on top gave a negative seconds-per-layer, which is not physical, so I
+  kept the one-factor fit.
+- Grams agree: model 869 g vs Studio 858 g (1.3 %). So the per-object walls/infill in the 3MF are almost certainly honoured; checking one object in
+  Studio would prove it.
+- The slice had supports on globally, so 1.051 includes whatever support Studio added: a conservative calibration.
+
+**Ranking (section 3): agreed, in this order.** Less plastic and more flow are the only real levers.
+1. Faster filament (8 → 12+ mm3/s): biggest lever (−9 h by the model). It needs the owner's 10-minute test, since "Generic PETG" at 8 mm3/s is
+   deliberately conservative.
+2. Lean profile: −7 h. Behind a switch until the stand checks are re-run.
+3. Cover last: −4 h off the critical path (done, below).
+4. Thinner cover: −1.3 h.
+
+**Safety and fit flags:**
+- **Lean profile, skid slot.** The skid slot is the one part loaded across layers with a real margin calculation (≈ 3× at 4 walls). It is already at
+  3 walls and was not re-calculated. Do not take it to 2 walls without that calculation.
+- **Thermal.** Section 0.5 is right to keep PETG and a light colour. PRINT_SETTINGS_AND_LIMITS.md already says the spot lands on the rail and collar
+  when the sun is > 24° off axis. Nothing in this brief changes that.
+- **Mode B groove lip needs support.** The support scan below found that `minimal_screw_hybrid` `front_segment` (and the hand-made `plate_1`) start
+  ~30 tiny islands at z = 15.7 mm, around r ≈ 163 mm.
+  - Cause: the skirt-groove ceiling in `skirt_groove()` slopes at `hook_retain_slope` = 30° from horizontal, a 60° overhang. Its outer lip starts
+    about 1 mm out in mid-air.
+  - Mode A is not affected.
+  - It is the snap retention geometry, so I did not change it. It is listed in `SUPPORT_EXCEPTIONS` and in AUDIT_AND_BOM.md. Either enable supports
+    on that one object, or the owner approves a 45° ceiling (less hook retention, not calculated).
+- **Teardrop tips** on the trunnion and tripod boss, and the bracket ramp from de63458: the scan finds nothing unsupported. Supports off is right for
+  every Mode A part.
+
+### What was done (T1, T2, T5, T7)
+- **T1:**
+  - Time model inputs live in `printers/bambu_a2l.conf`: `PRINT_LAYER` 0.20, `PRINT_LINE` 0.42, `PRINT_FLOW` 8, `TIME_CALIB` 1.051,
+    `PLATE_MAX_H` 6, `PLATE_TARGET_H` 5.3.
+  - `pack_parts.py` takes `--line --calib`; `stlcheck.py --time` prints hours and grams per part.
+  - `tools/time_calib.py` reproduces the calibration from `verify/studio_slices.txt` and runs in `verify/run_all.sh`; it fails above 15 %.
+  - The 0.24 mm / 12 mm3/s / 5.5 h / 23.6 h claims are gone from README, spec.md, PRINT_SETTINGS_AND_LIMITS.md and AUDIT_AND_BOM.md.
+- **T2:** `AUTOPACK` sections in priority order, `@BEZEL @EXTRA >> @STAND >> @COVER`. Sections never share a plate, so you can stop after the
+  bezel. Mode A, calibrated model, margins from the 3MF:
+
+| Package | Plates | Hours | Longest plate | Min margin |
+|---|---|---|---|---|
+| `bezel_only` | 3 | 13.7 h | 5.2 h | 5.0 mm |
+| `stand_only` | 4 | 16.5 h | 5.2 h | 5.8 mm |
+| `cover_only` (new) | 1 | 4.5 h | 4.5 h | 6.6 mm |
+| `print_a2l` (all three, in that order) | 8 | 34.7 h | 5.2 h | 4.7 mm |
+| `print_a2l_brim` (5 mm brim) | 9 | 35.0 h | 5.2 h | 8.8 mm |
+
+  - Mode B: the same plate counts. `print_a2l` 34.7 h (longest 5.3 h, min margin 4.7 mm), `bezel_only` 13.7 h, `brim` 9 plates / 34.8 h.
+  - The total equals the Dec 17 slice (33.9 h on 5 plates) plus three plates' setup. **This meets the 6 h rule; it does not cut total hours.**
+    That needs T3/T4 or faster filament.
+  - The bezel is ready after 13.7 h (3 sessions), instead of being spread over all 5 of the old plates.
+- **T5:**
+  - `tools/bambu_templates/project_settings_a2l.json` is now "Generic PETG @BBL A2L" at 0.20 mm with **supports off**, written by the new
+    `set_filament.py` from Studio's own presets. It no longer carries PLA.
+  - Likely reason Studio replaced the settings before (not reproduced in the GUI): the template said PLA, so Studio showed the owner's PETG presets as a mismatch, and the
+    owner saved over them.
+- **Support scan as a build gate:** `tools/overhang_scan.py` runs in every build (a positive control in `tools/test_overhang_scan.py`). It flags the
+  de63458 bracket bug: CANTILEVER 5.0 mm at z = 34.1.
+
+### Deferred until the owner answers (section 5)
+- **T3** (lean profile switch): needs Q2, and the skid-slot stress re-calculated first.
+- **T4** (volume cuts): needs Q4 for the cover, and the stand-check limits for skids, uprights and ties.
+- **T6** (headless slice): AGENTS.md records that the Bambu CLI segfaults headless here. Not retried in this pass. Studio times still come from
+  the owner's slices, entered in `verify/studio_slices.txt`.
+

@@ -6,19 +6,19 @@ focal rail, and a tabletop stand that tilts -30..+60° and locks with two knobs.
 Prompt and requirements: `spec.md`.
 
 ## Print on the A2L
-- **`exports/<mode>/print_a2l.3mf`** — recommended: ONE Bambu Studio project, **5 plates, 30 parts, auto-nested** by `tools/pack_parts.py`,
-  **each plate 5.5 h or less** (estimate at 0.24 mm layers, PETG; plate 2 is the longest at 5.3 h): 1 = lens cover + small parts,
-  2 = both stand posts + tripod boss + a half tie, 3 = both skids + a rear half ring, 4 = a front half ring, trunnions, 3 half ties and pins,
-  5 = a front and a rear half ring + the rail bracket. About **23.6 h and 0.93 kg** in total (lens cover 2.7 h / 117 g of that).
-  Each part is its own named object with its own walls/infill in the 3MF. Bed margin >= 5.0 mm on every plate, measured from the 3MF;
-  `<mode>/print_a2l.layout.png` shows the layout. Settings per part, what the lighter settings cost, and how the time is estimated:
-  `docs/PRINT_SETTINGS_AND_LIMITS.md`. Slice plate 2 first and check it stays under 6 h.
-- `print_a2l_brim.3mf` — 5 plates with room for a 5 mm brim round every part. `print_a2l_roomy.3mf` — 6 plates, >= 8 mm margin.
-- `bezel_only.3mf` (3 plates) / `stand_only.3mf` (3 plates) — print the bezel first, the stand later; plus single-part 3MFs. `plate_1-3.3mf` are the old hand layouts, kept for reference only: they were not split by print time, so do not use them for the 6 h limit.
-- Layouts come from `AUTOPACK` in `build.conf`; method and limits: `../../docs/PLATE_PACKING.md`; what is done and open:
-  `docs/TODO_OPUS_PLATES.md`. **Not verified:** opening in the Bambu Studio GUI, slicing, printing.
-- The 3MFs carry Bambu's PLA preset; pick your PETG filament preset in Studio before slicing.
-- Slicer (PETG): 0.4 mm nozzle, 0.24 mm layers, walls/infill per part as set in the 3MF (2-3 walls, 10-20 % gyroid on the big parts), **supports off**, nozzle 250 °C,
+- Print in this order, one plate per session (each **≤ 5.3 h calibrated model time**, about ≤ 5.75 h in Studio; owner rule: no plate over 6 h):
+  **`bezel_only.3mf`** (3 plates, ~13.7 h), then **`stand_only.3mf`** (4 plates, ~16.5 h), then **`cover_only.3mf`** (1 plate, ~4.5 h).
+  `print_a2l.3mf` is the same 8 plates in one Bambu Studio project, in that order (~34.7 h, ~0.87 kg). Times are Mode A,
+  from `tools/pack_parts.py` calibrated to the owner's Dec 17 Studio slice (±15 % per plate): **read Studio's time before starting a plate.**
+  Each part is its own named object with its own walls/infill in the 3MF. Bed margin >= 4.7 mm on every plate, measured from the 3MF;
+  `<mode>/print_a2l.layout.png` shows the layout. Per-part settings, the time model and what would make it faster: `docs/PRINT_SETTINGS_AND_LIMITS.md`.
+- `print_a2l_brim.3mf` — 9 plates with room for a 5 mm brim round every part (recommended for the PETG half rings). `print_a2l_roomy.3mf` — 9 plates, >= 7.8 mm margin.
+  Single-part 3MFs too. `plate_1-3.3mf` are the old hand layouts, kept for reference only: plate 2 is ~8.7 h, so do not use them.
+- Layouts come from `AUTOPACK` in `build.conf`; method and limits: `../../docs/PLATE_PACKING.md`; open work: `docs/TODO_OPUS_PRINT_TIME.md`
+  (total-hour cuts waiting for your answers) and `docs/TODO_OPUS_PLATES.md`. **Not verified:** opening these 3MFs in the Studio GUI, slicing them, printing.
+- The 3MFs carry "Generic PETG @BBL A2L" and "0.20mm Standard @BBL A2L" with **supports off**. Turn supports on per object only, never globally:
+  no Mode A part needs them (support scan in every build). Mode B front half rings need support under the skirt-groove lip (`docs/AUDIT_AND_BOM.md` section 7).
+- Slicer (PETG): 0.4 mm nozzle, 0.20 mm layers, walls/infill per part as set in the 3MF (2-3 walls, 10-20 % gyroid on the big parts), nozzle 255 °C (preset),
   bed 70 °C (A2L max 80), textured PEI (or glue stick on smooth PEI), skirt 0, a brim of at most 5 mm on the half rings only
   (their arc ends can lift; see `docs/AUDIT_AND_BOM.md` section 7), elephant-foot compensation 0.15 mm, part fan 30–50 %.
   The A2L is open-frame: keep it out of drafts for the 300 mm parts.

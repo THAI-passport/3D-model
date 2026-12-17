@@ -11,6 +11,11 @@ verification scripts, exported STLs and documentation. Current projects:
 |---|---|---|
 | `projects/fresnel-300mm-bezel` | 300 mm / 360 mm-FL Fresnel bezel + focal rail + tilt stand for a Bambu Lab A2L; `fastener_mode` = tool-less twist-lock or 4-screw hybrid | verified in CAD only; **never test-printed** |
 
+## One-shot prompt → 3MF (read `docs/ONESHOT.md` and `docs/DESIGN_RULES_A2L.md`)
+A new request should come out as checked print files in one pass: spec with recorded defaults → SCAD built on `lib/printlib.scad` →
+`tools/pipeline.sh` with every gate green → report verified / not verified, total hours and grams. Ask before designing only when a
+mating dimension or hardware spec is missing, the part can't fit the bed in one piece, or the hour budget can't be met.
+
 ## The pipeline (read `docs/PIPELINE.md`)
 prompt → `spec.md` → `src/<name>.scad` → STL → validation → 3MF. Drive it with `tools/pipeline.sh projects/<p> [spec build verify package]`;
 start a project with `tools/new_project.sh <name> "<prompt>" <printer>`. Write the spec (requirements, open questions,
@@ -19,27 +24,35 @@ defaults you chose) before the SCAD. A stage's gate must pass before the next st
 ## Repo layout (every project follows this)
 ```
 AGENTS.md  CLAUDE.md  README.md
-printers/<id>.conf          printer profile: BED, MAX_Z, NOZZLE, MAX_BED_C, ENCLOSED, MATERIALS, MIN_MARGIN
+printers/<id>.conf          printer profile: BED, MAX_Z, NOZZLE, MAX_BED_C, ENCLOSED, MATERIALS, MIN_MARGIN,
+                            PRINT_LAYER/LINE/FLOW, TIME_CALIB, PLATE_MAX_H, PLATE_TARGET_H, FILAMENT (time model + owner's plate rule)
+lib/printlib.scad           shared helpers: fits, hw(m) metric hardware, teardrops, bridged_counterbore, nut/insert holes, foot chamfer, snap_strain
 tools/                      generic helpers, project-independent
   pipeline.sh               stage driver (spec/build/verify/package)
   new_project.sh            copy the template, fill name/prompt/printer
   scad.sh                   finds OpenSCAD; adds --backend=manifold when supported
   build.sh                  export all parts x all modes, then verify  (tools/build.sh projects/<p>)
-  stlcheck.py               watertight, volume, bbox, --bed/--max-z/--margin, overhang and bridge counts
+  scadlint.py               static check of the .scad vs build.conf (selector branches, mode var, paths, includes); spec stage
+  stlcheck.py               watertight, volume, bbox, --bed/--max-z/--margin, overhang and bridge counts, ~hours ~grams (--time)
+  overhang_scan.py          layer-by-layer support scan: ISLAND / CANTILEVER > 2 mm FAIL, BRIDGE > 10 mm WARN; build gate
+  time_calib.py             model hours vs a real Studio slice (verify/studio_slices.txt) -> TIME_CALIB
   make3mf.py                one STL -> bed-centred 3MF (--center for single parts)
   make_bambu_project.py     several plate STLs -> ONE multi-plate 3MF (Bambu Studio plate list)
   pack_parts.py             nest many parts (x counts) onto as few plates as possible -> plate_NN.stl + plates.txt + layout.png (docs/PLATE_PACKING.md)
   test_pack_parts.py        packer self-test with positive controls (overlap, margin); run by the fresnel project's verify/run_all.sh
+  test_overhang_scan.py     support-scan self-test: known-good shapes and positive controls (cantilever, island, plain counterbore)
+  selftest.sh               whole-toolchain self-test in a temp copy (template project end to end + gate positive controls)
+  bambu_templates/          project_settings_a2l.json (PETG, supports off) + set_filament.py
 projects/<name>/
   README.md                 one-page summary + how to print/assemble + slicer settings
   spec.md                   prompt, checkable requirements, open questions, defaults taken
-  build.conf                SCAD path, mode variable, modes, part list, PRINTER, AUTOPACK, PACKAGES
+  build.conf                SCAD path, mode variable, modes, part list, PRINTER, AUTOPACK (@GROUP, >> sections), PACKAGES, SUPPORT_EXCEPTIONS
   src/<name>.scad           THE design file (single source of truth)
   verify/                   project-specific checks; run_all.sh runs them all and exits non-zero on failure
   exports/<mode>/*.stl      generated; never hand-edit; regenerate with tools/build.sh
   docs/                     AUDIT_AND_BOM.md etc. (findings, BOM, assembly, caveats)
   legacy/                   superseded inputs, kept read-only for reference
-templates/new-project/      copy to start a new project
+templates/new-project/      copy to start a new project (a working printlib example that passes every gate)
 ```
 Rules: one design file per project; no absolute paths in committed files (use `include <../src/..>`
 relative paths); generated artefacts live only under `exports/`; scratch work goes in a temp dir, not the tree.
@@ -51,13 +64,16 @@ for the project you touched, then commit and push. Never commit secrets or perso
 Exports (STL/3MF) are meant to be committed and kept forever.
 
 ## Open TODO briefs
-`projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) and `docs/TODO_OPUS_PRINT_TIME.md` (**cut total print hours; constraints: total hours is the metric, <= 6 h per plate, no printing after 20:00, mostly printed, supports per object; awaiting Opus review, do not implement before it**).
+`projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) and `docs/TODO_OPUS_PRINT_TIME.md` (cut total print hours; constraints: total hours is the metric, <= 6 h per plate, no printing after 20:00, mostly printed, supports per object).
+**Print-time status (2026-12-17):** Opus review written in that file; T0, T1 (calibration), T2 (priority sections, cover_only) and T5 (PETG template, supports off)
+done; **T3 lean profile, T4 volume cuts and T6 headless slicing wait for the owner's answers** (filament flow, lean profile OK?, cover purpose, hours per day).
 
 ## Toolchain
 - OpenSCAD **snapshot with Manifold** (`brew install --cask openscad@snapshot`; the plain `openscad`
   cask is disabled). Always call it through `tools/scad.sh`, which finds the binary (`$OPENSCAD`, the macOS app,
   `openscad-nightly`, `openscad`) and adds `--backend=manifold` when supported. Plain OpenSCAD 2021 (CGAL) works, slower.
-- Python 3 + numpy for `tools/stlcheck.py`; the plate packer also needs opencv-python + matplotlib.
+- Python 3 + numpy for `tools/stlcheck.py`; the plate packer and `overhang_scan.py` also need opencv-python (+ matplotlib for layout PNGs).
+- After changing anything under `tools/`, `lib/`, `printers/` or `templates/`, run `tools/selftest.sh`.
 - OpenSCAD PNG export needs a GL context and fails headless — verify numerically, not by screenshot.
 
 ## Bambu Studio multi-plate 3MF
@@ -82,8 +98,15 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
 8. Design for the user's printer: bed and height come from `printers/<PRINTER>.conf` (A2L: 330 x 320 x 325). Whole-plate layouts are
    tuned for default dimensions — keep a warning/echo when a parameter change invalidates them.
 
+## Print rules the gates enforce (numbers in `docs/DESIGN_RULES_A2L.md`)
+- Support scan in every build: no island, no cantilever > 2 mm; bridges > 10 mm are reported. A part that cannot comply goes in
+  `SUPPORT_EXCEPTIONS` with its reason in the project's docs, and supports are then enabled for that object only.
+- Plates: <= 6 h by Studio (owner); the packer caps calibrated model hours at `PLATE_TARGET_H`. Total hours is what to minimise,
+  and at 8 mm3/s that means less plastic. Report hours as "calibrated model, +-15 %" until Studio has sliced them.
+- Material PETG, light colour. PETG parts >= 250 mm in both axes: brim >= 5 mm (`print_a2l_brim`) or mouse ears.
+
 ## Workflow for any new or changed part
-1. Read `projects/<p>/docs/` and the top of the `.scad` first — they record decisions and known limits.
+1. Read `projects/<p>/docs/` and the top of the `.scad` first — they record decisions and known limits. Use `lib/printlib.scad` helpers in new parts.
 2. Edit `src/*.scad`. Compile the affected part: `OpenSCAD --backend=manifold -o /tmp/x.stl -D 'render_part="..."' file.scad`.
 3. `tools/pipeline.sh projects/<p> build` — must finish with every STL **watertight (`open_edges=0`) and within the bed** in **every mode**.
 4. Run `projects/<p>/verify/run_interference.sh` for the relevant tests. Expected result for a healthy design is `EMPTY`

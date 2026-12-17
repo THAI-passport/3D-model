@@ -47,7 +47,7 @@ Superseded v1 package: `../legacy/v1_package/`.
 | Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
 | Printed stand lock pin | 2 | 2 | `stand_pin.stl`, 7 mm square, pushed in turned 45° |
 | Printed lens cover | 1 | 1 | `lens_cover.stl`, D301 x 1.2 mm disc + 4 mm plug ring that presses into the front ring's lens window (6 ribs, 0.10 mm interference), pull tab between two brackets; light-coloured PETG |
-| Printed plates | 5 (bezel + stand + lens cover) | same | PETG, no supports; `print_a2l.3mf` is the recommended auto-nested project, each plate <= 5.5 h estimated, about 23.6 h total (`print_a2l_roomy.3mf` = 6 plates) |
+| Printed plates | 8: bezel 3 + stand 4 + lens cover 1 | same (8, ~34.7 h) | PETG; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 8 in one project), each plate ≤ 5.3 h calibrated model time (owner: ≤ 6 h in Studio), about 34.7 h total in Mode A; supports off except the Mode B groove lip (section 7) |
 
 ## 4. Assembly
 **Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),
@@ -86,7 +86,14 @@ lower them straight down, then rotate **both rear halves together as one rigid p
 - The rail-clamp wedge and collar geometry were only checked for manifoldness and clearance, not for clamping force.
 
 ## 7. Print orientation and warping review (Dec 16, CAD reasoning only, nothing printed)
-Every part is emitted flat on z=0 with no supports. Layer lines are the weak direction (PETG across layers is roughly half its in-plane strength).
+Every part is emitted flat on z=0. Every build runs `tools/overhang_scan.py` on every STL (no island, no cantilever over 2 mm): all Mode A parts pass.
+**Exception, Mode B only (Dec 17 finding, not changed):** `minimal_screw_hybrid` `front_segment` (and the old hand layout `plate_1`) start about 30 small
+islands (0.5-1.4 mm² each) at z = 15.7 mm around r ≈ 163 mm. The skirt-groove ceiling in `skirt_groove()` slopes at `hook_retain_slope` = 30° from
+horizontal (a 60° overhang), so its outer lip starts about 1 mm out in mid-air. It is the snap retention face, so it was not changed without the owner.
+Options:
+- enable supports on that one object in Studio (support blocker everywhere else); or
+- approve `hook_retain_slope` = 45°, which removes the lip but gives less hook retention (not calculated).
+Listed in `SUPPORT_EXCEPTIONS` in `build.conf`. Layer lines are the weak direction (PETG across layers is roughly half its in-plane strength).
 | Part | How it prints | Main load | Load vs layers |
 |---|---|---|---|
 | Front / rear half rings | flat, mating face down | lens weight, twist lugs, detents | in plane: lugs and detents are XY profiles, they flex along the layers (rule 4) |
@@ -101,6 +108,6 @@ Every part is emitted flat on z=0 with no supports. Layer lines are the weak dir
 **Warping.** The half rings are 282 x 282 mm (front) and 277 x 277 mm (rear) on the bed and thin, so their arc ends can lift on the open-frame A2L.
 Recommended: a brim of at most 5 mm on the half rings only (per object in Studio), or brim ears at the arc ends if your Studio version offers them
 (not checked here); no brim on the rest.
-`print_a2l.3mf` keeps >= 5.3 mm between every part and the bed edge, so a 5 mm brim on the rings stays on the bed (where a ring brim meets a neighbour's edge, Studio merges them; they snap apart). A full 5 mm brim on every part needs
-8 mm from the edge and 6 mm between parts: that is `print_a2l_brim.3mf`, 5 plates (the two-ring plates split). No mouse ears were added to the SCAD.
-The posts and skids are 30 mm or less tall, so they warp less; a 3 mm brim on plate 1 is optional (plate 1 margin 5.4 mm).
+`print_a2l.3mf` keeps >= 5.0 mm between every bezel part and the bed edge (4.7 mm on the small-parts stand plate), so a 5 mm brim on the rings stays on the bed (where a ring brim meets a neighbour's edge, Studio merges them; they snap apart). A full 5 mm brim on every part needs
+8 mm from the edge and 6 mm between parts: that is `print_a2l_brim.3mf`, 9 plates (min margin 8.7 mm from the 3MF). No mouse ears were added to the SCAD.
+The posts and skids are 30 mm or less tall, so they warp less; a 3 mm brim on the stand plates is optional (stand plates margin >= 4.7 mm in `print_a2l.3mf`).

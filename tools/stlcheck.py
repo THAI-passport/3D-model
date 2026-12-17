@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Validate printable STLs: watertight, volume, size, bed fit, edge margin, overhang/bridge report.
-usage: stlcheck.py [--bed WxH] [--max-z Z] [--margin M] file.stl ...
+usage: stlcheck.py [--bed WxH] [--max-z Z] [--margin M] [--time "layer line flow calib"] [--profile "name:walls:tb:infill% ..."] file.stl ...
 Exit 1 on an open mesh, a part larger than the bed or taller than MAX_Z.  Margins below M only warn.
 Margin assumes the slicer centres the part's bounding box on the bed.
 ovh  = area (mm2) of downward faces steeper than 45 deg from vertical, not on the bed (needs support unless it bridges)
-brg  = area of flat downward faces above the bed (bridges / roofs; fine when short)"""
+brg  = area of flat downward faces above the bed (bridges / roofs; fine when short)
+--time adds the estimated print hours and grams per part (tools/pack_parts.py model; build.sh passes the printer profile's
+       PRINT_LAYER PRINT_LINE PRINT_FLOW TIME_CALIB and the project's PRINT_PROFILE).  Whether a part needs supports: tools/overhang_scan.py"""
 import sys, numpy as np, struct, re
 def load(p):
     b=open(p,'rb').read()
@@ -31,12 +33,20 @@ def info(p):
     return dict(tris=len(v),vol=round(vol,1),bbox=(lo.round(2).tolist(),hi.round(2).tolist()),size=(hi-lo).round(2).tolist(),
                 open_edges=bad,ovh=round(float(ovh)),brg=round(float(brg)))
 if __name__=='__main__':
-    args=sys.argv[1:]; bed=None; maxz=None; mm=0.0; rc=0
+    args=sys.argv[1:]; bed=None; maxz=None; mm=0.0; rc=0; tm=None; prof=''
     while args and args[0].startswith('--'):
         k=args.pop(0); val=args.pop(0)
         if k=='--bed': bed=[float(x) for x in val.lower().split('x')]
         elif k=='--max-z': maxz=float(val)
         elif k=='--margin': mm=float(val)
+        elif k=='--time': tm=[float(x) for x in val.split()]
+        elif k=='--profile': prof=val
+    if tm:
+        import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import pack_parts as pp
+        pp.LAYER,pp.LINE_W,pp.FLOW,pp.TIME_CALIB=tm
+        for e in prof.split():
+            nm,w_,tb_,f_=e.split(':'); pp.PROFILE[nm]=(int(w_),int(tb_),float(f_.rstrip('%'))/100.0)
+        tot=[0.0,0.0]
     for p in args:
         i=info(p); sz=i['size']; flag=[]; marg=''
         if i['open_edges']: flag.append('NOT WATERTIGHT'); rc=1
@@ -45,5 +55,10 @@ if __name__=='__main__':
             if m<0: flag.append('EXCEEDS BED'); rc=1
             elif m<mm: flag.append('WARN margin<%g'%mm)
         if maxz and sz[2]>maxz: flag.append('TOO TALL'); rc=1
-        print('%-30s vol=%9.1f mm3 size=%s%s ovh=%d brg=%d  %s'%(p.split('/')[-1],float(i['vol']),[float(x) for x in sz],marg,i['ovh'],i['brg'],' '.join(flag) or 'ok'))
+        est=''
+        if tm and not i['open_edges']:
+            v=load(p); v=v-[0,0,v[:,:,2].min()]; base=p.split('/')[-1].rsplit('.',1)[0]
+            h,g=pp.estimate(v,abs(float(i['vol'])),float(sz[2]),base); tot[0]+=h; tot[1]+=g; est=' ~%.2f h ~%.0f g'%(h,g)
+        print('%-30s vol=%9.1f mm3 size=%s%s ovh=%d brg=%d%s  %s'%(p.split('/')[-1],float(i['vol']),[float(x) for x in sz],marg,i['ovh'],i['brg'],est,' '.join(flag) or 'ok'))
+    if tm: print('(time: layer %g, line %g, flow %g mm3/s, calib x%g; one of each part, no plate setup)'%tuple(tm))
     sys.exit(rc)

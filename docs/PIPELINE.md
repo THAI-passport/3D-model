@@ -2,19 +2,29 @@
 
 | # | Stage | Input → output | Tool | Gate (must pass to go on) |
 |---|---|---|---|---|
-| 1 | Spec | prompt → `spec.md` | `tools/new_project.sh <name> "<prompt>" <printer>` | every requirement checkable; unknowns listed as open questions or recorded defaults |
-| 2 | Design | spec → `src/<name>.scad` | OpenSCAD, rules in `AGENTS.md` | all dimensions are parameters; `assert()`s for hard requirements; every part in print orientation, no supports |
+| 1 | Spec | prompt → `spec.md` | `tools/new_project.sh <name> "<prompt>" <printer>`; `pipeline.sh <p> spec` runs `scadlint.py` | every requirement checkable; unknowns listed as open questions or recorded defaults; scadlint ok (every `PARTS` name has a `render_part` branch, mode variable exists, no absolute paths, includes resolve) |
+| 2 | Design | spec → `src/<name>.scad` | OpenSCAD + `lib/printlib.scad`, rules in `AGENTS.md` and `docs/DESIGN_RULES_A2L.md` | all dimensions are parameters; `assert()`s for hard requirements; every part in print orientation, no supports |
 | 3 | Mesh | SCAD → `exports/<mode>/*.stl` | `tools/pipeline.sh <p> build` (`build.sh` + `scad.sh`) | compiles in every mode |
-| 4 | Validate | STL → report | `stlcheck.py` (in build) + `verify/run_all.sh` (`pipeline.sh <p> verify`) | watertight, fits bed and height of `printers/<id>.conf`; interference = 0 with a positive control; project checks (motion sweeps, stability, strength hand-calcs) PASS |
-| 5 | Package | STL → `exports/<mode>/*.3mf` | `pipeline.sh <p> package` (`make3mf.py`, `make_bambu_project.py`) | `AUTOPACK` entries = many parts nested per plate (`pack_parts.py`) into one multi-plate Bambu Studio project; `PACKAGES` entries = single/hand-listed parts |
+| 4 | Validate | STL → report | `stlcheck.py` + `overhang_scan.py` (in build) + `verify/run_all.sh` (`pipeline.sh <p> verify`) | watertight, fits bed and height of `printers/<id>.conf`; **support scan: no island, no cantilever > 2 mm** (else listed in `SUPPORT_EXCEPTIONS`); interference = 0 with a positive control; project checks (motion sweeps, stability, strength hand-calcs) PASS |
+| 5 | Package | STL → `exports/<mode>/*.3mf` | `pipeline.sh <p> package` (`make3mf.py`, `make_bambu_project.py`) | `AUTOPACK` entries = many parts nested per plate (`pack_parts.py`) into one multi-plate Bambu Studio project, every plate ≤ `PLATE_TARGET_H` (calibrated model hours); `PACKAGES` entries = single/hand-listed parts |
 
-Then slice (Bambu Studio), print, and write what was and wasn't verified in the project's `docs/`.
+Then slice (Bambu Studio), print, and write what was and wasn't verified in the project's `docs/`. After slicing, add the Studio times
+to `verify/studio_slices.txt` and run `tools/time_calib.py` on it: it prints the calibration factor for `TIME_CALIB` in the printer conf.
+How to write the prompt and the agent's one-shot procedure: `docs/ONESHOT.md`. Toolchain self-test: `tools/selftest.sh`.
 
 ## Files that drive it
-- `printers/<id>.conf` — `BED=WxH`, `MAX_Z`, `NOZZLE`, `MAX_BED_C`, `ENCLOSED`, `MATERIALS`, `MIN_MARGIN`. Add a file to support another printer.
+- `printers/<id>.conf` — `BED=WxH`, `MAX_Z`, `NOZZLE`, `MAX_BED_C`, `ENCLOSED`, `MATERIALS`, `MIN_MARGIN`, and the print setup the time model uses:
+  `PRINT_LAYER`, `PRINT_LINE`, `PRINT_FLOW` (filament max volumetric speed, mm³/s), `TIME_CALIB` (from `time_calib.py`), `PLATE_MAX_H` (owner's
+  hard limit, by Studio), `PLATE_TARGET_H` (cap given to the packer, below the limit by the model's error), `FILAMENT` (preset in the 3MF template).
+  Add a file to support another printer.
 - `projects/<p>/build.conf` — `SCAD`, `MODE_VAR`, `MODES`, `PARTS` (render_part values), `PRINTER`,
-  `AUTOPACK` (one line per 3MF: `name|margin_mm|gap_mm|step_deg|items`, items = `@GROUP`, `part[:count]` or `--opt=value`) -> parts are nested onto as few plates
-  as possible, see `docs/PLATE_PACKING.md`; `PACK_OPTS` / `PACK_GROUPS` apply to every AUTOPACK line (restarts, parts kept together); `PACKAGES="name=part,part ..."` = hand-listed, one part (or STL) per plate.
+  `AUTOPACK` (one line per 3MF: `name|margin_mm|gap_mm|step_deg|items`) -> parts are nested onto as few plates as possible, see `docs/PLATE_PACKING.md`.
+  Items: `part[:count]`, `@NAME` (expands `NAME_ITEMS="..."` defined in build.conf), `@EXTRA` (expands `EXTRA_<mode>`, per-mode parts),
+  `--opt=value` (passed to `pack_parts.py` for the whole line, e.g. `--brim=5`), and `>>`, which starts a new section: sections are packed
+  separately and their plates follow each other, so `@BEZEL >> @STAND >> @COVER` prints in that priority order and you can stop after any section.
+  `PACK_OPTS` / `PACK_GROUPS` apply to every AUTOPACK line (restarts, parts kept together); `PRINT_PROFILE` = per-part walls/top-bottom/infill, used by
+  the time estimate and written per object into the 3MF; `PACKAGES="name=part,part ..."` = hand-listed, one part (or STL) per plate.
+  `SUPPORT_EXCEPTIONS="mode/part ..."` = parts allowed through the support scan; each needs its reason in the project's `docs/`.
 - `projects/<p>/verify/run_all.sh` — project checks; exit non-zero on failure.
 
 ## Importing a mesh instead of designing one
