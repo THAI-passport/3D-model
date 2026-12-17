@@ -51,7 +51,7 @@ for the project you touched, then commit and push. Never commit secrets or perso
 Exports (STL/3MF) are meant to be committed and kept forever.
 
 ## Open TODO briefs
-`projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) and `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD).
+`projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) and `docs/TODO_OPUS_PRINT_TIME.md` (**cut total print hours; constraints: total hours is the metric, <= 6 h per plate, no printing after 20:00, mostly printed, supports per object; awaiting Opus review, do not implement before it**).
 
 ## Toolchain
 - OpenSCAD **snapshot with Manifold** (`brew install --cask openscad@snapshot`; the plain `openscad`

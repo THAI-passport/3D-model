@@ -18,6 +18,13 @@ The lens itself is bought, not printed.
   fire; stand tilt sweep clear of the stand and the table from -30 to +60 deg; tipping margin >= 2.0 and knob friction lock >= 2.0x at 1 N·m;
   friction lock holds the front-heavy load at hand torque.
 
+## Print-schedule constraints (owner, Dec 17; full text in `docs/TODO_OPUS_PRINT_TIME.md` section 0)
+- The metric is **total print hours** (working bezel and stand as soon as possible); plate count is not a metric.
+- **No plate over 6 h** by Bambu Studio's estimate; the owner prints only when at home and **never after 20:00**.
+- Mostly printed parts; do not replace printed parts with bought/cut material unless asked. Supports are set per object by the owner, never globally,
+  so no part may need them: a Studio "floating cantilever" warning is a design bug.
+- Proposed order (awaiting the owner): bezel, then stand, then lens cover.
+
 ## Open questions for the user
 - Real lens rim thickness and OD (pocket clearances assume the supplied 2.8 mm / 300 mm).
 - Rail length: at +60 deg tilt the rail tip must stay above the table; keep the 2020 rail <= about 410 mm.
@@ -26,6 +33,6 @@ The lens itself is bought, not printed.
 - Pivot: M8x45 ISO 4017 bolt through the upright into a captive M8 nut in each trunnion; a printed 6-lobe knob is the
   friction lock (no metal tilt brake). Tilt range -30..+60 deg. Pivot height 280 mm.
 - Stand = 2 posts that drop into 2 skids (locked by printed pins) + 2 ties (each tie is 2 printed halves joined by a bowtie key)
-  that slide into dovetail channels in the skids. Every part fits a 330 x 320 plate together with others (5 plates for everything incl. the lens cover, each under 5.5 h estimated so none should pass 6 h).
+  that slide into dovetail channels in the skids. Every part fits a 330 x 320 plate together with others (5 plates for everything incl. the lens cover; **the first real Studio slice, Generic PETG 0.20 mm, gave 6:00 / 7:39 / 7:07 / 7:55 / 5:13 = 33.9 h, so the "each under 5.5 h" claim was wrong**; see `docs/TODO_OPUS_PRINT_TIME.md`).
 - Tripod boss kept on the ring (it does not clash with the stand).
 - PETG at 250 C nozzle / 70 C bed (A2L max bed 80 C).
