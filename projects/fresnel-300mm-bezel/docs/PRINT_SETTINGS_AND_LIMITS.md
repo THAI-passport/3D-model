@@ -79,16 +79,21 @@ Assumed loads (`mass_*` in the SCAD): 300 mm PMMA Fresnel 2.8 mm thick = 235 g (
 - **Indoors / still air: yes.** Tipping margin 3.5x.
 
 ## Wind (outdoors)
-Whole assembly about 2.2 kg. Wind on the 330 mm ring (Cd 1.17), acting at the 280 mm pivot height, against the skid half-length minus the
-worst centre-of-mass offset (114 mm). The stand slides first (PETG on a table, μ ≈ 0.3).
+Recomputed Dec 17 for the lighter stand by `verify/stand_check.py` (it prints this table; the Dec 16 table used 2.2 kg and a 114 mm lever).
+Whole assembly **1.82 kg** (tilting part 955 g + stand 869 g). Wind flat-on to the 330.8 mm ring (F = ½ x 1.2 kg/m³ x v² x Cd 1.17 x 0.0859 m²,
+Cd from a flat disc), acting at the 280 mm pivot height. Tipping is about the downwind skid end: lever = skid half-length 150 mm minus the
+worst combined centre-of-mass offset (42.5 mm at 35° tilt) = **107.5 mm**. Sliding: PETG on a table, μ ≈ 0.3. Hand calcs, not tested; no gusts,
+no table vibration, no wind on the stand itself.
 | Wind | Force | Tipping margin | Sliding margin |
 |---|---|---|---|
-| 5 m/s | 1.5 N | 5.8x | 4.2x |
-| 8 m/s | 3.8 N | 2.3x | 1.7x |
-| 10 m/s | 6.0 N | 1.4x | 1.1x |
-| 12 m/s | 8.6 N | 1.0 (tips) | 0.7 (slides) |
-Fine in a light breeze; it **starts sliding around 10 m/s and tips around 12 m/s**, so a gust can knock it over. Outdoors, put
-2-3 kg on the skids (sand bags or bricks): with 3 kg it holds to about 16 m/s (sliding) / 20 m/s (tipping).
+| 5 m/s | 1.5 N | 4.6x | 3.6x |
+| 8 m/s | 3.9 N | 1.8x | 1.4x |
+| 10 m/s | 6.0 N | 1.1x | 0.9 (slides) |
+| 12 m/s | 8.7 N | 0.8 (tips) | 0.6 (slides) |
+Fine in a light breeze; it **starts sliding at about 9.4 m/s and tips at about 10.7 m/s** (was about 10 / 12 m/s before the weight cut: the stand
+is 340 g lighter and its centre of mass sits further off centre), so a gust can knock it over. Outdoors, put 3 kg of ballast centred on the skids
+(sand bags or bricks over the posts): it then holds to about **15 m/s** (sliding) / **19 m/s** (tipping). Without ballast, do not leave it
+outside above a light breeze.
 
 ## Heat and sunlight
 - The lens collects about **64 W** (1000 W/m², 90 % transmission) into a spot a few mm wide: hundreds of °C, enough to melt any plastic and set

@@ -78,6 +78,20 @@ def main():
     margin = foot / abs(worst[0]) if worst[0] else float('inf')
     print(f'tipping: worst combined CoM y = {worst[0]:.1f} mm at {worst[1]:.0f} deg; foot reaches +-{foot:.0f} mm -> margin {margin:.1f}x (need >= 2)')
     ok &= margin >= 2.0
+    # ---- wind on the ring (outdoors), flat-on to the wind = worst case; informational, not gated ----
+    # F = 1/2 rho v^2 Cd A (rho 1.2, Cd 1.17, A = disc of the 330.8 mm bezel OD) acting at the pivot height H;
+    # tips about the downwind skid end (lever = foot - worst CoM offset), slides when F > mu m g (PETG on a table, mu 0.3)
+    kw = 0.5 * 1.2 * 1.17 * np.pi * 0.1654 ** 2                       # N per (m/s)^2
+    mt = (m_mov + m_sta) / 1000; lev = foot - abs(worst[0])           # kg, mm
+    def wind(extra_kg):                                               # extra_kg ballast centred on the skids (lever = foot)
+        m = mt + extra_kg; g = 9.81
+        return np.sqrt(0.3 * m * g / kw), np.sqrt((mt * g * lev + extra_kg * g * foot) / (kw * H))
+    print(f'\nwind: assembly {mt:.2f} kg, ring area {np.pi*0.1654**2:.4f} m2, F = {kw:.4f} v^2 N, acts at {H:.0f} mm, tipping lever {lev:.1f} mm')
+    print('  v m/s   force N   tipping margin   sliding margin')
+    for v in (5, 8, 10, 12):
+        F = kw * v * v; print(f'  {v:5d}   {F:7.1f}   {mt*9.81*lev/(F*H):14.1f}   {0.3*mt*9.81/F:14.1f}')
+    for kg in (0, 3):
+        vs, vt = wind(kg); print(f'  ballast {kg} kg centred on the skids: slides at {vs:.1f} m/s, tips at {vt:.1f} m/s')
     mu, K = 0.30, 0.20; ro, ri = boss_d / 2, bolt_d / 2
     r_eff = 2 / 3 * (ro**3 - ri**3) / (ro**2 - ri**2)
     for Tk in (0.5, 1.0, 1.5):
