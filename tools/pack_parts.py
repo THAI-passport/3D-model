@@ -2,7 +2,8 @@
 """Pack part STLs onto as few bed plates as possible (2-D raster nesting, Z-rotation only, parts stay flat).
 
 usage: pack_parts.py --out DIR [--bed 330x320] [--margin 5] [--gap 3] [--step 10] [--max-z 325] [--brim 0]
-                    [--tries 1] [--groups "a,b;c,d"] [--max-hours 11] [--layer 0.24] [--flow 12] [--line 0.45] [--calib 1.0]
+                    [--tries 1] [--groups "a,b;c,d"] [--max-hours 11] [--layer 0.24] [--flow 12] [--line 0.45] [--calib 1.0] [--setup 0.25]
+                    [--tidy 1] [--balance 1]
                     [--profile "name:walls:top_bottom:infill% ..."] part.stl[:count] ...
 
 Writes DIR/plate_01.stl, plate_02.stl, ... (each = the parts arranged on that plate, centred on the origin so that
@@ -15,6 +16,12 @@ tools/make_bambu_project.py can centre it on a bed), DIR/plates.txt (one plate n
   tries   number of part orderings tried (1 = largest first only); keeps fewest plates, then largest min margin
   groups  parts (STL base names) that must land on the same plate, e.g. "stand_knob,tilt_trunnion;rail_wedge,focal_target_collar"
   max-hours  estimated print time per plate (volumetric model, see estimate()); profile = per-part walls/top-bottom/infill
+             leave it out to minimise TOTAL hours: every plate costs --setup hours (heat-up, levelling, purge), so fewest plates wins
+  balance 1 (default, only without --max-hours): after the fewest-plates pack, lower a per-plate cap step by step while the
+          plate count stays the same, so the hours are spread evenly (the total does not change; no 11 h + 2 h pairs)
+  setup   slicer hours per plate on top of the parts (fitted by tools/time_calib.py; not multiplied by --calib)
+  tidy    1 (default): after packing, re-arrange each plate as one compact group in the middle of the bed, parts square
+          to the bed (0/90 deg) where they fit, else 45, else 15 deg steps, else the packed layout is kept.  0 = packed as is.
 Silhouettes are cached on disk ($PACK_CACHE, default ~/.cache/3dmodel-pack), keyed by the STL's content hash.
 Method: first-fit decreasing by footprint area; per candidate rotation the silhouette is rasterised at 1 mm, every
 collision-free position is found with an FFT cross-correlation and the one hugging walls/other parts the most is taken
@@ -41,6 +48,8 @@ SEC_PER_LAYER = 2.0                 # travel / layer change per part per layer
 PLATE_SETUP_H = 0.25                # heat-up, levelling, purge per plate
 TIME_CALIB = 1.0                    # --calib: measured slicer hours / model hours (tools/time_calib.py); reported hours and --max-hours use it
 MAX_H = None                        # --max-hours: open a new plate rather than exceed this estimate
+BALANCE = True                      # --balance: without --max-hours, keep the fewest plates but even out their hours (same total)
+TIDY = True                         # --tidy: compact, centred, square-angled final layout per plate (see tidy())
 
 def estimate(tris, volume, height, base):
     """(hours, grams) for one part with PROFILE settings: a volumetric-flow model, +-30 % until checked against a slice"""
@@ -134,6 +143,7 @@ class Part:
 
 class Plate:
     def __init__(self, bw, bh, margin, gap):
+        self.args = (bw, bh, margin, gap)
         self.W, self.H = int(round(bw / RES)), int(round(bh / RES))
         self.occ = np.zeros((self.H, self.W), np.uint8)
         # border band: the part mask is already inflated by infl px (gap/2 + 0.5 mm), so the band is the margin minus that,
@@ -215,6 +225,37 @@ def pack_once(units, bw, bh, margin, gap, step):
         plates.append(pl)
     return plates
 
+def tidy(pl, infl):
+    """re-place the parts of plate pl as one compact group near the bed centre (largest first), preferring square angles.
+    Returns the new plate, or pl unchanged when the parts no longer fit with the angle sets tried."""
+    parts = sorted((p for p, _, _ in pl.items), key=lambda q: -q.area)
+    for angles in ((0, 90, 180, 270), tuple(range(0, 360, 45)), tuple(range(0, 360, 15))):
+        new = Plate(*pl.args); new.hours = pl.hours; box = None; ok = True
+        for part in parts:
+            best = None
+            for ang in angles:
+                img, lo = part.mask(ang, infl); h, w = img.shape
+                if h > new.H or w > new.W: continue
+                r = cv2.matchTemplate(new.occ.astype(np.float32), img.astype(np.float32), cv2.TM_CCORR)
+                ys, xs = np.nonzero(r < 0.5)
+                if not len(xs): continue
+                if box is None:     # first part: in a corner (the group is centred at the end), prefer the wide way round
+                    cost = (xs + ys) + 0.001 * h
+                else:               # then: smallest bounding box of the group, ties -> the squarer group
+                    x0 = np.minimum(xs, box[0]); y0 = np.minimum(ys, box[1]); x1 = np.maximum(xs + w, box[2]); y1 = np.maximum(ys + h, box[3])
+                    cost = (x1 - x0) * (y1 - y0) + 0.01 * np.abs((x1 - x0) - (y1 - y0))
+                k = int(np.argmin(cost))
+                if best is None or cost[k] < best[0] - 1e-9: best = (float(cost[k]), ang, (int(xs[k]), int(ys[k]), img, lo))
+            if best is None: ok = False; break
+            new.commit(part, best[1], best[2], infl)
+            xx, yy, img, _ = best[2]; h, w = img.shape
+            box = (xx, yy, xx + w, yy + h) if box is None else (min(box[0], xx), min(box[1], yy), max(box[2], xx + w), max(box[3], yy + h))
+        if ok:      # move the whole group so that its box sits in the middle of the bed (the 3MF centres it the same way)
+            d = np.array([(new.W - box[0] - box[2]) / 2.0, (new.H - box[1] - box[3]) / 2.0]) * RES
+            new.items = [(q, ang, v + d) for q, ang, v in new.items]
+            return new
+    return pl
+
 def approx_margin(pl, margin):
     """smallest part-to-edge distance on the plate, from the search raster (mm)"""
     m = int(math.ceil(margin)) + 2; occ = pl.occ.copy(); occ[:m, :] = 0; occ[-m:, :] = 0; occ[:, :m] = 0; occ[:, -m:] = 0
@@ -223,6 +264,7 @@ def approx_margin(pl, margin):
     return min(xs.min(), ys.min(), pl.W - 1 - xs.max(), pl.H - 1 - ys.max()) * RES
 
 def pack(paths, bw, bh, margin, gap, step, maxz, tries=1, groups=(), seed=1):
+    global MAX_H
     parts, uniq = load_parts(paths)
     for q in parts:
         if q.height > maxz: raise PackError('%s is %.1f mm tall (> %.0f)' % (q.name, q.height, maxz))
@@ -236,19 +278,38 @@ def pack(paths, bw, bh, margin, gap, step, maxz, tries=1, groups=(), seed=1):
         else: units.append([q])
     for g in grouped.values(): units.append(sorted(g, key=lambda q: -q.area))
     area = lambda u: sum(q.area for q in u)
-    rng = random.Random(seed); best = None
-    for t in range(max(1, tries)):
-        if t == 0: order = sorted(units, key=lambda u: -area(u))                    # first-fit decreasing
-        else:                                                                        # perturbed: area x random factor
-            order = sorted(units, key=lambda u: -area(u) * rng.uniform(0.6, 1.4))
-        try: plates = pack_once(order, bw, bh, margin, gap, step)
-        except PackError:
-            if t == 0: raise
-            continue
-        score = (len(plates), -min(approx_margin(p, margin) for p in plates))
-        if best is None or score < best[0]: best = (score, plates, t)
+    def search(n_target=None):
+        rng = random.Random(seed); best = None
+        for t in range(max(1, tries)):
+            if t == 0: order = sorted(units, key=lambda u: -area(u))                    # first-fit decreasing
+            else:                                                                        # perturbed: area x random factor
+                order = sorted(units, key=lambda u: -area(u) * rng.uniform(0.6, 1.4))
+            try: plates = pack_once(order, bw, bh, margin, gap, step)
+            except PackError:
+                if t == 0 and n_target is None: raise
+                continue
+            score = (len(plates), -min(approx_margin(p, margin) for p in plates))
+            if best is None or score < best[0]: best = (score, plates, t)
+            if n_target is not None and len(plates) <= n_target: break               # balancing: any ordering that keeps N plates will do
+        return best
+    best = search()
+    if MAX_H is None and BALANCE and len(best[1]) > 1:
+        # same plate count (= same total hours), but even out the hours: the lowest per-plate cap that still packs onto N plates
+        n = len(best[1]); hrs = [pl.hours for pl in best[1]]
+        lo, hi = max(sum(hrs) / n, max(q.hours for q in parts) + PLATE_SETUP_H), max(hrs)
+        for _ in range(6):
+            if hi - lo < 0.2: break                                                   # within ~12 min of even: good enough
+            mid = (lo + hi) / 2; MAX_H = mid
+            try: b = search(n)
+            except PackError: b = None
+            if b is not None and len(b[1]) == n: best, hi = b, mid
+            else: lo = mid
+        MAX_H = None
+    plates = best[1]
+    if TIDY:
+        infl = int(math.ceil((gap / 2.0 + 0.5) / RES)); plates = [tidy(pl, infl) for pl in plates]
     for q in uniq: q.save_cache()
-    return best[1], best[2]
+    return plates, best[2]
 
 def plate_name(pl):
     """'2x stand upright, 2x stand skid +16 small' : the three biggest part kinds first"""
@@ -324,12 +385,13 @@ if __name__ == '__main__':
     LAYER = float(opt.get('layer', LAYER)); FLOW = float(opt.get('flow', FLOW)); LINE_W = float(opt.get('line', LINE_W))
     TIME_CALIB = float(opt.get('calib', TIME_CALIB))
     MAX_H = float(opt['max-hours']) if opt.get('max-hours') else None
+    PLATE_SETUP_H = float(opt.get('setup', PLATE_SETUP_H)); TIDY = opt.get('tidy', '1') != '0'; BALANCE = opt.get('balance', '1') != '0'
     try:
         pls, t = pack(items, bw, bh, margin, gap, float(opt['step']), float(opt['max-z']), int(opt['tries']), groups)
         rep = verify_and_export(pls, opt['out'], bw, bh, margin, gap)
     except PackError as e: sys.exit('pack_parts: ' + str(e))
     print('%d plates (bed %gx%g, margin>=%g incl. brim %g, gap>=%g, best of %s orderings: #%d; time model: layer %g mm, flow %g mm3/s%s)'
-          % (len(rep), bw, bh, margin, brim, gap, opt['tries'], t + 1, LAYER, FLOW, (', line %g, calib x%g' % (LINE_W, TIME_CALIB)) + (', max %g h/plate' % MAX_H if MAX_H else '')))
+          % (len(rep), bw, bh, margin, brim, gap, opt['tries'], t + 1, LAYER, FLOW, (', line %g, calib x%g + %g h/plate' % (LINE_W, TIME_CALIB, PLATE_SETUP_H)) + (', max %g h/plate' % MAX_H if MAX_H else '')))
     for i, names, mg, mind, h, nm, g, hrs in rep:
         print('  plate %d "%s": %2d parts, margin %.1f, min gap %s, height %.1f, ~%.0f g, ~%.1f h : %s' % (i, nm, len(names), mg, ('%.1f' % mind if mind < 1e8 else 'n/a'), h, g, hrs, ' '.join(names)))
     big = sorted({p.base for pl in pls for p, _, _ in pl.items if min(p.size) >= 250})

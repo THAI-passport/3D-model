@@ -17,13 +17,14 @@ values. Replace them with measured ones after the first test print (see *Calibra
 ## Print time (`tools/pack_parts.py estimate`, `tools/time_calib.py`)
 - At 8-12 mm³/s the printer is **flow-limited**, so time ≈ extruded volume ÷ flow. Layer height hardly changes the hours. Less plastic
   does: thinner walls, fewer top layers, less infill, smaller parts. A faster filament (higher max volumetric speed) helps too.
-- The model is calibrated against a real Studio slice (`projects/fresnel-300mm-bezel/verify/studio_slices.txt`):
-  calibration 1.051, worst plate +14.5 % / −7.9 % after calibration, measured at 8 mm³/s. Treat any single plate estimate as ±15 %;
-  at 12 mm³/s it is uncalibrated (fixed costs weigh more), so add a 12 mm³/s slice to that file when you have one.
-- **Plate rule (owner): no plate over 6 h by Studio's estimate.** The packer caps calibrated model hours at
-  `PLATE_TARGET_H = 5.0` (5.3 was safe at 8 mm³/s; 5.0 leaves room for the model to be 17 % low until 12 mm³/s is calibrated).
-  Always read the real time in Studio before printing.
-- **Total hours is the metric, not plate count.** Splitting plates to meet the 6 h cap does not shorten the job.
+- The model is calibrated against the owner's real Studio slice at 12 mm³/s (`projects/fresnel-300mm-bezel/verify/studio_slices.txt`,
+  Dec 17): Studio hours = **1.418 x model + 0.18 h per plate**, every one of the 6 plates within 8 %. Treat a plate estimate as ±10 %.
+  (The older 8 mm³/s slice is kept in the file as a record.) Add each new Studio slice as a new block; the last block is the calibration.
+- **Objective (owner, Dec 17): least TOTAL print time for all parts.** 6 h per plate is a soft limit: a plate may run a bit over (it is
+  reported, not split). No printing after 20:00 still holds, so long plates start in the morning.
+- Packing therefore = **fewest plates** (each one costs ~0.18 h of heat-up, levelling and purge) with the hours **evened out** between
+  them (same total), and each plate **laid out square and centred** (`tools/pack_parts.py`, no `PLATE_TARGET_H`).
+- After plate count, hours are plastic: at the flow cap time ≈ volume / flow, so less volume is the only other lever.
 - `stlcheck.py` prints `~h ~g` per part. Use it while designing to see what a change costs.
 
 ## Geometry that prints without supports (checked by `tools/overhang_scan.py` in every build)

@@ -9,7 +9,7 @@ PROMPT_TEXT
 - Printer: PRINTER_ID (see ../../printers/PRINTER_ID.conf) — every part must fit with >= MIN_MARGIN
 - Material: PETG (owner default, light colour) / PLA / TPU and why (heat, outdoor, flex)
 - Hardware allowed: none / list (sizes from `hw()` in lib/printlib.scad)
-- Print budget: total hours <= ?; every plate <= 6 h by Studio's estimate (packer cap PLATE_TARGET_H); print order of the parts
+- Print budget: total hours <= ? (the objective: least total hours); plates ~6 h soft (reported, not split); print order of the parts
 - Supports: none — every part flat on z = 0 and passing the support scan (exceptions listed with a reason)
 - Acceptance checks: what verify/ must prove (clearances + positive control, interference, motion sweep, bed fit, strength hand-calcs)
 

@@ -211,3 +211,14 @@ Where the 12.7 h came from, roughly (each lever modelled on its own): 12 mm³/s 
   so the calibration check still compares like with like.
 - Still open: T6 (headless slice).
 
+
+## Owner, Dec 17 evening: second slice, new objective (done)
+The owner sliced the 6-plate `print_a2l.3mf` at 12 mm³/s: **29 h 17 m, 788.6 g** (6:54 / 5:18 / 6:28 / 6:06 / 0:24 / 4:07); three plates over 6 h,
+and plate 5 was one tie key alone. Then: *"6 hrs is not hard limit and the actual hard limit is to optimize total print time for all parts not
+per plate time ... recalibrate and repack"*, and lay the parts out properly.
+- **Recalibrated** (`tools/time_calib.py`, now one block per slice, last = current): Studio h = **1.418 x model + 0.18 h per plate**, every plate
+  within 8 %. The old 1.051 single factor was ~30 % low at 12 mm³/s; a single factor missed the lone-key plate by 37 %.
+- **Repacked for total time** (`PLATE_TARGET_H` empty, `PLATE_SOFT_H=6` reported only): fewest plates per section, then `--balance` evens the hours
+  out, then `tidy` lays each plate square and centred. `print_a2l`: **5 plates, ~29.1 h** (5.8 / 5.6 / 6.8 / 6.5 / 4.4); the lone-key plate is gone.
+- Honest note: this saves ~0.2 h (one plate's setup). Hours are plastic at the flow cap; the next real cut is volume, not packing.
+- Not verified: the new layout in Studio, the 12 mm³/s flow on the owner's spool, any print.

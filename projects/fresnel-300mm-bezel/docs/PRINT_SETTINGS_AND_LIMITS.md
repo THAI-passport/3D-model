@@ -1,12 +1,14 @@
 # Print settings and real-world limits (Dec 16-17; hand calcs from the CAD; one real Studio slice, nothing printed or tested)
 
-## Slicer settings (Bambu Studio, A2L, 0.4 mm nozzle, Generic PETG @BBL A2L at 12 mm³/s, 0.20mm Standard, every plate under 6 h)
+## Slicer settings (Bambu Studio, A2L, 0.4 mm nozzle, Generic PETG @BBL A2L at 12 mm³/s, 0.20mm Standard, least total time)
 John's limits (Dec 17): **total print hours is the metric** (not plate count), **no plate over 6 h by Studio's estimate**, nothing printing
 after 20:00, bezel first, then stand, then lens cover. Measured Dec 17: Studio sliced the old 5-plate `print_a2l.3mf` at
 **33.9 h, 858 g** with plates of 6:00 / 7:39 / 7:07 / 7:55 / 5:13 (three over the limit). The earlier "23.6 h, every plate under 5.5 h" assumed
 0.24 mm layers and 12 mm³/s; the owner's PETG preset is capped at **8 mm³/s**, and at that cap time follows plastic volume, not layer height.
-Owner's answers (Dec 17): flow 12 mm³/s (untested), lean profile approved, 6-12 h of printing a day. The packages are cut to **≤ 5.0 h of calibrated
-model time per plate** and printed in priority order: **6 plates, about 22.3 h** (see *Time per plate*; `docs/TODO_OPUS_PRINT_TIME.md`).
+Owner's answers (Dec 17): flow 12 mm³/s (untested), lean profile approved, 6-12 h of printing a day. Second slice (Dec 17 evening, the 6-plate
+file at 12 mm³/s): **29.3 h, 789 g**, plates 6:54 / 5:18 / 6:28 / 6:06 / 0:24 / 4:07. **Owner, Dec 17 (revised): minimise the TOTAL print time of all
+parts; 6 h per plate is soft** (a plate may run a bit over). The packages are now the fewest plates per section with the hours evened out and the
+parts square and centred: **5 plates, about 29.1 h** (see *Time per plate*; `docs/TODO_OPUS_PRINT_TIME.md`).
 
 Material: **PETG in a light colour** (white / natural / grey), the lens cover too: a dark cover sitting in the sun next to the lens
 gets hot. Not PLA: dark PLA in tropical sun reaches its ~60 °C softening point and the snaps and twist lock creep.
@@ -39,30 +41,34 @@ the 3MF is now "Generic PETG @BBL A2L", 0.20 mm, supports off. This per-object m
 on plate 1, click one object and check its settings show the values above before printing. The Dec 17 slice weighed 858 g against 869 g modelled
 with these per-object values, so Studio most likely honours them. Hours per part: `tools/stlcheck.py --time` (the build prints them).
 
-### Time per plate (calibrated model, Mode A, lean, 12 mm³/s; **not sliced yet**: read Studio's time before starting a plate)
-Calibrated model = `pack_parts.py` at 0.20 mm, 0.42 mm line, **12 mm³/s**, lean per-part profile above, × 1.051 (`TIME_CALIB`, from the Dec 17
-slice at 8 mm³/s; worst plate after calibration +14.5 % / −7.9 %, so ±15 % there; **not calibrated at 12**, hence the 5.0 h cap). Includes 0.25 h per plate for heating, levelling and purging. Margins from the 3MF.
+### Time per plate (calibrated model, Mode A, lean, 12 mm³/s; this layout **not sliced yet**: read Studio's time before starting a plate)
+Calibrated model = `pack_parts.py` part hours at 0.20 mm, 0.42 mm line, **12 mm³/s**, lean per-part profile above, × **1.418** (`TIME_CALIB`)
+\+ **0.18 h per plate** (`PLATE_SETUP_H`), both fitted by `tools/time_calib.py` to the owner's 12 mm³/s slice (6 plates, every one within 8 %:
+−5.7 / −7.8 / +1.0 / +6.9 / +0.8 / +7.6 %). No per-plate cap: each section on the fewest plates, hours evened out. Margins from the 3MF.
 | Package (print in this order) | Plates | Hours | Plates (h) | Min margin |
 |---|---|---|---|---|
-| `bezel_only.3mf` (rings, brackets, trunnions, boss, collar, wedges, pins) | 2 | 8.6 h | 4.9 / 3.7 | 4.7 mm |
-| `stand_only.3mf` | 3 | 10.3 h | 5.0 / 4.9 / 0.4 | 5.8 mm |
-| `cover_only.3mf` | 1 | 3.4 h | 3.4 | 7.0 mm |
-| `print_a2l.3mf` = the three above as one project, same order | 6 | 22.3 h | | 4.7 mm |
-| `print_a2l_brim.3mf` (room for a 5 mm brim) | 8 | 23.0 h | 4.8 / 2.3 / 1.1 / 1.1 / 5.0 / 4.9 / 0.4 / 3.4 | 8.8 mm |
-| `print_a2l_roomy.3mf` (≥ 7 mm from the edge) | 8 | 23.0 h | same split | 7.8 mm |
-Mode B (`minimal_screw_hybrid`): same plates, totals within 0.2 h (`print_a2l` 6 plates / 22.4 h, min margin 4.7 mm; `bezel_only` 8.7 h; brim 8 plates / 22.8 h).
-History: the 5-plate layout was 33.9 h in Studio (8 mm³/s, three plates over 6 h); repacked at 8 mm³/s it was 8 plates / 34.7 h. The drop to 22.0 h (22.3 h with the Dec 17 cover latches, +0.3 h)
-is 12 mm³/s (about −9.8 h), the lean profile (−1.9 h) and the narrower skid ends (−0.4 h). The 0.4 h stand plate holds the knobs and pins that do
-not fit under the 5.0 h cap; putting the stand and cover in one section would save its 0.25 h setup but finish the stand later.
-The bezel is complete after the first 2 plates (8.6 h). `plate_1-3.3mf` are the old hand layouts, kept for reference; do not use them (> 6 h).
+| `bezel_only.3mf` (rings, brackets, trunnions, boss, collar, wedges, pins) | 2 | 11.4 h | 5.8 / 5.6 | 5.5 mm |
+| `stand_only.3mf` | 2 | 13.3 h | 6.8 / 6.5 | 10.0 mm |
+| `cover_only.3mf` | 1 | 4.4 h | 4.4 | 9.5 mm |
+| `print_a2l.3mf` = the three above as one project, same order | 5 | 29.1 h | | 5.5 mm |
+| `print_a2l_brim.3mf` (room for a 5 mm brim) | 7 | 29.4 h | 3.8 / 3.1 / 3.6 / 1.3 / 6.5 / 6.7 / 4.4 | 9.5 mm |
+| `print_a2l_roomy.3mf` (≥ 7 mm from the edge) | 7 | 29.5 h | 3.8 / 3.1 / 3.6 / 1.3 / 6.8 / 6.5 / 4.4 | 9.5 mm |
+Mode B (`minimal_screw_hybrid`): same split (`print_a2l` 5 plates / 29.1 h; `bezel_only` 11.4 h; `stand_only` 13.3 h; brim 7 plates / 29.3 h; roomy 7 / 29.4 h).
+**Why the total barely moved (29.3 → 29.1 h).** At the 12 mm³/s flow cap the time is the plastic: ~0.79 kg is ~29 h whatever the layout.
+Packing can only remove plates, each ~0.18 h of heat-up/levelling/purge: 6 → 5 plates saves one (the lone 24-minute tie-key plate is gone).
+5 is the minimum here (the four ring halves need 2 plates, the cover 1, the stand 2 by area). Cutting hours further means less plastic
+(profile, infill, geometry) or a faster flow. The two stand plates (6.8 / 6.5 h) run over the soft 6 h: start them in the morning.
+History: 5 plates at 8 mm³/s was 33.9 h in Studio; 12 mm³/s + lean profile + narrower skids gave 6 plates / 29.3 h in Studio (the old model
+said 22.3 h: it was ~30 % low at 12 mm³/s, now recalibrated); repacked for total time: 5 plates / ~29.1 h.
+The bezel is complete after the first 2 plates (11.4 h). `plate_1-3.3mf` are the old hand layouts, kept for reference; do not use them.
 
 **How the time is estimated.** No slicer runs headless here (Bambu Studio's CLI crashes), so `tools/pack_parts.py` estimates each part
 from its mesh: wall volume = side area x walls x 0.42 mm line, top/bottom volume = flat area x layers x 0.20 mm, the rest x infill, each
-at the slower of its speed and the filament's flow cap (**12 mm³/s** as set; Generic PETG's preset says 8), plus travel and layer change, then × `TIME_CALIB`. Almost everything
+at the slower of its speed and the filament's flow cap (**12 mm³/s** as set; Generic PETG's preset says 8), plus travel and layer change, then × `TIME_CALIB` + `PLATE_SETUP_H` per plate. Almost everything
 is flow-limited, so time follows the plastic used; thicker layers do not help (0.28 mm models slower). After you slice, add the Studio times to
-`verify/studio_slices.txt` and run `tools/time_calib.py projects/fresnel-300mm-bezel/verify/studio_slices.txt`; put its factor in `TIME_CALIB`
-(`printers/bambu_a2l.conf`) and re-run `tools/pipeline.sh projects/fresnel-300mm-bezel package`. If a plate still reads over 6 h, lower
-`PLATE_TARGET_H`.
+`verify/studio_slices.txt` and run `tools/time_calib.py projects/fresnel-300mm-bezel/verify/studio_slices.txt`; put its factor and setup in `TIME_CALIB` /
+`PLATE_SETUP_H` (`printers/bambu_a2l.conf`) and re-run `tools/pipeline.sh projects/fresnel-300mm-bezel package`. Only if a plate must stay under a
+hard limit, set `PLATE_TARGET_H` (it adds plates and total time).
 
 **What each cut costs.** All numbers are hand calcs from the CAD; nothing has been printed or load-tested.
 - **Lean profile (`PRINT_PROFILE_LEAN`, owner approved Dec 17; `PRINT_PROFILE_STANDARD` is one line away in `build.conf`):**

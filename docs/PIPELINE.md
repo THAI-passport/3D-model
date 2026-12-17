@@ -14,8 +14,9 @@ How to write the prompt and the agent's one-shot procedure: `docs/ONESHOT.md`. T
 
 ## Files that drive it
 - `printers/<id>.conf` — `BED=WxH`, `MAX_Z`, `NOZZLE`, `MAX_BED_C`, `ENCLOSED`, `MATERIALS`, `MIN_MARGIN`, and the print setup the time model uses:
-  `PRINT_LAYER`, `PRINT_LINE`, `PRINT_FLOW` (filament max volumetric speed, mm³/s), `TIME_CALIB` (from `time_calib.py`), `PLATE_MAX_H` (owner's
-  hard limit, by Studio), `PLATE_TARGET_H` (cap given to the packer, below the limit by the model's error), `FILAMENT` (preset in the 3MF template).
+  `PRINT_LAYER`, `PRINT_LINE`, `PRINT_FLOW` (filament max volumetric speed, mm³/s), `TIME_CALIB` and `PLATE_SETUP_H` (fitted by `time_calib.py`:
+  Studio h = calib x model + setup per plate), `PLATE_SOFT_H` (owner's soft per-plate limit: reported, not enforced), `PLATE_TARGET_H` (hard cap
+  for the packer; empty = none, the default: fewest plates = least total time, hours evened out), `FILAMENT` (preset in the 3MF template).
   Add a file to support another printer.
 - `projects/<p>/build.conf` — `SCAD`, `MODE_VAR`, `MODES`, `PARTS` (render_part values), `PRINTER`,
   `AUTOPACK` (one line per 3MF: `name|margin_mm|gap_mm|step_deg|items`) -> parts are nested onto as few plates as possible, see `docs/PLATE_PACKING.md`.

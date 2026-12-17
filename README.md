@@ -22,7 +22,8 @@ tools/pipeline.sh projects/phone-stand                # spec -> build -> verify 
 tools/pipeline.sh projects/fresnel-300mm-bezel build  # one stage
 ```
 Every build checks each part is watertight, fits the A2L bed and **prints without supports** (`overhang_scan.py`), and every
-auto-packed plate stays under ~5.0 h of calibrated model time (owner rule: no plate over 6 h). `tools/selftest.sh` checks the toolchain.
+3MF is packed for the **least total print time** (owner rule): fewest plates, hours evened out, parts square and centred on each plate;
+6 h per plate is a soft limit (reported). Hours are calibrated against a real Studio slice. `tools/selftest.sh` checks the toolchain.
 
 Print files land in `projects/<name>/exports/<mode>/*.3mf` (open in Bambu Studio). OpenSCAD is found by
 `tools/scad.sh` (`$OPENSCAD`, the macOS snapshot app, `openscad-nightly`, then `openscad`).

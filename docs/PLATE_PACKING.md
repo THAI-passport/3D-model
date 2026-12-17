@@ -25,6 +25,10 @@ stays clear of its neighbours; two neighbouring brims may meet, Studio merges th
 Silhouettes and rotated masks are cached on disk by STL hash in `$PACK_CACHE` (default `~/.cache/3dmodel-pack/`), so a rerun skips the
 rasterising. Each plate gets a name from its biggest parts ("2x stand upright, 2x stand skid +12 small"), written to `plates.txt` and
 used by `make_bambu_project.py --names` as the plate name in Studio, and a print-time and filament estimate per part (below).
+**Dec 17 (owner): least total time.** No `--max-hours`: each section goes on the fewest plates; then `--balance` lowers a cap step by
+step while the plate count stays the same, so the hours are even (same total); then `tidy` re-places each plate's parts largest first as
+one compact group, square to the bed (0/90, else 45, else 15 deg steps, else the packed layout), and centres the group on the bed.
+`--setup` = hours per plate fitted by `time_calib.py` (0.18 h). The rest of this section is the older capped method, kept for reference.
 **Print time** (Dec 16): `--profile "name:walls:top_bottom:infill% ..."` (default 3:4:15), `--layer` (0.24), `--flow` (max volumetric
 flow, mm3/s; 12 = generic PETG) drive a volumetric model: wall volume = side area x walls x 0.45 mm, top/bottom = flat area x layers x
 layer height, the rest x infill; each printed at min(speed x line area, flow) x 0.8, plus 2 s per layer and 15 min per plate. Uncalibrated

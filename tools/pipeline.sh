@@ -31,6 +31,7 @@ for st in $STAGES; do
           else python3 "$HERE/make_bambu_project.py" "$PROJ/exports/$m/$name.3mf" --bed "$BED" "${files[@]}"; fi
         done
         # auto-packed multi-plate files (see build.conf AUTOPACK)
+        packcache="$(mktemp -d)"
         extra_var="EXTRA_$m"; extra="${!extra_var:-}"
         while IFS='|' read -r name margin gap step items; do
           [ -n "$name" ] || continue
@@ -48,16 +49,23 @@ for st in $STAGES; do
             [ -n "${section// /}" ] || continue
             sec=$((sec + 1)); mkdir -p "$tmp/s$sec"
             # tokens --opt=value are pack_parts options (--brim=5 --tries=6); PACK_OPTS / PACK_GROUPS apply to every line;
-            # the print-time model and the per-plate cap come from the printer profile (PRINT_* / TIME_CALIB / PLATE_TARGET_H)
+            # the print-time model comes from the printer profile (PRINT_* / TIME_CALIB / PLATE_SETUP_H); PLATE_TARGET_H, if set, is a hard
+            # per-plate cap; empty = fewest plates (least total time) with the hours evened out (pack_parts --balance)
             args=(); opts=()
             [ -n "${PRINT_LAYER:-}" ] && opts+=(--layer "$PRINT_LAYER" --line "${PRINT_LINE:-0.42}" --flow "${PRINT_FLOW:-8}" --calib "${TIME_CALIB:-1}")
+            [ -n "${PLATE_SETUP_H:-}" ] && opts+=(--setup "$PLATE_SETUP_H")
             [ -n "${PLATE_TARGET_H:-}" ] && opts+=(--max-hours "$PLATE_TARGET_H")
             opts+=(${PACK_OPTS:-}); [ -n "${PACK_GROUPS:-}" ] && opts+=(--groups "$PACK_GROUPS")
             [ -n "${PRINT_PROFILE:-}" ] && opts+=(--profile "$PRINT_PROFILE")
             opts+=(${lineopts[@]+"${lineopts[@]}"})
             for it in $section; do args+=("$PROJ/exports/$m/${it%%:*}.stl${it#"${it%%:*}"}"); done
             [ $sec -gt 1 ] && echo "   -- then"
-            python3 "$HERE/pack_parts.py" --out "$tmp/s$sec" --bed "$BED" --max-z "${MAX_Z:-1000}" --margin "$margin" --gap "$gap" --step "$step" "${opts[@]}" "${args[@]}"
+            # the same section with the same options (e.g. bezel_only = the first section of print_a2l) is packed once per run
+            key="$(printf '%s\n' "$m" "$BED" "$margin" "$gap" "$step" "${opts[@]}" "${args[@]}" | shasum | cut -c1-16)"
+            if [ -d "$packcache/$key" ]; then cp "$packcache/$key"/* "$tmp/s$sec"/; echo "   (same section as an earlier package: reused)"; cat "$tmp/s$sec/plates.txt" | sed 's/^/   /'
+            else python3 "$HERE/pack_parts.py" --out "$tmp/s$sec" --bed "$BED" --max-z "${MAX_Z:-1000}" --margin "$margin" --gap "$gap" --step "$step" "${opts[@]}" "${args[@]}" \
+                   && mkdir -p "$packcache/$key" && cp "$tmp/s$sec"/* "$packcache/$key"/
+            fi
             cat "$tmp/s$sec/plates.txt" >> "$tmp/names.txt"; plates+=("$tmp/s$sec"/plate_*.stl)
           done <<< "${exp//>>/$'\n'}"
           python3 - "$PROJ/exports/$m/$name.layout.png" "$tmp"/s*/layout.png <<'PY'
@@ -66,10 +74,12 @@ ims = [cv2.imread(p) for p in sys.argv[2:]]; w = max(i.shape[1] for i in ims)
 cv2.imwrite(sys.argv[1], np.vstack([cv2.copyMakeBorder(i, 0, 6, 0, w - i.shape[1], cv2.BORDER_CONSTANT, value=(255, 255, 255)) for i in ims]))
 PY
           python3 "$HERE/make_bambu_project.py" "$PROJ/exports/$m/$name.3mf" --bed "$BED" --names "$tmp/names.txt" ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} "${plates[@]}"
-          awk -v n="$m/$name" '{ if (match($0, /~[0-9.]+ h/)) { h += substr($0, RSTART + 1, RLENGTH - 3); k++ } }
-               END { printf "   %s: %d plates, ~%.1f h in all (calibrated model, longest plate <= PLATE_TARGET_H)\n", n, k, h }' "$tmp/names.txt"
+          awk -v n="$m/$name" -v soft="${PLATE_SOFT_H:-0}" -v cap="${PLATE_TARGET_H:-}" '{ if (match($0, /~[0-9.]+ h/)) { x = substr($0, RSTART + 1, RLENGTH - 3); h += x; k++; if (x > mx) mx = x; if (soft > 0 && x > soft) o++ } }
+               END { printf "   %s: %d plates, ~%.1f h in all, longest %.1f h (calibrated model)%s%s\n", n, k, h, mx,
+                     (cap != "" ? ", cap " cap " h" : ", no per-plate cap: fewest plates"), (o ? sprintf("; %d plate(s) over the %g h soft limit", o, soft) : "") }' "$tmp/names.txt"
           rm -rf "$tmp"
         done <<< "${AUTOPACK:-}"
+        rm -rf "$packcache"
       done ;;
     *) echo "unknown stage $st"; exit 1 ;;
   esac

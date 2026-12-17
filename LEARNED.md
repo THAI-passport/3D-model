@@ -1,0 +1,55 @@
+# LEARNED.md — skills and tricks that worked in this repo
+
+Short, reusable lessons from real work here (OpenSCAD parts for a Bambu Lab A2L, PETG). Each one cost time once.
+Read this with `AGENTS.md` before a new part. Add to it when something non-obvious works or fails, with the date.
+
+## Print time (Dec 17)
+- **Calibrate against a real Studio slice; never trust the volumetric model alone.** At 8 mm³/s the model was within 15 % (factor 1.05);
+  at 12 mm³/s it read ~30 % low. A faster flow cap makes the fixed costs (acceleration, outer-wall speed, travel) weigh more, so a
+  factor fitted at one flow does not carry to another. Re-fit after any change in flow, profile or printer.
+- **Fit two numbers, not one:** `Studio h = k x model + setup x plates` (`tools/time_calib.py`). With one factor, a 24-minute plate
+  holding one small part was 37 % off; with the setup term (0.18 h per plate) every plate fell within 8 %. A plate with a single tiny
+  part is the best measurement of per-plate overhead you will ever get: keep it in the data.
+- **Keep every slice as a block in `verify/studio_slices.txt`** (settings line + `h:mm  part:count ...` per plate). When a part changed
+  after a slice, add `rebuild=part defines=x=old` so the old geometry is rebuilt as sliced. A parameter switch that rebuilds the old
+  version (`cover_latch_n=0`) keeps old calibration data valid.
+- **Read plate contents from the 3MF, not memory:** `Metadata/model_settings.config` lists each plate's objects in order.
+- **Total hours is the objective, and packing barely moves it.** Hours ≈ plastic volume / flow + 0.18 h per plate. Repacking 6 plates
+  into 5 saves one setup (~11 min), nothing more. A per-plate cap only adds plates. Real savings come from volume
+  (infill, walls, solid parts, geometry), or from flow if the filament can take it.
+- **Same plate count → even out the hours** (lower a cap until the count would rise). Total unchanged, but no 11 h + 2 h pairs, which
+  matters when nothing may print after 20:00.
+
+## Plate packing
+- First-fit + "hug the walls" scoring packs tightly but looks messy (parts in corners, odd angles, empty middle). Do a **tidy pass**
+  per plate after the plate contents are fixed: largest part first in a corner, every next part where the group's bounding box grows
+  least, square angles (0/90) first, then 45, then 15 deg, else keep the packed layout. Then **centre the group** on the bed. The first
+  version placed the first part in the bed centre, which left no room for the second big part: start from a corner, centre at the end.
+- Ring halves need free-angle nesting (two half-rings share a plate only nested); the tidy pass falls back to the packed layout there.
+- Packing is slow (~6 min per section at 1 deg steps with 6 orderings and the balance search). Pack a section once per run and reuse it
+  for packages that repeat it (`bezel_only` = first section of `print_a2l`): give them the same margin/gap/step.
+- A layout preview must show the same positions as the 3MF. If the 3MF centres the group, centre it before drawing.
+
+## Gates and checks
+- **OpenSCAD writes no file for an empty result.** A check that reads the output must `rm -f` it first, or it reports the previous
+  run's volume (run_interference.sh did, until Dec 17).
+- **Every gate gets a positive control** that must fail: an overlap the interference check must see, a thin pad the strength check
+  must reject, a corner-hugging layout the centring test must flag. An empty / passing result means nothing without one.
+- Coplanar contact gives ~0 mm³ intersections: treat |vol| < 1 mm³ as contact.
+- Sweep any sliding or snapping motion in steps (`zz`, `tw`) and look at the volume at each step: it shows where a snap nose rides
+  over a rim (intentional) and where it is home with play (must be empty).
+
+## Design
+- **A sun block / light cover must have no through-slit.** Light through a slit is still focused by the lens; ~0.1 W in a 1 mm spot
+  burns. Put flexures and snap arms outside the disc.
+- Snap arms: in-plane (XY) arcs extruded along Z, so they flex along the layers. Strain ≈ 1.5·t·y/L²; keep under 2.5 % for PETG.
+  Two diametric latches hold a disc that sits flat on a face (it cannot rock about the latch axis).
+- Check strength across layers separately (~20 MPa PETG in Z vs ~45 MPa in XY, assumed) and count only the perimeters the 3MF prints.
+- Hand calcs go in `verify/*.py` with a gate and a positive control, run by `verify/run_all.sh`, so a later edit cannot silently break them.
+
+## Shell / tooling
+- zsh does not word-split `$var`: a loop over a space-separated part list must run under `bash -c` (or use arrays).
+- When editing a file with string splices in Python, compute indexes **after** earlier replacements; an index taken before a doc edit
+  cut a function in half (time_calib.py, Dec 17). Prefer exact `replace` with a `count == 1` assert.
+- A long pipeline (`tools/pipeline.sh`, ~1 h for 2 modes x 6 packages) runs in the background; write its log to the scratchpad and
+  end with `echo "exit $?"` so the result is unambiguous.

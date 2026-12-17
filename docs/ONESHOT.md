@@ -12,7 +12,7 @@ Hardware: <none | e.g. 4x M3x12 + nuts, 2x 608 bearings>
 Loads: <what it holds, how heavy, any motion>
 Where: <indoor / outdoor / near heat>
 Material: PETG (default) | PLA | TPU
-Print budget: <total hours you accept>, plates <= 6 h each (default), supports: none (default)
+Print budget: <total hours you accept> (default objective: least total hours; plates ~6 h soft), supports: none (default)
 Look: <any shape or style constraints>
 Variants: <e.g. screw version and tool-less version>
 ```
@@ -35,7 +35,7 @@ Measured dimensions matter most. A guessed mating size is the most common reason
    - **spec**: scadlint (selector ↔ build.conf, no absolute paths, asserts present)
    - **build**: every STL watertight, inside the bed, and passing the support scan
    - **verify**: project checks
-   - **package**: plates ≤ `PLATE_TARGET_H`, margins ≥ 3.5 mm
+   - **package**: fewest plates (least total hours), hours evened out, parts square and centred, margins ≥ 3.5 mm; plates over `PLATE_SOFT_H` reported
 5. Fix every FAIL in the SCAD, not in the gate. The support scan gives x/y/z for each problem. A `SUPPORT_EXCEPTIONS` entry needs a
    reason in `docs/`.
 6. Report to the user:
@@ -49,7 +49,7 @@ Measured dimensions matter most. A guessed mating size is the most common reason
 Ask first, before designing, when:
 - a mating dimension or hardware spec is missing and no standard part implies it;
 - the part cannot fit the bed in one piece (it then needs a split and a joint design);
-- the user's budget (hours, ≤ 6 h plates) cannot be met at the requested size; say what would have to change.
+- the user's total-hours budget cannot be met at the requested size; say what would have to change.
 
 ## Self-check of the toolchain
 `tools/selftest.sh` builds the template project end to end in a temp copy. It also checks that scadlint and the support-scan gate

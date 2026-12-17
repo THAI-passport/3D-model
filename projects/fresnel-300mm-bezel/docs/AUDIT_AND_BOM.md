@@ -47,7 +47,7 @@ Superseded v1 package: `../legacy/v1_package/`.
 | Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
 | Printed stand lock pin | 2 | 2 | `stand_pin.stl`, 7 mm square, pushed in turned 45° |
 | Printed lens cover | 1 | 1 | `lens_cover.stl`, D301 x 1.2 mm solid disc + 4 mm plug ring that presses into the front ring's lens window (6 ribs, 0.10 mm interference) + **two snap latches** that hook over the front ring's back face at 45° / 225° (between the brackets). It is the sun block that stops the lens burning when not in use: **opaque** light PETG (white/cream/light grey, not natural or clear), fitted from the sun side. Hold calculated, not tested (section 7) |
-| Printed plates | 6: bezel 2 + stand 3 + lens cover 1 | same (6, ~22.4 h) | PETG at 12 mm³/s (untested), lean profile; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 6 in one project), each plate ≤ 5.0 h calibrated model time (owner: ≤ 6 h in Studio), about 22.3 h total in Mode A; supports off except the Mode B groove lip (section 7) |
+| Printed plates | 5: bezel 2 + stand 2 + lens cover 1 | same (5, ~29.1 h) | PETG at 12 mm³/s (untested), lean profile; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 5 in one project), packed for the least total time (owner, Dec 17; 6 h per plate is soft), about 29.1 h total in Mode A (calibrated on a 12 mm³/s Studio slice, ±10 %), stand plates 6.8 / 6.5 h; supports off except the Mode B groove lip (section 7) |
 
 ## 4. Assembly
 **Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),

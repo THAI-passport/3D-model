@@ -8,15 +8,15 @@ Prompt and requirements: `spec.md`.
 ## Print on the A2L
 - **First, check your PETG really runs 12 mm³/s** (Studio: *Calibration → Max volumetric speed*, about 10 min). The 3MFs are set to 12 (the
   preset says 8) and the times below assume it; if it fails, see "Filament flow" in `docs/PRINT_SETTINGS_AND_LIMITS.md`.
-- Print in this order, each plate **≤ 5.0 h calibrated model time** (owner rule: no plate over 6 h in Studio):
-  **`bezel_only.3mf`** (2 plates: 4.9 + 3.7 h), then **`stand_only.3mf`** (3 plates: 5.0 + 4.9 + 0.4 h), then **`cover_only.3mf`** (1 plate, 3.4 h).
-  `print_a2l.3mf` is the same 6 plates in one Bambu Studio project, in that order (~22.3 h, ~0.80 kg).
-  At 6-12 h a day that is about 2-3 days on long days (bezel on day 1), 6 days at one plate a day.
-- Times are Mode A, lean profile, 12 mm³/s, from `tools/pack_parts.py` calibrated on the owner's Dec 17 Studio slice (±15 % per plate at
-  8 mm³/s; **12 mm³/s not calibrated yet**): **read Studio's time before starting a plate.**
-  Each part is its own named object with its own walls/infill in the 3MF. Bed margin >= 4.7 mm on every plate, measured from the 3MF;
+- Packed for the **least total print time** (owner, Dec 17): fewest plates, hours evened out, parts square and centred; 6 h per plate is soft.
+  Print in this order: **`bezel_only.3mf`** (2 plates: 5.8 + 5.6 h), then **`stand_only.3mf`** (2 plates: 6.8 + 6.5 h), then **`cover_only.3mf`**
+  (1 plate, 4.4 h). `print_a2l.3mf` is the same **5 plates** in one Bambu Studio project, in that order (**~29.1 h**, ~0.79 kg).
+  The two stand plates run over 6 h: start them in the morning (nothing after 20:00). At one plate a day that is 5 days.
+- Times are Mode A, lean profile, 12 mm³/s: calibrated model = 1.418 x model + 0.18 h per plate, fitted to the owner's Dec 17 Studio slice of
+  the previous 6-plate file (29.3 h; every plate within 8 %). The new layout itself has **not been sliced yet**: read Studio's time per plate.
+  Each part is its own named object with its own walls/infill in the 3MF. Bed margin >= 5.3 mm on every plate, measured from the 3MF;
   `<mode>/print_a2l.layout.png` shows the layout. Per-part settings, the time model and what would make it faster: `docs/PRINT_SETTINGS_AND_LIMITS.md`.
-- `print_a2l_brim.3mf` — 8 plates (~23.0 h) with room for a 5 mm brim round every part (recommended for the PETG half rings). `print_a2l_roomy.3mf` — 8 plates, >= 7.8 mm margin.
+- `print_a2l_brim.3mf` — 7 plates (~29.4 h) with room for a 5 mm brim round every part (recommended for the PETG half rings). `print_a2l_roomy.3mf` — 7 plates (~29.5 h), >= 9.5 mm margin.
   Single-part 3MFs too. `plate_1-3.3mf` are the old hand layouts, kept for reference only: plate 2 is ~8.7 h, so do not use them.
 - Layouts come from `AUTOPACK` in `build.conf`; method and limits: `../../docs/PLATE_PACKING.md`; open work: `docs/TODO_OPUS_PRINT_TIME.md`
   (your Dec 17 answers and what was done) and `docs/TODO_OPUS_PLATES.md`. **Not verified:** opening these 3MFs in the Studio GUI, slicing them, printing.

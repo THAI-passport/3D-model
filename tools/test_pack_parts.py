@@ -3,7 +3,10 @@
 1. a normal pack of simple boxes verifies (no overlap, margins, gap) and honours a group;
 2. POSITIVE CONTROL: two parts forced onto overlapping positions must be rejected by the 0.5 mm re-check;
 3. POSITIVE CONTROL: a part forced past the requested bed margin must be rejected;
-4. a print-time cap (--max-hours) splits plates that would fit by area, and every plate stays under it."""
+4. a print-time cap (--max-hours) splits plates that would fit by area, and every plate stays under it;
+5. without a cap, balancing keeps the fewest plates and its longest plate is no longer than the plain pack's;
+6. tidy: every plate's group is centred on the bed (left = right and top = bottom margin within 1.5 mm), and the
+   rectangular boxes come out square to the bed (0/90/180/270 deg); POSITIVE CONTROL: with tidy off the group is off-centre."""
 import os, sys, tempfile, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('PACK_CACHE', tempfile.mkdtemp(prefix='packcache_'))
@@ -39,4 +42,19 @@ capped, _ = pp.pack([B + ':4'], 330, 320, 5, 3, 15, 325); pp.MAX_H = None
 hrs = [round(pl.hours, 2) for pl in capped]
 print('time cap: %d plate(s) free, %d with a cap of %.2f h, plate hours %s' % (len(free), len(capped), pp.PLATE_SETUP_H + 2.5 * one, hrs))
 ok &= len(free) == 1 and len(capped) == 2 and max(hrs) <= pp.PLATE_SETUP_H + 2.5 * one + 1e-9
+pp.BALANCE = False; plain, _ = pp.pack([A + ':3', C + ':10'], 330, 320, 5, 3, 15, 325)
+pp.BALANCE = True;  bal, _ = pp.pack([A + ':3', C + ':10'], 330, 320, 5, 3, 15, 325)
+hp, hb = [round(pl.hours, 2) for pl in plain], [round(pl.hours, 2) for pl in bal]
+print('balance: plain %s -> balanced %s' % (hp, hb)); ok &= len(bal) == len(plain) and max(hb) <= max(hp) + 1e-9
+cen_ok = True; sq_ok = True
+for pl in bal:
+    m = np.concatenate([pp.placed_tris(q, a_, v).reshape(-1, 3) for q, a_, v in pl.items])
+    lo_, hi_ = m[:, :2].min(0), m[:, :2].max(0)
+    cen_ok &= abs(lo_[0] - (330 - hi_[0])) < 1.5 and abs(lo_[1] - (320 - hi_[1])) < 1.5
+    sq_ok &= all(abs(a_ % 90) < 1e-6 for _, a_, _ in pl.items)
+print('tidy: group centred %s, boxes square %s' % (cen_ok, sq_ok)); ok &= cen_ok and sq_ok
+pp.TIDY = False; raw, _ = pp.pack([A + ':3', C + ':10'], 330, 320, 5, 3, 15, 325); pp.TIDY = True     # control: untidied packs hug a corner
+m = np.concatenate([pp.placed_tris(q, a_, v).reshape(-1, 3) for q, a_, v in raw[0].items]); lo_, hi_ = m[:, :2].min(0), m[:, :2].max(0)
+ctl = abs(lo_[0] - (330 - hi_[0])) >= 1.5 or abs(lo_[1] - (320 - hi_[1])) >= 1.5
+print('control tidy off -> group off-centre:', ctl); ok &= ctl
 print('RESULT:', 'PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)

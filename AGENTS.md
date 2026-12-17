@@ -1,6 +1,7 @@
 # AGENTS.md — 3D-printed mechanical parts (OpenSCAD) workspace
 
 Instructions for AI coding agents (Claude Code, Codex, etc.) working in this repo.
+**Read `LEARNED.md` too** (tricks and pitfalls from past work); add to it when you learn something non-obvious.
 Humans: see `README.md`. `CLAUDE.md` just points here.
 
 ## What this repo is
@@ -23,9 +24,9 @@ defaults you chose) before the SCAD. A stage's gate must pass before the next st
 
 ## Repo layout (every project follows this)
 ```
-AGENTS.md  CLAUDE.md  README.md
+AGENTS.md  CLAUDE.md  README.md  LEARNED.md (skills / tricks learned)
 printers/<id>.conf          printer profile: BED, MAX_Z, NOZZLE, MAX_BED_C, ENCLOSED, MATERIALS, MIN_MARGIN,
-                            PRINT_LAYER/LINE/FLOW, TIME_CALIB, PLATE_MAX_H, PLATE_TARGET_H, FILAMENT (time model + owner's plate rule)
+                            PRINT_LAYER/LINE/FLOW, TIME_CALIB, PLATE_SETUP_H, PLATE_SOFT_H, PLATE_TARGET_H (empty = no cap), FILAMENT (time model + owner's plate rule)
 lib/printlib.scad           shared helpers: fits, hw(m) metric hardware, teardrops, bridged_counterbore, nut/insert holes, foot chamfer, snap_strain
 tools/                      generic helpers, project-independent
   pipeline.sh               stage driver (spec/build/verify/package)
@@ -64,10 +65,12 @@ for the project you touched, then commit and push. Never commit secrets or perso
 Exports (STL/3MF) are meant to be committed and kept forever.
 
 ## Open TODO briefs
-`projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) and `docs/TODO_OPUS_PRINT_TIME.md` (cut total print hours; constraints: total hours is the metric, <= 6 h per plate, no printing after 20:00, mostly printed, supports per object).
+`projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) and `docs/TODO_OPUS_PRINT_TIME.md` (cut total print hours; constraints: **total hours is the metric**, 6 h per plate is soft (may run a bit over), no printing after 20:00, mostly printed, supports per object).
 **Print-time status (2026-12-17):** T0-T5 and T7 done. The owner answered: flow 12 mm3/s ("probably", untested: calibrate first),
 lean profile approved (`PRINT_PROFILE_LEAN`), per-object settings kept, the lens cover is a **sun block** (keep it opaque and >= 1.2 mm), 6-12 h of printing a day.
 T6 (headless slice) is still open.
+**Owner, Dec 17 (revised): minimise TOTAL print time for all parts; 6 h per plate is not a hard limit.** Packing = fewest plates (each costs
+`PLATE_SETUP_H`), hours evened out between them, every plate laid out square and centred. Calibrated on the owner's 12 mm3/s Studio slice.
 
 ## Toolchain
 - OpenSCAD **snapshot with Manifold** (`brew install --cask openscad@snapshot`; the plain `openscad`
@@ -102,8 +105,16 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
 ## Print rules the gates enforce (numbers in `docs/DESIGN_RULES_A2L.md`)
 - Support scan in every build: no island, no cantilever > 2 mm; bridges > 10 mm are reported. A part that cannot comply goes in
   `SUPPORT_EXCEPTIONS` with its reason in the project's docs, and supports are then enabled for that object only.
-- Plates: <= 6 h by Studio (owner); the packer caps calibrated model hours at `PLATE_TARGET_H`. Total hours is what to minimise,
-  and at a flow cap (8-12 mm3/s) that means less plastic. Report hours as "calibrated model, +-15 %" until Studio has sliced them.
+- **Total print hours for all parts is THE objective (owner, Dec 17).** Per plate, 6 h is a soft limit (`PLATE_SOFT_H`): plates may run a bit
+  over and are reported, never split just to stay under it (each extra plate costs `PLATE_SETUP_H`, ~11 min, for nothing). The packer has no
+  per-plate cap (`PLATE_TARGET_H` empty): fewest plates per section, then the hours evened out between those plates (`--balance`, same total;
+  a plate must still end before 20:00, so avoid 10 h + 2 h pairs). Beyond plate count, hours come from plastic: at a flow cap (8-12 mm3/s)
+  less volume = less time, so cut volume (profile, wall/infill, geometry) to cut hours.
+- Plate layout: parts square to the bed (0/90 deg) where they fit, grouped compactly and centred on the bed (`pack_parts.py` tidy pass);
+  nested free angles only where the parts cannot fit otherwise (ring halves). Never leave a plate with a part alone in a corner.
+- Time model = `TIME_CALIB` x model + `PLATE_SETUP_H` per plate, fitted by `tools/time_calib.py` to the newest Studio slice in
+  `verify/studio_slices.txt` (one block per slice; the last block counts). Report hours as "calibrated model, +-10 %" and add every new
+  Studio slice the owner sends as a new block.
 - Material PETG, light colour. PETG parts >= 250 mm in both axes: brim >= 5 mm (`print_a2l_brim`) or mouse ears.
 
 ## Workflow for any new or changed part
