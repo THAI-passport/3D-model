@@ -57,7 +57,7 @@ check Studio's time. If it reads over 6 h, lower `--max-hours` in `build.conf` `
   so they are unchanged.
 - **Skid ends 15 mm tall** (was 30) outside the middle 144 mm round the post: the ends only carry the stand's own weight and a hand push.
   A 50 N push at the tip gives about 1.3 MPa there; PETG takes tens of MPa. The ends bend about 8x more easily, so a twisted table shows
-  as a rocking foot sooner. Tipping margin is unchanged (3.5x, need 2).
+  as a rocking foot sooner. Tipping margin goes from 4.2x to 3.5x (need 2; `stand_check.py`, the lighter stand moves the centre of mass 6.7 mm further off centre).
 - **Ties 15 mm tall** (was 30): they only space the two stands apart. They are about 8x less stiff in the vertical direction, so the frame
   can rack a little more front to back if knocked. Wind load still goes into the ballast, not the ties.
 - **Post wall 12 mm** (was 16): a bigger lightening window. The post carries the ring in compression and the knob clamp, both small
@@ -76,7 +76,7 @@ Assumed loads (`mass_*` in the SCAD): 300 mm PMMA Fresnel 2.8 mm thick = 235 g (
 - **Rail bracket tower:** worst rail + target bending at +60° is about 0.5 N·m → 0.13 MPa in the 5 mm socket walls; a 5 N knock at the rail
   tip → 0.5 MPa. PETG is good for tens of MPa. Not a concern.
 - **Tilt lock:** 3.3x the gravity torque at 1 N·m knob torque (`stand_check.py`).
-- **Indoors / still air: yes.** Tipping margin 4.2x.
+- **Indoors / still air: yes.** Tipping margin 3.5x.
 
 ## Wind (outdoors)
 Whole assembly about 2.2 kg. Wind on the 330 mm ring (Cd 1.17), acting at the 280 mm pivot height, against the skid half-length minus the

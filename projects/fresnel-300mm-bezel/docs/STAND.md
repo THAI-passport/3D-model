@@ -43,8 +43,8 @@ nuts. 6. Set the angle, tighten the knobs by hand (about 1 N·m; no more than 1.
 | Moving parts ∩ table | 0 mm³ at every angle; rail tip 26.2 mm above the table at +60 |
 | Stand parts ∩ each other (posts, skids, pins, ties, knobs) | empty for every pair; stand volume = sum of its parts |
 | Positive controls | slot/pin clearance -0.3 → post∩skid 3654, pin∩skid 363, pin∩post 225 mm³; tilt 75 → 37056 mm³ into the table; ring shifted 4 mm → 1446 mm³ into the stand (all caught) |
-| Masses (PETG, infill factor 0.6) | tilting part 955 g; stand 1208 g |
-| Tipping | worst combined CoM 35.8 mm off centre at 35°, skid half-length 150 → **margin 4.2x** (gate 2.0) |
+| Masses (PETG, infill factor 0.6) | tilting part 955 g; stand 869 g (after the Dec 16 weight cut) |
+| Tipping | worst combined CoM 42.5 mm off centre at 35°, skid half-length 150 → **margin 3.5x** (gate 2.0; was 4.2x before the lighter stand) |
 | Friction lock (μ 0.3, K 0.2) vs gravity torque | 1.6x at 0.5 N·m, **3.3x at 1.0** (gate 2.0), 4.9x at 1.5 N·m |
 | Bed fit | post 17 mm margin, skid 10 mm (single parts); all stand parts pack with the bezel, see `docs/PLATE_PACKING.md` |
 | Hand calcs | post in skid slot, 20 N side push at the pivot: ≈6.9 MPa in the 7.8 mm slot wall, across layer lines (PETG z-strength is roughly half its ~45 MPa in-plane value, so ≈3x); nut-wall shear ≈1.5 MPa at 600 N |
