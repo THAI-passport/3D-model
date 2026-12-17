@@ -33,6 +33,6 @@ The lens itself is bought, not printed.
 - Pivot: M8x45 ISO 4017 bolt through the upright into a captive M8 nut in each trunnion; a printed 6-lobe knob is the
   friction lock (no metal tilt brake). Tilt range -30..+60 deg. Pivot height 280 mm.
 - Stand = 2 posts that drop into 2 skids (locked by printed pins) + 2 ties (each tie is 2 printed halves joined by a bowtie key)
-  that slide into dovetail channels in the skids. Every part fits a 330 x 320 plate together with others (6 plates for everything incl. the lens cover, in the order bezel >> stand >> cover, each ≤ 5.0 h calibrated model time, ~22.0 h in all, Mode A, lean profile at 12 mm³/s (owner, Dec 17; flow untested); the first real Studio slice of the old 5-plate layout, Generic PETG 0.20 mm, gave 6:00 / 7:39 / 7:07 / 7:55 / 5:13 = 33.9 h, which broke the 6 h rule; see `docs/TODO_OPUS_PRINT_TIME.md`).
+  that slide into dovetail channels in the skids. Every part fits a 330 x 320 plate together with others (6 plates for everything incl. the lens cover, in the order bezel >> stand >> cover, each ≤ 5.0 h calibrated model time, ~22.3 h in all, Mode A, lean profile at 12 mm³/s (owner, Dec 17; flow untested); the first real Studio slice of the old 5-plate layout, Generic PETG 0.20 mm, gave 6:00 / 7:39 / 7:07 / 7:55 / 5:13 = 33.9 h, which broke the 6 h rule; see `docs/TODO_OPUS_PRINT_TIME.md`).
 - Tripod boss kept on the ring (it does not clash with the stand).
 - PETG at 250 C nozzle / 70 C bed (A2L max bed 80 C).

@@ -178,8 +178,8 @@ Dec 17, Opus 5.5. Numbers are from the repo at this commit. "Model" = `pack_part
 | 1. PETG at 12 mm³/s? | "probably can handle it" | `PRINT_FLOW=12`; the 3MF template carries 12 (`set_filament.py --flow 12`). **Not tested.** Run Studio's max volumetric speed calibration before plate 1 (README). Per-plate cap lowered 5.3 → 5.0 h until a 12 mm³/s slice confirms the model |
 | 2. Lean profile? | acceptable | T3: `PRINT_PROFILE_LEAN` is the default, `PRINT_PROFILE_STANDARD` kept as the switch. Skid slot checked by `verify/layer_strength.py`: 4.2x at 3 walls |
 | 3. Per-object settings in the 3MF? | yes | unchanged: every object carries its walls/infill |
-| 4. What is the cover for? | stop the lens burning things when not in use | thinner-cover lever **dropped**. The cover is a sun block: stays 1.2 mm solid (asserted), opaque PETG only, fitted from the sun side. The friction hold is not calculated (README, AUDIT section 7) |
-| 5. Hours per day? | 6-12 | plates stay ≤ 6 h each (cap 5.0 h model), so 1-2 plates a day: bezel on day 1 (4.9 + 3.7 h), stand on day 2 (5.0 + 4.9 + 0.4 h), cover on day 3 (3.1 h) on 10-12 h days |
+| 4. What is the cover for? | stop the lens burning things when not in use | thinner-cover lever **dropped**. The cover is a sun block: stays 1.2 mm solid (asserted), opaque PETG only, fitted from the sun side. **Latched since Dec 17** (two snap arms over the bezel's back face; `verify/cover_latch_check.py` 3.3x at 15 m/s wind; README, AUDIT section 7) |
+| 5. Hours per day? | 6-12 | plates stay ≤ 6 h each (cap 5.0 h model), so 1-2 plates a day: bezel on day 1 (4.9 + 3.7 h), stand on day 2 (5.0 + 4.9 + 0.4 h), cover on day 3 (3.4 h with the latches) on 10-12 h days |
 
 **T3, lean profile:** see the table in `PRINT_SETTINGS_AND_LIMITS.md` ("What each cut costs").
 - Kept 4 top/bottom layers: Studio's 0.20mm Standard forces ≥ 1.0 mm (5 layers) of top skin anyway, so the brief's "3 top/bottom" would
@@ -201,9 +201,9 @@ Dec 17, Opus 5.5. Numbers are from the repo at this commit. "Model" = `pack_part
 |---|---|---|
 | `bezel_only` | 2 | 8.6 h (4.9 / 3.7) |
 | `stand_only` | 3 | 10.3 h (5.0 / 4.9 / 0.4) |
-| `cover_only` | 1 | 3.1 h |
-| `print_a2l` | 6 | **22.0 h** (was 34.7 h on 8 plates), min margin 4.7 mm |
-| `print_a2l_brim` | 8 | 22.7 h, min margin 8.8 mm |
+| `cover_only` | 1 | 3.1 h (3.4 h with the latches added later on Dec 17) |
+| `print_a2l` | 6 | **22.0 h** (was 34.7 h on 8 plates; 22.3 h with the cover latches), min margin 4.7 mm |
+| `print_a2l_brim` | 8 | 22.7 h (23.0 h with the latches), min margin 8.8 mm |
 
 Where the 12.7 h came from, roughly (each lever modelled on its own): 12 mm³/s about −9.8 h, lean about −1.9 h, skid ends about −0.4 h, two fewer plates −0.5 h of setup.
 - Not verified: the 12 mm³/s flow on the owner's spool, any Studio slice at 12 mm³/s (the 5.0 h cap covers the model reading up to 17 % low),

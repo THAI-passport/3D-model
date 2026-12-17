@@ -46,8 +46,8 @@ Superseded v1 package: `../legacy/v1_package/`.
 | Printed rail wedge | 2 | 2 | bracket + collar |
 | Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
 | Printed stand lock pin | 2 | 2 | `stand_pin.stl`, 7 mm square, pushed in turned 45° |
-| Printed lens cover | 1 | 1 | `lens_cover.stl`, D301 x 1.2 mm solid disc + 4 mm plug ring that presses into the front ring's lens window (6 ribs, 0.10 mm interference), pull tab between two brackets. It is the sun block that stops the lens burning when not in use: **opaque** light PETG (white/cream/light grey, not natural or clear), fitted from the sun side. Hold force not calculated or tested (section 7) |
-| Printed plates | 6: bezel 2 + stand 3 + lens cover 1 | same (6, ~22.1 h) | PETG at 12 mm³/s (untested), lean profile; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 6 in one project), each plate ≤ 5.0 h calibrated model time (owner: ≤ 6 h in Studio), about 22.0 h total in Mode A; supports off except the Mode B groove lip (section 7) |
+| Printed lens cover | 1 | 1 | `lens_cover.stl`, D301 x 1.2 mm solid disc + 4 mm plug ring that presses into the front ring's lens window (6 ribs, 0.10 mm interference) + **two snap latches** that hook over the front ring's back face at 45° / 225° (between the brackets). It is the sun block that stops the lens burning when not in use: **opaque** light PETG (white/cream/light grey, not natural or clear), fitted from the sun side. Hold calculated, not tested (section 7) |
+| Printed plates | 6: bezel 2 + stand 3 + lens cover 1 | same (6, ~22.4 h) | PETG at 12 mm³/s (untested), lean profile; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 6 in one project), each plate ≤ 5.0 h calibrated model time (owner: ≤ 6 h in Studio), about 22.3 h total in Mode A; supports off except the Mode B groove lip (section 7) |
 
 ## 4. Assembly
 **Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),
@@ -114,7 +114,14 @@ Recommended: a brim of at most 5 mm on the half rings only (per object in Studio
 - it must be opaque: light PETG at 1.2 mm solid, pigmented (white/cream/light grey), never natural or clear;
 - it must not be thinned: section 3's "thinner cover" lever is dropped, and the SCAD asserts `cover_t >= 1.2`;
 - it fits from the sun side, so the user never reaches into the focus;
-- friction ribs are its only hold, and the hold force is not calculated or tested.
+- it is **latched** (Dec 17): two snap arms outside the bezel OD (2.5 x 20.65 mm, 40 mm free length, in-plane flex) hook 1.0 mm over the
+  front ring skirt's back face with 0.30 mm axial play. No hole in the disc (a slit would let a focused beam through).
+  Checked in CAD, both modes: seated cover vs lens, rear ring and brackets EMPTY; vs bezel OD only the intentional rib interference (EMPTY
+  with ribs off); nose path sweep: the noses ride over the OD from 0.3 to 19 mm out (intentional snap interference, 25.7 mm³ for both);
+  positive control `-D cover_latch_play=-0.5` non-empty. Latches 11.8° clear of the bracket legs/ears and >= 51 mm inside the stand uprights.
+  Hand calc (`verify/cover_latch_check.py`, Cp 1 wind lift shared by 2 latches, ribs ignored, generic PETG 45 MPa XY / 20 MPa Z):
+  disc edge under the latch 13.5 MPa = 3.3x at 15 m/s (1.9x at 20 m/s), arm across layers 20x, snap strain 0.32 %, ~4 N to open.
+  **Not verified:** a print, real click force, real wind, long-term creep of PETG in the sun (the arms carry no load when nothing pulls).
 
 Radiance argument (not measured): light that a white disc scatters cannot be focused brighter than about π·sin²θ = 0.15 of the disc's
 own brightness. Here sin θ = 150/390 for this 300 mm / 360 mm FL lens, so the focus gets ≤ 0.15 x (transmission) x sun: no hot spot.

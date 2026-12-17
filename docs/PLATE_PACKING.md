@@ -55,7 +55,7 @@ Only Z-rotation, parts stay flat in their print orientation (the SCAD already em
 
 ## Result for the Fresnel bezel (30 parts incl. the lens cover and 4 safety pins / bowtie keys; Dec 16, capped at 5.5 h estimated per plate)
 **Superseded (Dec 17):** current packages are priority-ordered (bezel >> stand >> cover), 12 mm³/s, lean profile, ≤ 5.0 h each: `print_a2l` 6 plates,
-~22.0 h. Current numbers: `projects/fresnel-300mm-bezel/docs/PRINT_SETTINGS_AND_LIMITS.md` (*Time per plate*). The table below is kept as the Dec 16 record.
+~22.3 h. Current numbers: `projects/fresnel-300mm-bezel/docs/PRINT_SETTINGS_AND_LIMITS.md` (*Time per plate*). The table below is kept as the Dec 16 record.
 | package | plates | longest plate (est.) | min margin per plate (from the 3MF, Mode A) |
 |---|---|---|---|
 | `print_a2l` (margin 3.5) | **5** | 5.3 h | 5.1, 5.3, 5.5, 5.0, 5.1 mm |

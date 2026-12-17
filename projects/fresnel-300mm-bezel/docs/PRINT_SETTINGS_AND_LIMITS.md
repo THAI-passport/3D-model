@@ -6,7 +6,7 @@ after 20:00, bezel first, then stand, then lens cover. Measured Dec 17: Studio s
 **33.9 h, 858 g** with plates of 6:00 / 7:39 / 7:07 / 7:55 / 5:13 (three over the limit). The earlier "23.6 h, every plate under 5.5 h" assumed
 0.24 mm layers and 12 mm³/s; the owner's PETG preset is capped at **8 mm³/s**, and at that cap time follows plastic volume, not layer height.
 Owner's answers (Dec 17): flow 12 mm³/s (untested), lean profile approved, 6-12 h of printing a day. The packages are cut to **≤ 5.0 h of calibrated
-model time per plate** and printed in priority order: **6 plates, about 22.0 h** (see *Time per plate*; `docs/TODO_OPUS_PRINT_TIME.md`).
+model time per plate** and printed in priority order: **6 plates, about 22.3 h** (see *Time per plate*; `docs/TODO_OPUS_PRINT_TIME.md`).
 
 Material: **PETG in a light colour** (white / natural / grey), the lens cover too: a dark cover sitting in the sun next to the lens
 gets hot. Not PLA: dark PLA in tropical sun reaches its ~60 °C softening point and the snaps and twist lock creep.
@@ -32,7 +32,7 @@ Lean profile (default since Dec 17), 12 mm³/s; one of each part, calibrated mod
 | Knobs | 3 | 4 / 4 | 20 % | 0.33 h |
 | Tie keys, bowtie keys | 3 | 4 / 4 | 30 % | small |
 | Wedges, safety pins, lock pins | 6 | 6 / 6 | 100 % | small |
-| **Lens cover** (sun block: opaque, keep solid) | 2 | 5 / 5 | 100 % (it is 1.2 mm thick: all solid) | 2.84 h, 117 g |
+| **Lens cover** (sun block: opaque, keep solid) | 2 | 5 / 5 | 100 % (it is 1.2 mm thick: all solid; the latch arms too) | 3.15 h, 128 g (2.84 h / 117 g before the latches) |
 The same values are `PRINT_PROFILE` (= `PRINT_PROFILE_LEAN`) in `build.conf`. **They are now written into the 3MFs per part**: every part is its own named object
 ("stand_skid 3" etc.) carrying its own walls, top/bottom layers and infill, so there is nothing to set by hand. The project-wide default in
 the 3MF is now "Generic PETG @BBL A2L", 0.20 mm, supports off. This per-object metadata follows Bambu Studio's 3MF format but has not been opened in Studio here:
@@ -46,12 +46,12 @@ slice at 8 mm³/s; worst plate after calibration +14.5 % / −7.9 %, so ±15 % t
 |---|---|---|---|---|
 | `bezel_only.3mf` (rings, brackets, trunnions, boss, collar, wedges, pins) | 2 | 8.6 h | 4.9 / 3.7 | 4.7 mm |
 | `stand_only.3mf` | 3 | 10.3 h | 5.0 / 4.9 / 0.4 | 5.8 mm |
-| `cover_only.3mf` | 1 | 3.1 h | 3.1 | 6.6 mm |
-| `print_a2l.3mf` = the three above as one project, same order | 6 | 22.0 h | | 4.7 mm |
-| `print_a2l_brim.3mf` (room for a 5 mm brim) | 8 | 22.7 h | 4.8 / 2.3 / 1.1 / 1.1 / 5.0 / 4.9 / 0.4 / 3.1 | 8.8 mm |
-| `print_a2l_roomy.3mf` (≥ 7 mm from the edge) | 8 | 22.7 h | same split | 7.8 mm |
-Mode B (`minimal_screw_hybrid`): same plates, totals within 0.2 h (`print_a2l` 6 plates / 22.1 h, min margin 4.7 mm; `bezel_only` 8.7 h; brim 8 plates / 22.5 h).
-History: the 5-plate layout was 33.9 h in Studio (8 mm³/s, three plates over 6 h); repacked at 8 mm³/s it was 8 plates / 34.7 h. The drop to 22.0 h
+| `cover_only.3mf` | 1 | 3.4 h | 3.4 | 7.0 mm |
+| `print_a2l.3mf` = the three above as one project, same order | 6 | 22.3 h | | 4.7 mm |
+| `print_a2l_brim.3mf` (room for a 5 mm brim) | 8 | 23.0 h | 4.8 / 2.3 / 1.1 / 1.1 / 5.0 / 4.9 / 0.4 / 3.4 | 8.8 mm |
+| `print_a2l_roomy.3mf` (≥ 7 mm from the edge) | 8 | 23.0 h | same split | 7.8 mm |
+Mode B (`minimal_screw_hybrid`): same plates, totals within 0.2 h (`print_a2l` 6 plates / 22.4 h, min margin 4.7 mm; `bezel_only` 8.7 h; brim 8 plates / 22.8 h).
+History: the 5-plate layout was 33.9 h in Studio (8 mm³/s, three plates over 6 h); repacked at 8 mm³/s it was 8 plates / 34.7 h. The drop to 22.0 h (22.3 h with the Dec 17 cover latches, +0.3 h)
 is 12 mm³/s (about −9.8 h), the lean profile (−1.9 h) and the narrower skid ends (−0.4 h). The 0.4 h stand plate holds the knobs and pins that do
 not fit under the 5.0 h cap; putting the stand and cover in one section would save its 0.25 h setup but finish the stand later.
 The bezel is complete after the first 2 plates (8.6 h). `plate_1-3.3mf` are the old hand layouts, kept for reference; do not use them (> 6 h).

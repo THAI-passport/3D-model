@@ -9,14 +9,14 @@ Prompt and requirements: `spec.md`.
 - **First, check your PETG really runs 12 mm³/s** (Studio: *Calibration → Max volumetric speed*, about 10 min). The 3MFs are set to 12 (the
   preset says 8) and the times below assume it; if it fails, see "Filament flow" in `docs/PRINT_SETTINGS_AND_LIMITS.md`.
 - Print in this order, each plate **≤ 5.0 h calibrated model time** (owner rule: no plate over 6 h in Studio):
-  **`bezel_only.3mf`** (2 plates: 4.9 + 3.7 h), then **`stand_only.3mf`** (3 plates: 5.0 + 4.9 + 0.4 h), then **`cover_only.3mf`** (1 plate, 3.1 h).
-  `print_a2l.3mf` is the same 6 plates in one Bambu Studio project, in that order (~22.0 h, ~0.79 kg).
+  **`bezel_only.3mf`** (2 plates: 4.9 + 3.7 h), then **`stand_only.3mf`** (3 plates: 5.0 + 4.9 + 0.4 h), then **`cover_only.3mf`** (1 plate, 3.4 h).
+  `print_a2l.3mf` is the same 6 plates in one Bambu Studio project, in that order (~22.3 h, ~0.80 kg).
   At 6-12 h a day that is about 2-3 days on long days (bezel on day 1), 6 days at one plate a day.
 - Times are Mode A, lean profile, 12 mm³/s, from `tools/pack_parts.py` calibrated on the owner's Dec 17 Studio slice (±15 % per plate at
   8 mm³/s; **12 mm³/s not calibrated yet**): **read Studio's time before starting a plate.**
   Each part is its own named object with its own walls/infill in the 3MF. Bed margin >= 4.7 mm on every plate, measured from the 3MF;
   `<mode>/print_a2l.layout.png` shows the layout. Per-part settings, the time model and what would make it faster: `docs/PRINT_SETTINGS_AND_LIMITS.md`.
-- `print_a2l_brim.3mf` — 8 plates (~22.7 h) with room for a 5 mm brim round every part (recommended for the PETG half rings). `print_a2l_roomy.3mf` — 8 plates, >= 7.8 mm margin.
+- `print_a2l_brim.3mf` — 8 plates (~23.0 h) with room for a 5 mm brim round every part (recommended for the PETG half rings). `print_a2l_roomy.3mf` — 8 plates, >= 7.8 mm margin.
   Single-part 3MFs too. `plate_1-3.3mf` are the old hand layouts, kept for reference only: plate 2 is ~8.7 h, so do not use them.
 - Layouts come from `AUTOPACK` in `build.conf`; method and limits: `../../docs/PLATE_PACKING.md`; open work: `docs/TODO_OPUS_PRINT_TIME.md`
   (your Dec 17 answers and what was done) and `docs/TODO_OPUS_PLATES.md`. **Not verified:** opening these 3MFs in the Studio GUI, slicing them, printing.
@@ -34,11 +34,13 @@ Lens cover (`lens_cover.stl`): its job is to stop the lens burning things when y
 - Print it in **opaque** light PETG (white, cream, light grey), not "natural", clear or translucent PETG. Light that goes straight through
   clear plastic is still focused. Light scattered by a white disc is not: the lens can only make it about 15 % of the disc's own
   brightness (f/1.2 lens; a calculation, not measured). Keep it 1.2 mm solid: the SCAD asserts it, so don't thin it to save time.
-- Fit it **from the front (sun side)**: press its plug ring into the lens window, pull it off by the tab between two brackets. Never reach
-  behind the lens while it faces the sun: that is where the focus is.
-- It is held by friction ribs only (0.10 mm interference). The hold force is **not calculated or tested**: a knock, or wind from behind, could
-  pop it off and the lens would burn again. If you leave it outdoors unattended, also turn the lens away from the sun (or bring it in).
-  A strip of tape across the tab adds hold.
+- Fit it **from the front (sun side)**: line the two latch arms up between the brackets (45° from them), press the plug ring into the lens
+  window until both arms click over the back edge of the bezel. To take it off, pull both finger ears outward about 1 mm and lift.
+  Never reach behind the lens while it faces the sun: that is where the focus is.
+- **Latched (Dec 17)**: two snap arms outside the bezel hook 1.0 mm over the back face of the front ring, so it can't fall off or be knocked off.
+  Calculated (`verify/cover_latch_check.py`, generic PETG, not measured): the weakest point, the 1.2 mm disc edge under each latch, holds
+  wind lift with 3.3x margin at 15 m/s and 1.9x at 20 m/s; opening an arm takes about 4 N (0.32 % strain). **Not tested on a print.**
+  Above about 20 m/s or for long unattended outdoor use, also turn the lens away from the sun or bring it in.
 - It sees ordinary sunlight, not the focus, so a light colour stays cool. It clears the lens (checked in CAD). It is not waterproof.
 
 ## Rebuild and check

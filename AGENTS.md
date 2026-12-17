@@ -127,6 +127,9 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
 
 ## Gotchas learned (OpenSCAD / this codebase)
 - Modules cannot be passed as arguments; use `children()`.
+- OpenSCAD writes **no file** for an empty result, so a check that reads its output must delete the old file first (run_interference.sh
+  reported a previous run's volume until Dec 17).
+- A sun block / light cover must have no through-slit (a flexure cut through it): light through a slit is still focused. Put snap arms outside it.
 - `[0 : n-1]` with `n = 0` iterates backwards (0,-1) — guard zero counts.
 - Coplanar mating faces give ~0 mm3 intersections (`-0.0`); treat |vol| < 1 as contact, not overlap.
 - A 45 deg dovetail flank offset by dz must also be offset by dz horizontally (v2 had a 0.5 mm slip: clearance became 0.7/side).

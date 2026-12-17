@@ -248,9 +248,28 @@ cover_plug_w         = 1.6;    // plug ring wall (flexes in the print plane)
 cover_clear          = 0.40;   // radial clearance, plug ring vs opening
 cover_bump_h         = 0.50;   // friction ribs on the plug ring: 0.10 mm radial interference
 cover_n_bumps        = 6;
-cover_tab_len        = 14.0;   // pull tab reaches this far beyond the bezel OD
-cover_tab_w          = 30.0;
-cover_tab_angle      = 45;     // between the brackets at 0 / 90 / 180 / 270 deg
+cover_tab_angle      = 45;     // first latch centre, between the brackets at 0 / 90 / 180 / 270 deg (second latch at +180)
+// Positive latch (Dec 17): two snap arms outside the bezel OD hook over the back face of the front ring's skirt, so the
+// cover cannot fall or blow off. Each arm is an arc in the print plane (XY), extruded along Z, flexing radially outward
+// in the print plane (AGENTS.md rule 4). Release: pull both finger ears outward ~1 mm and lift. No hole in the disc.
+cover_latch_n        = 2;      // diametrically opposite; with the disc flat on the front face the cover cannot rock off.
+                                // 0 = the Dec 17 friction-only cover with a pull tab (kept so verify/studio_slices.txt can rebuild what was sliced)
+cover_tab_len        = 14.0;   // (cover_latch_n = 0 only) pull tab reaches this far beyond the bezel OD
+cover_tab_w          = 30.0;   // (cover_latch_n = 0 only)
+cover_latch_gap      = 0.40;   // radial clearance, arm inner face vs bezel OD
+cover_latch_t        = 2.5;    // arm thickness (radial, the bending direction; 6 lines at 0.42 mm)
+cover_latch_len      = 40.0;   // free arm length along the arc (root face to tip)
+cover_latch_root     = 10.0;   // root column length along the arc
+cover_latch_root_t   = 5.0;    // root column thickness (radial)
+cover_latch_hook     = 1.0;    // nose reaches this far inside the bezel OD, over the skirt back face (1.8 mm wide)
+cover_latch_play     = 0.30;   // axial play, nose underside vs skirt back face (positive control: -0.5)
+cover_latch_nose_flat= 0.6;    // flat part of the nose; above it a 45 deg lead-in up to the arm
+cover_latch_nose_w   = 12.0;   // nose length along the arc, at the arm tip
+cover_latch_ear      = 8.0;    // finger ear: sticks out radially from the arm tip ...
+cover_latch_ear_w    = 6.0;    // ... this long along the arc ...
+cover_latch_ear_h    = 10.0;   // ... and this tall from the bed
+cover_pad_len        = 60.0;   // disc extension under each latch, along the arc (stiffens the root)
+cover_pad_slot       = 0.60;   // pad stops this far inside the bezel OD where the free arm runs outside it
 
 fn_ring = 180;
 fn_hole = 32;
@@ -965,18 +984,61 @@ module stand_knob() {                  // bottom face bears on the upright outer
 // ---- lens cover --------------------------------------------------------------
 R_cover      = R_clear + cover_overlap;               // disc radius
 R_cover_plug = R_clear - cover_clear;                 // plug ring outer radius
+R_latch      = R_outer + cover_latch_gap;             // latch arm inner face
+cl_span      = cover_latch_root + cover_latch_len;    // root + free arm, along the arc at R_latch
+cl_H         = cover_t + asm_total_thick + cover_latch_play + cover_latch_nose_flat + cover_latch_gap + cover_latch_hook;  // arm height (print z)
+cl_L         = cover_latch_len - cover_latch_nose_w / 2;   // cantilever length, root face to nose centre
+cl_strain    = 1.5 * cover_latch_t * cover_latch_hook / (cl_L * cl_L);     // = printlib snap_strain(t, L, y)
+cl_E         = 2000;                                  // MPa, PETG (assumed)
+cl_force     = 3 * cl_E * (cl_H * pow(cover_latch_t, 3) / 12) * cover_latch_hook / pow(cl_L, 3);   // N per arm at full deflection
 assert(cover_plug_h < base_thick - 0.5, "cover plug would reach the lens");
 assert(cover_t >= 1.2, "lens cover is a sun block: keep it >= 1.2 mm solid (thinner light PETG lets light through)");
 assert(R_cover < R_outer - 2, "cover disc must stay inside the bezel OD (the brackets sit on the OD)");
 assert(2 * R_cover + 2 * 8 <= 320 - 2, "cover disc too big for the A2L bed with a 5 mm brim");
 assert(cover_bump_h > cover_clear && cover_bump_h - cover_clear < 0.3, "cover ribs: want a light (0.05..0.3 mm) interference");
+assert(cl_strain <= 0.025, "cover latch: snap strain over the PETG repeated limit (2.5 %)");
+assert(cover_latch_hook <= skirt_wall - skirt_lead - 0.5, "cover latch nose must land on the flat skirt back face");
+assert(cover_latch_gap + cover_latch_hook <= 2.0, "cover latch nose overhang > 2 mm (support-scan limit)");
+assert(cover_latch_nose_w + cover_latch_t < cover_latch_len, "cover latch nose longer than the free arm");
+// latches must stay clear of the bracket legs + ears (centre +- (bracket_width/2 + ear_w) at R_leg_in) at 0/90/180/270
+cl_half_deg  = (cl_span / 2) * deg_per_mm(R_latch);
+br_half_deg  = (bracket_width / 2 + ear_w) * deg_per_mm(R_leg_in);
+assert(45 - cl_half_deg > br_half_deg + 3 && abs((cover_tab_angle % 90) - 45) < 1e-6, "cover latch would reach a bracket");
+assert(cover_latch_n == 2 || cover_latch_n == 0, "cover latch layout is for 2 latches (45 / 225 deg), or 0 = old friction-only cover");
+if (cover_latch_n == 0) echo("WARNING: cover_latch_n = 0 builds the old friction-only lens cover (time calibration only; not a safe sun block hold)");
 echo(str("COVER: disc D ", 2 * R_cover, " x ", cover_t, " mm | plug D ", 2 * R_cover_plug, " x ", cover_plug_h,
-         " | tab to r ", R_outer + cover_tab_len, " at ", cover_tab_angle, " deg"));
-// print orientation: outer (sun) face on the bed, plug ring up.  In ring coords it sits at z = -cover_t.
+         " | ", cover_latch_n, " latches at ", cover_tab_angle, " (+180) deg, arm ", cover_latch_t, " x ", cl_H, " x ", cover_latch_len,
+         " mm, hook ", cover_latch_hook, " mm, snap strain ", round(cl_strain * 10000) / 100, " % (limit 2.5), force ",
+         round(cl_force * 10) / 10, " N/arm, clear of brackets by ", round((45 - cl_half_deg - br_half_deg) * 10) / 10, " deg"));
+// arc piece: angles a0..a1 (deg), radii r0..r1, height z0..z1
+module cl_arc(a0, a1, r0, r1, z0, z1) {
+    rotate([0, 0, a0]) rotate_extrude(angle = a1 - a0, $fn = 720) translate([r0, z0]) square([r1 - r0, z1 - z0]);
+}
+module cover_latch() {        // local: latch centred on +X, cover coords (z = 0 is the sun face on the bed)
+    d  = deg_per_mm(R_latch);
+    s0 = -cl_span / 2;                         // root start
+    s1 = s0 + cover_latch_root;                // root face = start of the free arm
+    s2 =  cl_span / 2;                         // arm tip
+    zb = cover_t + asm_total_thick + cover_latch_play;     // nose underside (on the skirt back face + play)
+    // pad: disc extension on the front face (stops cover_pad_slot inside the OD), and under the root out to the column
+    cl_arc((s2 - cover_pad_len) * d, s2 * d, R_cover - 1, R_outer - cover_pad_slot, 0, cover_t);
+    cl_arc(s0 * d, s1 * d, R_cover - 1, R_latch + cover_latch_root_t, 0, cover_t);
+    // root column and free arm, full height from the bed
+    cl_arc(s0 * d, s1 * d, R_latch, R_latch + cover_latch_root_t, 0, cl_H);
+    cl_arc((s1 - 0.5) * d, s2 * d, R_latch, R_latch + cover_latch_t, 0, cl_H);
+    // nose: flat underside (retaining face), 45 deg lead-in on top
+    rotate([0, 0, (s2 - cover_latch_nose_w) * d]) rotate_extrude(angle = cover_latch_nose_w * d, $fn = 720)
+        polygon([[R_outer - cover_latch_hook, zb], [R_latch + 0.5, zb], [R_latch + 0.5, cl_H],
+                 [R_latch, cl_H], [R_outer - cover_latch_hook, zb + cover_latch_nose_flat]]);
+    // finger ear at the tip, on the bed
+    cl_arc((s2 - cover_latch_ear_w) * d, s2 * d, R_latch + cover_latch_t - 0.5, R_latch + cover_latch_t + cover_latch_ear, 0, cover_latch_ear_h);
+}
+// print orientation: outer (sun) face on the bed, plug ring and latch arms up.  In ring coords it sits at z = -cover_t.
 module lens_cover() {
     union() {
         cylinder(r = R_cover, h = cover_t, $fn = fn_ring);
-        rotate([0, 0, cover_tab_angle]) hull() {
+        if (cover_latch_n > 0) for (k = [0 : cover_latch_n - 1]) rotate([0, 0, cover_tab_angle + k * 360 / cover_latch_n]) cover_latch();
+        else rotate([0, 0, cover_tab_angle]) hull() {          // old pull tab
             translate([R_cover - 12, -cover_tab_w / 2, 0]) cube([1, cover_tab_w, cover_t]);
             translate([R_outer + cover_tab_len - cover_tab_w / 2, 0, 0]) cylinder(d = cover_tab_w, h = cover_t, $fn = 48);
         }

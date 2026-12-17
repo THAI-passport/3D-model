@@ -34,8 +34,13 @@ if (t=="slide_r0") intersection(){ brs(0, dd); rear_t(); }
 if (t=="slide_f0") intersection(){ brs(0, dd); front_ring_full(); }
 if (t=="ffin") intersection(){ cylinder(r=R_rear_out-0.6, h=100, $fn=180); front_ring_full(); rear_t(); }
 // lens cover in place (ring coords: outer face at z = -cover_t). Expected: cover_front = the rib interference only
-// (EMPTY with -D cover_bump_h=0), cover_lens / cover_b EMPTY.
+// (EMPTY with -D cover_bump_h=0; latch positive control: -D cover_latch_play=-0.5 makes the noses hit the skirt), cover_lens / cover_b /
+// cover_rear EMPTY. cover_slide (zz = mm the cover is still away from home) is the latch path: the noses ride over the OD
+// (intentional snap interference) while zz is in about 0.3 .. 19.5; at zz = 0 only the ribs remain.
 module cover_w() { translate([0, 0, -cover_t]) lens_cover(); }
+if (t=="cover_slide") intersection(){ translate([0, 0, -zz]) cover_w(); front_ring_full(); }
+if (t=="cover_nose") intersection(){ translate([0, 0, -zz]) cover_w(); difference(){ front_ring_full(); cylinder(r=R_outer-3, h=100, $fn=180); } }
+if (t=="cover_rear") intersection(){ cover_w(); rear_t(); }
 if (t=="cover_front") intersection(){ cover_w(); front_ring_full(); }
 if (t=="cover_lens") intersection(){ cover_w(); lens_solid(); }
 if (t=="cover_b") intersection(){ cover_w(); union(){ br(0); br(90); br(180); br(270); } }
