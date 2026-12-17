@@ -65,8 +65,9 @@ Exports (STL/3MF) are meant to be committed and kept forever.
 
 ## Open TODO briefs
 `projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) and `docs/TODO_OPUS_PRINT_TIME.md` (cut total print hours; constraints: total hours is the metric, <= 6 h per plate, no printing after 20:00, mostly printed, supports per object).
-**Print-time status (2026-12-17):** Opus review written in that file; T0, T1 (calibration), T2 (priority sections, cover_only) and T5 (PETG template, supports off)
-done; **T3 lean profile, T4 volume cuts and T6 headless slicing wait for the owner's answers** (filament flow, lean profile OK?, cover purpose, hours per day).
+**Print-time status (2026-12-17):** T0-T5 and T7 done. The owner answered: flow 12 mm3/s ("probably", untested: calibrate first),
+lean profile approved (`PRINT_PROFILE_LEAN`), per-object settings kept, the lens cover is a **sun block** (keep it opaque and >= 1.2 mm), 6-12 h of printing a day.
+T6 (headless slice) is still open.
 
 ## Toolchain
 - OpenSCAD **snapshot with Manifold** (`brew install --cask openscad@snapshot`; the plain `openscad`
@@ -102,7 +103,7 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
 - Support scan in every build: no island, no cantilever > 2 mm; bridges > 10 mm are reported. A part that cannot comply goes in
   `SUPPORT_EXCEPTIONS` with its reason in the project's docs, and supports are then enabled for that object only.
 - Plates: <= 6 h by Studio (owner); the packer caps calibrated model hours at `PLATE_TARGET_H`. Total hours is what to minimise,
-  and at 8 mm3/s that means less plastic. Report hours as "calibrated model, +-15 %" until Studio has sliced them.
+  and at a flow cap (8-12 mm3/s) that means less plastic. Report hours as "calibrated model, +-15 %" until Studio has sliced them.
 - Material PETG, light colour. PETG parts >= 250 mm in both axes: brim >= 5 mm (`print_a2l_brim`) or mouse ears.
 
 ## Workflow for any new or changed part

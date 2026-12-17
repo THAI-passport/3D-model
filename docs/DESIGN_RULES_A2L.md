@@ -10,17 +10,19 @@ values. Replace them with measured ones after the first test print (see *Calibra
 | Bed | 330 × 320 mm, no excluded zones | Bambu Lab A2L page + Studio machine profile |
 | Max height | 325 mm | same |
 | Plate margin | ≥ 3 mm to any bed edge (packer default 3.5 mm) | `MIN_MARGIN`; brim needs more (5 mm brim → margin ≥ 5 + 3) |
-| Material | PETG, light colour ("Generic PETG @BBL A2L": 255 °C nozzle, 70 °C bed, **8 mm³/s** max flow) | owner's Studio setup, Dec 17 |
-| Process | "0.20mm Standard @BBL A2L": 0.20 mm layers, 0.42 mm lines, 2 walls, 15 % grid, 5 top / 3 bottom | Studio process profile |
+| Material | PETG, light colour ("Generic PETG @BBL A2L": 255 °C nozzle, 70 °C bed; preset 8 mm³/s, **raised to 12 mm³/s** in the 3MF, untested) | owner's Studio setup and answer, Dec 17 |
+| Process | "0.20mm Standard @BBL A2L": 0.20 mm layers, 0.42 mm lines, 2 walls, 15 % grid, 5 top / 3 bottom, **top skin ≥ 1.0 mm** (so asking for fewer than 5 top layers does nothing) | Studio process profile |
 | Enclosure | none, so ABS/ASA/PC are out; PETG parts ≥ 250 mm in both axes need a ≥ 5 mm brim or mouse ears | open frame |
 
 ## Print time (`tools/pack_parts.py estimate`, `tools/time_calib.py`)
-- At 8 mm³/s the printer is **flow-limited**, so time ≈ extruded volume ÷ flow. Layer height hardly changes the hours. Less plastic
+- At 8-12 mm³/s the printer is **flow-limited**, so time ≈ extruded volume ÷ flow. Layer height hardly changes the hours. Less plastic
   does: thinner walls, fewer top layers, less infill, smaller parts. A faster filament (higher max volumetric speed) helps too.
 - The model is calibrated against a real Studio slice (`projects/fresnel-300mm-bezel/verify/studio_slices.txt`):
-  calibration 1.051, worst plate +14.5 % / −7.9 % after calibration. Treat any single plate estimate as ±15 %.
+  calibration 1.051, worst plate +14.5 % / −7.9 % after calibration, measured at 8 mm³/s. Treat any single plate estimate as ±15 %;
+  at 12 mm³/s it is uncalibrated (fixed costs weigh more), so add a 12 mm³/s slice to that file when you have one.
 - **Plate rule (owner): no plate over 6 h by Studio's estimate.** The packer caps calibrated model hours at
-  `PLATE_TARGET_H = 5.3`, which is about 5.75 h if the model is 8 % low. Always read the real time in Studio before printing.
+  `PLATE_TARGET_H = 5.0` (5.3 was safe at 8 mm³/s; 5.0 leaves room for the model to be 17 % low until 12 mm³/s is calibrated).
+  Always read the real time in Studio before printing.
 - **Total hours is the metric, not plate count.** Splitting plates to meet the 6 h cap does not shorten the job.
 - `stlcheck.py` prints `~h ~g` per part. Use it while designing to see what a change costs.
 

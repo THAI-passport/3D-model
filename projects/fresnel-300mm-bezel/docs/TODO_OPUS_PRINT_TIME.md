@@ -1,4 +1,4 @@
-# TODO for Opus - cut the total print time (reviewed Dec 17: T0, T1, T2, T5 done; T3, T4, T6 wait for the owner, see "Opus review")
+# TODO for Opus - cut the total print time (Dec 17: T0-T5 and T7 done; T6 headless slice open; see "Owner answers" at the end)
 
 Written Dec 17 by Sonnet 5.5 at the owner's request. **Opus: review this brief before anything is implemented.** Challenge the numbers, the
 ranking and the constraints; say what you would change. The owner will not start any of it until you have reviewed it. Push straight to
@@ -171,4 +171,43 @@ Dec 17, Opus 5.5. Numbers are from the repo at this commit. "Model" = `pack_part
 - **T4** (volume cuts): needs Q4 for the cover, and the stand-check limits for skids, uprights and ties.
 - **T6** (headless slice): AGENTS.md records that the Bambu CLI segfaults headless here. Not retried in this pass. Studio times still come from
   the owner's slices, entered in `verify/studio_slices.txt`.
+
+## Owner answers (Dec 17) and what was done with them
+| Question | Answer | Done |
+|---|---|---|
+| 1. PETG at 12 mm³/s? | "probably can handle it" | `PRINT_FLOW=12`; the 3MF template carries 12 (`set_filament.py --flow 12`). **Not tested.** Run Studio's max volumetric speed calibration before plate 1 (README). Per-plate cap lowered 5.3 → 5.0 h until a 12 mm³/s slice confirms the model |
+| 2. Lean profile? | acceptable | T3: `PRINT_PROFILE_LEAN` is the default, `PRINT_PROFILE_STANDARD` kept as the switch. Skid slot checked by `verify/layer_strength.py`: 4.2x at 3 walls |
+| 3. Per-object settings in the 3MF? | yes | unchanged: every object carries its walls/infill |
+| 4. What is the cover for? | stop the lens burning things when not in use | thinner-cover lever **dropped**. The cover is a sun block: stays 1.2 mm solid (asserted), opaque PETG only, fitted from the sun side. The friction hold is not calculated (README, AUDIT section 7) |
+| 5. Hours per day? | 6-12 | plates stay ≤ 6 h each (cap 5.0 h model), so 1-2 plates a day: bezel on day 1 (4.9 + 3.7 h), stand on day 2 (5.0 + 4.9 + 0.4 h), cover on day 3 (3.1 h) on 10-12 h days |
+
+**T3, lean profile:** see the table in `PRINT_SETTINGS_AND_LIMITS.md` ("What each cut costs").
+- Kept 4 top/bottom layers: Studio's 0.20mm Standard forces ≥ 1.0 mm (5 layers) of top skin anyway, so the brief's "3 top/bottom" would
+  not have saved anything real. That is why lean saves 1.9 h (at 12 mm³/s), not the 4.8 h the brief assumed.
+
+**T4, plastic by design:** ranked by hours at 12 mm³/s, lean (model):
+- skids 3.6 h, posts 3.0, cover 2.8, front rings 2.3, ties 2.1, trunnions 1.7, rear rings 1.6.
+- Done: skid ends 24 mm wide instead of 36 (`skid_end_w`, −0.4 h, −23 g). Length unchanged, so the tipping margin holds; checked by
+  `stand_check.py` and both interference modes.
+- Not done:
+  - cover: it must stay opaque;
+  - rings: lens and pocket geometry is off limits;
+  - posts (`upright_wall` 12 → 10, about −0.3 h): the legs bend out of plane under the side push and that is not calculated;
+  - ties: already 15 mm tall, and the dovetail ends set the width.
+- What is left is small next to the flow test: if 12 mm³/s works, try a high-flow PETG before any more geometry cuts.
+
+**Result (calibrated model, Mode A; Mode B within 0.2 h):**
+| Package | Plates | Hours |
+|---|---|---|
+| `bezel_only` | 2 | 8.6 h (4.9 / 3.7) |
+| `stand_only` | 3 | 10.3 h (5.0 / 4.9 / 0.4) |
+| `cover_only` | 1 | 3.1 h |
+| `print_a2l` | 6 | **22.0 h** (was 34.7 h on 8 plates), min margin 4.7 mm |
+| `print_a2l_brim` | 8 | 22.7 h, min margin 8.8 mm |
+
+Where the 12.7 h came from, roughly (each lever modelled on its own): 12 mm³/s about −9.8 h, lean about −1.9 h, skid ends about −0.4 h, two fewer plates −0.5 h of setup.
+- Not verified: the 12 mm³/s flow on the owner's spool, any Studio slice at 12 mm³/s (the 5.0 h cap covers the model reading up to 17 % low),
+  and any print. `verify/studio_slices.txt` pins the Dec 17 slice to the standard profile and the 36 mm skid ends (rebuilt for the check),
+  so the calibration check still compares like with like.
+- Still open: T6 (headless slice).
 

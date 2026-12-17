@@ -1,12 +1,12 @@
 # Print settings and real-world limits (Dec 16-17; hand calcs from the CAD; one real Studio slice, nothing printed or tested)
 
-## Slicer settings (Bambu Studio, A2L, 0.4 mm nozzle, Generic PETG @BBL A2L, 0.20mm Standard, every plate under 6 h)
+## Slicer settings (Bambu Studio, A2L, 0.4 mm nozzle, Generic PETG @BBL A2L at 12 mm³/s, 0.20mm Standard, every plate under 6 h)
 John's limits (Dec 17): **total print hours is the metric** (not plate count), **no plate over 6 h by Studio's estimate**, nothing printing
 after 20:00, bezel first, then stand, then lens cover. Measured Dec 17: Studio sliced the old 5-plate `print_a2l.3mf` at
 **33.9 h, 858 g** with plates of 6:00 / 7:39 / 7:07 / 7:55 / 5:13 (three over the limit). The earlier "23.6 h, every plate under 5.5 h" assumed
 0.24 mm layers and 12 mm³/s; the owner's PETG preset is capped at **8 mm³/s**, and at that cap time follows plastic volume, not layer height.
-The packages are now cut to **≤ 5.3 h of calibrated model time per plate** (about 5.75 h in Studio at the model's worst error) and printed in priority
-order (see *Time per plate*). The total stays about the same; only less plastic or a faster filament makes it shorter (`docs/TODO_OPUS_PRINT_TIME.md`).
+Owner's answers (Dec 17): flow 12 mm³/s (untested), lean profile approved, 6-12 h of printing a day. The packages are cut to **≤ 5.0 h of calibrated
+model time per plate** and printed in priority order: **6 plates, about 22.0 h** (see *Time per plate*; `docs/TODO_OPUS_PRINT_TIME.md`).
 
 Material: **PETG in a light colour** (white / natural / grey), the lens cover too: a dark cover sitting in the sun next to the lens
 gets hot. Not PLA: dark PLA in tropical sun reaches its ~60 °C softening point and the snaps and twist lock creep.
@@ -19,53 +19,67 @@ from vertical). The support scan finds 0 unsupported regions on it (was a 5.0 mm
 3.2 mm teardrop tips on the trunnion and tripod boss and the collar's 6.6 mm insert hole. Re-slice with supports off and look at the preview before trusting
 this: the scan is not the slicer.
 
-| Part | Walls | Top / bottom | Infill | Per part (calibrated model, no setup) |
+Lean profile (default since Dec 17), 12 mm³/s; one of each part, calibrated model, no plate setup:
+| Part | Walls | Top / bottom | Infill | Per part |
 |---|---|---|---|---|
-| Front / rear half rings | 2 | 4 / 4 | 10 % gyroid | 1.77 h / 1.23 h |
-| Stand posts | 2 | 4 / 4 | 10 % gyroid | 2.48 h |
-| Stand skids | 3 | 4 / 4 | 10 % gyroid | 2.85 h |
-| Half ties | 2 | 4 / 4 | 10 % gyroid | 0.81 h |
-| Tripod boss, tilt trunnion, rail bracket | 3 | 4 / 4 | 20 % gyroid | 1.49-1.55 h |
-| Focal target collar | 4 | 4 / 4 | 25 % gyroid | 0.59 h |
-| Knobs | 3 | 4 / 4 | 20 % gyroid | 0.45 h |
+| Front / rear half rings | 2 | 4 / 4 | 6 % gyroid (standard 10 %) | 1.15 h / 0.81 h |
+| Stand posts | 2 | 4 / 4 | 6 % (10 %) | 1.52 h |
+| Stand skids (ends now 24 mm wide) | **3** (kept: `layer_strength.py`) | 4 / 4 | 6 % (10 %) | 1.66 h |
+| Half ties | 2 | 4 / 4 | 6 % (10 %) | 0.52 h |
+| Tripod boss | 3 | 4 / 4 | 15 % (20 %) | 0.97 h |
+| Tilt trunnion, rail bracket | 2 (standard 3) | 4 / 4 | 15 % (20 %) | 0.85 h / 0.89 h |
+| Focal target collar | 4 | 4 / 4 | 25 % | 0.43 h |
+| Knobs | 3 | 4 / 4 | 20 % | 0.33 h |
 | Tie keys, bowtie keys | 3 | 4 / 4 | 30 % | small |
 | Wedges, safety pins, lock pins | 6 | 6 / 6 | 100 % | small |
-| **Lens cover** | 2 | 5 / 5 | 100 % (it is 1.2 mm thick: all solid) | 4.22 h, 117 g |
-The same values are `PRINT_PROFILE` in `build.conf`. **They are now written into the 3MFs per part**: every part is its own named object
+| **Lens cover** (sun block: opaque, keep solid) | 2 | 5 / 5 | 100 % (it is 1.2 mm thick: all solid) | 2.84 h, 117 g |
+The same values are `PRINT_PROFILE` (= `PRINT_PROFILE_LEAN`) in `build.conf`. **They are now written into the 3MFs per part**: every part is its own named object
 ("stand_skid 3" etc.) carrying its own walls, top/bottom layers and infill, so there is nothing to set by hand. The project-wide default in
 the 3MF is now "Generic PETG @BBL A2L", 0.20 mm, supports off. This per-object metadata follows Bambu Studio's 3MF format but has not been opened in Studio here:
 on plate 1, click one object and check its settings show the values above before printing. The Dec 17 slice weighed 858 g against 869 g modelled
 with these per-object values, so Studio most likely honours them. Hours per part: `tools/stlcheck.py --time` (the build prints them).
 
-### Time per plate (calibrated model, Mode A; **not sliced yet**: read Studio's time before starting a plate)
-Calibrated model = `pack_parts.py` at 0.20 mm, 0.42 mm line, 8 mm³/s, per-part profile above, × 1.051 (`TIME_CALIB`, from the Dec 17 slice;
-worst plate after calibration +14.5 % / −7.9 %, so ±15 %). Includes 0.25 h per plate for heating, levelling and purging. Margins from the 3MF.
+### Time per plate (calibrated model, Mode A, lean, 12 mm³/s; **not sliced yet**: read Studio's time before starting a plate)
+Calibrated model = `pack_parts.py` at 0.20 mm, 0.42 mm line, **12 mm³/s**, lean per-part profile above, × 1.051 (`TIME_CALIB`, from the Dec 17
+slice at 8 mm³/s; worst plate after calibration +14.5 % / −7.9 %, so ±15 % there; **not calibrated at 12**, hence the 5.0 h cap). Includes 0.25 h per plate for heating, levelling and purging. Margins from the 3MF.
 | Package (print in this order) | Plates | Hours | Plates (h) | Min margin |
 |---|---|---|---|---|
-| `bezel_only.3mf` (rings, brackets, trunnions, boss, collar, wedges, pins) | 3 | 13.7 h | 5.2 / 4.9 / 3.6 | 5.0 mm |
-| `stand_only.3mf` | 4 | 16.5 h | 5.2 / 5.2 / 4.7 / 1.4 | 5.8 mm |
-| `cover_only.3mf` | 1 | 4.5 h | 4.5 | 6.6 mm |
-| `print_a2l.3mf` = the three above as one project, same order | 8 | 34.7 h | | 4.7 mm |
-| `print_a2l_brim.3mf` (room for a 5 mm brim) | 9 | 35.0 h | all ≤ 5.2 | 8.8 mm |
-| `print_a2l_roomy.3mf` (≥ 7 mm from the edge) | 9 | 35.0 h | all ≤ 5.2 | 7.8 mm |
-Mode B (`minimal_screw_hybrid`): same plates and totals within 0.2 h (`print_a2l` 8 plates / 34.7 h, longest 5.3 h, min margin 4.7 mm; `bezel_only` 13.7 h).
-The old 5-plate layout was 33.9 h in Studio; 8 plates add 3 × 0.25 h of setup, so the total did not drop: the plates just fit the 6 h rule now.
-The bezel is complete after the first 3 plates (13.7 h). `plate_1-3.3mf` are the old hand layouts, kept for reference; do not use them (> 6 h).
+| `bezel_only.3mf` (rings, brackets, trunnions, boss, collar, wedges, pins) | 2 | 8.6 h | 4.9 / 3.7 | 4.7 mm |
+| `stand_only.3mf` | 3 | 10.3 h | 5.0 / 4.9 / 0.4 | 5.8 mm |
+| `cover_only.3mf` | 1 | 3.1 h | 3.1 | 6.6 mm |
+| `print_a2l.3mf` = the three above as one project, same order | 6 | 22.0 h | | 4.7 mm |
+| `print_a2l_brim.3mf` (room for a 5 mm brim) | 8 | 22.7 h | 4.8 / 2.3 / 1.1 / 1.1 / 5.0 / 4.9 / 0.4 / 3.1 | 8.8 mm |
+| `print_a2l_roomy.3mf` (≥ 7 mm from the edge) | 8 | 22.7 h | same split | 7.8 mm |
+Mode B (`minimal_screw_hybrid`): same plates, totals within 0.2 h (`print_a2l` 6 plates / 22.1 h, min margin 4.7 mm; `bezel_only` 8.7 h; brim 8 plates / 22.5 h).
+History: the 5-plate layout was 33.9 h in Studio (8 mm³/s, three plates over 6 h); repacked at 8 mm³/s it was 8 plates / 34.7 h. The drop to 22.0 h
+is 12 mm³/s (about −9.8 h), the lean profile (−1.9 h) and the narrower skid ends (−0.4 h). The 0.4 h stand plate holds the knobs and pins that do
+not fit under the 5.0 h cap; putting the stand and cover in one section would save its 0.25 h setup but finish the stand later.
+The bezel is complete after the first 2 plates (8.6 h). `plate_1-3.3mf` are the old hand layouts, kept for reference; do not use them (> 6 h).
 
 **How the time is estimated.** No slicer runs headless here (Bambu Studio's CLI crashes), so `tools/pack_parts.py` estimates each part
 from its mesh: wall volume = side area x walls x 0.42 mm line, top/bottom volume = flat area x layers x 0.20 mm, the rest x infill, each
-at the slower of its speed and the **8 mm³/s** flow cap of Generic PETG, plus travel and layer change, then × `TIME_CALIB`. Almost everything
+at the slower of its speed and the filament's flow cap (**12 mm³/s** as set; Generic PETG's preset says 8), plus travel and layer change, then × `TIME_CALIB`. Almost everything
 is flow-limited, so time follows the plastic used; thicker layers do not help (0.28 mm models slower). After you slice, add the Studio times to
 `verify/studio_slices.txt` and run `tools/time_calib.py projects/fresnel-300mm-bezel/verify/studio_slices.txt`; put its factor in `TIME_CALIB`
 (`printers/bambu_a2l.conf`) and re-run `tools/pipeline.sh projects/fresnel-300mm-bezel package`. If a plate still reads over 6 h, lower
 `PLATE_TARGET_H`.
 
 **What each cut costs.** All numbers are hand calcs from the CAD; nothing has been printed or load-tested.
-- **2-3 walls, 10 % infill on the big parts** (was 3-4 walls, 15 %): the parts are lighter and less stiff and strong; the size of the
-  drop was not computed. The loads stay small (rail tower 0.13-0.5 MPa vs tens of MPa for PETG). The most loaded printed part, the skid slot,
-  goes from 4 to 3 perimeters per side of its 7.8 mm walls (1.35 mm solid each side, 10 % infill between); it had about 3x margin at
-  4 walls and has less now (not re-calculated). Snaps, twist-lock lugs, pins and the cover are all wall or all solid at either setting,
-  so they are unchanged.
+- **Lean profile (`PRINT_PROFILE_LEAN`, owner approved Dec 17; `PRINT_PROFILE_STANDARD` is one line away in `build.conf`):**
+  - rings, posts, skids and ties: sparse infill 10 % → 6 % (walls and top/bottom unchanged);
+  - tilt trunnions and rail bracket: 3 → 2 walls and 20 % → 15 %; tripod boss: 20 % → 15 %, keeps 3 walls.
+  - Saves about 1.9 h and 79 g at 12 mm³/s (model). Top/bottom stays at 4 layers: Studio's 0.20mm Standard prints at least 1.0 mm of top
+    skin (5 layers) whatever the 3MF says, so asking for 3 would only make the time model wrong.
+  - What it costs, by calculation: the skid slot (the one part loaded across layers with a real number) keeps 3 walls. Its 10.8 mm walls
+    carry a 20 N side push at the pivot at 4.8 MPa counting the perimeters only, against about 20 MPa PETG across layers: **4.2x**
+    (`verify/layer_strength.py`, gate 2.0x, run in every verify; 2 walls would be 3.0x, 1 wall 1.6x = the positive control). The old text here
+    said 7.8 mm walls and about 3x; the walls have been 10.8 mm since the skid was widened to 36 mm.
+  - Not calculated: the stiffness lost with less infill (it mostly carries shear between the skins), and the trunnion's nut walls with 2
+    perimeters (1.5 MPa at 600 N clamp, computed solid). Rail tower 0.13-0.5 MPa. Snaps, twist-lock lugs, pins, keys, knobs and the cover
+    are unchanged.
+- **Skid ends 24 mm wide** (was the full 36 mm; Dec 17): outside the 144 mm post band the skid keeps its inner face (the tie dovetail
+  channels) and loses 12 mm on the outer side. Saves about 0.4 h and 23 g a skid pair. Length, and so the tipping margin, is unchanged; the
+  stand is a little lighter (`stand_check.py`).
 - **Skid ends 15 mm tall** (was 30) outside the middle 144 mm round the post: the ends only carry the stand's own weight and a hand push.
   A 50 N push at the tip gives about 1.3 MPa there; PETG takes tens of MPa. The ends bend about 8x more easily, so a twisted table shows
   as a rocking foot sooner. Tipping margin goes from 4.2x to 3.5x (need 2; `stand_check.py`, the lighter stand moves the centre of mass 6.7 mm further off centre).
@@ -75,8 +89,12 @@ is flow-limited, so time follows the plastic used; thicker layers do not help (0
   loads; the thinner side legs are about 25 % less stiff sideways (not re-calculated for strength).
 - **Thinner cover rim** (5 mm overlap past the lens window): enough to keep dust and sun off; it is not waterproof.
 
-**To go faster** (your call): the time is flow-limited at 8 mm³/s, so a filament preset that really runs 12 mm³/s cuts about 9 h off the total
-(model); a high-flow PETG (e.g. Bambu PETG HF, about 20 mm³/s) more. Test it on a small part first: under-extrusion weakens layers.
+**Filament flow 12 mm³/s** (owner, Dec 17: "probably can handle it"; Generic PETG's preset says 8). The 3MF template now carries 12, which
+saves about 9.8 h (model). **Not tested.** Before plate 1, run Studio's *Calibration → Max volumetric speed* with your spool (about 10 min),
+or watch the first layers of plate 1: thin, gappy or rough walls mean it cannot keep up. Under-extrusion also weakens layer bonding, which
+is what the 2.0x gates assume. If it fails, set `PRINT_FLOW=8` and `FILAMENT_FLOW=8` in `printers/bambu_a2l.conf`, run
+`tools/bambu_templates/set_filament.py "Generic PETG @BBL A2L" --layer 0.2 --flow 8`, then `tools/pipeline.sh projects/fresnel-300mm-bezel`.
+A high-flow PETG (e.g. Bambu PETG HF, about 20 mm³/s) would go further.
 A 0.6 mm nozzle with 0.3 mm layers would roughly halve the times, but it changes the printer setup this design assumes (0.4 mm), so it has
 not been applied.
 

@@ -46,8 +46,8 @@ Superseded v1 package: `../legacy/v1_package/`.
 | Printed rail wedge | 2 | 2 | bracket + collar |
 | Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
 | Printed stand lock pin | 2 | 2 | `stand_pin.stl`, 7 mm square, pushed in turned 45° |
-| Printed lens cover | 1 | 1 | `lens_cover.stl`, D301 x 1.2 mm disc + 4 mm plug ring that presses into the front ring's lens window (6 ribs, 0.10 mm interference), pull tab between two brackets; light-coloured PETG |
-| Printed plates | 8: bezel 3 + stand 4 + lens cover 1 | same (8, ~34.7 h) | PETG; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 8 in one project), each plate ≤ 5.3 h calibrated model time (owner: ≤ 6 h in Studio), about 34.7 h total in Mode A; supports off except the Mode B groove lip (section 7) |
+| Printed lens cover | 1 | 1 | `lens_cover.stl`, D301 x 1.2 mm solid disc + 4 mm plug ring that presses into the front ring's lens window (6 ribs, 0.10 mm interference), pull tab between two brackets. It is the sun block that stops the lens burning when not in use: **opaque** light PETG (white/cream/light grey, not natural or clear), fitted from the sun side. Hold force not calculated or tested (section 7) |
+| Printed plates | 6: bezel 2 + stand 3 + lens cover 1 | same (6, ~22.1 h) | PETG at 12 mm³/s (untested), lean profile; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 6 in one project), each plate ≤ 5.0 h calibrated model time (owner: ≤ 6 h in Studio), about 22.0 h total in Mode A; supports off except the Mode B groove lip (section 7) |
 
 ## 4. Assembly
 **Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),
@@ -102,12 +102,21 @@ Listed in `SUPPORT_EXCEPTIONS` in `build.conf`. Layer lines are the weak directi
 | Focal target collar | socket axis vertical | wedge clamp pushes the wall outwards | across layers, small load (hand-pushed wedge) |
 | Rail wedges, bowtie keys, tie keys, safety pins, lens cover | flat extrusions | shear / slide in their own plane | in plane |
 | Stand post | flat on its outer face | side push and fore-aft push at the pivot | in plane (bending tension runs along the layers) |
-| Stand skid | upright, slot open on top | post rocks sideways in the slot | **across layers** in the 7.8 mm slot walls: ≈6.9 MPa at a 20 N side push, ≈3x below PETG's cross-layer strength with 4 walls; the 3MF now uses 3 walls / 10 % (Dec 16 time cut), so less margin (not re-calculated) |
+| Stand skid | upright, slot open on top | post rocks sideways in the slot | **across layers** in the 10.8 mm slot walls: 4.8 MPa at a 20 N side push counting only the 3 perimeters the 3MF prints (infill ignored), **4.2x** below about 20 MPa PETG across layers (`verify/layer_strength.py`, gate 2.0x, in every verify). Hand calc, not tested |
 | Stand lock pin, half ties, knobs | flat | shear / tension / torque in plane | in plane |
 
 **Warping.** The half rings are 282 x 282 mm (front) and 277 x 277 mm (rear) on the bed and thin, so their arc ends can lift on the open-frame A2L.
 Recommended: a brim of at most 5 mm on the half rings only (per object in Studio), or brim ears at the arc ends if your Studio version offers them
 (not checked here); no brim on the rest.
 `print_a2l.3mf` keeps >= 5.0 mm between every bezel part and the bed edge (4.7 mm on the small-parts stand plate), so a 5 mm brim on the rings stays on the bed (where a ring brim meets a neighbour's edge, Studio merges them; they snap apart). A full 5 mm brim on every part needs
-8 mm from the edge and 6 mm between parts: that is `print_a2l_brim.3mf`, 9 plates (min margin 8.7 mm from the 3MF). No mouse ears were added to the SCAD.
+8 mm from the edge and 6 mm between parts: that is `print_a2l_brim.3mf`, 8 plates (min margin 8.7 mm from the 3MF). No mouse ears were added to the SCAD.
+**Lens cover = sun block (owner, Dec 17: it stops the lens burning things when not in use).** Not a dust cap, so:
+- it must be opaque: light PETG at 1.2 mm solid, pigmented (white/cream/light grey), never natural or clear;
+- it must not be thinned: section 3's "thinner cover" lever is dropped, and the SCAD asserts `cover_t >= 1.2`;
+- it fits from the sun side, so the user never reaches into the focus;
+- friction ribs are its only hold, and the hold force is not calculated or tested.
+
+Radiance argument (not measured): light that a white disc scatters cannot be focused brighter than about π·sin²θ = 0.15 of the disc's
+own brightness. Here sin θ = 150/390 for this 300 mm / 360 mm FL lens, so the focus gets ≤ 0.15 x (transmission) x sun: no hot spot.
+Light that passes straight through clear plastic is focused normally.
 The posts and skids are 30 mm or less tall, so they warp less; a 3 mm brim on the stand plates is optional (stand plates margin >= 4.7 mm in `print_a2l.3mf`).

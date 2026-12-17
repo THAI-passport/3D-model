@@ -201,6 +201,7 @@ post_half            = 60.0;   // post foot runs -60..+60 in Y
 skid_w               = 36.0;   // skid width (X), centred on the post
 skid_h               = 30.0;   // skid height round the post slot
 skid_end_h           = 15.0;   // skid height outside the post band (was 30 all along; Dec 16 time cut). Ties stand in this part
+skid_end_w           = 24.0;   // skid width outside the post band, from the inner face out (was skid_w = 36; Dec 17 time cut, -0.4 h)
 skid_band_half       = 72.0;   // full-height band runs -72..+72 in Y (post foot is +-60)
 skid_floor           = 6.0;    // material under the post slot
 post_slot_clear      = 0.20;   // per side, post in the skid slot
@@ -239,7 +240,8 @@ infill_factor        = 0.6;    // printed mass ~= solid volume x 1.27 g/cm3 x th
 // -------------------- LENS COVER (sun cover; lens not in use) --------------------
 // One printed disc that plugs into the front ring's opening. Light PETG: it blocks and scatters the sun so the lens
 // cannot form a hot spot; dark colours heat up in front of the lens (see docs/PRINT_SETTINGS_AND_LIMITS.md).
-cover_t              = 1.2;    // disc thickness (5 layers at 0.24 mm)
+cover_t              = 1.2;    // disc thickness (6 layers at 0.20 mm, all solid). Owner, Dec 17: the cover is there to stop the lens
+                                // burning things when not in use, so it must block light: do not thin it (opaque light PETG only)
 cover_overlap        = 5.0;    // disc reaches this far past the opening onto the front face
 cover_plug_h         = 4.0;    // plug ring depth into the opening (opening is base_thick deep, lens sits behind it)
 cover_plug_w         = 1.6;    // plug ring wall (flexes in the print plane)
@@ -874,6 +876,7 @@ assert(upright_print_h <= 330 - 2 * 10 && 2 * upright_foot_half <= 320 - 2 * 10,
 assert(brake_boss_d / 2 < z_pivot_ring + 0.5, "brake boss wider than the trunnion face below the bore");
 assert(tie_u - tie_dt_neck / 2 - tie_dt_depth - 5 > post_half, "tie channels cut into the post slot");
 assert(tie_u + tie_w / 2 + 10 < upright_foot_half, "ties too close to the skid ends");
+assert(skid_end_w >= tie_dt_depth + tie_dt_clear + 12 && skid_end_w <= skid_w, "skid ends: keep >= 12 mm behind the tie dovetail channels");
 assert(skid_band_half >= post_half + 10 && skid_band_half + 5 < tie_u - tie_dt_neck / 2 - tie_dt_depth, "skid full-height band must cover the post foot and stop short of the tie channels");
 assert(tie_h <= skid_end_h + 1e-6, "ties taller than the low part of the skid they stand in");
 assert((skid_w - upright_t) / 2 - post_slot_clear - tie_dt_depth - tie_dt_clear > 0, "skid inner wall too thin");
@@ -905,7 +908,7 @@ module stand_skid() {
     dd = tie_dt_depth + tie_dt_clear;
     difference() {
         union() {
-            translate([skid_x_in, -upright_foot_half, 0]) cube([skid_w, 2 * upright_foot_half, skid_end_h]);
+            translate([skid_x_in, -upright_foot_half, 0]) cube([skid_end_w, 2 * upright_foot_half, skid_end_h]);   // ends: inner face kept, outer side trimmed
             translate([skid_x_in, -skid_band_half, 0]) cube([skid_w, 2 * skid_band_half, skid_h]);
         }
         // post slot, open at the top
@@ -963,6 +966,7 @@ module stand_knob() {                  // bottom face bears on the upright outer
 R_cover      = R_clear + cover_overlap;               // disc radius
 R_cover_plug = R_clear - cover_clear;                 // plug ring outer radius
 assert(cover_plug_h < base_thick - 0.5, "cover plug would reach the lens");
+assert(cover_t >= 1.2, "lens cover is a sun block: keep it >= 1.2 mm solid (thinner light PETG lets light through)");
 assert(R_cover < R_outer - 2, "cover disc must stay inside the bezel OD (the brackets sit on the OD)");
 assert(2 * R_cover + 2 * 8 <= 320 - 2, "cover disc too big for the A2L bed with a 5 mm brim");
 assert(cover_bump_h > cover_clear && cover_bump_h - cover_clear < 0.3, "cover ribs: want a light (0.05..0.3 mm) interference");

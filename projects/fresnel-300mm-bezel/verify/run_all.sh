@@ -7,6 +7,7 @@
 # 5) plate packer self-test: a normal pack plus two positive controls (forced overlap, forced margin violation)
 # 6) support-scan self-test (known ok / bridge / cantilever / island shapes, incl. the de63458 bracket-pocket bug)
 # 7) print-time model vs the owner's Bambu Studio slice (verify/studio_slices.txt): worst plate within 15 % after calibration
+# 8) skid slot walls across layers with PRINT_PROFILE's wall count: margin >= 2.0 (+ 1-wall positive control)
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; fail=0
 for m in toolless_twist_lock minimal_screw_hybrid; do
@@ -18,6 +19,7 @@ grep -v CONTROL /tmp/fresnel_verify.txt | awk '/vol=/{v=$NF; sub("vol=","",v); i
 grep CONTROL /tmp/fresnel_verify.txt | grep -q 'vol=' || { echo "POSITIVE CONTROL FAILED (overlap not detected)"; fail=1; }
 rm -f /tmp/fresnel_verify.txt
 python3 -I "$HERE/stand_check.py" --control || fail=1
+python3 -I "$HERE/layer_strength.py" --control || fail=1
 python3 -I "$HERE/../../../tools/test_pack_parts.py" || fail=1
 python3 -I "$HERE/../../../tools/test_overhang_scan.py" || fail=1
 python3 -I "$HERE/../../../tools/time_calib.py" "$HERE/studio_slices.txt" || fail=1
