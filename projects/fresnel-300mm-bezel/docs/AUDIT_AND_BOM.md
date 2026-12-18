@@ -45,9 +45,12 @@ Superseded v1 package: `../legacy/v1_package/`.
 | Printed bowtie key | 0 | 4 | `bowtie_key.stl` |
 | Printed rail wedge | 2 | 2 | bracket + collar |
 | Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
+| M3 x 12 socket-head screw, ring lock (Dec 19) | 4 (optional) | 4 (optional) | 31 / 121 / 211 / 301°, back face → rear ring (3.4 hole) → front ring (2.5 pilot, self-tapping); printed rings: drill with `ring_drill_jig.stl`; reprint: `ring_screws = true` |
+| Printed ring drill jig | 1 | 1 | `ring_drill_jig.stl`, only to drill the already printed rings |
+| Printed lens spring | 6 of one set | same | `lens_spring_s.stl` (lens OD 294.9–297.5) or `lens_spring_l.stl` (297.4–299.0); none for 299–301.4 |
 | Printed stand lock pin | 2 | 2 | `stand_pin.stl`, 7 mm square, pushed in turned 45° |
 | Printed lens cover | **2** (Dec 18) | 2 | `lens_cover.stl` printed twice: one on the front, one turned over on the back (latches at 135° / 315°, hooking the front face), so both lens faces are covered; D301 x 1.2 mm solid disc + 4 mm plug ring that presses into the front ring's lens window (6 ribs, 0.10 mm interference) + **two snap latches** that hook over the front ring's back face at 45° / 225° (between the brackets). It is the sun block that stops the lens burning when not in use: **opaque** light PETG (white/cream/light grey, not natural or clear), fitted from the sun side. Hold calculated, not tested (section 7) |
-| Printed plates | 6: bezel 2 + stand 2 + lens covers 2 (~33.5 h; was 5 / 29.1 h with one cover) | same | PETG at 12 mm³/s (untested), lean profile; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 5 in one project), packed for the least total time (owner, Dec 17; 6 h per plate is soft), about 29.1 h total in Mode A (calibrated on a 12 mm³/s Studio slice, ±10 %), stand plates 6.8 / 6.5 h; supports off except the Mode B groove lip (section 7) |
+| Printed plates | 6: bezel 2 + stand 2 + lens covers 2 with the fit kit (~34.1 h; fit kit alone `fit_kit.3mf` 0.8 h) | same | PETG at 12 mm³/s (untested), lean profile; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 5 in one project), packed for the least total time (owner, Dec 17; 6 h per plate is soft), about 29.1 h total in Mode A (calibrated on a 12 mm³/s Studio slice, ±10 %), stand plates 6.8 / 6.5 h; supports off except the Mode B groove lip (section 7) |
 
 ## 4. Assembly
 **Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),
@@ -74,7 +77,14 @@ lower them straight down, then rotate **both rear halves together as one rigid p
 - Dec 16: stand uprights split into post + skid + lock pin (`STAND.md`), so both posts and both skids share plate 1 with the small parts.
   `print_a2l.3mf` is now **3 plates** in both modes (bed margins from the 3MF: 5.4 / 5.7 / 5.7 mm Mode A, 5.3 / 5.6 / 5.6 mm Mode B).
 
+## 5c. First print findings (Dec 19, owner's hand test)
+Owner: the halves wobble and pull apart a little, held only at the screw side; the lens is loose (gaps ~2 and ~4 mm). Fixed without reprinting
+the rings: 4 M3 ring screws (2 per half-ring, drilled with a printed jig) and 6 printed wave springs that centre a lens of 294.9–299.0 mm in
+the unchanged pocket (two sets). The 2 + 4 mm reading as radial gaps of a ~296 mm lens is an inference. Interference clean in both modes with
+positive controls; spring and screw figures are hand calcs. Details: `TODO_RING_LOCK_AND_LENS_FIT.md`.
+
 ## 6. Not verified / caveats
+- **Not printed since the first print.** Ring screws (hold in PETG, hand drilling), lens springs (force, creep in the sun) are CAD and hand calc only.
 - **No physical print.** Snap forces, detent feel, press-fit of nuts and the wedge clamp are untested. Tune `snap_clearance`, `dovetail_clearance` (0.20 total), `bump_h`, `hook_retain_slope` with a test coupon first.
 - No FEA; strain figures are beam hand-calcs. PETG/annealed HT-PLA creep under sustained snap load was not assessed.
 - Mode A rear halves **cannot twist independently** (they collide at the seam); twist them together.

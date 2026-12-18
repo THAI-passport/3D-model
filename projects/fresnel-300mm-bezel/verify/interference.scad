@@ -63,3 +63,35 @@ if (t=="rcover_cover") intersection(){ rcover_w(); lens_cover_front_world(); }
 if (t=="rcover_rail")  intersection(){ rcover_w(); rail_and_collar(); }
 if (t=="rcover_nose")  intersection(){ translate([0, 0, zz]) rcover_w(); difference(){ front_ring_full(); cylinder(r=R_outer-3, h=100, $fn=180); } }
 if (t=="rcover_slide") intersection(){ translate([0, 0, zz]) rcover_w(); union(){ front_ring_full(); rear_t(); } }
+
+// Dec 19 (docs/TODO_RING_LOCK_AND_LENS_FIT.md) -------------------------------------------------------------------------
+// A. ring screws. rscrew_rear / rscrew_front: keep-out (hole + ring_screw_min_wall) vs every feature CUT into the ring
+// (tunnels, detent / clip slits, key and nut pockets, pin seats): EMPTY = >= 1.2 mm of solid ring round each hole. Run with
+// ring_screws = false (the rings as printed). Positive control: -D ring_screw_phase=20 (into a lug tunnel / clip arm).
+module rear_plain()  { rotate_extrude($fn = fn_ring) rear_profile(); }
+module front_plain() { rotate_extrude($fn = fn_ring) front_profile(); }
+if (t=="rscrew_rear")  intersection(){ ring_screw_keepout(); difference(){ rear_plain(); rear_t(); } }
+if (t=="rscrew_front") intersection(){ ring_screw_keepout(); difference(){ front_plain(); front_ring_full(); } }
+// rscrew_head: heads + shanks above the mating face vs brackets, both covers, rail + collar: EMPTY
+if (t=="rscrew_head")  intersection(){ ring_screws_world(); union(){ br(0); br(90); br(180); br(270); lens_cover_front_world(); lens_cover_rear_world(); rail_and_collar(); } }
+// with ring_screws = true: rscrew_shank (3.0 shank vs both rings with their holes) EMPTY except the thread cut in the front
+// pilot, so it is run with core = true (2.4 thread core) -> EMPTY means the screw tip stays inside the pilot. Control: -D core_dz=4
+// (the screw 4 mm deeper; not via ring_screw_len, whose assert would abort the render and fake an EMPTY).
+core_dz = 0;
+if (t=="rscrew_core")  intersection(){ translate([0, 0, -core_dz]) ring_screws_world(true); union(){ front_ring_full(); rear_t(); } }
+if (t=="rscrew_shank") intersection(){ ring_screws_world(); rear_t(); }
+// drill jig at each rail, on the back face: vs rear ring (rails) and front ring EMPTY. Control: -D jig_stop_gap=-0.5 (into the rail end)
+if (t=="jig_rear")  intersection(){ union(){ for (a = bracket_angles) ring_drill_jig_world(a); } rear_t(); }
+if (t=="jig_front") intersection(){ union(){ for (a = bracket_angles) ring_drill_jig_world(a); } front_ring_full(); }
+// jig guide hole lines up with the modelled hole: guide-hole cylinder minus the ring_screws = true rear hole -> EMPTY
+if (t=="jig_align") intersection(){ for (a = ring_screw_angles) rotate([0,0,a]) translate([ring_screw_r, 0, front_mate_z]) cylinder(d = 3.0, h = rear_thick, $fn = 24);
+                                    rear_t(); }
+// B. lens springs (set by -D spring_set="s"|"l"). spr_front / spr_rear / spr_covers EMPTY (the free springs fit the printed
+// pocket, below the rear ring, clear of both covers' plugs). spr_lens: lens of radius lens_r (default = the free inner peak
+// minus 0.05) -> EMPTY; positive control -D lens_r_add=0.3 (a lens that compresses them) must go non-empty.
+lens_r_add = -0.05;
+module lens_at(r) { translate([0,0,z_lens_bot]) cylinder(r = r, h = lens_edge_thick, $fn = 360); }
+if (t=="spr_front")  intersection(){ lens_springs_world(); front_ring_full(); }
+if (t=="spr_rear")   intersection(){ lens_springs_world(); rear_t(); }
+if (t=="spr_covers") intersection(){ lens_springs_world(); union(){ lens_cover_front_world(); lens_cover_rear_world(); } }
+if (t=="spr_lens")   intersection(){ lens_springs_world(); lens_at(spr_in + lens_r_add); }

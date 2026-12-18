@@ -52,7 +52,8 @@
 //   "safety_pin"  "bowtie_key"
 //   tabletop stand: "stand_assembly" (preview at stand_tilt), "plate_3" (ties, keys, knobs),
 //   "stand_upright" (print 2x), "stand_half_tie" (4x), "stand_tie_key" (2x), "stand_knob" (2x)
-//   "lens_cover" (sun cover, 1x)
+//   "lens_cover" (sun cover, 2x: front + turned over on the back)
+//   Dec 19 fit kit: "ring_drill_jig" (1x), "lens_spring_s" (6x, lens OD ~294.5..297.5), "lens_spring_l" (6x, ~297..299)
 render_part      = "assembly";
 fastener_mode    = "toolless_twist_lock";   // or "minimal_screw_hybrid"
 
@@ -278,6 +279,50 @@ cover_pad_slot       = 0.60;   // pad stops this far inside the bezel OD where t
 // so the two covers close round the bezel like a clamshell with 4 latches at 45 / 135 / 225 / 315. The brackets can stay on;
 // its disc passes inside the bracket flanges (R_f_in) and the dovetail rails. Asserts and echo: "REAR COVER" below.
 
+// -------------------- 7. RING SCREWS + LENS SPRINGS (owner's first print, Dec 19: docs/TODO_RING_LOCK_AND_LENS_FIT.md) ----------
+// A. RING SCREWS. The printed bezel wobbled and pulled apart a little on the half without a screw. Fix: 4 extra M3 x 12 screws
+// from the back face through the rear ring into the front ring, one past each bracket, so every half-ring (front 0-180 / 180-360,
+// rear 90-270 / 270-90) gets 2. Each clamps the rear ring's mating face onto the front ring's (the existing face-to-face hard
+// stop), so the lens pocket depth does not change and the lens still cannot be pinched. The angle sits in the solid band
+// between a lug tunnel's end (24.4 deg past a bracket) and the next detent arm (37.5 deg) in Mode A, clear of the snap
+// clips (15-24.6, 60-69.6 deg) in Mode B, the dovetail rails (+-13.2), the bracket footprints and the rear cover's pads.
+//   ring_screws = false : rings exactly as already printed; drill them with the printed ring_drill_jig (no reprint)
+//   ring_screws = true  : the same holes modelled in the rings, for a future reprint (both are verified)
+ring_screws          = false;
+ring_screw_phase     = 31.0;   // deg past each bracket angle (0 / 90 / 180 / 270): screws at 31 / 121 / 211 / 301
+ring_screw_len       = 12.0;   // M3 x 12 socket head, head on the back face
+ring_screw_head_d    = 5.5;    // M3 socket head (DIN 912)
+ring_screw_head_h    = 3.0;
+ring_screw_pilot_d   = 2.5;    // pilot in the front ring: the M3 screw cuts its own thread in PETG
+ring_screw_pilot_dep = 8.0;    // pilot depth below the mating face (front ring is front_mate_z thick there)
+ring_screw_min_wall  = 1.2;    // gate: solid ring material kept round every hole (verify/interference.scad rscrew_*)
+jig_h                = 10.0;   // drill jig thickness above the back face (guides the 2.5 mm drill)
+jig_guide_d          = 2.7;    // printed guide hole for a 2.5 mm drill (printed holes come out a little small)
+jig_stop_gap         = 0.2;    // jig end face vs the rail end it is pushed against (positive control: -0.5)
+jig_lip_h            = 3.0;    // lip that drops into the rear bore and locates the jig radially
+jig_lip_w            = 2.5;
+jig_lip_clear        = 0.3;    // lip vs rear bore wall (R_clear)
+// B. LENS SPRINGS. The real lens sits loose: the owner measured about 2 mm and 4 mm (+-1) of gap, which reads as the two radial
+// gaps of an off-centre lens of about 296 mm OD in the 301.8 mm pocket (CAD lens was 300). Fix without touching the printed
+// pocket: 6 identical printed wave springs (thin wavy strips, flexing in the print plane) stand on the contact land round the
+// lens edge, between the lens and the pocket wall, and centre and hold it. Each spring size takes a 3 mm band of lens OD;
+// two sizes are exported (lens_spring_s, lens_spring_l), so any 300 mm class lens of about 295 .. 299 mm OD fits, and a
+// 299 .. 301 mm lens fits the bare pocket as before. Edge thickness up to pocket_depth (3.15) fits; the springs' friction also
+// stops the lens rattling front to back. Hand calc: verify/lens_spring_check.py.
+lens_spring_od_s     = 296.0;  // lens OD the small-gap set is centred on (the owner's lens, inferred from the 2 + 4 mm gaps)
+lens_spring_od_l     = 298.5;  // the second set, for 297 .. 299 mm lenses
+spring_set           = "";     // test override: "s" or "l" ("" = follow render_part)
+lens_spring_od       = (render_part == "lens_spring_l" || spring_set == "l") ? lens_spring_od_l : lens_spring_od_s;   // set used by a render / test
+spring_t             = 1.3;    // strip thickness (radial, the bending direction; 3 lines)
+spring_h             = 2.8;    // strip height (print z); <= pocket_depth - 0.3 so it never touches the rear ring
+spring_lambda        = 36.0;   // wavelength along the arc
+spring_waves         = 4;      // waves per spring: 4 lens contacts each, 24 in total
+spring_n             = 6;      // springs per lens (one STL, print 6x)
+spring_preload       = 1.05;   // free inner peak sits this far inside the nominal lens edge (mid of the working band)
+spring_wall_gap      = 0.10;   // free outer peaks vs the pocket wall
+spring_c_min         = 0.50;   // working band: lens edge pushes the inner peaks out by c_min .. c_max
+spring_c_max         = 1.80;
+
 fn_ring = 180;
 fn_hole = 32;
 
@@ -477,6 +522,7 @@ module front_ring_full() {
             skirt_groove();
             for (a = [0, 180]) key_pocket_at(a, front_mate_z - 7.5, 7.6);
         }
+        if (ring_screws) ring_screw_holes_front();
         // bracket retention notches in front OD (Mode A)
         if (mode_A)
             for (a = bracket_angles)
@@ -583,6 +629,7 @@ module rear_ring_full() {
                     rotate([0, 0, ear_angle(a)]) translate([R_pin, 0, front_mate_z])
                         bridged_pocket_hole(m3_hole_d, m3_nut_af + 0.2, m3_nut_depth, rear_thick, true, 30);
             }
+            if (ring_screws) ring_screw_holes_rear();
             if (mode_A)       // blind seat for the optional printed safety pin
                 for (a = bracket_angles)
                     rotate([0, 0, ear_angle(a)]) translate([R_pin, 0, asm_total_thick - pin_hole_depth])
@@ -1027,6 +1074,42 @@ if (cover_latch_n == 0) echo("WARNING: with cover_latch_n = 0 the rear cover has
 echo(str("REAR COVER: 2nd lens_cover turned over, latches at ", (360 - cover_tab_angle) % 360, " / ", (180 - cover_tab_angle + 360) % 360,
          " deg | disc R ", R_cover, " vs bracket flange R ", R_f_in, " (", round((R_f_in - R_cover) * 100) / 100, " mm) and rails R ", rc_rail_in,
          " | plug ", cover_plug_h, " of ", base_thick, " mm bore"));
+// ---- ring screws + lens springs (section 7) --------------------------------------
+ring_screw_r      = R_pin;                                                   // centre of the solid band 150.9 .. 162.3
+ring_screw_angles = [for (a = bracket_angles) a + ring_screw_phase];
+rail_half_deg     = rail_len * deg_per_mm(R_rc) / 2;
+jig_a0            = rail_half_deg + jig_stop_gap * deg_per_mm(R_rc);          // jig end face, pushed against the rail's + end
+jig_a1            = ring_screw_phase + 6.0;
+jig_r0            = R_clear - jig_lip_clear - jig_lip_w;
+jig_r1            = R_rear_out - 0.5;
+jig_drill_depth   = jig_h + rear_thick + ring_screw_pilot_dep;               // 2.5 mm drill, measured from the jig top
+assert(ring_screw_pilot_dep < front_mate_z - 1.5, "ring screw pilot would come out of the front (sun) face");
+assert(ring_screw_len - rear_thick >= 4 && ring_screw_len - rear_thick <= ring_screw_pilot_dep - 0.5,
+       "ring screw: want >= 4 mm in the front ring and its tip >= 0.5 mm above the pilot bottom");
+assert(ring_screw_r - m3_hole_d / 2 - ring_screw_min_wall >= R_pocket, "ring screw hole too close to the lens pocket");
+assert(ring_screw_r + ring_screw_head_d / 2 <= R_rear_out, "ring screw head hangs over the rear ring OD");
+assert(jig_a1 > ring_screw_phase + m3_hole_d * deg_per_mm(R_pin) && jig_a0 < ring_screw_phase - 3, "drill jig does not cover the screw angle");
+echo(str("RING SCREWS: 4x M3 x ", ring_screw_len, " at ", ring_screw_angles, " deg, R ", ring_screw_r, " | ",
+         ring_screws ? "holes printed in the rings" : "rings as printed: drill with ring_drill_jig",
+         " | drill 2.5 mm to ", jig_drill_depth, " mm below the jig top; jig off, then 3.4 mm through the rear ring only (", rear_thick, " mm from the back face)"));
+
+R_spring_fit  = lens_spring_od / 2;                                           // nominal lens edge for this set
+spr_out       = R_pocket - spring_wall_gap;                                   // outer face of the outer peaks
+spr_in        = R_spring_fit - spring_preload;                                // inner face of the inner peaks (free)
+spr_mid       = (spr_out - spring_t / 2 + spr_in + spring_t / 2) / 2;         // wave centre line radius
+spr_a         = (spr_out - spring_t / 2 - spr_in - spring_t / 2) / 2;         // wave half-amplitude (free)
+spr_len       = spring_waves * spring_lambda;                                 // arc length along the centre line
+spr_deg       = spr_len / spr_mid * 180 / PI;
+spr_lens_min  = 2 * (spr_in + spring_c_min);                                  // lens OD window of this set
+spr_lens_max  = 2 * (spr_in + min(spring_c_max, 2 * spr_a));
+assert(spring_h <= pocket_depth - 0.3, "lens spring taller than the pocket: it would touch the rear ring");
+assert(spr_a > 0.3, "lens spring set too big for the pocket: nothing left to spring");
+assert(spring_n * spr_deg < 360 - spring_n * 3, "lens springs do not fit round the pocket");
+assert(spr_in + spring_c_min > R_contact_in + 0.2, "smallest lens of this set would miss the contact land");
+echo(str("LENS SPRINGS: set for lens OD ", lens_spring_od, ": ", spring_n, " x ", round(spr_len), " mm wave strips, ", spring_t, " x ",
+         spring_h, " mm, wave ", spring_lambda, " mm, free gap ", round((spr_out - spr_in) * 100) / 100, " mm | fits lens OD ",
+         round(spr_lens_min * 10) / 10, " .. ", round(spr_lens_max * 10) / 10, " (bare pocket: up to ", 2 * R_pocket - 0.4, ")"));
+
 // arc piece: angles a0..a1 (deg), radii r0..r1, height z0..z1
 module cl_arc(a0, a1, r0, r1, z0, z1) {
     rotate([0, 0, a0]) rotate_extrude(angle = a1 - a0, $fn = 720) translate([r0, z0]) square([r1 - r0, z1 - z0]);
@@ -1074,6 +1157,65 @@ module lens_cover() {
 // lens covers in ring coordinates (z = 0 front / sun face): front as printed at z = -cover_t, rear = the same part turned over
 module lens_cover_front_world() { translate([0, 0, -cover_t]) lens_cover(); }
 module lens_cover_rear_world()  { translate([0, 0, asm_total_thick + cover_t]) rotate([180, 0, 0]) lens_cover(); }
+
+// ---- ring screws (section 7A) -------------------------------------------------
+module ring_screw_holes_rear() {        // clearance holes through the rear ring (ring_screws = true)
+    for (a = ring_screw_angles) rotate([0, 0, a]) translate([ring_screw_r, 0, front_mate_z - 0.1])
+        cylinder(d = m3_hole_d, h = rear_thick + 0.3, $fn = fn_hole);
+}
+module ring_screw_holes_front() {       // blind pilots from the mating face into the front ring
+    for (a = ring_screw_angles) rotate([0, 0, a]) translate([ring_screw_r, 0, front_mate_z - ring_screw_pilot_dep])
+        cylinder(d = ring_screw_pilot_d, h = ring_screw_pilot_dep + 0.1, $fn = fn_hole);
+}
+module ring_screws_world(core = false) {   // the 4 screws as fitted (core = thread minor diameter only, for the depth check)
+    for (a = ring_screw_angles) rotate([0, 0, a]) translate([ring_screw_r, 0, 0]) {
+        translate([0, 0, asm_total_thick - ring_screw_len]) cylinder(d = core ? 2.4 : 3.0, h = ring_screw_len, $fn = 24);
+        if (!core) translate([0, 0, asm_total_thick]) cylinder(d = ring_screw_head_d, h = ring_screw_head_h, $fn = 24);
+    }
+}
+// keep-out round each hole: hole + ring_screw_min_wall, full depth of the screw (used by the rscrew_* interference tests)
+module ring_screw_keepout() {
+    for (a = ring_screw_angles) rotate([0, 0, a]) translate([ring_screw_r, 0, front_mate_z - ring_screw_pilot_dep - 1])
+        cylinder(d = m3_hole_d + 2 * ring_screw_min_wall, h = rear_thick + ring_screw_pilot_dep + 1, $fn = 32);
+}
+// drill jig, in ring coordinates for the screw past bracket angle a: sits on the back face, its lip in the rear bore, its
+// end face pushed against the + end of that bracket's dovetail rail (bracket slid off first). One jig does all 4 holes.
+module ring_drill_jig_world(a = 0) {
+    zb = asm_total_thick;
+    rotate([0, 0, a]) difference() {
+        union() {
+            cl_arc(jig_a0, jig_a1, jig_r0, jig_r1, zb, zb + jig_h);
+            cl_arc(jig_a0, jig_a1, jig_r0, R_clear - jig_lip_clear, zb - jig_lip_h, zb + 0.01);
+        }
+        rotate([0, 0, ring_screw_phase]) translate([ring_screw_r, 0, zb - 1]) cylinder(d = jig_guide_d, h = jig_h + 2, $fn = 24);
+    }
+}
+// print orientation: top face on the bed, lip up; centred near the origin
+module ring_drill_jig() {
+    am = (jig_a0 + jig_a1) / 2; rm = (jig_r0 + jig_r1) / 2;
+    translate([0, 0, asm_total_thick + jig_h]) rotate([180, 0, 0]) translate([0, -rm, 0]) rotate([0, 0, 90 - am]) ring_drill_jig_world(0);
+}
+
+// ---- lens springs (section 7B) -------------------------------------------------
+// One wave strip, centre line r(s) = spr_mid + spr_a * cos(2 pi s / lambda): both ends and every lambda an OUTER peak
+// (on the pocket wall), every lambda/2 + k lambda an INNER peak (on the lens edge). 2D profile in XY, extruded along Z,
+// so it flexes in the print plane (AGENTS.md rule 4). Drawn from angle 0 to spr_deg.
+function spr_c(s) = let(th = s / spr_mid * 180 / PI, r = spr_mid + spr_a * cos(360 * s / spring_lambda)) [r * cos(th), r * sin(th)];
+function spr_n(s) = let(d = 0.05, p0 = spr_c(s - d), p1 = spr_c(s + d), tx = p1[0] - p0[0], ty = p1[1] - p0[1], L = sqrt(tx * tx + ty * ty))
+                    [ty / L, -tx / L];       // unit normal, pointing outward
+module lens_spring_2d() {
+    n = ceil(spr_len / 0.6);
+    outer = [for (i = [0 : n]) let(s = spr_len * i / n, c = spr_c(s), m = spr_n(s)) c + m * spring_t / 2];
+    inner = [for (i = [n : -1 : 0]) let(s = spr_len * i / n, c = spr_c(s), m = spr_n(s)) c - m * spring_t / 2];
+    polygon(concat(outer, inner));
+}
+module lens_spring() { linear_extrude(spring_h) lens_spring_2d(); }
+// fitted in the pocket (ring coords): standing on the contact land, spaced evenly round the lens
+module lens_springs_world() {
+    for (k = [0 : spring_n - 1]) rotate([0, 0, k * 360 / spring_n]) translate([0, 0, front_contact_z]) lens_spring();
+}
+// print orientation: centred, flat on the bed
+module lens_spring_print() { translate([0, -spr_mid, 0]) rotate([0, 0, 90 - spr_deg / 2]) lens_spring(); }
 
 // world placement
 module stand_upright_world(side) {
@@ -1158,6 +1300,8 @@ module full_assembly() {
         }
         color([0.20, 0.65, 0.40]) translate([0, R_rail, z_focus - 12]) focal_target_collar();
     }
+    color([0.95, 0.75, 0.2]) lens_springs_world();
+    if (ring_screws) color([0.3, 0.3, 0.3]) ring_screws_world();
     if (show_lens)
         %translate([0, 0, z_lens_bot]) {
             cylinder(r = R_lens, h = lens_edge_thick, $fn = fn_ring);
@@ -1188,6 +1332,9 @@ else if (render_part == "stand_half_tie") translate([-(skid_x_in + tie_dt_depth)
 else if (render_part == "stand_tie_key") stand_tie_key();       // print 2x
 else if (render_part == "stand_knob") stand_knob();             // print 2x
 else if (render_part == "plate_3") plate_3();
-else if (render_part == "lens_cover") lens_cover();            // print 1x, outer face down
+else if (render_part == "lens_cover") lens_cover();            // print 2x (front + rear), outer face down
+else if (render_part == "ring_drill_jig") ring_drill_jig();    // print 1x: drill guide for the 4 ring screws (section 7A)
+else if (render_part == "lens_spring_s") lens_spring_print();  // print 6x: lens springs for the default set (lens_spring_od_s)
+else if (render_part == "lens_spring_l") lens_spring_print();  // print 6x: lens springs for a 297 .. 299 mm lens (lens_spring_od_l)
 else if (render_part == "moving_solids") moving_solids();
 else if (render_part == "stand_static") stand_static();

@@ -2,6 +2,7 @@
 # Boolean interference checks on the assembled model (volume of A∩B in mm3; EMPTY = no overlap).
 # usage: [DD=deg] [EXTRA="-D k=v"] [TAG=_x] run_interference.sh <mode> <twist 0..1> <test> [test ...]
 # tests: ff lens_front lens_rear cclr_rear cclr_front b{0,90,180,270}{f,r} bb cone_b ffin slide_{r,f}{0,90,270} cover_front cover_lens cover_b cover_rear cover_slide cover_nose rcover_{front,rear,lens,b,cover,rail,nose,slide} (ZZ=mm; rcover_* also -D rr=deg)
+#        rscrew_{rear,front,head,core,shank} jig_{rear,front,align} spr_{front,rear,covers,lens} (Dec 19; -D spring_set=\"l\" -D ring_screws=true)
 # Expected for a healthy design: every test EMPTY/0, EXCEPT intentional snap interference
 #   (detent bumps/hooks: ff at twist 0.1..1, slide_f* while the leg bump rides the front OD).
 HERE="$(cd "$(dirname "$0")" && pwd)"; OS="$HERE/../../../tools/scad.sh"   # finds OpenSCAD, adds --backend=manifold when supported

@@ -52,10 +52,13 @@ Calibrated model = `pack_parts.py` part hours at 0.20 mm, 0.42 mm line, **12 mm�
 | `bezel_only.3mf` (rings, brackets, trunnions, boss, collar, wedges, pins) | 2 | 11.4 h | 5.8 / 5.6 | 5.5 mm |
 | `stand_only.3mf` | 2 | 13.3 h | 6.8 / 6.5 | 10.0 mm |
 | `cover_only.3mf` (the cover twice: front + back, Dec 18) | 2 | 8.8 h | 4.4 / 4.4 | 9.5 mm |
-| `print_a2l.3mf` = the three above as one project, same order | 6 | 33.5 h | | 5.5 mm |
-| `print_a2l_brim.3mf` (room for a 5 mm brim) | 8 | 33.8 h | 3.8 / 3.1 / 3.6 / 1.3 / 6.5 / 6.7 / 4.4 / 4.4 | 9.5 mm |
-| `print_a2l_roomy.3mf` (≥ 7 mm from the edge) | 8 | 33.9 h | 3.8 / 3.1 / 3.6 / 1.3 / 6.8 / 6.5 / 4.4 / 4.4 | 9.5 mm |
-Mode B (`minimal_screw_hybrid`): same split (`print_a2l` 6 plates / 33.5 h; `bezel_only` 11.4 h; `stand_only` 13.3 h; `cover_only` 8.8 h; brim 8 plates / 33.7 h).
+| `fit_kit.3mf` (Dec 19: ring drill jig + 6 lens springs, set s) | 1 | 0.8 h | 0.8 | 59.7 mm |
+| `lens_spring_large.3mf` (6 lens springs, set l, only for a 297.4–299 mm lens) | 1 | 0.4 h | 0.4 | 94.6 mm |
+| `print_a2l.3mf` = bezel + stand + covers with the fit kit on the cover plates | 6 | 34.1 h | 5.8 / 5.6 / 6.8 / 6.5 / 4.8 / 4.6 | 5.5 mm |
+| `print_a2l_brim.3mf` (room for a 5 mm brim) | 9 | 34.7 h | 3.8 / 3.1 / 3.6 / 1.3 / 6.5 / 6.7 / 4.5 / 4.5 / 0.7 | 9.5 mm |
+| `print_a2l_roomy.3mf` (≥ 7 mm from the edge) | 9 | 34.7 h | | 9.5 mm |
+Mode B (`minimal_screw_hybrid`): same split (`print_a2l` 6 plates / 34.1 h; `bezel_only` 11.4 h; `stand_only` 13.3 h; `cover_only` 8.8 h; `fit_kit` 0.8 h; brim 9 plates / 34.6 h).
+Already printed the bezel and covers: print only `fit_kit.3mf` (~0.8 h).
 The next paragraph is the Dec 17 state, with one cover (5 plates, 29.1 h).
 **Why the total barely moved (29.3 → 29.1 h).** At the 12 mm³/s flow cap the time is the plastic: ~0.79 kg is ~29 h whatever the layout.
 Packing can only remove plates, each ~0.18 h of heat-up/levelling/purge: 6 → 5 plates saves one (the lone 24-minute tie-key plate is gone).

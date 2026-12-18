@@ -11,13 +11,14 @@ Prompt and requirements: `spec.md`.
 - Packed for the **least total print time** (owner, Dec 17): fewest plates, hours evened out, parts square and centred; 6 h per plate is soft.
   Print in this order: **`bezel_only.3mf`** (2 plates: 5.8 + 5.6 h), then **`stand_only.3mf`** (2 plates: 6.8 + 6.5 h), then **`cover_only.3mf`**
   (2 plates, 4.4 h each: the same lens cover twice, one for each face). `print_a2l.3mf` is the same **6 plates** in one Bambu Studio project,
-  in that order (**~33.5 h**). Already printed the bezel and one cover? Print `lens_cover.3mf` once more (1 plate, ~4.4 h): nothing else changes.
+  in that order, with the ring drill jig and 6 lens springs on the cover plates (**~34.1 h**). Already printed the bezel and covers? Print only
+  **`fit_kit.3mf`** (1 plate, ~0.8 h: drill jig + 6 lens springs, set s; `lens_spring_large.3mf` ~0.4 h if your lens is 297.4–299 mm).
   The two stand plates run over 6 h: start them in the morning (nothing after 20:00). At one plate a day that is 5 days.
 - Times are Mode A, lean profile, 12 mm³/s: calibrated model = 1.418 x model + 0.18 h per plate, fitted to the owner's Dec 17 Studio slice of
   the previous 6-plate file (29.3 h; every plate within 8 %). The new layout itself has **not been sliced yet**: read Studio's time per plate.
   Each part is its own named object with its own walls/infill in the 3MF. Bed margin >= 5.3 mm on every plate, measured from the 3MF;
   `<mode>/print_a2l.layout.png` shows the layout. Per-part settings, the time model and what would make it faster: `docs/PRINT_SETTINGS_AND_LIMITS.md`.
-- `print_a2l_brim.3mf` — 7 plates (~29.4 h) with room for a 5 mm brim round every part (recommended for the PETG half rings). `print_a2l_roomy.3mf` — 7 plates (~29.5 h), >= 9.5 mm margin.
+- `print_a2l_brim.3mf` — 9 plates (~34.7 h) with room for a 5 mm brim round every part (recommended for the PETG half rings). `print_a2l_roomy.3mf` — 9 plates (~34.7 h), >= 9.5 mm margin.
   Single-part 3MFs too. `plate_1-3.3mf` are the old hand layouts, kept for reference only: plate 2 is ~8.7 h, so do not use them.
 - Layouts come from `AUTOPACK` in `build.conf`; method and limits: `../../docs/PLATE_PACKING.md`; open work: `docs/TODO_OPUS_PRINT_TIME.md`
   (your Dec 17 answers and what was done), `docs/TODO_OPUS_PLATES.md` and `docs/TODO_LENS_COVERS_BOTH_SIDES.md` (rear cover: done Dec 18, a second `lens_cover`). **Not verified:** opening these 3MFs in the Studio GUI, slicing them, printing.
@@ -59,6 +60,22 @@ is closed on both faces and the four latches (45 / 135 / 225 / 315°) hold the b
 - Checked in CAD, both modes: back cover vs lens, front ring, brackets, front cover, rail + collar EMPTY; vs rear ring only the rib press fit
   (EMPTY with the ribs off). Positive controls: nose 0.5 mm too low and the cover turned 45° onto the brackets both go non-empty.
   **Not checked:** on the printed rings, on the stand, click force on a real print.
+
+**Ring screws and lens springs (Dec 19): fixes from the first print, no ring reprint.**
+- **Ring lock:** 4 x M3 x 12 socket-head screws at 31 / 121 / 211 / 301° (just past the + end of each dovetail rail), 2 per half-ring, from the
+  back face through the rear ring into the front ring. They clamp the same face-to-face stop as before, so the lens is never pinched. Optional
+  in both modes.
+- **Drilling the printed rings:** print `ring_drill_jig.stl` once. Rings assembled, brackets off. Push the jig's end stop against the + end of a
+  dovetail rail so its lip drops into the bore. Drill 2.5 mm through the guide until the drill is 25 mm below the jig top. Take the jig off and
+  open the rear ring to 3.4 mm, 7 mm deep from the back face (through the rear ring only). Repeat at the other 3 rails, then drive the screws (snug, don't crank: they cut
+  their own thread in the front ring). For a reprint, set `ring_screws = true` and the holes come in the CAD.
+- **Lens springs:** 6 printed wave strips stand on the ledge between the lens edge and the pocket wall and centre the lens. **Measure the lens
+  across (OD) first**: 294.9–297.5 mm → print `lens_spring_s.stl` 6 times; 297.4–299.0 mm → `lens_spring_l.stl` 6 times; 299–301.4 mm →
+  no springs. Put the lens in, then push the 6 strips into the gap, evenly spaced, before closing the rings. A different lens of similar size
+  only needs the other set, not a new bezel.
+- Checked in CAD (both modes, both sets): screws, jig and springs clear the pocket, lugs, clips, rails, brackets, both covers and the lens;
+  positive controls fail as they should. **Not checked:** on a print; spring force and creep in the sun; screw hold in PETG; hand drilling.
+  Details: `docs/TODO_RING_LOCK_AND_LENS_FIT.md`.
 
 ## Rebuild and check
 ```bash

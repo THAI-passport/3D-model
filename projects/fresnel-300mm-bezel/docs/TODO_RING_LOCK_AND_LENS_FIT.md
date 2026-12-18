@@ -1,8 +1,8 @@
 # TODO: ring lock wobbles / pulls apart, and the lens rattles in its pocket (first-print findings)
 
-Status: **OPEN, logged Dec 19 2026. Nothing designed yet.** This file only records what the owner found on the first physical print and what it
-means in the CAD, so that Opus can pick it up. Two items: **A** (ring lock) is a defect to fix; **B** (lens fit) needs an **owner decision**
-before any geometry changes.
+Status: **DONE in CAD (Dec 19 2026), not printed.** Owner's decision for B (verbatim): "redo the design to help match my requirement more
+while being giving enough that len with other config but the similar size might be able to fit as well". What was done and checked is in
+"Done" at the end; the brief below is kept as it was written.
 
 Source of both items: the owner assembled the printed bezel (the "demo") and tested it by hand. These are physical observations, not CAD
 results, so they take priority over any CAD-only claim in `AUDIT_AND_BOM.md` (which says the design was never test-printed).
@@ -145,3 +145,43 @@ at the top of the SCAD, not a hard-coded change.
 
 Not verified: everything on this page. The symptoms come from the owner's hand test of the first print; the CAD notes above were read from
 the source file and not run through a build or interference test for this entry.
+
+---
+
+## Done (Dec 19 2026, CAD only)
+
+Constraint kept: **no ring reprint.** The printed rings stay as they are (default `ring_screws = false` builds them byte-for-byte as before);
+both fixes are add-on printed parts plus 4 screws.
+
+### A. Ring lock: 4 x M3 x 12 through both rings, every half-ring gets 2
+- Screws at 31 / 121 / 211 / 301 deg, R 156.85 (the outer flat between the lug tunnels / clip slits and the bracket rails), from the back face
+  through the rear ring (3.4 mm hole) into a 2.5 mm pilot in the front ring (5 mm of thread, self-tapping into PETG). Each clamps the existing
+  face-to-face hard stop, so the lens pocket depth (3.15 mm) and the no-pinch rule are unchanged. Same holes in both modes (Mode A is no longer
+  0 screws if you fit them; they are optional).
+- **Retrofit on the printed rings:** `ring_drill_jig.stl` (print 1). Brackets off, push the jig's end stop against the + end of the dovetail
+  rail, its lip drops into the bore; drill 2.5 mm through the guide to 25 mm below the jig top, take the jig off, open the rear ring to 3.4 mm
+  (7 mm deep from the back face, the rear ring only). Same jig at all 4 rails.
+- For a reprint, `ring_screws = true` puts the same holes in the CAD.
+- Not done: the axial pull-apart sweep asked for above. A rigid CAD model cannot show a flex symptom; that the lugs (Mode A, 45 deg flanks) and
+  clips (Mode B, 30 deg hooks) cam open under a pull is an **inference**, not reproduced. Which "screw" and which "half" the owner meant was
+  not confirmed; the fix covers every half the same way, so it does not depend on the answer.
+
+### B. Lens fit: 6 printed wave springs take up the slack, pocket unchanged
+- Reading of the measurement (**inference, not confirmed by the owner**): 2 mm and 4 mm are the two radial gaps of an off-centre lens, so
+  2 + 4 = 6 mm = pocket 301.8 - lens OD, giving a real lens of about 296 mm.
+- 6 wave strips (one STL printed 6 times), 1.3 x 2.8 mm, stand on the contact land between lens edge and pocket wall, 24 contacts in all.
+  Two sets: `lens_spring_s` fits lens OD **294.9 to 297.5 mm**, `lens_spring_l` fits **297.4 to 299.0 mm**; a lens of 299 to 301.4 mm goes
+  in the bare pocket as before. Edge thickness up to 3.15 mm (pocket depth). So other ~300 mm lenses still fit: swap the springs, not the bezel.
+- Hand calc (`verify/lens_spring_check.py`, generic PETG, not measured): 0.5 to 1.9 N per contact, strain <= 1.8 % (gate 2 %), sag under the
+  235 g lens 0.18 mm (gate 0.5), axial friction hold 1.6x at the loosest fit (gate 1.5). Axial play stays 0.35 mm (the pocket depth was not touched).
+
+### Verified (CAD)
+- Both modes, both spring sets: interference EMPTY for screws vs pocket/lug tunnels/detent slits/clip slits/rails, screw heads vs brackets,
+  both lens covers, rail + collar; jig vs rings; springs vs front ring (0.0 contact only: they stand on the land), rear ring, both covers and the
+  lens at the largest OD of each set. Positive controls all turn non-empty (screws moved to 20 deg; screw core moved 4 mm; jig stop -0.5 mm;
+  lens 0.3 mm larger than a set allows; spring pushed into the wall). `tools/pipeline.sh` green, every STL watertight and on the bed, support
+  scan: jig and springs need no support.
+
+### Not verified
+- Nothing printed. The lens OD (296 mm) is inferred; measure it before choosing a spring set. Screw hold in PETG (pull-out ~491 N each is an
+  assumed figure), drilling accuracy by hand with the jig, spring force and creep in a sun-heated frame, real lens edge shape.

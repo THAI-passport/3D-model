@@ -12,6 +12,10 @@
 #    and the hold calc at 15 m/s wind (cover_latch_check.py, + thin-pad positive control)
 # 10) rear cover (a 2nd lens_cover turned over on the back face, Dec 18): vs front ring / lens / brackets / front cover /
 #    rail + collar / rear ring (ribs off) EMPTY; controls: nose play -0.5 and the cover turned 45 deg onto the brackets
+# 11) Dec 19 fit kit: ring screw keep-outs vs every feature cut in either ring, heads vs brackets / covers / rail, screw tip in
+#    its pilot (ring_screws = true), drill jig vs both rings, lens springs (both sizes) vs rings / covers / a lens just short of
+#    contact; controls: screw angle into a tunnel / clip, screw 4 mm deeper, jig into the rail end, a lens that compresses the
+#    springs, springs pushed into the wall; and the spring / screw hand calc (lens_spring_check.py, + 20 mm wave control)
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; fail=0
 for m in toolless_twist_lock minimal_screw_hybrid; do
@@ -21,7 +25,16 @@ for m in toolless_twist_lock minimal_screw_hybrid; do
   EXTRA="-D cover_bump_h=0" TAG=_noribs "$HERE/run_interference.sh" $m 0 cover_front | tee -a /tmp/fresnel_verify.txt
   "$HERE/run_interference.sh" $m 0 rcover_front rcover_lens rcover_b rcover_cover rcover_rail rcover_nose | tee -a /tmp/fresnel_verify.txt
   EXTRA="-D cover_bump_h=0" TAG=_noribs "$HERE/run_interference.sh" $m 0 rcover_rear | tee -a /tmp/fresnel_verify.txt
+  "$HERE/run_interference.sh" $m 0 rscrew_rear rscrew_front rscrew_head jig_rear jig_front spr_front spr_rear spr_covers spr_lens | tee -a /tmp/fresnel_verify.txt
+  EXTRA='-D spring_set="l"' TAG=_L "$HERE/run_interference.sh" $m 0 spr_front spr_rear spr_covers spr_lens | tee -a /tmp/fresnel_verify.txt
+  EXTRA="-D ring_screws=true" TAG=_holes "$HERE/run_interference.sh" $m 0 rscrew_core rscrew_shank rscrew_head | tee -a /tmp/fresnel_verify.txt
+  EXTRA="-D ring_screw_phase=20" TAG=_CONTROL "$HERE/run_interference.sh" $m 0 rscrew_rear | tee -a /tmp/fresnel_verify.txt
 done
+EXTRA="-D ring_screws=true -D core_dz=4" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 rscrew_core | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D jig_stop_gap=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 jig_rear | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D lens_r_add=0.3" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 spr_lens | tee -a /tmp/fresnel_verify.txt
+EXTRA='-D lens_r_add=0.3 -D spring_set="l"' TAG=_CONTROL_L "$HERE/run_interference.sh" toolless_twist_lock 0 spr_lens | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D spring_wall_gap=-0.4" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 spr_front | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D fit_clearance=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 ff | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D cover_latch_play=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 cover_nose | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D cover_latch_play=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 rcover_nose | tee -a /tmp/fresnel_verify.txt
@@ -32,6 +45,7 @@ rm -f /tmp/fresnel_verify.txt
 python3 -I "$HERE/stand_check.py" --control || fail=1
 python3 -I "$HERE/layer_strength.py" --control || fail=1
 python3 -I "$HERE/cover_latch_check.py" --control || fail=1
+python3 -I "$HERE/lens_spring_check.py" --control || fail=1
 python3 -I "$HERE/../../../tools/test_pack_parts.py" || fail=1
 python3 -I "$HERE/../../../tools/test_overhang_scan.py" || fail=1
 python3 -I "$HERE/../../../tools/time_calib.py" "$HERE/studio_slices.txt" || fail=1
