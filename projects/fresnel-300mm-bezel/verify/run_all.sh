@@ -10,6 +10,8 @@
 # 8) skid slot walls across layers with PRINT_PROFILE's wall count: margin >= 2.0 (+ 1-wall positive control)
 # 9) lens cover latches: seated cover vs lens / rear ring / brackets / bezel OD (ribs off) EMPTY, nose control non-empty,
 #    and the hold calc at 15 m/s wind (cover_latch_check.py, + thin-pad positive control)
+# 10) rear cover (a 2nd lens_cover turned over on the back face, Dec 18): vs front ring / lens / brackets / front cover /
+#    rail + collar / rear ring (ribs off) EMPTY; controls: nose play -0.5 and the cover turned 45 deg onto the brackets
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; fail=0
 for m in toolless_twist_lock minimal_screw_hybrid; do
@@ -17,9 +19,13 @@ for m in toolless_twist_lock minimal_screw_hybrid; do
   for d in 1 8 16 25; do DD=$d "$HERE/run_interference.sh" $m 0 slide_r0; done | tee -a /tmp/fresnel_verify.txt
   "$HERE/run_interference.sh" $m 0 cover_lens cover_b cover_rear cover_nose | tee -a /tmp/fresnel_verify.txt
   EXTRA="-D cover_bump_h=0" TAG=_noribs "$HERE/run_interference.sh" $m 0 cover_front | tee -a /tmp/fresnel_verify.txt
+  "$HERE/run_interference.sh" $m 0 rcover_front rcover_lens rcover_b rcover_cover rcover_rail rcover_nose | tee -a /tmp/fresnel_verify.txt
+  EXTRA="-D cover_bump_h=0" TAG=_noribs "$HERE/run_interference.sh" $m 0 rcover_rear | tee -a /tmp/fresnel_verify.txt
 done
 EXTRA="-D fit_clearance=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 ff | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D cover_latch_play=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 cover_nose | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D cover_latch_play=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 rcover_nose | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D rr=45" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 rcover_b | tee -a /tmp/fresnel_verify.txt
 grep -v CONTROL /tmp/fresnel_verify.txt | awk '/vol=/{v=$NF; sub("vol=","",v); if (v+0 > 1 || v+0 < -1) {print "OVERLAP:", $0; bad=1}} END{exit bad}' || fail=1
 grep CONTROL /tmp/fresnel_verify.txt | awk '{v=$NF; sub("vol=","",v)} !/vol=/ || v+0 <= 1 {print "POSITIVE CONTROL FAILED (overlap not detected):", $0; bad=1} END{exit bad}' || fail=1
 rm -f /tmp/fresnel_verify.txt

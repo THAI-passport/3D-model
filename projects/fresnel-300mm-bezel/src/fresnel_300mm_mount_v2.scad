@@ -270,6 +270,13 @@ cover_latch_ear_w    = 6.0;    // ... this long along the arc ...
 cover_latch_ear_h    = 10.0;   // ... and this tall from the bed
 cover_pad_len        = 60.0;   // disc extension under each latch, along the arc (stiffens the root)
 cover_pad_slot       = 0.60;   // pad stops this far inside the bezel OD where the free arm runs outside it
+// REAR COVER (owner, Dec 18: cover BOTH lens faces against finger oil, fit the rings as already printed, carry as one unit).
+// No new part: a second lens_cover, turned over, fits the back. The rear bore has the same radius as the front opening
+// (R_clear) and the same depth (base_thick), and the cover's thickness + the bezel's (cover_t + asm_total_thick) is the same
+// distance from either outer face to the opposite face of the bezel, so its latch noses hook over the FRONT face's outer band.
+// Turned over about the 0-180 axis its latches land at 315 / 135 deg, the two bracket gaps the front cover leaves free,
+// so the two covers close round the bezel like a clamshell with 4 latches at 45 / 135 / 225 / 315. The brackets can stay on;
+// its disc passes inside the bracket flanges (R_f_in) and the dovetail rails. Asserts and echo: "REAR COVER" below.
 
 fn_ring = 180;
 fn_hole = 32;
@@ -1010,6 +1017,16 @@ echo(str("COVER: disc D ", 2 * R_cover, " x ", cover_t, " mm | plug D ", 2 * R_c
          " | ", cover_latch_n, " latches at ", cover_tab_angle, " (+180) deg, arm ", cover_latch_t, " x ", cl_H, " x ", cover_latch_len,
          " mm, hook ", cover_latch_hook, " mm, snap strain ", round(cl_strain * 10000) / 100, " % (limit 2.5), force ",
          round(cl_force * 10) / 10, " N/arm, clear of brackets by ", round((45 - cl_half_deg - br_half_deg) * 10) / 10, " deg"));
+// rear cover = lens_cover turned over (see the REAR COVER note in the parameters)
+rc_rail_in = R_rc - rail_top_w / 2;                          // inner edge of the dovetail rails on the back face
+assert(R_cover < R_f_in - 0.5, "rear cover disc must pass inside the bracket flanges (R_f_in)");
+assert(R_cover < rc_rail_in - 0.5, "rear cover disc must stay inside the dovetail rails on the back face");
+assert(cover_plug_h < base_thick - 1, "rear cover plug would reach the relief / lens in the rear bore");
+assert(abs((cover_tab_angle % 90) - 45) < 1e-6, "rear cover reuses the front latch layout: latches on the 45 deg diagonals");
+if (cover_latch_n == 0) echo("WARNING: with cover_latch_n = 0 the rear cover has no latch either: it would fall off the back");
+echo(str("REAR COVER: 2nd lens_cover turned over, latches at ", (360 - cover_tab_angle) % 360, " / ", (180 - cover_tab_angle + 360) % 360,
+         " deg | disc R ", R_cover, " vs bracket flange R ", R_f_in, " (", round((R_f_in - R_cover) * 100) / 100, " mm) and rails R ", rc_rail_in,
+         " | plug ", cover_plug_h, " of ", base_thick, " mm bore"));
 // arc piece: angles a0..a1 (deg), radii r0..r1, height z0..z1
 module cl_arc(a0, a1, r0, r1, z0, z1) {
     rotate([0, 0, a0]) rotate_extrude(angle = a1 - a0, $fn = 720) translate([r0, z0]) square([r1 - r0, z1 - z0]);
@@ -1053,6 +1070,10 @@ module lens_cover() {
             }
     }
 }
+
+// lens covers in ring coordinates (z = 0 front / sun face): front as printed at z = -cover_t, rear = the same part turned over
+module lens_cover_front_world() { translate([0, 0, -cover_t]) lens_cover(); }
+module lens_cover_rear_world()  { translate([0, 0, asm_total_thick + cover_t]) rotate([180, 0, 0]) lens_cover(); }
 
 // world placement
 module stand_upright_world(side) {

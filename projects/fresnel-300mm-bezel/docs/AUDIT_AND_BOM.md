@@ -46,8 +46,8 @@ Superseded v1 package: `../legacy/v1_package/`.
 | Printed rail wedge | 2 | 2 | bracket + collar |
 | Metal fasteners total (bezel + brackets) | **0** | **4 M3 + 4 nuts** | v1 used 16 M3 bolts |
 | Printed stand lock pin | 2 | 2 | `stand_pin.stl`, 7 mm square, pushed in turned 45° |
-| Printed lens cover | 1 | 1 | `lens_cover.stl`, D301 x 1.2 mm solid disc + 4 mm plug ring that presses into the front ring's lens window (6 ribs, 0.10 mm interference) + **two snap latches** that hook over the front ring's back face at 45° / 225° (between the brackets). It is the sun block that stops the lens burning when not in use: **opaque** light PETG (white/cream/light grey, not natural or clear), fitted from the sun side. Hold calculated, not tested (section 7) |
-| Printed plates | 5: bezel 2 + stand 2 + lens cover 1 | same (5, ~29.1 h) | PETG at 12 mm³/s (untested), lean profile; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 5 in one project), packed for the least total time (owner, Dec 17; 6 h per plate is soft), about 29.1 h total in Mode A (calibrated on a 12 mm³/s Studio slice, ±10 %), stand plates 6.8 / 6.5 h; supports off except the Mode B groove lip (section 7) |
+| Printed lens cover | **2** (Dec 18) | 2 | `lens_cover.stl` printed twice: one on the front, one turned over on the back (latches at 135° / 315°, hooking the front face), so both lens faces are covered; D301 x 1.2 mm solid disc + 4 mm plug ring that presses into the front ring's lens window (6 ribs, 0.10 mm interference) + **two snap latches** that hook over the front ring's back face at 45° / 225° (between the brackets). It is the sun block that stops the lens burning when not in use: **opaque** light PETG (white/cream/light grey, not natural or clear), fitted from the sun side. Hold calculated, not tested (section 7) |
+| Printed plates | 6: bezel 2 + stand 2 + lens covers 2 (~33.5 h; was 5 / 29.1 h with one cover) | same | PETG at 12 mm³/s (untested), lean profile; `bezel_only` → `stand_only` → `cover_only` (or `print_a2l.3mf`, the same 5 in one project), packed for the least total time (owner, Dec 17; 6 h per plate is soft), about 29.1 h total in Mode A (calibrated on a 12 mm³/s Studio slice, ±10 %), stand plates 6.8 / 6.5 h; supports off except the Mode B groove lip (section 7) |
 
 ## 4. Assembly
 **Mode A**: press nothing in. Fit front halves (they need no fasteners: the rear halves and bracket legs bridge the seams). Lay the rear halves on, lug windows aligned (twist position "open"),
@@ -122,6 +122,17 @@ Recommended: a brim of at most 5 mm on the half rings only (per object in Studio
   Hand calc (`verify/cover_latch_check.py`, Cp 1 wind lift shared by 2 latches, ribs ignored, generic PETG 45 MPa XY / 20 MPa Z):
   disc edge under the latch 13.5 MPa = 3.3x at 15 m/s (1.9x at 20 m/s), arm across layers 20x, snap strain 0.32 %, ~4 N to open.
   **Not verified:** a print, real click force, real wind, long-term creep of PETG in the sun (the arms carry no load when nothing pulls).
+
+**Rear cover (Dec 18, owner: both faces covered against finger oil, fit the rings as already printed, carry as one unit).** A second
+`lens_cover`, turned over. No ring geometry changed. Why it fits: the rear bore is R_clear (145.5) and base_thick (6 mm) deep like the front
+window, so the 4 mm plug and its 0.10 mm ribs work the same; cover_t + asm_total_thick is the same distance from either outer face to the
+opposite face, so the noses hook the front face's outer band (R 164.4-165.4, flat) with the same 0.30 mm play. Turning it over about the
+0-180 axis puts its latches at 315 / 135°, the gaps the front cover leaves free. Disc R 150.5 vs bracket flanges R 151.3 (0.8 mm) and rails
+R 152.35 (asserted). Its pads sit on the back face at 126-147° / 306-327°, clear of the rails, brackets and safety-pin/M3 seats.
+Checked in CAD, both modes: vs front ring, lens, brackets, front cover, 2020 rail + collar EMPTY; vs rear ring EMPTY with ribs off.
+Positive controls: `-D cover_latch_play=-0.5` and `-D rr=45` (latches onto the brackets, 7452 mm³) non-empty. Hold: same latch, same
+numbers as above. With both covers on, each cover's latch tips stand 1.1 mm past the other cover's outer face (rests tilted on them).
+Not checked: the printed rings, the stand, a print.
 
 Radiance argument (not measured): light that a white disc scatters cannot be focused brighter than about π·sin²θ = 0.15 of the disc's
 own brightness. Here sin θ = 150/390 for this 300 mm / 360 mm FL lens, so the focus gets ≤ 0.15 x (transmission) x sun: no hot spot.

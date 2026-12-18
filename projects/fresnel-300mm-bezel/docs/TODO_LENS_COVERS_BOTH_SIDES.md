@@ -1,6 +1,11 @@
 # TODO: lens covers for BOTH faces (front + rear) — carry the bezel as one sealed piece
 
-Status: **brief only, nothing designed yet** (owner request 2026-12-18, research done in CAD numbers below).
+Status: **DONE Dec 18** (CAD only, not printed). Owner's answers: (1) brackets on or off, whatever is best; (2) both lens faces, a clamshell
+is fine if it works better and fits the A2L; (3) handle: whatever is best; (4) yes block sunlight, but above all keep hand oil off the lens.
+Result: the rear cover is **a second `lens_cover` turned over** (no new part, no ring change): latches at 135 / 315° hook the front face;
+brackets stay on; no handle; a full shell over the rim does not fit the bed in one piece. `COVER_ITEMS="lens_cover:2"`, tests `rcover_*` in
+`verify/interference.scad` (run by `run_all.sh`), asserts and the "REAR COVER" echo in the SCAD. Details: `AUDIT_AND_BOM.md`, README.
+The brief below is kept as written.
 
 ## What the owner asked for
 > "there is a lens cover for the top but actually i want cover for top and bottom that will integrate with the

@@ -47,6 +47,12 @@ Read this with `AGENTS.md` before a new part. Add to it when something non-obvio
 - Check strength across layers separately (~20 MPa PETG in Z vs ~45 MPa in XY, assumed) and count only the perimeters the 3MF prints.
 - Hand calcs go in `verify/*.py` with a gate and a positive control, run by `verify/run_all.sh`, so a later edit cannot silently break them.
 
+- **Before designing a new part, check whether an existing one turned over does the job** (Dec 18): the rear lens cover is the front
+  cover printed twice, because the rear bore matches the front window and cover + bezel is the same thickness from either side.
+  One STL, the same verified latch, and no change to rings that were already printed. Test it with its own interference set.
+- Re-exporting unchanged parts on another OpenSCAD build changes the STL bytes (tessellation, ±0.2 mm³). Do not commit that churn
+  for parts the owner already printed; compare volume and bbox, then restore them.
+
 ## Shell / tooling
 - zsh does not word-split `$var`: a loop over a space-separated part list must run under `bash -c` (or use arrays).
 - When editing a file with string splices in Python, compute indexes **after** earlier replacements; an index taken before a doc edit

@@ -9,6 +9,8 @@ Owner's answers (Dec 17): flow 12 mm³/s (untested), lean profile approved, 6-12
 file at 12 mm³/s): **29.3 h, 789 g**, plates 6:54 / 5:18 / 6:28 / 6:06 / 0:24 / 4:07. **Owner, Dec 17 (revised): minimise the TOTAL print time of all
 parts; 6 h per plate is soft** (a plate may run a bit over). The packages are now the fewest plates per section with the hours evened out and the
 parts square and centred: **5 plates, about 29.1 h** (see *Time per plate*; `docs/TODO_OPUS_PRINT_TIME.md`).
+**Dec 18: a second lens cover for the back face** (owner: cover both lens faces) adds one 4.4 h plate: **6 plates, about 33.5 h**. The bezel and
+stand plates are unchanged, so if they are printed already, only `lens_cover.3mf` (1 plate, ~4.4 h) is left to print.
 
 Material: **PETG in a light colour** (white / natural / grey), the lens cover too: a dark cover sitting in the sun next to the lens
 gets hot. Not PLA: dark PLA in tropical sun reaches its ~60 °C softening point and the snaps and twist lock creep.
@@ -49,11 +51,12 @@ Calibrated model = `pack_parts.py` part hours at 0.20 mm, 0.42 mm line, **12 mm�
 |---|---|---|---|---|
 | `bezel_only.3mf` (rings, brackets, trunnions, boss, collar, wedges, pins) | 2 | 11.4 h | 5.8 / 5.6 | 5.5 mm |
 | `stand_only.3mf` | 2 | 13.3 h | 6.8 / 6.5 | 10.0 mm |
-| `cover_only.3mf` | 1 | 4.4 h | 4.4 | 9.5 mm |
-| `print_a2l.3mf` = the three above as one project, same order | 5 | 29.1 h | | 5.5 mm |
-| `print_a2l_brim.3mf` (room for a 5 mm brim) | 7 | 29.4 h | 3.8 / 3.1 / 3.6 / 1.3 / 6.5 / 6.7 / 4.4 | 9.5 mm |
-| `print_a2l_roomy.3mf` (≥ 7 mm from the edge) | 7 | 29.5 h | 3.8 / 3.1 / 3.6 / 1.3 / 6.8 / 6.5 / 4.4 | 9.5 mm |
-Mode B (`minimal_screw_hybrid`): same split (`print_a2l` 5 plates / 29.1 h; `bezel_only` 11.4 h; `stand_only` 13.3 h; brim 7 plates / 29.3 h; roomy 7 / 29.4 h).
+| `cover_only.3mf` (the cover twice: front + back, Dec 18) | 2 | 8.8 h | 4.4 / 4.4 | 9.5 mm |
+| `print_a2l.3mf` = the three above as one project, same order | 6 | 33.5 h | | 5.5 mm |
+| `print_a2l_brim.3mf` (room for a 5 mm brim) | 8 | 33.8 h | 3.8 / 3.1 / 3.6 / 1.3 / 6.5 / 6.7 / 4.4 / 4.4 | 9.5 mm |
+| `print_a2l_roomy.3mf` (≥ 7 mm from the edge) | 8 | 33.9 h | 3.8 / 3.1 / 3.6 / 1.3 / 6.8 / 6.5 / 4.4 / 4.4 | 9.5 mm |
+Mode B (`minimal_screw_hybrid`): same split (`print_a2l` 6 plates / 33.5 h; `bezel_only` 11.4 h; `stand_only` 13.3 h; `cover_only` 8.8 h; brim 8 plates / 33.7 h).
+The next paragraph is the Dec 17 state, with one cover (5 plates, 29.1 h).
 **Why the total barely moved (29.3 → 29.1 h).** At the 12 mm³/s flow cap the time is the plastic: ~0.79 kg is ~29 h whatever the layout.
 Packing can only remove plates, each ~0.18 h of heat-up/levelling/purge: 6 → 5 plates saves one (the lone 24-minute tie-key plate is gone).
 5 is the minimum here (the four ring halves need 2 plates, the cover 1, the stand 2 by area). Cutting hours further means less plastic

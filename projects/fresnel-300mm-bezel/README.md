@@ -10,7 +10,8 @@ Prompt and requirements: `spec.md`.
   preset says 8) and the times below assume it; if it fails, see "Filament flow" in `docs/PRINT_SETTINGS_AND_LIMITS.md`.
 - Packed for the **least total print time** (owner, Dec 17): fewest plates, hours evened out, parts square and centred; 6 h per plate is soft.
   Print in this order: **`bezel_only.3mf`** (2 plates: 5.8 + 5.6 h), then **`stand_only.3mf`** (2 plates: 6.8 + 6.5 h), then **`cover_only.3mf`**
-  (1 plate, 4.4 h). `print_a2l.3mf` is the same **5 plates** in one Bambu Studio project, in that order (**~29.1 h**, ~0.79 kg).
+  (2 plates, 4.4 h each: the same lens cover twice, one for each face). `print_a2l.3mf` is the same **6 plates** in one Bambu Studio project,
+  in that order (**~33.5 h**). Already printed the bezel and one cover? Print `lens_cover.3mf` once more (1 plate, ~4.4 h): nothing else changes.
   The two stand plates run over 6 h: start them in the morning (nothing after 20:00). At one plate a day that is 5 days.
 - Times are Mode A, lean profile, 12 mm³/s: calibrated model = 1.418 x model + 0.18 h per plate, fitted to the owner's Dec 17 Studio slice of
   the previous 6-plate file (29.3 h; every plate within 8 %). The new layout itself has **not been sliced yet**: read Studio's time per plate.
@@ -19,7 +20,7 @@ Prompt and requirements: `spec.md`.
 - `print_a2l_brim.3mf` — 7 plates (~29.4 h) with room for a 5 mm brim round every part (recommended for the PETG half rings). `print_a2l_roomy.3mf` — 7 plates (~29.5 h), >= 9.5 mm margin.
   Single-part 3MFs too. `plate_1-3.3mf` are the old hand layouts, kept for reference only: plate 2 is ~8.7 h, so do not use them.
 - Layouts come from `AUTOPACK` in `build.conf`; method and limits: `../../docs/PLATE_PACKING.md`; open work: `docs/TODO_OPUS_PRINT_TIME.md`
-  (your Dec 17 answers and what was done), `docs/TODO_OPUS_PLATES.md` and `docs/TODO_LENS_COVERS_BOTH_SIDES.md` (rear cover, not designed yet). **Not verified:** opening these 3MFs in the Studio GUI, slicing them, printing.
+  (your Dec 17 answers and what was done), `docs/TODO_OPUS_PLATES.md` and `docs/TODO_LENS_COVERS_BOTH_SIDES.md` (rear cover: done Dec 18, a second `lens_cover`). **Not verified:** opening these 3MFs in the Studio GUI, slicing them, printing.
 - The 3MFs carry "Generic PETG @BBL A2L" and "0.20mm Standard @BBL A2L" with **supports off**. Turn supports on per object only, never globally:
   no Mode A part needs them (support scan in every build). Mode B front half rings need support under the skirt-groove lip (`docs/AUDIT_AND_BOM.md` section 7).
 - Slicer (PETG): 0.4 mm nozzle, 0.20 mm layers, walls/infill per part as set in the 3MF (lean profile: 2-3 walls, 6 % gyroid on the big parts, 15 % on boss/trunnion/bracket), nozzle 255 °C (preset),
@@ -42,6 +43,22 @@ Lens cover (`lens_cover.stl`): its job is to stop the lens burning things when y
   wind lift with 3.3x margin at 15 m/s and 1.9x at 20 m/s; opening an arm takes about 4 N (0.32 % strain). **Not tested on a print.**
   Above about 20 m/s or for long unattended outdoor use, also turn the lens away from the sun or bring it in.
 - It sees ordinary sunlight, not the focus, so a light colour stays cool. It clears the lens (checked in CAD). It is not waterproof.
+
+**Both faces (Dec 18): print the same cover twice.** The second one goes on the back, turned over. Nothing on the bezel changes, so the rings
+you already printed take it as they are. The back bore has the same size and depth as the front window, so the plug fits the same way, and its
+two latches hook over the **front** face's outer edge, in the two bracket gaps the front cover leaves free (135° / 315°). With both on, the lens
+is closed on both faces and the four latches (45 / 135 / 225 / 315°) hold the bezel and both covers together as one piece to carry.
+- **Brackets stay on.** The back disc passes inside the bracket flanges (0.8 mm to spare) and the dovetail rails. Take the 2020 rail off to carry
+  (it is 410 mm long); the cover itself also clears the rail and the target collar if you leave them on (checked in CAD).
+- **Fitting the back one:** put the front cover on first (or keep the lens out of the sun), then press the second cover into the back bore with its
+  latches in the two free gaps until both click over the front edge. Off: pull its two ears outward about 1 mm and lift.
+- Both covers stay 1.2 mm solid and opaque: they keep finger oil off both lens faces and block the sun either way up.
+- Set down with both covers on, it rests on two latch tips that stand 1.1 mm proud of the other cover, so it sits slightly tilted. That is normal.
+- A full shell over the rim was not done: it would be at least 335 mm across and does not fit the 320 mm bed in one piece, and the lens faces
+  are what fingers touch. No carry handle either (more print time for little gain); hold it by the rim.
+- Checked in CAD, both modes: back cover vs lens, front ring, brackets, front cover, rail + collar EMPTY; vs rear ring only the rib press fit
+  (EMPTY with the ribs off). Positive controls: nose 0.5 mm too low and the cover turned 45° onto the brackets both go non-empty.
+  **Not checked:** on the printed rings, on the stand, click force on a real print.
 
 ## Rebuild and check
 ```bash

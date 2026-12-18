@@ -44,3 +44,22 @@ if (t=="cover_rear") intersection(){ cover_w(); rear_t(); }
 if (t=="cover_front") intersection(){ cover_w(); front_ring_full(); }
 if (t=="cover_lens") intersection(){ cover_w(); lens_solid(); }
 if (t=="cover_b") intersection(){ cover_w(); union(){ br(0); br(90); br(180); br(270); } }
+
+// rear cover (= a 2nd lens_cover turned over, on the back face). Expected EMPTY: rcover_front, rcover_lens, rcover_b,
+// rcover_cover (vs the front cover, both fitted), rcover_rail (vs the 2020 rail + target collar, rail left on),
+// rcover_rear with -D cover_bump_h=0 (with ribs it is the rib interference only). rcover_nose: nose zone vs the front face,
+// EMPTY at home; positive control -D cover_latch_play=-0.5 must go non-empty. rcover_slide (zz = mm still away from home).
+rr = 0;   // extra turn of the rear cover (deg); positive control for rcover_b: -D rr=45 puts its latches on the brackets
+module rcover_w() { rotate([0, 0, rr]) lens_cover_rear_world(); }
+module rail_and_collar() {
+    translate([0, R_rail, rail_box_bot_z + 2]) translate([-10, -10, 0]) cube([20, 20, z_focus + 30 - rail_box_bot_z]);
+    translate([0, R_rail, z_focus - 12]) focal_target_collar();
+}
+if (t=="rcover_front") intersection(){ rcover_w(); front_ring_full(); }
+if (t=="rcover_rear")  intersection(){ rcover_w(); rear_t(); }
+if (t=="rcover_lens")  intersection(){ rcover_w(); lens_solid(); }
+if (t=="rcover_b")     intersection(){ rcover_w(); union(){ br(0); br(90); br(180); br(270); } }
+if (t=="rcover_cover") intersection(){ rcover_w(); lens_cover_front_world(); }
+if (t=="rcover_rail")  intersection(){ rcover_w(); rail_and_collar(); }
+if (t=="rcover_nose")  intersection(){ translate([0, 0, zz]) rcover_w(); difference(){ front_ring_full(); cylinder(r=R_outer-3, h=100, $fn=180); } }
+if (t=="rcover_slide") intersection(){ translate([0, 0, zz]) rcover_w(); union(){ front_ring_full(); rear_t(); } }
