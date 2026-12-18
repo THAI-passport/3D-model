@@ -24,8 +24,9 @@ for st in $STAGES; do
     build)   "$HERE/build.sh" "$PROJ" ;;
     verify)  if [ -x "$PROJ/verify/run_all.sh" ]; then "$PROJ/verify/run_all.sh"; else echo "(no verify/run_all.sh)"; fi ;;
     package)
-      for m in $MODES; do
-        for pk in ${PACKAGES:-}; do
+      # PACK_ONLY="name ..." packs just those AUTOPACK lines (no single-part PACKAGES, other files untouched); PACK_MODES="mode ..." limits the modes
+      for m in ${PACK_MODES:-$MODES}; do
+        for pk in $([ -n "${PACK_ONLY:-}" ] || echo ${PACKAGES:-}); do
           name="${pk%%=*}"; IFS=',' read -r -a parts <<< "${pk#*=}"
           files=(); for p in "${parts[@]}"; do files+=("$PROJ/exports/$m/$p.stl"); done
           if [ ${#files[@]} -eq 1 ]; then python3 "$HERE/make3mf.py" "${files[0]}" "$PROJ/exports/$m/$name.3mf" ${BED/x/ } --center
@@ -36,6 +37,7 @@ for st in $STAGES; do
         extra_var="EXTRA_$m"; extra="${!extra_var:-}"
         while IFS='|' read -r name margin gap step items; do
           [ -n "$name" ] || continue
+          [ -z "${PACK_ONLY:-}" ] || [[ " $PACK_ONLY " == *" $name "* ]] || continue
           # @NAME -> $NAME_ITEMS from build.conf (@EXTRA -> EXTRA_<mode>).  ">>" starts a new section: each section is packed on
           # its own plates and the plates follow in that order (print the first section first; e.g. bezel >> stand >> cover).
           exp=""; lineopts=(); for tok in $items; do

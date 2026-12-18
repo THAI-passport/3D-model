@@ -126,6 +126,7 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
   per-plate cap (`PLATE_TARGET_H` empty): fewest plates per section, then the hours evened out between those plates (`--balance`, same total;
   a plate must still end before 20:00, so avoid 10 h + 2 h pairs). Beyond plate count, hours come from plastic: at a flow cap (8-12 mm3/s)
   less volume = less time, so cut volume (profile, wall/infill, geometry) to cut hours.
+- **Print priority (owner, Dec 19; `docs/PRINT_PRIORITY.md`):** rank parts before packing. Parts that unblock already-printed ones (fit kit, jig, springs, fixes) go on the first free plate, then the critical path, then spares and covers; printed plates are frozen (never repack them, never overwrite the owner's saved project). Section order (`>>`) in AUTOPACK is print order. Report the order and hours per plate.
 - Plate layout: parts square to the bed (0/90 deg) where they fit, grouped compactly and centred on the bed (`pack_parts.py` tidy pass);
   nested free angles only where the parts cannot fit otherwise (ring halves). Never leave a plate with a part alone in a corner.
 - Time model = `TIME_CALIB` x model + `PLATE_SETUP_H` per plate, fitted by `tools/time_calib.py` to the newest Studio slice in
