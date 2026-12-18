@@ -73,3 +73,16 @@ Read this with `AGENTS.md` before a new part. Add to it when something non-obvio
 - `node --test <directory>` fails on node 24; pass the test **file** path.
 - Fit a camera to a bounding sphere with the narrower of the vertical and horizontal FOV, or the part clips in a narrow pane.
 - A destructive option (`--bundle`) must refuse any directory that does not carry the tool's own marker file.
+
+## Web viewer (Dec 18)
+- **OpenSCAD ranges with `a > b` count backwards.** `[a : a-1]` is not empty, it is `[a, a-1]`; a recursive `substr` built on it never
+  ended. Guard it (`b <= a ? "" : ...`) wherever a count can be zero.
+- **An expression evaluator must not look names up with `name in obj` or `obj[name]`.** `constructor`, `toString` and `__proto__` come
+  from the prototype and resolve to functions. Use `Object.hasOwn` (JS) for functions, constants and variables, and test the attack
+  strings (`constructor(1)`, `__proto__`, `a.b`) alongside the good ones.
+- **Bundle before you trust a change.** esbuild caught a duplicate `const` in a nested scope that would have been a SyntaxError on the
+  page. A test compares `dist/BUILD.json` with a hash of `js/`, so a commit with a stale bundle fails; re-run `tools/viewer/bundle.sh`.
+- **On a slow link, round trips beat bytes.** Chrome's Slow 4G costs 562.5 ms per round trip; html -> app -> index -> manifest -> first mesh is
+  five sequential trips (2.8 s) before size matters. Count the chain before shrinking files, and start independent fetches early.
+- **Order a mesh pack by first use** and parse records as they stream in: step 1 needed 2 of 46 meshes, so it can draw after ~33 KB.
+- **Content-hash mesh ids** (`sha12`) make identical shapes in plates, modes and the assembly share one record and one GPU buffer.

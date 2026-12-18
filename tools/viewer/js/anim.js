@@ -1,4 +1,5 @@
 // anim.js - pure animation maths for the assembly player. No three.js, no DOM: runs under node (tools/viewer/test).
+// Nothing in here knows any project: group poses, sliders and post-print operations all come from the manifest (viewer.json).
 //
 // Conventions: vectors [x,y,z]; quaternions [x,y,z,w]; a pose is {p, q} meaning  v' = rotate(q, v) + p.
 // An instance's REST pose is the identity (the meshes are exported already placed in the assembled position, in the coordinates of
@@ -7,9 +8,13 @@
 // viewer.json step "moves" (see docs/VIEWER.md):
 //   { to: [ids | "@group"], from: {...}, t: [a,b], stagger: s }      from-offset -> rest over the window [a,b] of the step
 //   { to: [...], keys: [{t, dp, rot}, ...], hideAfter: true }         explicit keyframes, t in 0..1 over the move window
-//   group moves use keys {t, pose: "bench|flipped|stand", tilt, dp}
+//   group moves use keys {t, pose: <name in manifest.poses>, vars: {name: value}, dp}   (a bare {tilt: 30} key field is read as a var)
+//   manifest.poses[name] = {vars: {v: default-expr}, chain: [{t:[x,y,z]} | {rx|ry|rz: deg} | {rot: {axis, deg, pivot}}]}
+//   the chain is applied to a point in order, first entry first; every number may be an expression (core/expr.js)
 //   dp  = [x,y,z] | {outx: r, dz: z} | {radial: r, dz: z}           outx = sign(cx) * r in x, radial = unit xy of the bbox centre * r
 //   rot = {axis: [x,y,z], deg, pivot: [x,y,z]}                       rotation about a pivot (default the origin)
+
+import { num, vec, fillText } from './core/expr.js';
 
 export const V = {
   add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
@@ -126,22 +131,48 @@ export function evalKeys(keys, u, easing = ease.inOut) {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // group poses
 // ---------------------------------------------------------------------------------------------------------------------------------
-/** named group pose. params come from the manifest (VIEWERPARAM lines of export_parts.scad). */
-export function groupPose(name, tilt, dp, params) {
+/** pose of a named group pose. poses = manifest.poses, params = VIEWERPARAM numbers, vars = pose variables (missing -> defaults). */
+export function groupPose(name, vars, dp, params, poses = {}) {
+  const def = poses[name];
+  let pose = poseId();
+  if (def) {
+    const scope = { ...params, ...poseVars(def, vars, params) };
+    for (const op of def.chain || []) {
+      let step;
+      if (op.t) step = { q: Q.ident(), p: vec(op.t, scope) };
+      else if (op.rx !== undefined || op.ry !== undefined || op.rz !== undefined) {
+        const axis = op.rx !== undefined ? [1, 0, 0] : op.ry !== undefined ? [0, 1, 0] : [0, 0, 1];
+        step = { q: Q.fromAxisAngle(axis, rad(num(op.rx ?? op.ry ?? op.rz, scope))), p: [0, 0, 0] };
+      } else if (op.rot) {
+        const q = Q.fromAxisAngle(vec(op.rot.axis, scope), rad(num(op.rot.deg, scope)));
+        const c = op.rot.pivot ? vec(op.rot.pivot, scope) : [0, 0, 0];
+        step = { q, p: V.sub(c, Q.rotate(q, c)) };
+      } else throw new Error(`pose ${name}: unknown chain entry ${JSON.stringify(op)}`);
+      pose = poseMul(step, pose);
+    }
+  }
   const d = dp ? resolveDp(dp) : [0, 0, 0];
-  let pose;
-  if (name === 'flipped') {
-    pose = { q: Q.fromAxisAngle([1, 0, 0], Math.PI), p: [0, 0, params.bracket_z_top ?? 0] };
-  } else if (name === 'stand') {
-    // tilt_frame(e) = translate([0,0,pivot_h]) rotate([90+e,0,0]) translate([0,0,-z_pivot_ring])
-    const q = Q.fromAxisAngle([1, 0, 0], rad(90 + (tilt ?? params.stand_tilt ?? 30)));
-    pose = { q, p: V.add(Q.rotate(q, [0, 0, -(params.z_pivot_ring ?? 0)]), [0, 0, params.stand_pivot_h ?? 0]) };
-  } else pose = poseId();
   return { q: pose.q, p: V.add(pose.p, d) };
 }
 
-function evalGroupKeys(keys, u, params, tiltOverride) {
-  const at = (k) => groupPose(k.pose, tiltOverride != null && k.pose === 'stand' ? tiltOverride : k.tilt, k.dp, params);
+/** the variables of a pose: defaults (expressions in params) overridden by the given values */
+export function poseVars(def, vars, params) {
+  const out = {};
+  for (const [k, e] of Object.entries(def?.vars || {})) out[k] = vars && vars[k] != null ? vars[k] : num(e, params);
+  return out;
+}
+
+function keyVars(k, def, params, override) {
+  const v = {};
+  for (const name of Object.keys(def?.vars || {})) {
+    const raw = k.vars?.[name] ?? k[name];
+    v[name] = override && override[name] != null ? override[name] : raw != null ? num(raw, params) : null;
+  }
+  return poseVars(def, v, params);
+}
+
+function evalGroupKeys(keys, u, params, poses, override) {
+  const at = (k) => groupPose(k.pose, keyVars(k, poses[k.pose], params, override), k.dp, params, poses);
   if (u <= keys[0].t) return at(keys[0]);
   const last = keys[keys.length - 1];
   if (u >= last.t) return at(last);
@@ -149,16 +180,79 @@ function evalGroupKeys(keys, u, params, tiltOverride) {
     const a = keys[i], b = keys[i + 1];
     if (u >= a.t && u <= b.t) {
       const s = ease.inOut(b.t > a.t ? (u - a.t) / (b.t - a.t) : 1);
-      if (a.pose === b.pose) {
-        const ta = tiltOverride != null && a.pose === 'stand' ? tiltOverride : a.tilt ?? params.stand_tilt ?? 30;
-        const tb = tiltOverride != null && b.pose === 'stand' ? tiltOverride : b.tilt ?? params.stand_tilt ?? 30;
+      if (a.pose === b.pose) {          // same pose: interpolate its variables and the offset, so a tilt sweeps through the angles
+        const def = poses[a.pose], va = keyVars(a, def, params, override), vb = keyVars(b, def, params, override), vs = {};
+        for (const n of Object.keys(va)) vs[n] = va[n] + (vb[n] - va[n]) * s;
         const da = a.dp ? resolveDp(a.dp) : [0, 0, 0], db = b.dp ? resolveDp(b.dp) : [0, 0, 0];
-        return groupPose(a.pose, ta + (tb - ta) * s, V.lerp(da, db, s), params);
+        return groupPose(a.pose, vs, V.lerp(da, db, s), params, poses);
       }
       return poseLerp(at(a), at(b), s);
     }
   }
   return at(last);
+}
+
+/** rest pose of a group: groups[g].pose when that names a pose, else identity */
+export function restPose(tl, g) {
+  const name = tl.groups[g]?.pose;
+  return tl.poses[name] ? groupPose(name, null, null, tl.params, tl.poses) : poseId();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// post-print operations (step "ops"): drill, callout
+// ---------------------------------------------------------------------------------------------------------------------------------
+/** expand "repeat": {"k": [0, 1, 2, 3]} into one op per value; resolve every expression with params (+ the repeat variable) */
+export function expandOps(raw, params) {
+  const out = [];
+  for (const op of raw || []) {
+    const rep = op.repeat ? Object.entries(op.repeat)[0] : null;
+    const values = rep ? rep[1] : [null];
+    values.forEach((val, n) => {
+      const scope = rep ? { ...params, [rep[0]]: val } : params;
+      const r = { type: op.type, group: op.group || null, index: n, label: op.label ? fillText(op.label, scope) : '' };
+      const t = op.t ? vec(op.t, scope) : [0, 1];
+      r.t = [Math.max(0, Math.min(1, t[0])), Math.max(0, Math.min(1, t[1]))];
+      r.at = vec(op.at || [0, 0, 0], scope);
+      if (op.type === 'drill') {
+        const ax = vec(op.axis || [0, 0, -1], scope), l = V.len(ax) || 1;
+        r.axis = V.scale(ax, 1 / l);
+        r.dia = num(op.dia ?? 3, scope);
+        r.depth = num(op.depth ?? 10, scope);
+        r.surface = num(op.surface ?? 0, scope);       // distance along the axis from `at` to the part's face (where the hole shows)
+        r.approach = num(op.approach ?? 12, scope);    // the bit starts this far above `at`
+      } else if (op.type === 'callout') {
+        r.text = fillText(op.text || '', scope);
+      } else throw new Error(`unknown op type ${op.type}`);
+      out.push(r);
+    });
+  }
+  return out;
+}
+
+/** depth of a drill tip below `at` (negative = above) at window fraction u: approach, drill, retract */
+export function drillTip(op, u) {
+  if (u <= 0.15) return -op.approach * (1 - ease.inOut(u / 0.15));
+  if (u <= 0.75) return op.depth * ease.inOut((u - 0.15) / 0.6);
+  return op.depth - (op.depth + op.approach) * ease.inOut((u - 0.75) / 0.25);
+}
+
+/** every op of the steps up to T: {op, phase: 'pending'|'active'|'done', u, tip, hole} (hole: depth drilled so far, 0 = none yet) */
+export function opsAt(tl, T) {
+  const out = [];
+  for (const o of tl.ops) {
+    if (T < o.step.t0) break;
+    const len = o.t1 - o.t0;
+    const u = len > 0 ? clamp01((T - o.t0) / len) : 1;
+    const phase = T < o.t0 ? 'pending' : T >= o.t1 ? 'done' : 'active';
+    const r = { op: o, phase, u };
+    if (o.type === 'drill') {
+      r.tip = phase === 'active' ? drillTip(o, u) : null;
+      const reached = phase === 'done' ? o.depth : phase === 'active' ? Math.max(...[0.15, 0.75].map((x) => drillTip(o, Math.min(u, x)))) : 0;
+      r.hole = Math.max(0, reached - o.surface);
+    }
+    out.push(r);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -167,12 +261,13 @@ function evalGroupKeys(keys, u, params, tiltOverride) {
 /**
  * @param manifest  {instances, steps, params, groups}
  * @param opts      {optional: {stepId: false}}   steps flagged "optional" are skipped when false
+ *                  evalState opts.vars = {name: value} overrides a pose variable everywhere (the spec's "controls" sliders)
  * @returns {steps, total, tracks: Map(id -> motions[]), groupTracks: Map(group -> motions[]), absent: Set}
  */
 export function compile(manifest, opts = {}) {
   const optional = opts.optional || {};
   const inst = new Map(manifest.instances.map((i) => [i.id, i]));
-  const steps = [], tracks = new Map(), groupTracks = new Map();
+  const steps = [], tracks = new Map(), groupTracks = new Map(), ops = [];
   let t = 0;
   for (const st of manifest.steps) {
     if (st.optional && optional[st.id] === false) continue;
@@ -189,7 +284,7 @@ export function compile(manifest, opts = {}) {
         const motion = { step: s, t0: t + w0 * dur, t1: t + w1 * dur, hideAfter: !!mv.hideAfter };
         if (name.startsWith('@')) {
           const g = name.slice(1);
-          motion.keys = mv.keys.map((k2) => ({ t: k2.t, pose: k2.pose || 'bench', tilt: k2.tilt, dp: k2.dp })).sort((p, q) => p.t - q.t);
+          motion.keys = mv.keys.map((k2) => ({ ...k2, pose: k2.pose || manifest.groups?.[g]?.pose })).sort((p, q) => p.t - q.t);
           if (!groupTracks.has(g)) groupTracks.set(g, []);
           groupTracks.get(g).push(motion);
           s.groupTargets.add(g);
@@ -206,13 +301,18 @@ export function compile(manifest, opts = {}) {
         }
       }
     }
+    for (const op of expandOps(st.ops, manifest.params || {})) {
+      ops.push({ ...op, step: s, t0: t + op.t[0] * dur, t1: t + op.t[1] * dur });
+      s.ops = (s.ops || 0) + 1;
+    }
     steps.push(s);
     t += dur;
   }
   for (const list of tracks.values()) list.sort((p, q) => p.step.t0 - q.step.t0 || p.t0 - q.t0);
   for (const list of groupTracks.values()) list.sort((p, q) => p.step.t0 - q.step.t0 || p.t0 - q.t0);
   const absent = new Set(manifest.instances.filter((i) => !tracks.has(i.id)).map((i) => i.id));
-  return { steps, total: t, tracks, groupTracks, absent, params: manifest.params || {} };
+  ops.sort((a, b) => a.step.t0 - b.step.t0 || a.t0 - b.t0);
+  return { steps, total: t, tracks, groupTracks, absent, ops, params: manifest.params || {}, poses: manifest.poses || {}, groups: manifest.groups || {} };
 }
 
 /** index of the step containing T (the last step at T = total) */
@@ -242,12 +342,12 @@ export function evalState(tl, T, opts = {}) {
   }
   for (const id of tl.absent) inst[id] = { visible: false, absent: true, phase: 'absent', pose: poseId(), active: false };
   for (const [g, motions] of tl.groupTracks) {
-    let pose = groupPose('bench', 0, null, tl.params);
+    let pose = restPose(tl, g);
     for (const m of motions) {
       if (T < m.step.t0) break;
       const len = m.t1 - m.t0;
       const u = len > 0 ? clamp01((T - m.t0) / len) : T >= m.t1 ? 1 : 0;
-      pose = evalGroupKeys(m.keys, u, tl.params, opts.tiltOverride);
+      pose = evalGroupKeys(m.keys, u, tl.params, tl.poses, opts.vars);
     }
     group[g] = pose;
   }

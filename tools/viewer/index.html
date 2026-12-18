@@ -2,56 +2,103 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Print &amp; assembly viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#101317">
+<title>Assembly viewer</title>
 <link rel="stylesheet" href="css/viewer.css">
-<script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
-</script>
+<!-- Only dev mode (?dev) uses this: the vendored OrbitControls imports the bare name 'three'. It must resolve to the same file
+     js/three.js imports, so there is one three.js instance. The bundle in dist/ has no imports at all. -->
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
 </head>
-<body>
+<body data-view="assembly">
 <header id="top">
-  <div class="brand"><span class="logo" aria-hidden="true"></span><span id="title">Loading…</span></div>
-  <div class="seg" id="modeSeg" role="tablist" aria-label="Fastener mode"></div>
-  <nav class="seg" id="viewSeg" role="tablist" aria-label="View">
-    <button data-view="assembly" role="tab">Assembly <kbd>1</kbd></button>
-    <button data-view="plates" role="tab">Print plates <kbd>2</kbd></button>
-    <button data-view="checks" role="tab">Checks <kbd>3</kbd></button>
+  <button id="btnSteps" class="icon-b only-narrow" aria-label="Steps" aria-expanded="false" title="Steps and plates">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+  </button>
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div class="brand-t"><span id="title">Loading…</span><span id="subtitle"></span></div>
+    <span class="badge-cad" title="Every number here comes from the CAD model. Nothing has been printed or test-fitted.">CAD only</span>
+  </div>
+  <nav class="tabs only-wide" role="tablist" aria-label="View">
+    <button data-view="assembly" role="tab" aria-selected="true">Assembly <kbd>1</kbd></button>
+    <button data-view="plates" role="tab" aria-selected="false">Print plates <kbd>2</kbd></button>
+    <button data-view="checks" role="tab" aria-selected="false">Checks <kbd>3</kbd></button>
   </nav>
   <div class="spacer"></div>
-  <button id="btnShot" class="ghost" title="Save the current view as a PNG (S)">Screenshot</button>
-  <button id="btnHelp" class="ghost" title="Keyboard shortcuts (?)">?</button>
+  <div id="variant" class="variant" hidden>
+    <span class="vlabel only-wide">Version</span>
+    <div class="seg" id="modeSeg" role="radiogroup" aria-label="Design version"></div>
+  </div>
+  <button id="btnHelp" class="icon-b" aria-label="Help and keyboard shortcuts" title="Help (?)">?</button>
 </header>
 
 <main id="main">
   <aside id="left" aria-label="Steps or plates"></aside>
-  <section id="stageWrap">
+  <section id="stageWrap" aria-label="3D view">
     <div id="stage"></div>
-    <div id="hud"></div>
-    <div id="tip" hidden></div>
-    <div id="bar"></div>
-    <div id="loading"><div class="spin"></div><div id="loadingText">Loading…</div></div>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="toolbar" role="toolbar" aria-label="View tools" aria-orientation="vertical"></div>
+    <div id="tip" role="tooltip" hidden></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="loadbar" aria-hidden="true"><i></i></div>
+    <div id="loading"><div class="spin"></div><div class="msg">Loading…</div></div>
     <div id="checksView" hidden></div>
+    <div id="dock" hidden></div>
   </section>
   <aside id="right" aria-label="Details"></aside>
 </main>
 
-<dialog id="help">
-  <h3>Keyboard</h3>
+<nav id="tabbar" class="only-phone" role="tablist" aria-label="View">
+  <button data-view="assembly" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>Assembly</span></button>
+  <button data-view="plates" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l9 5 9-5-9-5z M3 10l9 5 9-5-9-5z"/></svg><span>Plates</span></button>
+  <button data-view="checks" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg><span>Checks</span></button>
+</nav>
+<div id="scrim" aria-hidden="true"></div>
+
+<dialog id="help" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">How to use the viewer</h2>
+  <p class="muted">Pick a step on the left, or press play. The parts that move in a step are in colour; the next step's parts show as faint ghosts. Steps marked <span class="chip post">after printing</span> are fixes you make to printed parts, like drilling.</p>
   <table>
-    <tr><td><kbd>Space</kbd></td><td>play / pause the assembly</td></tr>
-    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>previous / next step</td></tr>
-    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>assembly / plates / checks</td></tr>
-    <tr><td><kbd>A</kbd> <kbd>B</kbd></td><td>fastener mode A / B</td></tr>
-    <tr><td><kbd>X</kbd></td><td>x-ray the parts the step is not about</td></tr>
-    <tr><td><kbd>G</kbd></td><td>show / hide ghosts of parts not yet placed</td></tr>
-    <tr><td><kbd>E</kbd></td><td>toggle exploded view</td></tr>
-    <tr><td><kbd>S</kbd></td><td>save a screenshot</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Play or pause</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous or next step</td></tr>
+    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Assembly, print plates, checks</td></tr>
+    <tr><td><kbd>A</kbd> <kbd>B</kbd></td><td>Switch design version</td></tr>
+    <tr><td><kbd>X</kbd></td><td>X-ray the parts the step is not about</td></tr>
+    <tr><td><kbd>G</kbd></td><td>Ghosts of the next step on or off</td></tr>
+    <tr><td><kbd>E</kbd></td><td>Exploded view</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Save a picture</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Close menus</td></tr>
   </table>
-  <p>Drag to orbit, right-drag to pan, wheel to zoom. Moving the camera yourself switches the automatic camera off; “Auto camera” turns it back on.</p>
-  <form method="dialog"><button>Close</button></form>
+  <p class="muted">Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom. Moving the camera yourself turns off the automatic camera; the first tool button turns it back on. Click a part to see what it is.</p>
+  <form method="dialog"><button class="btn primary">Got it</button></form>
 </dialog>
 
-<script type="module" src="js/main.js"></script>
+<script type="module">
+// Loader: the gzipped bundle (one request, about a quarter of the size), else the plain bundle, else the source modules.
+// Add ?dev to the URL to run the source modules in js/ directly (no build step while editing).
+const dev = new URLSearchParams(location.search).has('dev');
+async function start() {
+  if (!dev) {
+    try {
+      if ('DecompressionStream' in window) {
+        const r = await fetch('dist/app.js.gz');
+        if (r.ok) {
+          const u8 = new Uint8Array(await r.arrayBuffer());
+          const gz = u8[0] === 0x1f && u8[1] === 0x8b;      // some servers already undo the gzip
+          const body = gz ? await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(u8);
+          await import(URL.createObjectURL(new Blob([body], { type: 'text/javascript' })));
+          return;
+        }
+      }
+      await import('./dist/app.js');
+      return;
+    } catch (e) { console.warn('viewer bundle not usable, running the source modules', e); }
+  }
+  await import('./js/main.js');
+}
+start();
+</script>
 </body>
 </html>

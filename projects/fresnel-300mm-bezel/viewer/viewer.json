@@ -1,5 +1,6 @@
 {
-  "schema": 1,
+  "$schema": "../../../tools/viewer/schema/viewer.schema.json",
+  "schema": 2,
   "title": "Fresnel 300 mm bezel + focal rail + tilt stand",
   "project": "fresnel-300mm-bezel",
   "printer": "bambu_a2l",
@@ -16,9 +17,26 @@
     "bezel": { "title": "Bezel (ring coordinates)", "pose": "bench" },
     "stand": { "title": "Tilt stand (table coordinates)", "pose": "world" }
   },
+  "poses": {
+    "bench": { "title": "Sun face down on the bench", "chain": [] },
+    "flipped": { "title": "Turned over (sun face up)", "chain": [{ "rx": 180 }, { "t": [0, 0, "bracket_z_top"] }] },
+    "stand": {
+      "title": "On the tilt stand (tilt_frame in the design)",
+      "vars": { "tilt": "stand_tilt" },
+      "chain": [{ "t": [0, 0, "-z_pivot_ring"] }, { "rx": "90 + tilt" }, { "t": [0, 0, "stand_pivot_h"] }]
+    }
+  },
+  "controls": [
+    {
+      "id": "tilt", "label": "Tilt angle", "var": "tilt", "unit": "°",
+      "min": "stand_tilt_min", "max": "stand_tilt_max", "default": "stand_tilt", "step": 1,
+      "show_in": ["mount", "pivot", "tilt"], "live_in": ["pivot", "tilt"], "seek": "tilt",
+      "hint": "Drag to set the stand angle yourself."
+    }
+  ],
   "stages": {
     "bezel": "Bezel",
-    "fit": "Fit kit (optional)",
+    "fit": { "title": "Fit kit and fixes after printing (optional)", "kind": "post_print" },
     "rail": "Focal rail",
     "stand": "Tilt stand",
     "carry": "Carry mode"
@@ -239,7 +257,7 @@
       "optional": true,
       "title": "Drill the four ring-screw pilots with the jig",
       "dur": 7,
-      "text": "Retrofit for rings you already printed (brackets off). Push the jig's end stop against the + end of a dovetail rail, drill 2.5 mm until the drill is 25 mm below the jig top, take the jig off and open the rear ring to 3.4 mm (7 mm deep). Turn the jig to the next rail and repeat: four holes, 31 / 121 / 211 / 301°.",
+      "text": "Retrofit for rings you already printed (brackets off). Push the jig's end stop against the + end of a dovetail rail and drill 2.5 mm until the drill is 25 mm below the jig top. Turn the jig to the next rail and repeat: four pilots, at 31 / 121 / 211 / 301°.",
       "camera": { "focus": ["front_0", "front_1", "rear_0", "rear_1", "jig"], "az": 30, "el": 48, "zoom": 1.0 },
       "moves": [
         {
@@ -259,8 +277,38 @@
           "hideAfter": true
         }
       ],
+      "ops": [
+        {
+          "type": "drill", "group": "bezel", "repeat": { "k": [0, 1, 2, 3] },
+          "at": ["ring_screw_r * cos(ring_screw_phase + 90 * k)", "ring_screw_r * sin(ring_screw_phase + 90 * k)", "front_mate_z + rear_thick + jig_h"],
+          "axis": [0, 0, -1], "dia": "ring_screw_pilot_d", "depth": "jig_drill_depth", "surface": "jig_h",
+          "t": ["0.185 + 0.2 * k", "0.295 + 0.2 * k"],
+          "label": "Ø{ring_screw_pilot_d} mm pilot, {jig_drill_depth} mm below the jig top"
+        }
+      ],
       "verified": "Jig, screws and springs clear the pocket, lugs, clips, rails, brackets, covers and lens in both modes; positive controls fail as they should.",
       "notVerified": "Hand drilling on a real print; screw hold in PETG.",
+      "src": "docs/TODO_RING_LOCK_AND_LENS_FIT.md"
+    },
+    {
+      "id": "open_rear",
+      "stage": "fit",
+      "optional": true,
+      "title": "Open the rear ring holes to 3.4 mm",
+      "dur": 4,
+      "text": "Jig off. Drill each of the four pilots out to 3.4 mm through the rear ring only (7 mm from the back face), so the screw slides through the rear ring and pulls it onto the front ring. Don't go deeper: the front ring keeps the 2.5 mm pilot for the thread.",
+      "camera": { "focus": ["front_0", "front_1", "rear_0", "rear_1"], "az": 30, "el": 52, "zoom": 1.0 },
+      "moves": [],
+      "ops": [
+        {
+          "type": "drill", "group": "bezel", "repeat": { "k": [0, 1, 2, 3] },
+          "at": ["ring_screw_r * cos(ring_screw_phase + 90 * k)", "ring_screw_r * sin(ring_screw_phase + 90 * k)", "front_mate_z + rear_thick"],
+          "axis": [0, 0, -1], "dia": "m3_hole_d", "depth": "rear_thick", "surface": 0,
+          "t": ["0.02 + 0.245 * k", "0.24 + 0.245 * k"],
+          "label": "Ø{m3_hole_d} mm, {rear_thick} mm deep (rear ring only)"
+        }
+      ],
+      "notVerified": "Hand drilling on a real print.",
       "src": "docs/TODO_RING_LOCK_AND_LENS_FIT.md"
     },
     {
@@ -413,7 +461,7 @@
       "moves": [
         {
           "to": ["@bezel"],
-          "keys": [{"t": 0, "pose": "bench", "dp": [0, 760, 0]}, {"t": 0.3, "pose": "stand", "tilt": 30, "dp": [0, 760, 350]}, {"t": 0.6, "pose": "stand", "tilt": 30, "dp": [0, 0, 350]}, {"t": 1, "pose": "stand", "tilt": 30}]
+          "keys": [{"t": 0, "pose": "bench", "dp": [0, 760, 0]}, {"t": 0.3, "pose": "stand", "vars": {"tilt": 30}, "dp": [0, 760, 350]}, {"t": 0.6, "pose": "stand", "vars": {"tilt": 30}, "dp": [0, 0, 350]}, {"t": 1, "pose": "stand", "vars": {"tilt": 30}}]
         }
       ],
       "notVerified": "Whether the printed rings clear the posts is checked in CAD (verify/stand_check.py), not on a print.",
@@ -434,9 +482,9 @@
       "stage": "stand",
       "title": "Set the angle: −30° to +60°",
       "dur": 8,
-      "text": "Loosen a knob, tilt, hand-tighten. The sweep shows the full range. The slider on the left sets the angle yourself once this step is reached.",
+      "text": "Loosen a knob, tilt, hand-tighten. The sweep shows the full range. Use the Tilt angle slider to set the angle yourself.",
       "camera": { "focus": ["post_0", "post_1", "skid_0", "skid_1", "front_0"], "az": 62, "el": 12, "zoom": 1.4 },
-      "moves": [{"to": ["@bezel"], "keys": [{"t": 0, "pose": "stand", "tilt": 30}, {"t": 0.3, "pose": "stand", "tilt": -30}, {"t": 0.75, "pose": "stand", "tilt": 60}, {"t": 1, "pose": "stand", "tilt": 30}]}],
+      "moves": [{"to": ["@bezel"], "keys": [{"t": 0, "pose": "stand", "vars": {"tilt": 30}}, {"t": 0.3, "pose": "stand", "vars": {"tilt": -30}}, {"t": 0.75, "pose": "stand", "vars": {"tilt": 60}}, {"t": 1, "pose": "stand", "vars": {"tilt": 30}}]}],
       "verified": "Tilt swept −30 … +60° against the stand in CAD (stand_check.py).",
       "src": "docs/STAND.md"
     },
@@ -450,7 +498,7 @@
       "moves": [
         {
           "to": ["@bezel"],
-          "keys": [{"t": 0, "pose": "stand", "tilt": 30}, {"t": 0.4, "pose": "stand", "tilt": 30, "dp": [0, 0, 350]}, {"t": 0.7, "pose": "stand", "tilt": 30, "dp": [0, 760, 350]}, {"t": 1, "pose": "bench", "dp": [0, 760, 0]}]
+          "keys": [{"t": 0, "pose": "stand", "vars": {"tilt": 30}}, {"t": 0.4, "pose": "stand", "vars": {"tilt": 30}, "dp": [0, 0, 350]}, {"t": 0.7, "pose": "stand", "vars": {"tilt": 30}, "dp": [0, 760, 350]}, {"t": 1, "pose": "bench", "dp": [0, 760, 0]}]
         },
         { "to": ["rail", "collar", "wedge_a", "wedge_b"], "keys": [{ "t": 0, "dp": [0, 0, 0] }, { "t": 0.5, "dp": [0, 0, 0] }, { "t": 1, "dp": [0, 0, 220] }], "hideAfter": true }
       ]

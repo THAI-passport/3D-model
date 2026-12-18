@@ -70,6 +70,12 @@ if (p == "params") {
     echo(str("VIEWERPARAM skid_xc ", skid_xc));
     echo(str("VIEWERPARAM tie_u ", tie_u));
     echo(str("VIEWERPARAM ring_screw_phase ", ring_screw_phase));
+    echo(str("VIEWERPARAM ring_screw_r ", ring_screw_r));
+    echo(str("VIEWERPARAM ring_screw_pilot_d ", ring_screw_pilot_d));
+    echo(str("VIEWERPARAM rear_thick ", rear_thick));
+    echo(str("VIEWERPARAM jig_h ", jig_h));
+    echo(str("VIEWERPARAM jig_drill_depth ", jig_drill_depth));
+    echo(str("VIEWERPARAM m3_hole_d ", m3_hole_d));
     echo(str("VIEWERPARAM cover_t ", cover_t));
     echo(str("VIEWERPARAM bowtie_z_front ", front_mate_z - 7.5 + (7.6 - 7.2) / 2));
     echo(str("VIEWERPARAM lens_spring_od ", lens_spring_od));
@@ -141,7 +147,7 @@ chk_a = "";
 chk_b = "";
 chk_shift = [0, 0, 0];        // positive controls: nudge part a by this much and the overlap must become non-empty
 function _kind(s) = let(i = search(":", s)[0]) s[0] == undef ? "" : substr(s, 0, i);
-function substr(s, a, b) = chr([for (j = [a : b - 1]) ord(s[j])]);
+function substr(s, a, b) = b <= a ? "" : chr([for (j = [a : b - 1]) ord(s[j])]);   // guard: [a : a-1] counts backwards
 function _idx(s) = let(i = search(":", s)[0]) parse_int(substr(s, i + 1, len(s)));
 function parse_int(s) = len(s) == 0 ? 0 : (ord(s[0]) - 48) * pow(10, len(s) - 1) + parse_int(substr(s, 1, len(s)));
 if (vp == "chk") intersection() { translate(chk_shift) inst(_kind(chk_a), _idx(chk_a)); inst(_kind(chk_b), _idx(chk_b)); }

@@ -1,0 +1,253 @@
+// ui/assembly.js - panels for the assembly view: the step list (left), the step card (right), the timeline (dock) and the toolbar.
+// Generic: stage titles, controls (sliders), post-print ops and tags all come from the manifest. No project names in here.
+import { $, $$, h, fmt, icon } from '../core/dom.js';
+import { toolbar, slider, dock, playButton, setPlaying, speedSelect, setDrawer, closePopover } from './shell.js';
+import { stepAt } from '../anim.js';
+import { num } from '../core/expr.js';
+
+export const stageTitle = (man, id) => { const v = man.stages[id]; return v == null ? id : typeof v === 'string' ? v : v.title || id; };
+export const stageKind = (man, id) => { const v = man.stages[id]; return v && typeof v === 'object' ? v.kind || null : null; };
+
+const CAMS = [['iso', 'Iso', 38, 34], ['top', 'Top', 0, 89], ['front', 'Front', 0, 8], ['side', 'Side', 90, 8]];
+
+export class AssemblyUI {
+  /** ctx: {S, stage, onChange(), writeHash()} */
+  constructor(ctx, asm, man) {
+    this.ctx = ctx;
+    this.a = asm;
+    this.man = man;
+    this.key = '';
+  }
+
+  mount() {
+    this.buildLeft();
+    this.buildDock();
+    this.buildToolbar();
+    this.update(true);
+  }
+
+  // ---- left: steps grouped by stage ---------------------------------------------------------------------------------------------
+  buildLeft() {
+    const a = this.a, man = this.man, left = $('#left');
+    const idx = new Map(a.tl.steps.map((s) => [s.id, s.index]));
+    const head = h('div', { class: 'panel-head' },
+      h('div', { class: 'row' }, h('h2', {}, 'Assembly'), h('span', { class: 'muted', id: 'stepCount' }, '')),
+      h('div', { class: 'prog' }, h('i', { id: 'stepProg' })));
+    const list = h('ol', { class: 'steps', 'aria-label': 'Assembly steps' });
+    let prev = null, group = null, n = 0;
+    for (const st of man.steps) {
+      if (st.stage !== prev) {
+        prev = st.stage;
+        const kind = stageKind(man, st.stage);
+        const count = man.steps.filter((x) => x.stage === st.stage).length;
+        group = h('ol', { class: 'stage-steps' });
+        list.append(h('li', { class: 'stage' + (kind ? ' k-' + kind : '') },
+          h('div', { class: 'stage-h' }, kind === 'post_print' ? icon('drill') : null, h('span', {}, stageTitle(man, st.stage)),
+            kind === 'post_print' ? h('span', { class: 'chip post' }, 'after printing') : null, h('span', { class: 'cnt' }, count)), group));
+      }
+      const on = idx.has(st.id);
+      if (on) n++;
+      const tags = [];
+      if (st.optional) tags.push(h('span', { class: 'chip opt' }, 'optional'));
+      if (st.warn) tags.push(h('span', { class: 'chip warn' }, 'design finding'));
+      if ((st.ops || []).some((o) => o.type === 'drill')) tags.push(h('span', { class: 'chip post' }, 'drill'));
+      const row = h('li', { class: 'step' + (on ? '' : ' off'), 'data-step': st.id },
+        h('button', { class: 'step-b', disabled: !on, onclick: () => this.go(idx.get(st.id)) },
+          h('span', { class: 'n' }, on ? n : '–'),
+          h('span', { class: 't' }, h('span', { class: 'tt' }, st.title), tags.length ? h('span', { class: 'tags' }, tags) : null)));
+      if (st.optional) {
+        const sw = h('input', { type: 'checkbox', class: 'switch', title: on ? 'Skip this optional step' : 'Include this optional step', 'aria-label': 'Include ' + st.title,
+          onchange: (e) => { a.setOption('optional', { ...a.opts.optional, [st.id]: e.target.checked }); this.buildLeft(); this.buildDock(); this.update(true); } });
+        sw.checked = on;
+        row.append(sw);
+      }
+      group.append(row);
+    }
+    left.replaceChildren(head, list);
+  }
+
+  go(i, where) {
+    const S = this.ctx.S;
+    S.playing = false;
+    this.a.seekStep(i, where);
+    setDrawer(false);
+    this.syncTools();
+    this.update(true);
+  }
+
+  // ---- dock: proportional step segments --------------------------------------------------------------------------------------------
+  buildDock() {
+    const a = this.a, S = this.ctx.S;
+    const track = h('div', { class: 'track', role: 'slider', tabindex: 0, 'aria-label': 'Timeline', 'aria-valuemin': 0, 'aria-valuemax': Math.round(a.total) });
+    for (const s of a.tl.steps) {
+      const kind = stageKind(this.man, s.stage);
+      track.append(h('button', { class: 'seg' + (s.raw.optional ? ' opt' : '') + (kind ? ' k-' + kind : ''), tabindex: -1, 'data-i': s.index, title: `${s.index + 1}. ${s.title}`,
+        style: { flexGrow: s.dur } }, h('i')));
+    }
+    let drag = false;
+    const toT = (e) => { const r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * a.total; };
+    track.addEventListener('pointerdown', (e) => { drag = true; track.setPointerCapture(e.pointerId); S.playing = false; a.autoCam = true; a.setT(toT(e)); this.update(false); });
+    track.addEventListener('pointermove', (e) => { if (drag) { a.setT(toT(e)); this.update(false); } });
+    track.addEventListener('pointerup', () => { drag = false; this.update(true); });
+    track.addEventListener('keydown', (e) => {
+      if (e.key === 'Home') this.go(0); else if (e.key === 'End') this.go(a.tl.steps.length - 1, 'end');
+    });
+    dock(
+      h('button', { class: 'tbtn', 'aria-label': 'Previous step', title: 'Previous step (←)', onclick: () => this.stepBy(-1) }, icon('prev')),
+      playButton('play', () => this.ctx.togglePlay()),
+      h('button', { class: 'tbtn', 'aria-label': 'Next step', title: 'Next step (→)', onclick: () => this.stepBy(1) }, icon('next')),
+      track,
+      h('span', { class: 'time', id: 'time' }),
+      speedSelect(S.speed, (v) => { S.speed = v; }));
+    setPlaying('play', S.playing);
+  }
+
+  stepBy(d) {
+    const a = this.a;
+    const cur = a.stepIndex;
+    const target = d < 0 && a.T - a.step.t0 > 0.3 ? cur : cur + d;
+    this.go(Math.max(0, Math.min(a.tl.steps.length - 1, target)));
+  }
+
+  // ---- toolbar ---------------------------------------------------------------------------------------------------------------------
+  buildToolbar() {
+    const a = this.a, st = this.ctx.stage;
+    const camBtn = ([id, label, az, el]) => ({ id: 'cam-' + id, icon: id, label: label + ' view', onClick: () => { a.autoCam = false; st.setView({ ...st.view(), az, el }, 0.5); } });
+    this.tools = toolbar([
+      { id: 'auto', icon: 'auto', label: 'Follow the steps (auto camera)', pressed: () => a.autoCam, onClick: () => { a.autoCam = !a.autoCam; if (a.autoCam) a.applyCamera(0.5); } },
+      ...CAMS.map(camBtn),
+      'sep',
+      { id: 'xray', icon: 'xray', label: 'X-ray the other parts', key: 'X', pressed: () => a.opts.xray, onClick: () => a.setOption('xray', !a.opts.xray) },
+      { id: 'ghost', icon: 'ghost', label: 'Preview the next step', key: 'G', pressed: () => a.opts.ghost, onClick: () => a.setOption('ghost', !a.opts.ghost) },
+      { id: 'edges', icon: 'edges', label: 'Outlines', pressed: () => a.opts.edges, onClick: () => a.setOption('edges', !a.opts.edges) },
+      { id: 'explode', icon: 'explode', label: 'Explode', key: 'E', pressed: () => a.opts.explode > 0, popover: () => h('div', {}, h('h3', {}, 'Explode'),
+        slider({ label: 'Spread', min: 0, max: 1.5, step: 0.05, value: a.opts.explode, digits: 2, oninput: (v) => { a.setOption('explode', v); this.syncTools(); } })) },
+      { id: 'section', icon: 'section', label: 'Section cut', pressed: () => a.opts.section.on, popover: () => this.sectionPop() },
+      'sep',
+      { id: 'shot', icon: 'shot', label: 'Save a picture', key: 'S', onClick: () => this.ctx.screenshot() },
+    ]);
+  }
+
+  sectionPop() {
+    const a = this.a, sc = a.opts.section;
+    const set = (p) => { a.setOption('section', { ...a.opts.section, ...p }); this.syncTools(); };
+    return h('div', {}, h('h3', {}, 'Section cut'),
+      h('label', { class: 'row-l' }, h('input', { type: 'checkbox', checked: sc.on, onchange: (e) => set({ on: e.target.checked }) }), 'Cut the model'),
+      h('div', { class: 'seg-ctl' }, ...['x', 'y', 'z'].map((ax) => h('button', { 'aria-pressed': String(sc.axis === ax), onclick: (e) => { set({ axis: ax, on: true }); $$('button', e.target.parentNode).forEach((b) => b.setAttribute('aria-pressed', String(b === e.target))); } }, ax.toUpperCase()))),
+      slider({ label: 'Position', min: -400, max: 700, value: sc.pos, unit: ' mm', oninput: (v) => set({ pos: v, on: true }) }));
+  }
+
+  syncTools() { this.tools?.sync(); }
+
+  // ---- per-frame + per-step updates --------------------------------------------------------------------------------------------
+  update(force) {
+    const a = this.a, S = this.ctx.S, st = a.step;
+    if (!st) return;
+    const n = a.tl.steps.length;
+    const tm = $('#time');
+    if (tm) tm.textContent = `${st.index + 1} / ${n}`;
+    const track = $('#dock .track');
+    if (track) {
+      track.setAttribute('aria-valuenow', Math.round(a.T));
+      track.setAttribute('aria-valuetext', `Step ${st.index + 1} of ${n}: ${st.title}`);
+      for (const seg of track.children) {
+        const i = +seg.dataset.i, s = a.tl.steps[i];
+        seg.classList.toggle('past', i < st.index);
+        seg.classList.toggle('cur', i === st.index);
+        seg.firstChild.style.width = i < st.index ? '100%' : i > st.index ? '0%' : (Math.min(1, (a.T - s.t0) / s.dur) * 100).toFixed(1) + '%';
+      }
+    }
+    const key = st.id + '|' + (S.selInst || '');   // not the slider values: rebuilding the card mid-drag would drop the slider
+    if (!force && key === this.key) return;
+    this.key = key;
+    $('#stepCount').textContent = `step ${st.index + 1} of ${n}`;
+    $('#stepProg').style.width = (((st.index + 1) / n) * 100).toFixed(1) + '%';
+    for (const e of $$('#left .step')) {
+      const i = a.tl.steps.findIndex((s) => s.id === e.dataset.step);
+      const cur = i === st.index;
+      e.classList.toggle('cur', cur);
+      e.classList.toggle('past', i >= 0 && i < st.index);
+      const b = e.firstChild;
+      if (cur) { b.setAttribute('aria-current', 'step'); if (force || S.playing) e.scrollIntoView({ block: 'nearest' }); } else b.removeAttribute('aria-current');
+    }
+    this.buildCard();
+    this.ctx.writeHash();
+  }
+
+  // ---- right: the step card -------------------------------------------------------------------------------------------------------
+  buildCard() {
+    const a = this.a, man = this.man, st = a.step, raw = st.raw, S = this.ctx.S;
+    const kind = stageKind(man, st.stage);
+    const insts = [...st.targets].map((id) => a.instById.get(id));
+    const byPart = new Map();
+    for (const i of insts) byPart.set(i.part, (byPart.get(i.part) || 0) + 1);
+    const out = [
+      h('div', { class: 'card-top' }, h('span', { class: 'pill' + (kind ? ' k-' + kind : '') }, kind === 'post_print' ? icon('drill') : null, stageTitle(man, st.stage)),
+        h('span', { class: 'muted' }, `Step ${st.index + 1} of ${a.tl.steps.length}`), raw.optional ? h('span', { class: 'chip opt' }, 'optional') : null),
+      h('h1', { class: 'step-title' }, st.title),
+      h('p', { class: 'step-text' }, st.text),
+    ];
+    // sliders from the spec ("controls"): shown in the steps they list
+    for (const c of man.controls || []) {
+      if (c.show_in && !c.show_in.includes(st.id)) continue;
+      const ev = (x, d) => (x == null ? d : num(x, man.params));
+      const v = a.opts.vars[c.var] ?? ev(c.default, 0);
+      out.push(h('section', { class: 'card ctl' }, h('h3', {}, c.label),
+        slider({ label: c.short || c.label, min: ev(c.min, 0), max: ev(c.max, 100), step: c.step || 1, value: v, unit: c.unit || '', digits: c.digits || 0, id: 'ctl-' + c.id,
+          oninput: (x) => this.setControl(c, x) }),
+        c.help ? h('p', { class: 'muted small' }, c.help) : null));
+    }
+    // post-print operations in this step
+    const ops = a.tl.ops.filter((o) => o.step === st);
+    const drills = ops.filter((o) => o.type === 'drill');
+    if (drills.length) {
+      const groups = new Map();
+      for (const d of drills) { const k = `${fmt(d.dia, 1)}|${fmt(d.depth - d.surface, 1)}|${d.label}`; groups.set(k, [...(groups.get(k) || []), d]); }
+      out.push(h('section', { class: 'card op' }, h('h3', {}, icon('drill'), 'Drilling'),
+        ...[...groups.values()].map((g) => h('div', { class: 'op-row' }, h('span', { class: 'big' }, g.length + ' ×'),
+          h('div', {}, h('div', {}, g[0].label || `Ø${fmt(g[0].dia)} mm`), h('div', { class: 'muted small' }, `Ø${fmt(g[0].dia)} mm bit · ${fmt(g[0].depth - g[0].surface)} mm into the part`)))),
+        h('p', { class: 'muted small' }, 'Drill straight, with the part supported underneath. Clear the chips between holes.')));
+    }
+    for (const c of ops.filter((o) => o.type === 'callout')) out.push(h('section', { class: 'card op' }, h('h3', {}, icon('info'), 'Note'), c.text));
+    if (byPart.size || st.groupTargets.size) {
+      const list = h('ul', { class: 'parts' });
+      for (const [pid, cnt] of byPart) {
+        const p = man.parts[pid] || { title: pid, color: '#888', kind: 'printed' };
+        list.append(h('li', {}, h('span', { class: 'sw' + (p.kind === 'hardware' ? ' hw' : ''), style: { background: p.color } }),
+          h('span', { class: 'pn' }, (cnt > 1 ? cnt + ' × ' : '') + p.title), p.kind === 'hardware' ? h('span', { class: 'chip' }, 'buy') : null));
+      }
+      if (st.groupTargets.size) list.append(h('li', { class: 'muted' }, 'The assembled ' + [...st.groupTargets].map((g) => man.groups[g]?.title || g).join(', ') + ' moves as one piece'));
+      out.push(h('section', { class: 'card' }, h('h3', {}, kind === 'post_print' ? 'Parts and tools' : 'Parts in this step'), list));
+    }
+    if (insts.some((i) => i.pose === 'DERIVED'))
+      out.push(h('section', { class: 'card note dv' }, h('h3', {}, 'Illustrative position'), 'The CAD does not place this part itself: its position is worked out from the pocket it goes into and checked on the Checks page.'));
+    if (raw.verified) out.push(h('section', { class: 'card note ok' }, h('h3', {}, icon('check'), 'Verified in CAD'), raw.verified));
+    if (raw.warn) out.push(h('section', { class: 'card note warn' }, h('h3', {}, icon('warn'), 'Design finding'), raw.warn));
+    if (raw.notVerified) out.push(h('section', { class: 'card note warn' }, h('h3', {}, 'Not verified'), raw.notVerified));
+    if (S.selInst) {
+      const i = a.instById.get(S.selInst), p = man.parts[i.part] || {};
+      out.push(h('section', { class: 'card sel' }, h('h3', {}, i.label || p.title || i.part), p.role ? h('p', {}, p.role) : null,
+        h('dl', { class: 'kv' }, h('dt', {}, 'Kind'), h('dd', {}, p.kind === 'hardware' ? 'bought hardware' : 'printed part'),
+          h('dt', {}, 'Volume'), h('dd', {}, fmt(i.vol / 1000) + ' cm³'), h('dt', {}, 'Placed in'), h('dd', {}, `step ${this.a.tl.steps.findIndex((s) => s.targets.has(i.id)) + 1}`)),
+        h('button', { class: 'btn', onclick: () => { S.selInst = null; a.select(null); this.update(true); } }, 'Clear selection')));
+    }
+    out.push(h('p', { class: 'foot muted small' }, raw.src ? ['From ', h('code', {}, raw.src), '. '] : null, 'CAD only: nothing here has been printed or fit-tested.'));
+    $('#right').replaceChildren(...out);
+  }
+
+  setControl(c, v) {
+    const a = this.a, S = this.ctx.S;
+    S.playing = false;
+    setPlaying('play', false);
+    const live = c.live_in || [];
+    if (live.length && !live.includes(a.step.id) && c.seek) {
+      const s = a.tl.steps.find((x) => x.id === c.seek);
+      if (s) a.setT(s.t1 - 1e-6, { camera: false });
+    }
+    a.setVar(c.var, v);
+    if (a.autoCam) a.applyCamera(0.3);
+    this.update(false);
+  }
+}
+
+export { stepAt };

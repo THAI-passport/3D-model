@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
 """Build the data the web viewer (tools/viewer/) shows for one project.
 
-usage: tools/build_viewer.py projects/<name> [--modes A,B] [--jobs N] [--plates-only] [--no-checks] [--cache DIR] [--bundle OUT_DIR]
+usage: tools/build_viewer.py projects/<name> [--modes A,B] [--jobs N] [--plates-only] [--no-checks] [--bundle OUT_DIR]
+       tools/build_viewer.py projects/<name> --init        write a starter viewer/viewer.json + viewer/export_parts.scad
 
-Reads   projects/<name>/viewer/viewer.json       (hand-written: parts, instances, steps, checks; see docs/VIEWER.md)
+Reads   projects/<name>/viewer/viewer.json       (hand-written: parts, instances, steps, checks; tools/viewer/AGENTS.md, docs/VIEWER.md)
+                                                  optional: without it the viewer still shows the print plates (plates-only)
         projects/<name>/viewer/export_parts.scad (places each instance in its assembled pose, one OpenSCAD run per instance)
         projects/<name>/exports/<mode>/*.3mf     (the print plates; the 3MF is the source of truth for the plates view)
-Writes  projects/<name>/exports/viewer/index.json
-        projects/<name>/exports/viewer/<mode>/manifest.json   instances, parts, steps, checks
-        projects/<name>/exports/viewer/<mode>/plates.json     packages -> plates -> placed objects
-        projects/<name>/exports/viewer/<mode>/meshes/*.vmesh  binary meshes (format in docs/VIEWER.md)
+Writes  projects/<name>/exports/viewer/index.json                 modes, files, build hash
+        projects/<name>/exports/viewer/ASSEMBLY.md                the assembly instructions as text, generated from the same steps
+        projects/<name>/exports/viewer/<mode>/manifest.json(.gz)  instances, parts, steps, poses, controls, checks
+        projects/<name>/exports/viewer/<mode>/assembly.vpk.gz     assembly meshes, in the order the steps need them (streamed)
+        projects/<name>/exports/viewer/<mode>/plates.json(.gz)    packages -> plates -> placed objects
+        projects/<name>/exports/viewer/<mode>/plates.vpk.gz       plate meshes (loaded when the Plates view first opens)
+        The plain .json files are for people, agents and git diffs; the browser reads the .gz copies. Pack format: docs/VIEWER.md.
 
 Gates (exit 1 when one fails): every instance exports and is watertight; CAD-pose instances are contained in the design's own
 assembly; instances of one group do not overlap each other (sum of volumes = union volume); derived poses do not interfere with their
 neighbours unless viewer.json lists the known reason; each interference check has a positive control; every step target exists and
 every instance is used; every plated object sits inside the bed after removing the plate offset.
 """
-import argparse, concurrent.futures as cf, hashlib, json, math, os, re, shutil, struct, subprocess, sys, tempfile, time, zipfile
+import argparse, concurrent.futures as cf, gzip, hashlib, io, json, math, os, re, shutil, struct, subprocess, sys, tempfile, time, zipfile
 import xml.etree.ElementTree as ET
 import numpy as np
 
@@ -26,7 +31,9 @@ sys.path.insert(0, HERE)
 import stlcheck  # noqa: E402  (load() / info(): STL reader and volume)
 
 SCAD_SH = os.path.join(HERE, "scad.sh")
-VMESH_MAGIC = b"VMS1"
+PACK_MAGIC = b"VPK1"
+CREASE_DEG = 32.0          # edge lines: dihedral angle above this (same rule as three.js EdgesGeometry(geo, 32))
+FORMAT = 2
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -47,28 +54,110 @@ def volume_of(verts, faces):
     return float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6.0)
 
 
-def write_vmesh(path, verts, faces):
-    """VMS1: magic, uint32 nverts, uint32 nfaces, uint32 flags (bit0 = uint16 indices), float32 bbox[6], float32 xyz[nverts*3], indices."""
-    nv, nf = len(verts), len(faces)
+def crease_edges(verts, faces, deg=CREASE_DEG):
+    """index pairs (k,2) of the edges a viewer draws as lines: boundary / non-manifold edges and edges whose two faces meet at
+    more than `deg` degrees. Precomputed here so the browser does no per-mesh edge search on load."""
+    if not len(faces):
+        return np.zeros((0, 2), np.uint32)
+    v = verts.astype(np.float64)
+    n = np.cross(v[faces[:, 1]] - v[faces[:, 0]], v[faces[:, 2]] - v[faces[:, 0]])
+    ln = np.linalg.norm(n, axis=1)
+    good = ln > 1e-12
+    f, n = faces[good], n[good] / ln[good, None]
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    fi = np.tile(np.arange(len(f)), 3)
+    es = np.sort(e, axis=1).astype(np.int64)
+    key = es[:, 0] * (int(es.max()) + 1) + es[:, 1]
+    order = np.argsort(key, kind="stable")
+    _, start, counts = np.unique(key[order], return_index=True, return_counts=True)
+    pick = [start[counts == 1], start[counts > 2]]
+    two = start[counts == 2]
+    a, b = fi[order[two]], fi[order[two + 1]]
+    pick.append(two[(n[a] * n[b]).sum(1) <= math.cos(math.radians(deg)) + 1e-9])
+    sel = np.sort(np.concatenate(pick))
+    return es[order[sel]].astype(np.uint32)
+
+
+def quantize(verts):
+    """float xyz -> (uint16 xyz, bbox): 16-bit steps across the bbox; error <= extent / 131070 per axis (0.003 mm on a 400 mm part)"""
+    lo, hi = (verts.min(0), verts.max(0)) if len(verts) else (np.zeros(3), np.zeros(3))
+    lo, hi = lo.astype(np.float32), hi.astype(np.float32)
+    ext = np.where(hi - lo > 0, hi - lo, 1).astype(np.float64)
+    q = np.round((verts.astype(np.float64) - lo) / ext * 65535).clip(0, 65535).astype("<u2")
+    return q, [float(x) for x in (*lo, *hi)]
+
+
+def dequantize(q, bbox):
+    lo, hi = np.array(bbox[:3], np.float64), np.array(bbox[3:], np.float64)
+    ext = np.where(hi - lo > 0, hi - lo, 1)
+    return (q.astype(np.float64) / 65535 * ext + lo).astype(np.float32)
+
+
+def pack_record(rid, verts, faces):
+    """one mesh record of a .vpk pack (format in docs/VIEWER.md). Returns (bytes, bbox rounded)."""
+    q, bb = quantize(verts)
+    edges = crease_edges(dequantize(q, bb), faces)
+    nv = len(verts)
     idx16 = nv < 65536
-    lo, hi = (verts.min(0), verts.max(0)) if nv else (np.zeros(3), np.zeros(3))
-    with open(path, "wb") as fh:
-        fh.write(VMESH_MAGIC + struct.pack("<III", nv, nf, 1 if idx16 else 0))
-        fh.write(struct.pack("<6f", *lo, *hi))
-        fh.write(np.ascontiguousarray(verts, dtype="<f4").tobytes())
-        fh.write(np.ascontiguousarray(faces, dtype="<u2" if idx16 else "<u4").tobytes())
-    return [round(float(x), 3) for x in (*lo, *hi)]
+    it = "<u2" if idx16 else "<u4"
+    rid_b = rid.encode("utf8")
+    body = (struct.pack("<H", len(rid_b)) + rid_b + struct.pack("<IIII", nv, len(faces), len(edges), 1 if idx16 else 0)
+            + struct.pack("<6f", *bb) + q.tobytes() + np.ascontiguousarray(faces, dtype=it).tobytes()
+            + np.ascontiguousarray(edges, dtype=it).tobytes())
+    return struct.pack("<I", len(body)) + body, [round(x, 3) for x in bb]
 
 
-def read_vmesh(path):
-    b = open(path, "rb").read()
-    assert b[:4] == VMESH_MAGIC
-    nv, nf, fl = struct.unpack_from("<III", b, 4)
-    o = 4 + 12 + 24
-    verts = np.frombuffer(b, "<f4", nv * 3, o).reshape(-1, 3)
-    o += nv * 12
-    faces = np.frombuffer(b, "<u2" if fl & 1 else "<u4", nf * 3, o).reshape(-1, 3)
-    return verts, faces
+def write_pack(path, records):
+    """records: list of record bytes -> gzip file (mtime 0, so an unchanged build writes identical bytes and git sees no change)"""
+    raw = PACK_MAGIC + struct.pack("<I", len(records)) + b"".join(records)
+    write_gz(path, raw)
+    return len(raw)
+
+
+def write_gz(path, raw):
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=buf, mtime=0, compresslevel=9) as g:
+        g.write(raw)
+    open(path, "wb").write(buf.getvalue())
+
+
+def write_json_pair(path, doc, indent=None):
+    """plain .json (people, agents, git diffs) + .json.gz (what the browser fetches)"""
+    txt = json.dumps(doc, indent=indent, separators=None if indent else (",", ":"))
+    open(path, "w").write(txt)
+    write_gz(path + ".gz", txt.encode("utf8"))
+
+
+def read_pack(path):
+    """-> {id: dict(verts float32 (dequantized), faces, edges, bbox)}  (used by the tests and by debugging)"""
+    b = gzip.open(path).read()
+    assert b[:4] == PACK_MAGIC, path
+    (n,) = struct.unpack_from("<I", b, 4)
+    o, out = 8, {}
+    for _ in range(n):
+        (ln,) = struct.unpack_from("<I", b, o)
+        o += 4
+        r = o
+        (il,) = struct.unpack_from("<H", b, r)
+        rid = b[r + 2:r + 2 + il].decode("utf8")
+        r += 2 + il
+        nv, nf, ne, fl = struct.unpack_from("<IIII", b, r)
+        r += 16
+        bb = list(struct.unpack_from("<6f", b, r))
+        r += 24
+        q = np.frombuffer(b, "<u2", nv * 3, r).reshape(-1, 3)
+        r += nv * 6
+        it, w = ("<u2", 2) if fl & 1 else ("<u4", 4)
+        faces = np.frombuffer(b, it, nf * 3, r).reshape(-1, 3)
+        r += nf * 3 * w
+        edges = np.frombuffer(b, it, ne * 2, r).reshape(-1, 2)
+        out[rid] = dict(verts=dequantize(q, bb), faces=faces, edges=edges, bbox=bb)
+        o += ln
+    return out
+
+
+def mesh_id(prefix, verts, faces):
+    return prefix + hashlib.sha1(np.ascontiguousarray(verts, "<f4").tobytes() + np.ascontiguousarray(faces, "<u4").tobytes()).hexdigest()[:12]
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -175,8 +264,8 @@ def plate_offsets(n, bed):
     return [((k % cols) * 1.2 * bed[0], -(k // cols) * 1.2 * bed[1]) for k in range(n)]
 
 
-def build_plates(mode_dir, exp_dir, bed, spec, log):
-    """parse every package 3MF of a mode -> plates.json + deduplicated meshes. returns (plates_doc, problems)"""
+def build_plates(exp_dir, bed, spec, log):
+    """parse every package 3MF of a mode -> (plates doc, problems, pack records of the distinct meshes)"""
     problems = []
     pkgs = []
     names = sorted(f[:-4] for f in os.listdir(exp_dir) if f.endswith(".3mf"))
@@ -187,9 +276,7 @@ def build_plates(mode_dir, exp_dir, bed, spec, log):
         if want is None and not os.path.exists(os.path.join(exp_dir, n + ".layout.png")):
             continue
         pkgs.append(n)
-    mesh_dir = os.path.join(mode_dir, "meshes")
-    os.makedirs(mesh_dir, exist_ok=True)
-    seen = {}
+    seen, records = {}, []
     titles = spec.get("package_titles", {})
     out = []
     for pk in pkgs:
@@ -204,13 +291,13 @@ def build_plates(mode_dir, exp_dir, bed, spec, log):
             ox, oy = offs[pi]
             entries, lo_all, hi_all = [], np.full(3, 1e9), np.full(3, -1e9)
             for oid in pl["ids"]:
-                ob = t3["objects"][item_by_obj and oid]
+                ob = t3["objects"][oid]
                 m = item_by_obj[oid].pop(0)
                 verts, faces = weld(ob["verts"][ob["faces"]])
-                h = hashlib.sha1(verts.tobytes() + faces.tobytes()).hexdigest()[:12]
-                fn = f"p_{h}.vmesh"
-                if h not in seen:
-                    seen[h] = write_vmesh(os.path.join(mesh_dir, fn), verts, faces)
+                mid = mesh_id("p_", verts, faces)
+                if mid not in seen:
+                    rec, seen[mid] = pack_record(mid, verts, faces)
+                    records.append(rec)
                 w = apply_m(ob["verts"], m)
                 lo, hi = w.min(0) - np.array([ox, oy, 0]), w.max(0) - np.array([ox, oy, 0])
                 lo_all, hi_all = np.minimum(lo_all, lo), np.maximum(hi_all, hi)
@@ -219,7 +306,7 @@ def build_plates(mode_dir, exp_dir, bed, spec, log):
                 if lo[2] < -0.01:
                     problems.append(f"{pk} plate {pi + 1}: '{ob['name']}' goes below the bed (z {lo[2]:.2f})")
                 part = re.sub(r"\s+\d+$", "", ob["name"])
-                entries.append(dict(part=part, name=ob["name"], mesh="meshes/" + fn,
+                entries.append(dict(part=part, name=ob["name"], mesh=mid,
                                     m=[round(x, 5) for x in m], at=[round(-ox, 3), round(-oy, 3)],
                                     walls=ob["walls"], top=ob["top"], infill=ob["infill"],
                                     vol=round(volume_of(verts, faces), 1), bbox=[round(float(x), 2) for x in (*lo, *hi)]))
@@ -231,7 +318,186 @@ def build_plates(mode_dir, exp_dir, bed, spec, log):
                                height=round(float(hi_all[2]), 1) if entries else 0, items=entries))
         out.append(dict(id=pk, title=titles.get(pk, pk.replace("_", " ")), file=f"{pk}.3mf", plates=plates, hours=round(total_h, 1)))
         log(f"  plates: {pk}: {len(plates)} plate(s), {sum(len(p['items']) for p in plates)} objects, {total_h:.1f} h")
-    return dict(bed=bed, packages=out), problems
+    return dict(bed=bed, packages=out), problems, records
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------
+# expressions (same grammar as tools/viewer/js/core/expr.js: numbers, names, + - * / %, unary -, ( ), degree trig, pi)
+# ----------------------------------------------------------------------------------------------------------------------------------
+_EXPR_TOK = re.compile(r"\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|(\S))")
+_D = math.pi / 180
+_EXPR_FN = dict(sin=lambda a: math.sin(a * _D), cos=lambda a: math.cos(a * _D), tan=lambda a: math.tan(a * _D),
+                asin=lambda x: math.asin(x) / _D, acos=lambda x: math.acos(x) / _D, atan=lambda x: math.atan(x) / _D,
+                atan2=lambda y, x: math.atan2(y, x) / _D, sqrt=math.sqrt, abs=abs, min=min, max=max, round=round,
+                floor=math.floor, ceil=math.ceil)
+
+
+def expr_eval(src, scope, names=None):
+    """evaluate a viewer.json number-or-expression; `names` (a set) collects the free names. Raises ValueError."""
+    if isinstance(src, (int, float)) and not isinstance(src, bool):
+        return float(src)
+    if not isinstance(src, str):
+        raise ValueError(f"expected a number or an expression, got {src!r}")
+    toks, pos = [], 0
+    while pos < len(src):
+        m = _EXPR_TOK.match(src, pos)
+        if not m or m.end() == pos:
+            break
+        pos = m.end()
+        if m.group(1):
+            toks.append(("num", float(m.group(1))))
+        elif m.group(2):
+            toks.append(("name", m.group(2)))
+        elif m.group(3):
+            if m.group(3) not in "+-*/%(),":
+                raise ValueError(f'expression "{src}": unexpected "{m.group(3)}"')
+            toks.append(("op", m.group(3)))
+    i = [0]
+
+    def peek():
+        return toks[i[0]] if i[0] < len(toks) else (None, None)
+
+    def take():
+        t = peek()
+        i[0] += 1
+        return t
+
+    def primary():
+        k, v = take()
+        if k == "num":
+            return v
+        if k == "op" and v == "(":
+            r = add()
+            if take()[1] != ")":
+                raise ValueError(f'expression "{src}": expected ")"')
+            return r
+        if k == "op" and v in "+-":
+            r = primary()
+            return -r if v == "-" else r
+        if k == "name":
+            if peek()[1] == "(":
+                take()
+                args = []
+                if peek()[1] != ")":
+                    args.append(add())
+                    while peek()[1] == ",":
+                        take()
+                        args.append(add())
+                if take()[1] != ")":
+                    raise ValueError(f'expression "{src}": expected ")"')
+                if v not in _EXPR_FN:
+                    raise ValueError(f'expression "{src}": unknown function {v}')
+                return _EXPR_FN[v](*args)
+            if v == "pi":
+                return math.pi
+            if names is not None:
+                names.add(v)
+            if v not in scope:
+                if names is not None:
+                    return 1.0          # name collection only
+                raise ValueError(f'expression "{src}": unknown name {v}')
+            return float(scope[v])
+        raise ValueError(f'expression "{src}": unexpected {v!r}')
+
+    def mul():
+        a = primary()
+        while peek()[0] == "op" and peek()[1] in "*/%":
+            op = take()[1]
+            b = primary()
+            a = a * b if op == "*" else (a / b if b else float("nan")) if op == "/" else math.fmod(a, b)
+        return a
+
+    def add():
+        a = mul()
+        while peek()[0] == "op" and peek()[1] in "+-":
+            op = take()[1]
+            b = mul()
+            a = a + b if op == "+" else a - b
+        return a
+
+    r = add()
+    if i[0] < len(toks):
+        raise ValueError(f'expression "{src}": unexpected {toks[i[0]][1]!r}')
+    return r
+
+
+def fill_text(tpl, scope):
+    def rep(m):
+        v = expr_eval(m.group(1).strip(), scope)
+        d = int(m.group(2)) if m.group(2) else (0 if abs(v - round(v)) < 1e-9 else 1)
+        return f"{v:.{d}f}"
+    return re.sub(r"\{([^{}:]+)(?::(\d))?\}", rep, str(tpl))
+
+
+def spec_expressions(spec):
+    """every (where, expression, extra_names) in poses, controls and step ops; extra_names = names defined locally (pose vars, repeat)"""
+    out = []
+    for pn, pd_ in spec.get("poses", {}).items():
+        local = set(pd_.get("vars", {}))
+        for v, e in pd_.get("vars", {}).items():
+            out.append((f"pose {pn} var {v}", e, set()))
+        for k, op in enumerate(pd_.get("chain", [])):
+            vals = op.get("t") or [op.get(a) for a in ("rx", "ry", "rz") if a in op] or ([*op["rot"]["axis"], op["rot"]["deg"], *op["rot"].get("pivot", [])] if "rot" in op else [])
+            for e in vals:
+                out.append((f"pose {pn} chain[{k}]", e, local))
+    for c in spec.get("controls", []):
+        for f in ("min", "max", "default"):
+            if f in c:
+                out.append((f"control {c.get('id')} {f}", c[f], set()))
+    for st in spec.get("steps", []):
+        for op in st.get("ops", []):
+            local = set(op.get("repeat", {}))
+            for f in ("at", "axis", "t"):
+                for e in op.get(f, []):
+                    out.append((f"step {st['id']} op {f}", e, local))
+            for f in ("dia", "depth", "surface", "approach"):
+                if f in op:
+                    out.append((f"step {st['id']} op {f}", op[f], local))
+            for f in ("label", "text"):
+                for m in re.finditer(r"\{([^{}:]+)(?::\d)?\}", op.get(f, "")):
+                    out.append((f"step {st['id']} op {f}", m.group(1).strip(), local))
+    return out
+
+
+def required_params(spec):
+    """names the spec's expressions need from VIEWERPARAM lines (+ an explicit "required_params" list)"""
+    need = set(spec.get("required_params", []))
+    for _, e, local in spec_expressions(spec):
+        if isinstance(e, str):
+            names = set()
+            try:
+                expr_eval(e, {}, names)
+            except ValueError:
+                pass
+            need |= names - local
+    return sorted(need)
+
+
+def check_expressions(spec, params):
+    """evaluate every expression with the exported params: unknown names and syntax errors become problems"""
+    pr = []
+    for where, e, local in spec_expressions(spec):
+        try:
+            expr_eval(e, {**params, **{n: 0.0 for n in local}})
+        except (ValueError, ZeroDivisionError, TypeError) as ex:
+            pr.append(f"{where}: {ex}")
+    return pr
+
+
+def expand_ops(ops, params):
+    """same as anim.js expandOps, for ASSEMBLY.md: [{type, label, text, dia, depth, at}]"""
+    out = []
+    for op in ops or []:
+        rep = next(iter(op.get("repeat", {}).items()), None)
+        for val in (rep[1] if rep else [None]):
+            sc = {**params, **({rep[0]: val} if rep else {})}
+            r = dict(type=op["type"], label=fill_text(op.get("label", ""), sc), text=fill_text(op.get("text", ""), sc))
+            r["at"] = [round(expr_eval(x, sc), 2) for x in op.get("at", [0, 0, 0])]
+            for f in ("dia", "depth"):
+                if f in op:
+                    r[f] = round(expr_eval(op[f], sc), 2)
+            out.append(r)
+    return out
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -246,9 +512,21 @@ def read_conf(path):
     return d
 
 
+def schema_problems(spec):
+    """shape check against tools/viewer/schema/viewer.schema.json when the jsonschema package is installed (optional: the
+    cross-reference checks in validate_spec run either way)"""
+    try:
+        import jsonschema
+    except ImportError:
+        return []
+    schema = json.load(open(os.path.join(HERE, "viewer", "schema", "viewer.schema.json")))
+    errs = sorted(jsonschema.Draft202012Validator(schema).iter_errors(spec), key=lambda e: list(e.absolute_path))
+    return [f"schema: {'/'.join(map(str, e.absolute_path)) or '(top)'}: {e.message[:160]}" for e in errs[:20]]
+
+
 def validate_spec(spec, mode_key):
     """static consistency of viewer.json for one mode; returns list of problems"""
-    pr = []
+    pr = schema_problems(spec)
     ids = {i["id"] for i in spec["instances"] if mode_key in i.get("modes", [mode_key])}
     allids = {i["id"] for i in spec["instances"]}
     parts = spec["parts"]
@@ -279,28 +557,246 @@ def validate_spec(spec, mode_key):
         for t in st.get("camera", {}).get("focus", []):
             if t not in allids:
                 pr.append(f"step {st['id']}: camera focus {t} is not an instance")
+        for mv in st["moves"]:
+            for k in mv.get("keys", []):
+                if "pose" in k and k["pose"] not in spec.get("poses", {}):
+                    pr.append(f"step {st['id']}: key pose '{k['pose']}' is not in \"poses\"")
+        for op in st.get("ops", []):
+            if op.get("type") not in ("drill", "callout"):
+                pr.append(f"step {st['id']}: op type {op.get('type')!r} (drill | callout)")
+            if op.get("group") and op["group"] not in spec["groups"]:
+                pr.append(f"step {st['id']}: op group {op['group']} unknown")
+        if st.get("stage") not in spec.get("stages", {}):
+            pr.append(f"step {st['id']}: stage {st.get('stage')!r} is not in \"stages\"")
     for i in sorted(ids - used):
         pr.append(f"instance {i} is never placed by a step in mode {mode_key}")
+    for c in spec.get("controls", []):
+        for f in ("show_in", "live_in"):
+            for sid in c.get(f, []):
+                if sid not in stepids:
+                    pr.append(f"control {c.get('id')}: {f} step {sid} unknown")
+        if c.get("seek") and c["seek"] not in stepids:
+            pr.append(f"control {c.get('id')}: seek step {c['seek']} unknown")
+        if not any(c.get("var") in p_.get("vars", {}) for p_ in spec.get("poses", {}).values()):
+            pr.append(f"control {c.get('id')}: var {c.get('var')!r} is not a variable of any pose")
+    for g, gd in spec["groups"].items():
+        if gd.get("pose") not in (None, "world") and gd["pose"] not in spec.get("poses", {}):
+            pr.append(f"group {g}: rest pose {gd['pose']!r} is not in \"poses\" (use \"world\" for none)")
     return pr
+
+
+def stage_title(spec, sid):
+    v = spec.get("stages", {}).get(sid, sid)
+    return v.get("title", sid) if isinstance(v, dict) else v
+
+
+def auto_spec(pd, conf):
+    """plates-only spec for a project without viewer/viewer.json: title, modes and parts from build.conf"""
+    modes = conf.get("MODES", "default").split()
+    name = os.path.basename(pd)
+    keys = [chr(ord("A") + k) for k in range(len(modes))]
+    return dict(schema=2, auto=True, title=name.replace("-", " "), project=name, printer=conf.get("PRINTER", ""),
+                notes=["No assembly spec yet (viewer/viewer.json): only the print plates are shown. tools/viewer/AGENTS.md says how to add one."],
+                modes={k: dict(fastener_mode=m, label=m.replace("_", " "), short=m.replace("_", " ")) for k, m in zip(keys, modes)},
+                groups={}, stages={}, parts={}, instances=[], cameras={}, steps=[])
+
+
+INIT_SCAD = """// Web-viewer part exporter for {name}. NOT a design file: it places the design's own modules in their ASSEMBLED pose, one instance
+// per OpenSCAD run (vp = instance kind, vk = repeat index), so tools/build_viewer.py can mesh each one. Never change a dimension here.
+// Guide: tools/viewer/AGENTS.md.   Test one:  tools/scad.sh -o /tmp/x.stl -D 'render_part="none"' -D 'vp="{first}"' -D vk=0 {rel}
+include <../{scad}>
+
+vp = "params";
+vk = 0;
+
+module inst(p, k) {{
+if (p == "params") {{
+    // one line per number viewer.json uses in an expression (poses, controls, ops):  echo(str("VIEWERPARAM name ", value));
+    echo(str("VIEWERPARAM example_param ", 0));
+}}
+{parts}
+}}
+inst(vp, vk);
+"""
+
+
+def init_project(pd, conf):
+    """write viewer/viewer.json + viewer/export_parts.scad starters (never overwrites)"""
+    vd = os.path.join(pd, "viewer")
+    os.makedirs(vd, exist_ok=True)
+    js, sc = os.path.join(vd, "viewer.json"), os.path.join(vd, "export_parts.scad")
+    if os.path.exists(js) or os.path.exists(sc):
+        print(f"FAIL  {vd} already has viewer.json or export_parts.scad: --init never overwrites")
+        sys.exit(1)
+    parts = [p for p in conf.get("PARTS", "").split() if not p.startswith("plate")] or ["part_a"]
+    palette = ["#d8d4c8", "#8fb4d6", "#c9a66b", "#9fc49a", "#d49a9a", "#b7a6d6", "#e0c070", "#88c0c0"]
+    spec = auto_spec(pd, conf)
+    del spec["auto"]
+    spec["notes"] = ["CAD only. Nothing here has been printed or test-fitted."]
+    spec["$schema"] = "../../../tools/viewer/schema/viewer.schema.json"
+    spec.update(export_scad="viewer/export_parts.scad", export_defs={},
+                groups={"main": {"title": "The assembly", "pose": "bench"}},
+                poses={"bench": {"title": "On the bench", "chain": []}},
+                stages={"build": "Build"},
+                parts={p: dict(title=p.replace("_", " ").capitalize(), kind="printed", color=palette[k % len(palette)], role="TODO: one line on what it does")
+                       for k, p in enumerate(parts)},
+                instances=[dict(id=f"{p}_0", part=p, vp=p, vk=0, group="main", pose="CAD") for p in parts],
+                cameras={"iso": {"az": 38, "el": 34}},
+                steps=[dict(id=f"add_{p}", stage="build", title=f"TODO: place the {p.replace('_', ' ')}", dur=3,
+                            text="TODO: one or two sentences a person can follow.",
+                            camera={"focus": [f"{q}_0" for q in parts[:k + 1]], "az": 38, "el": 34},
+                            moves=[{"to": [f"{p}_0"], "from": {"dp": [0, 0, 60]}, "t": [0, 1]}]) for k, p in enumerate(parts)],
+                derived_checks=[], containment_checks={})
+    order = ["$schema", "schema", "title", "project", "printer", "export_scad", "export_defs", "notes", "modes", "groups", "poses", "stages",
+             "parts", "instances", "cameras", "steps", "derived_checks", "containment_checks"]
+    json.dump({k: spec[k] for k in order}, open(js, "w"), indent=2, ensure_ascii=False)
+    body = "\n".join(f'if (p == "{p}") {{\n    // TODO: {p} in its ASSEMBLED position, e.g. translate([...]) rotate([...]) {p}_module();\n    render_part_stub("{p}");\n}}' for p in parts)
+    body = body.replace(f'render_part_stub("', '// render_part_stub("')
+    open(sc, "w").write(INIT_SCAD.format(name=os.path.basename(pd), first=parts[0], rel=os.path.relpath(sc, REPO), scad=conf.get("SCAD", "src/NAME.scad"), parts=body))
+    print(f"wrote {os.path.relpath(js, REPO)} and {os.path.relpath(sc, REPO)}: fill in the TODOs (tools/viewer/AGENTS.md), then\n"
+          f"  python3 tools/build_viewer.py {os.path.relpath(pd, REPO)}")
+
+
+def write_assembly_md(path, spec, manifests):
+    """exports/viewer/ASSEMBLY.md: the same steps the viewer plays, as text (so docs and demo come from one source)"""
+    L = [f"# {spec['title']}: assembly", "", "Generated by `tools/build_viewer.py` from `viewer/viewer.json`; do not edit by hand. "
+         "The interactive version is `tools/viewer.sh " + spec["project"] + "`.", ""]
+    for n in spec.get("notes", []):
+        L.append(f"> {n}")
+    for mk, man in manifests.items():
+        L += ["", f"## {man['label']}", ""]
+        prev, n = None, 0
+        for st in man["steps"]:
+            if st["stage"] != prev:
+                prev = st["stage"]
+                sv = spec["stages"].get(prev)
+                kind = sv.get("kind") if isinstance(sv, dict) else None
+                L += ["", f"### {stage_title(spec, prev)}" + (" (after printing)" if kind == "post_print" else ""), ""]
+            n += 1
+            tags = [t for t, on in (("optional", st.get("optional")), ("design finding", st.get("warn"))) if on]
+            L.append(f"{n}. **{st['title']}**" + (f" _({', '.join(tags)})_" if tags else "") + f"  \n   {st.get('text', '')}")
+            ids = [t for mv in st["moves"] for t in mv["to"] if not t.startswith("@")]
+            byp = {}
+            for i in ids:
+                part = next((x["part"] for x in man["instances"] if x["id"] == i), None)
+                if part:
+                    byp[part] = byp.get(part, 0) + 1
+            if byp:
+                L.append("   Parts: " + ", ".join(f"{c} × {man['parts'].get(p, {}).get('title', p)}" if c > 1 else man["parts"].get(p, {}).get("title", p) for p, c in byp.items()))
+            ops = expand_ops(st.get("ops"), man["params"])
+            for kind in ("drill", "callout"):
+                these = [o for o in ops if o["type"] == kind]
+                if these:
+                    labels = sorted({o["label"] or o.get("text", "") for o in these})
+                    L.append(f"   {'Drill' if kind == 'drill' else 'Note'}: " + "; ".join(f"{len([o for o in these if (o['label'] or o.get('text', '')) == lb])} × {lb}" for lb in labels))
+            for f, title in (("verified", "Verified in CAD"), ("warn", "Design finding"), ("notVerified", "Not verified")):
+                if st.get(f):
+                    L.append(f"   {title}: {st[f]}")
+    open(path, "w").write("\n".join(L).rstrip() + "\n")
+
+
+def run_checks(ex, spec, mk, mode_var, fmode, recs, vols, failures, warnings, log):
+    """containment (each instance inside the design's own assembly), pairwise overlap (sum of volumes == union) and derived-pose
+    checks with positive controls. Appends to failures/warnings; returns the check list for the manifest."""
+    checks = []
+    futs = {}
+    for gname, cc in spec.get("containment_checks", {}).items():
+        for iid in cc["instances"]:
+            if iid in recs:
+                futs[(gname, iid)] = ex.pool.submit(ex.check, mode_var, fmode, recs[iid]["source"], cc["b"] + ":0", cc.get("defs"))
+        futs[(gname, "_union")] = ex.pool.submit(ex.instance, mode_var, fmode, cc["b"], 0, dict(cc.get("defs", {})))
+    for gname, cc in spec.get("containment_checks", {}).items():
+        worst, bad = 0.0, []
+        for iid in cc["instances"]:
+            if iid not in recs:
+                continue
+            v, _lg = futs[(gname, iid)].result()
+            frac = v / vols[iid] if vols[iid] else 0
+            worst = max(worst, abs(1 - frac))
+            if abs(1 - frac) > 0.002:
+                bad.append(f"{iid} {frac * 100:.2f}%")
+        ok, lg, stl = futs[(gname, "_union")].result()
+        uvol = abs(stlcheck.info(stl)["vol"]) if os.path.exists(stl) else 0
+        ssum = sum(vols[i] for i in cc["instances"] if i in vols)
+        d = (ssum - uvol) / uvol if uvol else 1
+        checks.append(dict(id=f"contained_{gname}", kind="containment", pass_=not bad, text=f"{len(cc['instances'])} {gname} instances are inside the design's own assembly module ({cc['b']})",
+                           detail=f"worst deviation {worst * 100:.3f}%" + (f"; outside: {', '.join(bad)}" if bad else "")))
+        # sum of parts vs union: only overlaps (press fits, self-tapping screws) make the sum larger than the union
+        okd = bool(abs(d) < 0.005)
+        checks.append(dict(id=f"overlap_{gname}", kind="overlap", pass_=okd, text=f"{gname}: sum of part volumes equals union volume (no part overlaps another)",
+                           detail=f"sum {ssum:.0f} mm3, union {uvol:.0f} mm3, difference {d * 100:+.3f}%"))
+        if bad:
+            failures.append(f"[{mk}] containment {gname}: {', '.join(bad)}")
+        if not okd:
+            failures.append(f"[{mk}] overlap {gname}: sum {ssum:.0f} vs union {uvol:.0f} mm3 ({d * 100:+.3f}%)")
+    dc = [c for c in spec.get("derived_checks", []) if mk in c.get("modes", [mk])]
+    pending = []
+    for c in dc:
+        f1 = ex.pool.submit(ex.check, mode_var, fmode, c["a"], c["b"])
+        ctrl = [] if c.get("inside") else [ex.pool.submit(ex.check, mode_var, fmode, c["a"], c["b"], None, sh)
+                                         for sh in ([2, 0, 0], [-2, 0, 0], [0, 2, 0], [0, -2, 0], [0, 0, -3], [0, 0, 3])]
+        pending.append((c, f1, ctrl))
+    for c, f1, ctrl in pending:
+        v, _lg = f1.result()
+        if c.get("inside"):
+            avol = vols.get(next((i for i, r in recs.items() if r["source"] == c["a"]), ""), 0)
+            okc = bool(avol > 0 and abs(v / avol - 1) < 0.005)
+            checks.append(dict(id=c["id"], kind="derived", pass_=okc, text=c["desc"], detail=f"{v:.1f} of {avol:.1f} mm3 inside"))
+            if not okc:
+                failures.append(f"[{mk}] derived check {c['id']}: {v:.1f} of {avol:.1f} mm3 inside")
+            continue
+        pos = max(r.result()[0] for r in ctrl)
+        control_ok = bool(pos > 1.0)
+        okc = bool(v <= c.get("max", 1.0))
+        known = c.get("known")
+        checks.append(dict(id=c["id"], kind="derived", pass_=okc or bool(known), text=c["desc"], known=known,
+                           detail=f"overlap {v:.1f} mm3 (limit {c.get('max', 1.0):g}); positive control (part nudged 2-3 mm): {pos:.1f} mm3 {'ok' if control_ok else 'NOT NON-EMPTY: check proves nothing'}"))
+        if not control_ok:
+            failures.append(f"[{mk}] derived check {c['id']}: positive control stayed empty")
+        if not okc and not known:
+            failures.append(f"[{mk}] derived check {c['id']}: overlap {v:.1f} mm3 > {c.get('max', 1.0):g}")
+        if not okc and known:
+            warnings.append(f"[{mk}] known: {c['id']} overlaps {v:.1f} mm3 ({known})")
+    for c in checks:
+        log(f"  {'PASS' if c['pass_'] else 'FAIL'}  {c['text']}: {c['detail']}")
+    return checks
+
+
+def record_order(man):
+    """instance ids in the order the steps first move them (the pack is streamed: step 1's parts arrive first)"""
+    seen, order = set(), []
+    for st in man["steps"]:
+        for mv in st["moves"]:
+            for t in mv["to"]:
+                if not t.startswith("@") and t not in seen:
+                    seen.add(t)
+                    order.append(t)
+    return order + [i["id"] for i in man["instances"] if i["id"] not in seen]
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project")
-    ap.add_argument("--modes", default="")
+    ap.add_argument("--modes", default="", help="comma list of mode keys (default: all)")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
-    ap.add_argument("--plates-only", action="store_true")
+    ap.add_argument("--plates-only", action="store_true", help="skip the assembly export (plates need no spec)")
     ap.add_argument("--no-checks", action="store_true")
-    ap.add_argument("--bundle", default="")
+    ap.add_argument("--bundle", default="", help="also copy viewer + data into this NEW folder (a static site)")
+    ap.add_argument("--init", action="store_true", help="write starter viewer/viewer.json + viewer/export_parts.scad and stop")
     a = ap.parse_args()
 
     pd = os.path.abspath(a.project)
-    spec = json.load(open(os.path.join(pd, "viewer", "viewer.json")))
     conf = read_conf(os.path.join(pd, "build.conf"))
+    if a.init:
+        init_project(pd, conf)
+        return
+    spec_path = os.path.join(pd, "viewer", "viewer.json")
+    spec = json.load(open(spec_path)) if os.path.exists(spec_path) else auto_spec(pd, conf)
+    plates_only = a.plates_only or spec.get("auto", False)
     printer = read_conf(os.path.join(REPO, "printers", conf.get("PRINTER", spec.get("printer", "")) + ".conf"))
     bed = [float(x) for x in printer["BED"].lower().split("x")]
-    mode_var = conf["MODE_VAR"]
+    mode_var = conf.get("MODE_VAR", "")
     out_root = os.path.join(pd, "exports", "viewer")
     keys = [k for k in (a.modes.split(",") if a.modes else spec["modes"].keys())]
     failures, warnings = [], []
@@ -309,37 +805,51 @@ def main():
     def log(s):
         print(s, flush=True)
 
-    index = dict(project=spec["project"], title=spec["title"], modes={}, bed=bed, min_margin=float(printer.get("MIN_MARGIN", 0) or 0), printer=conf.get("PRINTER", ""), notes=spec.get("notes", []))
+    if spec.get("auto"):
+        warnings.append("no viewer/viewer.json: plates only (run with --init to start an assembly spec)")
+    if spec.get("schema", 1) < 2 and not spec.get("auto"):
+        failures.append("viewer.json schema < 2: add \"schema\": 2 and \"poses\" (tools/viewer/AGENTS.md)")
+    os.makedirs(out_root, exist_ok=True)
+    for mk in keys:  # the old per-file mesh folders are replaced by packs
+        shutil.rmtree(os.path.join(out_root, spec["modes"][mk]["fastener_mode"], "meshes"), ignore_errors=True)
+
+    index = dict(format=FORMAT, project=spec["project"], title=spec["title"], modes={}, bed=bed,
+                 min_margin=float(printer.get("MIN_MARGIN", 0) or 0), printer=conf.get("PRINTER", ""), notes=spec.get("notes", []),
+                 auto=bool(spec.get("auto")))
+    manifests = {}
     for mk in keys:
         mode = spec["modes"][mk]
         fmode = mode["fastener_mode"]
         mdir = os.path.join(out_root, fmode)
+        os.makedirs(mdir, exist_ok=True)
         log(f"== mode {mk}: {fmode}")
-        for p in validate_spec(spec, mk):
-            failures.append(f"[{mk}] spec: {p}")
-        os.makedirs(os.path.join(mdir, "meshes"), exist_ok=True)
+        if not spec.get("auto"):
+            for p in validate_spec(spec, mk):
+                failures.append(f"[{mk}] spec: {p}")
 
         # ---- plates (from the 3MFs) -------------------------------------------------------------------------------------------
         exp_dir = os.path.join(pd, "exports", fmode)
-        plates, prob = build_plates(mdir, exp_dir, bed, spec, log)
+        plates, prob, precs = build_plates(exp_dir, bed, spec, log)
         failures += [f"[{mk}] plates: {p}" for p in prob]
-        json.dump(plates, open(os.path.join(mdir, "plates.json"), "w"), separators=(",", ":"))
+        write_pack(os.path.join(mdir, "plates.vpk.gz"), precs)
+        plates["pack"] = "plates.vpk.gz"
+        write_json_pair(os.path.join(mdir, "plates.json"), plates)
         known_parts = set(spec["parts"])
         for pk in plates["packages"]:
             for pl in pk["plates"]:
                 for it in pl["items"]:
-                    if it["part"] not in known_parts:
+                    if known_parts and it["part"] not in known_parts:
                         warnings.append(f"[{mk}] plate object '{it['name']}' has no entry in viewer.json parts (shown with its raw name)")
 
         manifest = None
-        if not a.plates_only:
+        if not plates_only:
             tmp = tempfile.mkdtemp(prefix="viewer_build_")
             ex = Exporter(pd, spec, tmp, a.jobs)
             try:
                 insts = [i for i in spec["instances"] if mk in i.get("modes", [mk])]
                 log(f"  exporting {len(insts)} instances with {a.jobs} jobs ...")
                 futs = {i["id"]: ex.pool.submit(ex.instance, mode_var, fmode, i["vp"], i["vk"]) for i in insts}
-                recs, vols = {}, {}
+                recs, vols, meshrec = {}, {}, {}
                 for i in insts:
                     ok, lg, stl = futs[i["id"]].result()
                     if not ok or not os.path.exists(stl):
@@ -351,100 +861,68 @@ def main():
                     if inf["open_edges"]:
                         failures.append(f"[{mk}] {i['id']}: mesh not watertight ({inf['open_edges']} open edges)")
                     vol = volume_of(verts, faces)
-                    fn = f"i_{i['id']}.vmesh"
-                    bb = write_vmesh(os.path.join(mdir, "meshes", fn), verts, faces)
+                    mid = mesh_id("h_", verts, faces)
+                    if mid not in meshrec:
+                        meshrec[mid] = pack_record(mid, verts, faces)
+                    bb = meshrec[mid][1]
                     vols[i["id"]] = vol
-                    recs[i["id"]] = dict(id=i["id"], part=i["part"], label=i.get("label"), group=i["group"], pose=i["pose"], mesh="meshes/" + fn,
+                    recs[i["id"]] = dict(id=i["id"], part=i["part"], label=i.get("label"), group=i["group"], pose=i["pose"], mesh=mid,
                                          vol=round(vol, 1), bbox=bb, center=[round((bb[k] + bb[k + 3]) / 2, 3) for k in range(3)],
                                          tris=int(len(faces)), source=f"{i['vp']}:{i['vk']}")
-                    if i["part"] in spec["parts"] and "modes" in i:
+                    if "modes" in i:
                         recs[i["id"]]["modes"] = i["modes"]
-                log(f"  exported {len(recs)} instances ({sum(r['tris'] for r in recs.values())} triangles)")
+                log(f"  exported {len(recs)} instances, {len(meshrec)} distinct meshes ({sum(r['tris'] for r in recs.values())} triangles)")
 
                 # ---- params ---------------------------------------------------------------------------------------------------
                 ok, lg, _ = ex.instance(mode_var, fmode, "params", 0)
                 params = parse_viewer_params(lg)
-                if "stand_pivot_h" not in params:
-                    failures.append(f"[{mk}] export_parts.scad printed no VIEWERPARAM lines")
+                missing = [n for n in required_params(spec) if n not in params]
+                if missing:
+                    failures.append(f"[{mk}] export_parts.scad printed no VIEWERPARAM for: {', '.join(missing)}")
+                else:
+                    failures += [f"[{mk}] expression: {p}" for p in check_expressions(spec, params)]
 
                 checks = []
                 if not a.no_checks:
-                    # ---- containment in the design's own assembly + pairwise overlap -----------------------------------------
-                    futs = {}
-                    for gname, cc in spec.get("containment_checks", {}).items():
-                        for iid in cc["instances"]:
-                            if iid in recs:
-                                src = recs[iid]["source"]
-                                futs[(gname, iid)] = ex.pool.submit(ex.check, mode_var, fmode, src, cc["b"] + ":0", cc.get("defs"))
-                        futs[(gname, "_union")] = ex.pool.submit(ex.instance, mode_var, fmode, cc["b"], 0, {k: v for k, v in cc.get("defs", {}).items()})
-                    for gname, cc in spec.get("containment_checks", {}).items():
-                        worst, bad = 0.0, []
-                        for iid in cc["instances"]:
-                            if iid not in recs:
-                                continue
-                            v, _lg = futs[(gname, iid)].result()
-                            frac = v / vols[iid] if vols[iid] else 0
-                            worst = max(worst, abs(1 - frac))
-                            if abs(1 - frac) > 0.002:
-                                bad.append(f"{iid} {frac * 100:.2f}%")
-                        ok, lg, stl = futs[(gname, "_union")].result()
-                        uvol = abs(stlcheck.info(stl)["vol"]) if os.path.exists(stl) else 0
-                        ssum = sum(vols[i] for i in cc["instances"] if i in vols)
-                        d = (ssum - uvol) / uvol if uvol else 1
-                        checks.append(dict(id=f"contained_{gname}", kind="containment", pass_=not bad, text=f"{len(cc['instances'])} {gname} instances are inside the design's own assembly module ({cc['b']})",
-                                           detail=f"worst deviation {worst * 100:.3f}%" + (f"; outside: {', '.join(bad)}" if bad else "")))
-                        # sum of parts vs union: only overlaps (press fits, self-tapping screws) make the sum larger than the union
-                        okd = bool(abs(d) < 0.005)
-                        checks.append(dict(id=f"overlap_{gname}", kind="overlap", pass_=okd, text=f"{gname}: sum of part volumes equals union volume (no part overlaps another)",
-                                           detail=f"sum {ssum:.0f} mm3, union {uvol:.0f} mm3, difference {d * 100:+.3f}%"))
-                        if bad:
-                            failures.append(f"[{mk}] containment {gname}: {', '.join(bad)}")
-                        if not okd:
-                            failures.append(f"[{mk}] overlap {gname}: sum {ssum:.0f} vs union {uvol:.0f} mm3 ({d * 100:+.3f}%)")
-                    # ---- derived-pose checks ---------------------------------------------------------------------------------
-                    dc = [c for c in spec.get("derived_checks", []) if mk in c.get("modes", [mk])]
-                    futs = []
-                    for c in dc:
-                        f1 = ex.pool.submit(ex.check, mode_var, fmode, c["a"], c["b"])
-                        ctrl = [] if c.get("inside") else [ex.pool.submit(ex.check, mode_var, fmode, c["a"], c["b"], None, sh)
-                                                         for sh in ([2, 0, 0], [-2, 0, 0], [0, 2, 0], [0, -2, 0], [0, 0, -3], [0, 0, 3])]
-                        futs.append((c, f1, ctrl))
-                    for c, f1, ctrl in futs:
-                        v, _lg = f1.result()
-                        if c.get("inside"):
-                            avol = vols.get(next((i for i, r in recs.items() if r["source"] == c["a"]), ""), 0)
-                            okc = bool(avol > 0 and abs(v / avol - 1) < 0.005)
-                            checks.append(dict(id=c["id"], kind="derived", pass_=okc, text=c["desc"], detail=f"{v:.1f} of {avol:.1f} mm3 inside"))
-                            if not okc:
-                                failures.append(f"[{mk}] derived check {c['id']}: {v:.1f} of {avol:.1f} mm3 inside")
-                            continue
-                        pos = max(r.result()[0] for r in ctrl)
-                        control_ok = bool(pos > 1.0)
-                        okc = bool(v <= c.get("max", 1.0))
-                        known = c.get("known")
-                        checks.append(dict(id=c["id"], kind="derived", pass_=okc or bool(known), text=c["desc"], known=known,
-                                           detail=f"overlap {v:.1f} mm3 (limit {c.get('max', 1.0):g}); positive control (part nudged 2-3 mm): {pos:.1f} mm3 {'ok' if control_ok else 'NOT NON-EMPTY: check proves nothing'}"))
-                        if not control_ok:
-                            failures.append(f"[{mk}] derived check {c['id']}: positive control stayed empty")
-                        if not okc and not known:
-                            failures.append(f"[{mk}] derived check {c['id']}: overlap {v:.1f} mm3 > {c.get('max', 1.0):g}")
-                        if not okc and known:
-                            warnings.append(f"[{mk}] known: {c['id']} overlaps {v:.1f} mm3 ({known})")
-                    for c in checks:
-                        log(f"  {'PASS' if c['pass_'] else 'FAIL'}  {c['text']}: {c['detail']}")
+                    checks = run_checks(ex, spec, mk, mode_var, fmode, recs, vols, failures, warnings, log)
 
-                parts_used = {r["part"] for r in recs.values()}
-                manifest = dict(schema=1, project=spec["project"], mode=mk, fastener_mode=fmode, label=mode["label"], short=mode["short"],
-                                params=params, parts={k: v for k, v in spec["parts"].items()}, stages=spec["stages"], groups=spec["groups"],
-                                cameras=spec["cameras"], instances=list(recs.values()),
-                                steps=[s for s in spec["steps"] if mk in s.get("modes", [mk])], checks=[{**{k: v for k, v in c.items() if k != "pass_"}, "pass": bool(c["pass_"])} for c in checks],
-                                notes=spec.get("notes", []), bed=bed, sources=dict(scad_sha1=hashlib.sha1(open(ex.scad, "rb").read()).hexdigest()[:12]))
-                json.dump(manifest, open(os.path.join(mdir, "manifest.json"), "w"), indent=1)
+                manifest = dict(schema=2, project=spec["project"], mode=mk, fastener_mode=fmode, label=mode["label"], short=mode["short"],
+                                params=params, parts=spec["parts"], stages=spec["stages"], groups=spec["groups"], poses=spec.get("poses", {}),
+                                controls=spec.get("controls", []), cameras=spec["cameras"], instances=list(recs.values()),
+                                steps=[s for s in spec["steps"] if mk in s.get("modes", [mk])],
+                                checks=[{**{k: v for k, v in c.items() if k != "pass_"}, "pass": bool(c["pass_"])} for c in checks],
+                                notes=spec.get("notes", []), bed=bed, pack="assembly.vpk.gz",
+                                sources=dict(scad_sha1=hashlib.sha1(open(ex.scad, "rb").read()).hexdigest()[:12]))
+                # pack in first-use order so step 1 can draw before the rest has arrived
+                order, done, packed = record_order(manifest), set(), []
+                byid = {r["id"]: r for r in recs.values()}
+                for iid in order:
+                    mid = byid[iid]["mesh"] if iid in byid else None
+                    if mid and mid not in done:
+                        done.add(mid)
+                        packed.append(meshrec[mid][0])
+                write_pack(os.path.join(mdir, "assembly.vpk.gz"), packed)
+                write_json_pair(os.path.join(mdir, "manifest.json"), manifest, indent=1)
+                manifests[mk] = manifest
             finally:
                 ex.pool.shutdown(wait=True)
                 shutil.rmtree(tmp, ignore_errors=True)
-        index["modes"][mk] = dict(fastener_mode=fmode, label=mode["label"], dir=fmode, manifest=None if manifest is None else f"{fmode}/manifest.json", plates=f"{fmode}/plates.json")
-    json.dump(index, open(os.path.join(out_root, "index.json"), "w"), indent=1)
+        for stale in ("manifest.json", "manifest.json.gz", "assembly.vpk.gz"):
+            if manifest is None and os.path.exists(os.path.join(mdir, stale)) and plates_only and spec.get("auto"):
+                os.remove(os.path.join(mdir, stale))
+        index["modes"][mk] = dict(fastener_mode=fmode, label=mode["label"], short=mode.get("short", mode["label"]), dir=fmode,
+                                  manifest=None if manifest is None and spec.get("auto") else f"{fmode}/manifest.json",
+                                  plates=f"{fmode}/plates.json")
+    # build id: changes whenever any data file changes, so the browser cache can key on it
+    hsh = hashlib.sha1()
+    for dp, _, fs in sorted(os.walk(out_root)):
+        for f in sorted(fs):
+            if f.endswith((".gz", ".json")) and f not in ("index.json", "index.json.gz"):
+                hsh.update(f.encode()); hsh.update(open(os.path.join(dp, f), "rb").read())
+    index["build"] = hsh.hexdigest()[:12]
+    write_json_pair(os.path.join(out_root, "index.json"), index, indent=1)
+    if manifests:
+        write_assembly_md(os.path.join(out_root, "ASSEMBLY.md"), spec, manifests)
 
     if a.bundle:
         b = os.path.abspath(a.bundle)
@@ -455,13 +933,13 @@ def main():
                 log(f"FAIL  --bundle {b} exists and is not a viewer bundle (no .viewer-bundle marker); choose a new folder")
                 sys.exit(1)
             shutil.rmtree(b)
-        shutil.copytree(os.path.join(HERE, "viewer"), b, ignore=shutil.ignore_patterns("test", "node_modules"))
+        shutil.copytree(os.path.join(HERE, "viewer"), b, ignore=shutil.ignore_patterns("test", "node_modules", "src_build"))
         open(marker, "w").write("written by tools/build_viewer.py --bundle\n")
         shutil.copytree(out_root, os.path.join(b, "data"))
         log(f"bundle written to {b} (serve that folder with any static server; open index.html, it finds ./data by itself)")
 
     size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out_root) for f in fs)
-    log(f"\nviewer data: {out_root} ({size / 1e6:.1f} MB) in {time.time() - t0:.0f} s")
+    log(f"\nviewer data: {out_root} ({size / 1e6:.1f} MB on disk incl. plain copies) in {time.time() - t0:.0f} s")
     for w in warnings:
         log("WARN  " + w)
     for f in failures:

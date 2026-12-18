@@ -44,7 +44,8 @@ tools/                      generic helpers, project-independent
   test_overhang_scan.py     support-scan self-test: known-good shapes and positive controls (cantilever, island, plain counterbore)
   build_viewer.py           data for the web viewer: 3MF plates + per-instance meshes + gates -> projects/<p>/exports/viewer/ (docs/VIEWER.md)
   viewer.sh                 serve the repo on 127.0.0.1 and print the viewer URL (tools/viewer.sh <project>)
-  viewer/                   the web viewer engine (three.js vendored, no build step): assembly animation, print plates, checks; test/ = node tests
+  viewer/                   the web viewer engine (three.js vendored; bundle.sh -> dist/app.js.gz, commit dist/): assembly, plates, checks,
+                            post-print fix steps; schema/viewer.schema.json; AGENTS.md = how to plug a model in; test/ = node tests
   selftest.sh               whole-toolchain self-test in a temp copy (template project end to end + gate positive controls)
   bambu_templates/          project_settings_a2l.json (PETG, supports off) + set_filament.py
 projects/<name>/
@@ -54,7 +55,7 @@ projects/<name>/
   src/<name>.scad           THE design file (single source of truth)
   verify/                   project-specific checks; run_all.sh runs them all and exits non-zero on failure
   viewer/                   optional web-viewer spec: viewer.json (parts, instances, steps, checks) + export_parts.scad; docs/VIEWER.md
-  exports/viewer/           generated viewer data (.vmesh meshes + json); regenerate with tools/build_viewer.py
+  exports/viewer/           generated viewer data (gzip mesh packs .vpk.gz + json/.json.gz + ASSEMBLY.md); regenerate with tools/build_viewer.py
   exports/<mode>/*.stl      generated; never hand-edit; regenerate with tools/build.sh
   docs/                     AUDIT_AND_BOM.md etc. (findings, BOM, assembly, caveats)
   legacy/                   superseded inputs, kept read-only for reference
@@ -74,10 +75,12 @@ Interactive page for parts-on-plates (from the packaged 3MFs) and the animated a
 `tools/viewer.sh <p>`; `tools/pipeline.sh projects/<p> viewer` builds the data and runs `tools/viewer/test/viewer.test.mjs`. Anything that
 changes parts, plates or the assembly needs the viewer data rebuilt and committed with it. Derived poses (parts the design never places) are
 labelled illustrative and gated by an overlap check with a positive control; the viewer must never imply a print or fit test. Fresnel
-project notes: `projects/fresnel-300mm-bezel/docs/VIEWER_ASSEMBLY.md`.
+project notes: `projects/fresnel-300mm-bezel/docs/VIEWER_ASSEMBLY.md`. To add a model or write assembly / post-print steps, read
+`tools/viewer/AGENTS.md` first (`tools/build_viewer.py projects/<p> --init` scaffolds the spec; the schema validates it). Any change under
+`tools/viewer/js/` needs `tools/viewer/bundle.sh` re-run and `dist/` committed (a test fails on a stale bundle).
 
 ## Open TODO briefs
-`docs/TODO_VIEWER_PERF_UI.md` (owner, Dec 19: the web viewer loads slowly and the UI is poor; profile throttled, set budgets, shrink data/code, stage loading, render on demand, redesign for three screen sizes; gates and tests stay green; not started).
+`docs/TODO_VIEWER_PERF_UI.md` (owner, Dec 19: the web viewer loads slowly and the UI is poor; profile throttled, set budgets, shrink data/code, stage loading, render on demand, redesign for three screen sizes; gates and tests stay green; mostly done Dec 18, see the status block in that file).
 `projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) `docs/TODO_LENS_COVERS_BOTH_SIDES.md` (owner, Dec 18: add a rear cover so both lens faces are covered and the bezel carries as one piece; fit the **already printed** rings, ring geometry frozen; open questions inside) `docs/TODO_RING_LOCK_AND_LENS_FIT.md` (owner's first-print findings, Dec 19: **done in CAD**: 4 M3 ring screws drilled with a printed jig, 6 printed lens springs in two sizes; no ring reprint; not printed) and `docs/TODO_OPUS_PRINT_TIME.md` (cut total print hours; constraints: **total hours is the metric**, 6 h per plate is soft (may run a bit over), no printing after 20:00, mostly printed, supports per object).
 **Print-time status (2026-12-17):** T0-T5 and T7 done. The owner answered: flow 12 mm3/s ("probably", untested: calibrate first),
 lean profile approved (`PRINT_PROFILE_LEAN`), per-object settings kept, the lens cover is a **sun block** (keep it opaque and >= 1.2 mm), 6-12 h of printing a day.

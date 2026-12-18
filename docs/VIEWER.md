@@ -1,10 +1,10 @@
 # Web viewer: parts on plates and parts being assembled
 
-A static, dependency-free web app (three.js vendored, no npm, no build step) that shows a project in three views:
+A static web app (three.js vendored, no npm install; one esbuild bundle committed under `tools/viewer/dist/`) that shows a project in three views:
 
 | View | Key | What it shows |
 |---|---|---|
-| **Assembly** | `1` | An animated, step-by-step build: every printed part and every bought part flies in and seats, with a camera that follows the action. |
+| **Assembly** | `1` | An animated, step-by-step build: every printed part and every bought part flies in and seats, with a camera that follows the action. Steps can also be **fixes after printing** (drill a hole, add a part). |
 | **Print plates** | `2` | Every package's plates exactly as packed in the 3MF (same coordinates, same bed), with a layer-by-layer print simulation. |
 | **Checks** | `3` | What the build proved, what it only assumed, and the open design findings. |
 
@@ -23,7 +23,7 @@ tools/viewer.sh <project>  ->  http://127.0.0.1:8765/tools/viewer/index.html?pro
 ## 1. Quick start
 
 ```bash
-python3 tools/build_viewer.py projects/fresnel-300mm-bezel     # ~35 s: exports every part, runs the gates, writes exports/viewer/
+python3 tools/build_viewer.py projects/fresnel-300mm-bezel     # exports every part, runs the gates, writes exports/viewer/ (~17 min with all gates)
 tools/viewer.sh fresnel-300mm-bezel                              # serves the repo root on 127.0.0.1:8765 and prints the URL
 ```
 
@@ -45,7 +45,8 @@ can be hosted anywhere static (`index.html` finds `./data` by itself; `?data=<ur
 | `←` / `→` | previous / next step (the first `←` replays the current step) |
 | `1` `2` `3` | Assembly / Plates / Checks |
 | `A` `B` | switch fastener mode (`modes` in `viewer.json`) |
-| `X` `G` `E` | x-ray, ghosts of future parts, explode |
+| `X` `G` `E` | x-ray the parts the step is not about, ghosts of the next step, explode |
+| `Esc` | close menus, the drawer and the help |
 | `S` | save the current frame as a PNG |
 | `?` | help |
 | drag / wheel / right-drag | orbit / zoom / pan (turns **Auto camera** off; press it again to resume following) |
@@ -58,81 +59,105 @@ The URL hash stores the state (`#v=assembly&m=B&s=rear_snap`, `#v=plates&m=A&pk=
 ## 2. Architecture
 
 ```
-tools/build_viewer.py            data builder + gates (python, numpy)         -> projects/<p>/exports/viewer/
+tools/build_viewer.py            data builder + gates (python, numpy; jsonschema if installed)   -> projects/<p>/exports/viewer/
 tools/viewer.sh                  static server launcher
 tools/viewer/
-  index.html  css/viewer.css     shell, dark theme, responsive (<= 880 px hides the right panel)
-  js/main.js                     boot, data loading, the three views, panels, playback, keyboard, URL state
-  js/anim.js                     PURE motion model: poses, keyframes, timeline compiler, state at time T, camera path (no three.js)
-  js/meshio.js                   PURE .vmesh reader + volume (no three.js)
-  js/stage.js                    renderer, camera, orbit controls, lights, geometry cache + edge lines
-  js/assembly.js                 AssemblyView: one object per instance, applies anim.js state, ghosts/x-ray/explode/section, picking
-  js/plates.js                   PlatesView: plates from plates.json, 3MF transforms, layer clipping, picking
-  vendor/three/                  three.js r0.187 (MIT) + OrbitControls; importmap in index.html
-  test/viewer.test.mjs           node tests (see section 7)
+  AGENTS.md                      how to plug a new model in, write steps and extend the engine (read this before editing)
+  index.html                     page shell + a 20-line loader: fetch dist/app.js.gz, unpack, import; ?dev loads js/ unbundled
+  css/viewer.css                 dark theme, layout for desktop / tablet / phone (section 9)
+  bundle.sh                      esbuild -> dist/app.js, dist/app.js.gz, dist/BUILD.json (hash of the js sources)
+  dist/                          the committed bundle (a test fails when it is older than js/)
+  schema/viewer.schema.json      JSON Schema (2020-12) for viewer.json; editors pick it up through "$schema"
+  js/main.js                     boot: index, mode, view, URL state, keyboard
+  js/core/data.js                network: .json.gz, streamed mesh packs, Cache API keyed by build id
+  js/core/pack.js                PURE VPK1 reader, streaming (no three.js, no DOM)
+  js/core/expr.js                PURE safe expression evaluator for spec values ("90 + tilt", "rear_thick + 2")
+  js/core/dom.js                 tiny DOM helpers
+  js/anim.js                     PURE motion model: poses, chains, keyframes, timeline, state at time T, ops (drill, callout)
+  js/three.js                    the three.js pieces the app uses (keeps the bundle small)
+  js/stage.js                    renderer, camera, orbit, lights, render on demand, geometry cache, edge lines
+  js/views/assembly.js           AssemblyView: instances, ghosts, x-ray, explode, section, drill bits and callouts, picking
+  js/views/plates.js             PlatesView: plates from plates.json, 3MF transforms, layer clipping, picking
+  js/ui/shell.js                 header, tabs, mode switch, drawer, bottom sheet, toasts, help
+  js/ui/assembly.js              step list, dock (play, timeline), sliders from "controls", step cards
+  js/ui/plates.js  js/ui/checks.js
+  vendor/three/                  three.js r0.187 (MIT) + OrbitControls
+  test/viewer.test.mjs           node tests (section 7)
 projects/<p>/viewer/
-  viewer.json                    the project's spec: parts, instances, steps, cameras, checks   (hand-written)
-  export_parts.scad              includes the design, exposes every instance by (vp, vk)         (hand-written)
+  viewer.json                    the project's spec (hand-written; scaffold with --init)
+  export_parts.scad              includes the design, exposes every instance by (vp, vk), echoes VIEWERPARAM values
 projects/<p>/exports/viewer/
-  index.json                     modes, printer, bed, margin
-  <fastener_mode>/manifest.json  parts, instances (mesh, volume, bbox), steps for this mode, checks, notes
-  <fastener_mode>/plates.json    packages -> plates -> items (mesh, 3MF transform, bbox, volume, walls/infill)
-  <fastener_mode>/meshes/        i_<instance>.vmesh (assembly) and p_<hash>.vmesh (plates; identical shapes shared)
+  index.json(.gz)                format 2: modes, printer, bed, margin, build id
+  ASSEMBLY.md                    the steps as a plain manual (generated from the same spec)
+  <fastener_mode>/manifest.json(.gz)   parts, instances (mesh id, volume, bbox), steps, poses, controls, params, checks
+  <fastener_mode>/assembly.vpk.gz      assembly meshes, in the order the steps first need them (streamed)
+  <fastener_mode>/plates.json(.gz)     packages -> plates -> items (mesh id, 3MF transform, bbox, volume)
+  <fastener_mode>/plates.vpk.gz        plate meshes (loaded when the Plates view opens)
 ```
 
-Data flow: `build.conf` + the printer profile + the packaged 3MFs (`exports/<mode>/*.3mf`) give the **plates**; `export_parts.scad` run
-through `tools/scad.sh` (OpenSCAD + Manifold, in parallel) gives one welded mesh per **instance**; `viewer.json` says how the
-instances move. The browser does no CSG: it loads meshes and applies rigid-body poses.
+Data flow: `build.conf` + the printer profile + the packaged 3MFs give the **plates**; `export_parts.scad` run through
+`tools/scad.sh` (OpenSCAD + Manifold, in parallel) gives one mesh per **instance**; `viewer.json` says how they move. The browser does
+no CSG: it loads meshes and applies rigid-body poses. Design values the spec needs (`rear_thick`, `stand_tilt`, …) come from
+`echo("VIEWERPARAM", name, value)` lines in `export_parts.scad`, so steps never copy numbers out of the SCAD.
 
-### 2.1 `.vmesh` format ("VMS1")
+### 2.1 Mesh packs (`VPK1`)
 
-Little-endian binary, welded vertices (the STL soup is merged on a 1e-4 mm grid), a few hundred KB per part at most.
+One gzip file per mode and view holds every mesh. Records are parsed as their bytes arrive, so step 1 draws before the pack is done.
 
-| Offset | Type | Meaning |
-|---|---|---|
-| 0 | char[4] | `VMS1` |
-| 4 | u32 | vertex count `nv` |
-| 8 | u32 | face count `nf` |
-| 12 | u32 | flags; bit 0 = indices are `uint16` (else `uint32`) |
-| 16 | f32[6] | bounding box min xyz, max xyz |
-| 40 | f32[nv*3] | positions |
-| 40 + 12·nv | u16/u32[nf*3] | triangle indices |
+```
+"VPK1" | u32 count | count x record
+record: u32 len | u16 idLen | id (utf8) | u32 nv | u32 nf | u32 ne | u32 flags (bit0: u16 indices)
+        | f32 bbox[6] | u16 xyz[nv*3] quantised over the bbox | indices[nf*3] | crease edges[ne*2]
+```
 
-`meshio.js` reads it; the tests prove each mesh's signed volume equals the manifest volume (< 0.5 %) and its bounding box matches.
+* Ids are content hashes (`h_` assembly, `p_` plates + 12 hex), so identical shapes are stored and parsed once.
+* Positions are quantised to 16 bits over the mesh's own bbox: error < 0.01 mm for the Fresnel parts (tested).
+* No normals are stored (flat shading); crease edges are precomputed so the browser does no edge detection.
+* `.json` files are written twice, plain and `.gz`; the app asks for `.gz` first and unpacks it with `DecompressionStream`
+  (Chrome 80+, Firefox 113+, Safari 16.4+). A server that already sends gzip is detected by the magic bytes.
+* Finished downloads go into the Cache API under the build id; a new build id drops the old cache.
 
 ### 2.2 Coordinates
 
 * **Assembly:** the SCAD's own world. For the Fresnel design z is the optical axis, the front ring's sun face is z = 0, the table is
   z = 0 in the stand's frame. Camera: z up, azimuth 0 = camera on the −y side.
-* **Plates:** plate-local, origin at the bed corner, mm. The 3MF stores each object with a row-vector transform `v' = v·M + t`
-  with `M_ij = m[3i+j]` and plates on a grid (columns = ceil(√N), pitch 1.2 × bed, y negative per row). The builder keeps the raw `m`
-  and an `at` offset that removes the plate's grid origin; the viewer places a mesh with `m + at`, so plates are shown at the same
-  coordinates Bambu Studio uses. The test proves `m + at` applied to the real vertices reproduces the stored plate-local bbox.
+* **Plates:** plate-local, origin at the bed corner, mm, exactly as in the 3MF (`v' = v·M + t`, the builder removes the plate's grid
+  origin). The test proves the transform applied to the real vertices reproduces the stored plate-local bbox.
 
 ---
 
-## 3. `viewer.json` reference
+## 3. `viewer.json` reference (schema 2)
 
-All keys; every cross-reference is validated by the builder (unknown instance, part, stage, camera focus, mode, group => build error).
+The full grammar is `tools/viewer/schema/viewer.schema.json`; the builder validates against it (when `jsonschema` is installed) and then
+checks every cross-reference (unknown instance, part, stage, pose, control, camera focus, mode, group => build error).
+`python3 tools/build_viewer.py projects/<p> --init` writes a starter spec from the project's part list.
 
 ```jsonc
 {
-  "schema": 1,
+  "$schema": "../../../tools/viewer/schema/viewer.schema.json",
+  "schema": 2,
   "title": "…", "project": "<dir name>", "printer": "a2l",
   "export_scad": "viewer/export_parts.scad",
-  "export_defs": { "ring_screws": "true" },        // -D defines for every instance export (e.g. show the drilled state)
-  "notes": ["…"],                                   // shown on the Checks page
-  "modes": { "A": { "fastener_mode": "toolless_twist_lock", "label": "Mode A · …", "short": "…" }, "B": { … } },
-  "groups": { "bezel": {…}, "stand": {…} },         // sub-assemblies that move as one piece (see 3.3)
-  "stages": { "bezel": "Bezel", "stand": "Tilt stand", … },   // order = order of the step list
+  "export_defs": { "ring_screws": "true" },          // -D defines for every instance export
+  "notes": ["…"],                                     // shown on the Checks page
+  "modes":  { "A": { "fastener_mode": "…", "label": "…", "short": "…" }, "B": { … } },
+  "groups": { "bezel": {…}, "stand": {…} },           // sub-assemblies that move as one piece
+  "poses":  { "<name>": { "title", "vars"?: { "tilt": "stand_tilt" }, "chain": [ … ] } },   // 3.3
+  "controls": [ { "id", "label", "var", "unit", "min", "max", "default", "step", "show_in", "live_in", "seek", "hint" } ],
+  "stages": { "bezel": "Bezel", "fit": { "title": "Fixes after printing", "kind": "post_print" }, … },
   "parts":  { "<part id>": { "title", "kind": "printed|hardware", "color", "stage", "role", "ghost"? } },
   "instances": [ { "id", "part", "vp", "vk", "group", "pose": "CAD|DERIVED|HARDWARE", "modes"?, "label"? } ],
   "cameras": { "iso": { "az", "el" }, … },
-  "steps":  [ … ],                                   // 3.2
-  "derived_checks":    [ … ],                        // 3.4
-  "containment_checks": { … }                        // 3.4
+  "steps":  [ … ],                                    // 3.2
+  "derived_checks": [ … ], "containment_checks": { … }   // 3.5
 }
 ```
+
+**Expressions.** Any number in `poses`, `controls`, step `ops` and labels may be a string expression over the VIEWERPARAM values and the
+pose/control/`repeat` variables: numbers, names, `+ - * / %`, parentheses, unary minus, the constant `pi`, and `sin cos tan asin acos
+atan atan2 sqrt abs min max round floor ceil` (angles in degrees, as in OpenSCAD). Nothing else parses: no member access, no other calls,
+no strings, no assignment (tested with injection attempts). The builder evaluates the same grammar in Python, so a typo fails the build,
+not the page. Labels embed expressions as `{name}` or `{expr}`.
 
 ### 3.1 Instances and the three pose provenances
 
@@ -148,50 +173,61 @@ Every instance is one rigid mesh exported by `export_parts.scad` as `inst(vp, vk
 A `DERIVED` overlap above its limit fails the build. A *known* overlap (a press fit by design, a finding) is recorded with a `known`
 text on the check and shown as **KNOWN** (amber), never as PASS.
 
-### 3.2 Steps and moves
+### 3.2 Steps, moves and ops
 
 ```jsonc
 { "id": "rear_lock", "stage": "bezel", "modes": ["A"], "optional": false,
-  "title": "Lower the rear halves open, then twist to lock", "dur": 5,          // seconds at 1x
+  "title": "Lower the rear halves open, then twist to lock", "dur": 5,
   "text": "…", "src": "docs/AUDIT_AND_BOM.md §4",
-  "camera": { "focus": ["front_0","rear_0"], "az": 38, "el": 40, "zoom": 1 },   // framed automatically, see 4.3
+  "camera": { "focus": ["front_0","rear_0"], "az": 38, "el": 40, "zoom": 1 },
   "moves": [ { "to": ["rear_0","rear_1"], "from": { "dp": [0,0,60], "rot": {…} }, "t": [0,1], "stagger": 0.2, "hideAfter": false } ],
-  "derived": ["…"], "verified": "…", "notVerified": "…", "warn": "…" }
+  "ops":   [ { "type": "drill", … } ],
+  "verified": "…", "notVerified": "…", "warn": "…" }
 ```
 
-* `to` lists instance ids (or `@group` for a whole sub-assembly). An instance appears at the start of the first step that moves it and
-  stays visible; `hideAfter` removes it when its move ends (tools, the rail after unmounting).
-* **Move form 1, `from`** – the part travels from an offset pose to its CAD pose. `dp` is `[x,y,z]`, or `{ "outx": r, "dz": z }`
-  (r mm outward along x, away from the axis, on the side the part sits on), or `{ "radial": r, "dz": z }` (r mm radially outward in the
-  XY plane; `dx`, `dy` also work). `rot` is `{ "deg", "axis": [x,y,z], "pivot": [x,y,z] }`: the offset pose is that rotation about the pivot
-  (default the origin), and it is **interpolated as an angle**, so the part swings on a circle instead of cutting a chord.
-* **Move form 2, `keys`** – a list of `{ "t", "dp", "rot" }` keyframes for multi-segment paths (twist-lock: lower, then turn).
-* `t: [a, b]` is the slice of the step used by the move, `stagger` offsets successive targets so a ring of parts arrives one after the
-  other. Each segment is eased with smoothstep.
-* `modes` restricts a step (or an instance) to a mode; `optional` steps get a checkbox in the step list and drop out of the timeline
-  when unticked (the timeline is recompiled, the camera path with it).
-* `verified` / `notVerified` / `warn` become the green / amber / amber cards. **Always fill `notVerified` for anything a print or a
-  force test would settle.** The viewer must not imply more than the CAD proved.
-* `src` points to the document the step is taken from, shown on the card.
+* `to` lists instance ids (or `@group`). An instance appears at the start of the first step that moves it and stays; `hideAfter`
+  removes it when its move ends (tools, jigs).
+* **`from`**: travel from an offset pose to the CAD pose. `dp` is `[x,y,z]`, `{ "outx": r, "dz": z }` or `{ "radial": r, "dz": z }`.
+  `rot` is `{ "deg", "axis", "pivot" }`, interpolated as an angle so the part swings on a circle.
+* **`keys`**: `{ "t", "dp", "rot", "pose"? }` keyframes for multi-segment paths.
+* `t: [a, b]` is the slice of the step, `stagger` offsets successive targets; each segment is smoothstep-eased.
+* `optional` steps get a switch in the step list and drop out of the timeline when off.
+* `verified` / `notVerified` / `warn` become green / amber cards. **Always fill `notVerified` for anything a print or a force test would
+  settle.**
 
-### 3.3 Group moves (carrying, flipping, mounting)
+### 3.3 Poses and controls
 
-Sub-assemblies move as a whole with named group poses, so the bezel can be turned over, carried and lowered into the stand without
-every part needing its own keys:
+A pose is a chain of rigid operations applied to a group, written with the design's own parameter names:
 
-```jsonc
-{ "to": ["@bezel"], "keys": [
-   { "t": 0, "pose": "bench" },                       // lying flat, as built
-   { "t": 0.5, "pose": "stand", "tilt": 30, "dp": [0,0,350] },   // in the stand's frame, tilted
-   { "t": 1, "pose": "stand", "tilt": 30 } ] }
-```
+| Chain entry | Meaning |
+|---|---|
+| `{ "t": [x, y, z] }` | translate |
+| `{ "rx": a }`, `{ "ry": a }`, `{ "rz": a }` | rotate a degrees about an axis through the origin |
+| `{ "rot": { "deg", "axis", "pivot" } }` | rotate about any axis and pivot |
 
-Poses: `bench`, `flipped` (rotated 180° about the x axis, used to fit the second lens cover) and `stand` (the design's
-`tilt_frame(e)` = translate to the pivot height, rotate `90 + e` about x, translate back). Same-name keys interpolate `tilt` and `dp`
-(so the tilt slider sweeps smoothly); different names interpolate as quaternions. Group moves are paths in the air: `flip` lifts the
-part clear of the bench first so it never passes through the table plane.
+`vars` names the pose's free variables and their default (`"tilt": "stand_tilt"`). Fresnel's `stand` pose is the design's `tilt_frame(e)`
+written as three entries; the test checks it against the hand-written maths. A **control** is a slider bound to one variable:
+`show_in` = steps where it is shown, `live_in` = steps where dragging moves the model, `seek` = the step to jump to when the user touches it
+elsewhere. Same-name group keys interpolate the variables (the tilt sweeps), different poses interpolate as quaternions.
 
-### 3.4 Checks declared in the spec
+### 3.4 Fixes after printing (`post_print` stages and ops)
+
+A stage with `"kind": "post_print"` is drawn in its own colour in the step list and on the timeline, with a drill icon and an
+"after printing" tag, and its step cards list "Parts and tools". Use it for anything done to finished prints: drilling, reaming, adding inserts, gluing, fitting bought parts.
+
+* **Adding a part** is an ordinary move: list the added part (a heat-set insert, a spring, a bolt) as a `HARDWARE` or `DERIVED`
+  instance and move it in the step.
+* **`drill` op**: `at` (reference point, expressions allowed), `axis` (unit drilling direction), `dia`, `depth` (from `at`), `surface`
+  (distance along the axis from `at` to the part's face, where the hole starts to show; default 0), `approach` (the bit starts this far
+  before `at`; default 12), `t` (slice of the step), `label`, `group` (the frame it moves with) and `repeat: { "k": [0,1,2,3] }` to stamp
+  the op once per value of `k`. The viewer feeds the bit in, drills to full depth, retracts, leaves a hole marker and shows the label ("Ø2.5 mm pilot, 25 mm below the jig top"). It is an illustration; the hole is
+  not cut into the mesh. Put the real drilled geometry in the design (as the Fresnel `ring_screws` define does) when it matters.
+* **`callout` op**: a pinned label at `at` for the slice `t` ("Deburr this edge", "Glue here").
+
+The Fresnel project's `fit` stage has the ring-screw drilling with the jig (4 pilots, Ø `ring_screw_pilot_d`, depth `jig_drill_depth`) and an
+optional "open the rear holes" step. Add a new op type in `anim.js` (`opState`) and `views/assembly.js`; see `tools/viewer/AGENTS.md` §5.
+
+### 3.5 Checks declared in the spec
 
 ```jsonc
 "derived_checks": [ { "id", "desc", "modes", "a": "wedge_bracket:0", "b": "nbr_rail_bkt:0", "max": 1.0, "known"?: "…" } ]
@@ -207,16 +243,13 @@ compared with `max`. `known` downgrades a deliberate overlap from FAIL to KNOWN 
 
 Pure functions, no three.js, so they run in node and in the tests.
 
-1. **Poses** are `{p: [x,y,z], q: [x,y,z,w]}`; `poseMul`, `poseApply`, `poseLerp` (lerp + slerp).
-2. **`compile(manifest, {optional})`** walks the steps, assigns `t0/t1`, and builds a motion track per instance and per group. Rotation about a
-   pivot is evaluated **on the parameters** (angle, offset), not by interpolating matrices, so a rotation stays a circle.
-3. **`evalState(tl, T)`** returns for every instance `{visible, phase: future|placed|gone|absent, pose, active}` and the pose of every
-   group. A part is `future` before its first move (the UI draws a faint ghost at its CAD position), `placed` afterwards.
-4. **Camera:** each step has `focus` instances; `AssemblyView.stepCamera` frames the end-of-step *and* start-of-step bounding boxes
-   (the whole path stays in view) with a distance computed from the narrower of the horizontal and vertical field of view, recomputed
-   on resize. Between steps the camera interpolates azimuth along the short way round. Orbiting by hand turns Auto camera off.
-5. **Explode** adds a per-instance offset (the first move's `dp`, else radial 60 mm / +z 60) scaled by the slider; **section** adds a
-   clip plane on x / y / z.
+1. **Poses** are `{p: [x,y,z], q: [x,y,z,w]}`; `poseMul`, `poseApply`, `poseLerp` (lerp + slerp). Named poses are built from their chain.
+2. **`compile(manifest, {optional, vars})`** walks the steps, assigns `t0/t1`, and builds a motion track per instance and per group.
+3. **`evalState(tl, T)`** returns for every instance `{visible, phase: future|placed|gone|absent, pose, active}`, every group's pose and
+   every op's state (bit tip position, depth reached, label).
+4. **Camera:** each step frames its `focus` instances at the start and end of the step; between steps the azimuth takes the short way
+   round. Orbiting by hand turns Auto camera off.
+5. **Rendering is on demand**: a frame is drawn only while something moves (playback, orbit damping, a slider), so an idle page uses no GPU.
 
 ---
 
@@ -237,41 +270,83 @@ Pure functions, no three.js, so they run in node and in the tests.
 
 ---
 
+Other flags: `--init` (write a starter `viewer.json` + `export_parts.scad`; never overwrites), `--plates-only` (plates view with no spec at
+all), `--bundle OUT` (copy the app and the data into one static folder).
+
+---
+
 ## 6. Adding a project
 
-1. Have a working project (`build.conf`, SCAD with an `assembly_group`-style module, packaged 3MFs from `tools/pipeline.sh`).
-2. Copy `projects/fresnel-300mm-bezel/viewer/` as a template. In `export_parts.scad` `include` your SCAD and add one `inst(vp, vk)`
-   branch per kind of part (print-orientation parts are **not** what you want here: export the part **in its assembled pose**).
-3. List every part (title, kind, colour, role), every instance, the groups, the steps, and the checks in `viewer.json`. Start with
-   only the CAD-pose instances and one step each; add derived parts and finer steps afterwards.
-4. `python3 tools/build_viewer.py projects/<p>` until every gate is green; `tools/viewer.sh <p>`; step through both views.
-5. Add a short `projects/<p>/docs/VIEWER_ASSEMBLY.md`: the step list, which poses are derived and why, and the findings the viewer surfaced.
+Read `tools/viewer/AGENTS.md`; it is the checklist. In short:
 
-Write steps like an assembly manual: one action per step, imperative title, **where it was verified and what was not**.
+1. Have a working project (`build.conf`, SCAD with an assembly module, packaged 3MFs from `tools/pipeline.sh`).
+2. `python3 tools/build_viewer.py projects/<p> --plates-only` gives the Plates and Checks views with no spec.
+3. `python3 tools/build_viewer.py projects/<p> --init` writes `viewer/viewer.json` and `viewer/export_parts.scad` with one instance and
+   one step per part. Fill in `inst(vp, vk)` branches (parts **in their assembled pose**, not print orientation) and `VIEWERPARAM` echoes.
+4. Refine the steps (one action each, imperative title, `verified` / `notVerified`), add poses, controls and post-print steps.
+5. Build until every gate is green, `tools/viewer.sh <p>`, step through both views, commit the spec and `exports/viewer/`.
+
+The template (`templates/new-project/viewer/README.md`) repeats this.
 
 ---
 
 ## 7. Tests
 
 ```bash
-export PATH=...:$PATH      # any node >= 20
-node --test tools/viewer/test/viewer.test.mjs          # VIEWER_DATA=projects/<p>/exports/viewer to pick a project
+VIEWER_DATA=projects/<p>/exports/viewer node --test tools/viewer/test/viewer.test.mjs     # node >= 20
 ```
 
-20 tests (maths + both modes of the Fresnel project): quaternion/pose algebra, easing monotone, every step target and part reference
-exists, all build gates pass, **every mesh parses and its volume/bbox match the manifest**, timeline contiguity and finite poses at
-600 sample times, optional steps droppable, CAD-pose parts finish exactly at their CAD position (parts that leave the scene excepted),
-every camera focus exists, **every plate object transformed from its real vertices lies inside the bed and matches its stored bbox**,
-and the plate hours (parsed from the 3MF plate names, `(~x.x h)`) add up to the package hours. They read real exported data; there are no mocks.
+33 tests, all on the real exported data (no mocks): pose/quaternion maths and easing; the expression grammar, including rejected
+injections (`alert(1)`, `a.b`, `constructor`, `__proto__`, `process.exit()`); drill and callout ops (tip position at the start, at the
+surface and at full depth, `repeat`, unknown op type); the bundle matches the sources (`dist/BUILD.json` hash) and `app.js.gz` unpacks to
+`app.js`; `index.json` format 2 and every `.gz` twin equals its plain file; per mode: every plate object inside the bed, every pack record
+parses with quantisation error < 0.01 mm and volume within 0.5 % of the manifest, the streaming reader gives the same meshes at any chunk
+size and rejects a truncated pack, manifest references resolve, gates pass, packs are in first-use order, timeline contiguous, optional
+steps droppable, CAD-pose parts end at their CAD position, cameras valid, the `stand` and `flipped` chains match the hand-written
+`tilt_frame` maths, a control moves the pose, drill ops reach full depth.
 
-Browser check (manual, done for the Fresnel project): step through every step in both modes, play, scrub, toggle x-ray / ghosts /
-explode / section, open each plate, run the layer simulation, open Checks. The embedded preview browser throttles animation frames to
-about 2 fps, which is an environment limit, not the app's speed (render ≈ 2 ms per frame on the test machine).
+A positive control was run: editing a js source without re-bundling makes the bundle test fail.
 
-## 8. Known limits
+---
+
+## 8. Performance
+
+Measured on the Fresnel project, mode A. "Modelled" = bytes and round trips through Chrome's Slow 4G preset (≈ 180 KB/s, 562.5 ms
+round trip); no browser was available in the build environment, so no real throttled timings or screenshots were taken.
+
+| | Before (Dec 17) | After (Dec 18) | How |
+|---|---|---|---|
+| Requests before step 1 | 59 | 7 | measured (file list) |
+| Bytes before step 1 | ≈ 2.89 MB | 247,001 B | measured |
+| Bytes for the whole assembly of one mode | ≈ 2.89 MB | 508,849 B | measured |
+| App code | three.js 2.13 MB + OrbitControls 41 KB + app 80 KB, unminified, 9 modules | one file, 165,542 B gzip (639,042 B unpacked) | measured |
+| Header and step list visible | ≈ 16 s | ≈ 2.8 s | modelled |
+| Step 1 drawn | ≈ 16 s | ≈ 4.2 s | modelled |
+| Whole mode loaded (budget ≤ 6 s) | ≈ 16 s | ≈ 5.6 s | modelled, met |
+| Parse of the mode's assembly pack | 113 ms | 3.9 ms (≈ 16 ms at 4× CPU slowdown) | measured in node |
+| Idle GPU use | continuous redraw | none (render on demand) | by construction |
+
+Two budgets from the TODO are **not** met in the model: header ≤ 1.0 s and step 1 ≤ 2.5 s. On Slow 4G every round trip costs 562.5 ms and
+the chain html → app → index → manifest → pack is five sequential round trips (≥ 2.8 s) before any byte size matters. Getting closer
+would need the HTML to start the index and manifest fetches itself, or inlining them; not done yet. Warm reloads read meshes from the
+Cache API, but that and mode switching were not timed.
+
+## 9. Layout
+
+| Width | Layout |
+|---|---|
+| ≥ 1100 px (desktop) | three columns: steps (300 px) · model · details (340 px); tabs in the header |
+| 700–1100 px (tablet) | the step list becomes a drawer opened from the Steps button (closes with Esc or a tap outside); details stay on the right |
+| < 700 px (phone) | details become a bottom sheet (≤ 38 % of the height), views move to a bottom tab bar, the toolbar turns horizontal |
+
+With reduced motion turned on, animations, transitions and camera glides are switched off. The "CAD only" badge is always in the header.
+
+## 10. Known limits
 
 * Rigid bodies only: no snap flex, no screw threads, no wire. Hardware is shown as simple solids.
+* Drilling is drawn, not cut: the bit and a hole marker, not a boolean on the mesh.
+* Assembly poses cannot be inferred from a model: each new project still needs a spec (`--init` scaffolds it; Plates work with none).
 * Derived poses are derived from pockets; where the CAD never places a part, the pose is an illustration, flagged as such.
-* Print simulation is a clip plane at the layer height, not a slicer toolpath; hours come from the project's calibrated time model.
+* Print simulation is a clip plane at the layer height, not a slicer toolpath.
 * Everything is CAD-verified, nothing is print-tested.
-* Needs WebGL 2 and ES modules (any current browser). ~3.7 MB of mesh data for the Fresnel project.
+* Needs WebGL 2, ES modules and `DecompressionStream` (Safari 16.4+). ≈ 1.8 MB of mesh data in total for the Fresnel project's two modes.

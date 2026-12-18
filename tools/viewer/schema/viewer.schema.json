@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tools/viewer/schema/viewer.schema.json",
+  "title": "viewer.json: a project's assembly spec for the web viewer (schema 2)",
+  "description": "Hand-written per project at projects/<p>/viewer/viewer.json. tools/build_viewer.py validates every cross-reference (this file only gives editors completion and shapes). Full reference: docs/VIEWER.md section 3; agent guide: tools/viewer/AGENTS.md. Any value marked 'expr' is a number or an arithmetic string over the design's VIEWERPARAM names (degrees for trig).",
+  "type": "object",
+  "required": ["schema", "title", "project", "export_scad", "modes", "groups", "stages", "parts", "instances", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema": { "const": 2 },
+    "title": { "type": "string", "description": "Shown in the header." },
+    "project": { "type": "string", "description": "The project's directory name under projects/." },
+    "printer": { "type": "string" },
+    "export_scad": { "type": "string", "description": "Path (from the project dir) of the SCAD that exports one instance per run: inst(vp, vk), in its ASSEMBLED pose." },
+    "export_defs": { "type": "object", "additionalProperties": { "type": "string" }, "description": "-D defines for every export run." },
+    "notes": { "type": "array", "items": { "type": "string" }, "description": "Shown on the Checks page." },
+    "modes": {
+      "type": "object", "description": "Design variants, keyed by a capital letter (keyboard shortcut).",
+      "propertyNames": { "pattern": "^[A-DF]$" },
+      "additionalProperties": {
+        "type": "object", "required": ["fastener_mode", "label"], "additionalProperties": false,
+        "properties": { "fastener_mode": { "type": "string" }, "label": { "type": "string" }, "short": { "type": "string" } }
+      }
+    },
+    "groups": {
+      "type": "object", "description": "Sub-assemblies that move as one piece. Steps move them with \"@name\".",
+      "additionalProperties": {
+        "type": "object", "required": ["title"], "additionalProperties": false,
+        "properties": { "title": { "type": "string" }, "pose": { "type": "string", "description": "Rest pose: a name in poses, or \"world\"." } }
+      }
+    },
+    "poses": {
+      "type": "object", "description": "Named rigid poses for groups, built from a chain applied in order (first entry acts first).",
+      "additionalProperties": {
+        "type": "object", "required": ["chain"], "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string" },
+          "vars": { "type": "object", "additionalProperties": { "$ref": "#/$defs/expr" }, "description": "Pose variables and their defaults (expr). Keys may set them; controls may drive them." },
+          "chain": { "type": "array", "items": { "$ref": "#/$defs/chainOp" } }
+        }
+      }
+    },
+    "controls": {
+      "type": "array", "description": "Sliders shown on the step card. A control drives one pose variable everywhere it is used.",
+      "items": {
+        "type": "object", "required": ["id", "label", "var", "min", "max"], "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" }, "label": { "type": "string" }, "short": { "type": "string" }, "var": { "type": "string" },
+          "unit": { "type": "string" }, "min": { "$ref": "#/$defs/expr" }, "max": { "$ref": "#/$defs/expr" }, "default": { "$ref": "#/$defs/expr" },
+          "step": { "type": "number" }, "digits": { "type": "integer" },
+          "show_in": { "$ref": "#/$defs/stepIds", "description": "Steps whose card shows the slider (default: all)." },
+          "live_in": { "$ref": "#/$defs/stepIds", "description": "Steps where the slider acts in place; elsewhere it first jumps to the end of `seek`." },
+          "seek": { "type": "string" }, "help": { "type": "string" }, "hint": { "type": "string" }
+        }
+      }
+    },
+    "stages": {
+      "type": "object", "description": "Step list sections, in order. A string is a title; {kind: post_print} marks work done to printed parts (drilling, adding parts).",
+      "additionalProperties": {
+        "oneOf": [ { "type": "string" },
+          { "type": "object", "required": ["title"], "additionalProperties": false,
+            "properties": { "title": { "type": "string" }, "kind": { "enum": ["post_print"] } } } ]
+      }
+    },
+    "parts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object", "required": ["title", "kind", "color"], "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string" }, "kind": { "enum": ["printed", "hardware"] }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "stage": { "type": "string" }, "role": { "type": "string" }, "ghost": { "type": "boolean", "description": "Always drawn translucent (e.g. the lens)." }
+        }
+      }
+    },
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "part", "vp", "vk", "pose"], "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" }, "part": { "type": "string" }, "vp": { "type": "string" }, "vk": { "type": "integer" },
+          "group": { "type": "string" }, "pose": { "enum": ["CAD", "DERIVED", "HARDWARE"] }, "modes": { "type": "array", "items": { "type": "string" } },
+          "label": { "type": "string" }
+        }
+      }
+    },
+    "cameras": { "type": "object", "additionalProperties": { "type": "object", "properties": { "az": { "type": "number" }, "el": { "type": "number" } } } },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/step" } },
+    "derived_checks": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "a", "b"],
+        "properties": { "id": { "type": "string" }, "desc": { "type": "string" }, "modes": { "type": "array" }, "a": { "type": "string" }, "b": { "type": "string" },
+          "max": { "type": "number" }, "known": { "type": "string" }, "inside": { "type": "boolean" }, "control": { "type": "object" } }
+      }
+    },
+    "containment_checks": { "type": "object" }
+  },
+  "$defs": {
+    "expr": { "type": ["number", "string"], "description": "A number, or arithmetic over VIEWERPARAM names: + - * / % ( ), sin cos tan asin acos atan atan2 (degrees), sqrt abs min max round floor ceil, pi." },
+    "vec3": { "type": "array", "items": { "$ref": "#/$defs/expr" }, "minItems": 3, "maxItems": 3 },
+    "stepIds": { "type": "array", "items": { "type": "string" } },
+    "chainOp": {
+      "oneOf": [
+        { "type": "object", "required": ["t"], "additionalProperties": false, "properties": { "t": { "$ref": "#/$defs/vec3" } } },
+        { "type": "object", "required": ["rx"], "additionalProperties": false, "properties": { "rx": { "$ref": "#/$defs/expr" } } },
+        { "type": "object", "required": ["ry"], "additionalProperties": false, "properties": { "ry": { "$ref": "#/$defs/expr" } } },
+        { "type": "object", "required": ["rz"], "additionalProperties": false, "properties": { "rz": { "$ref": "#/$defs/expr" } } },
+        { "type": "object", "required": ["rot"], "additionalProperties": false, "properties": { "rot": { "type": "object", "required": ["axis", "deg"],
+          "properties": { "axis": { "$ref": "#/$defs/vec3" }, "deg": { "$ref": "#/$defs/expr" }, "pivot": { "$ref": "#/$defs/vec3" } } } } }
+      ]
+    },
+    "offset": {
+      "description": "[x,y,z], or {outx|radial: r, dx, dy, dz}",
+      "oneOf": [ { "$ref": "#/$defs/vec3" }, { "type": "object", "properties": { "outx": { "type": "number" }, "radial": { "type": "number" }, "dx": { "type": "number" }, "dy": { "type": "number" }, "dz": { "type": "number" } } } ]
+    },
+    "rot": { "type": "object", "required": ["deg", "axis"], "properties": { "deg": { "type": "number" }, "axis": { "type": "array" }, "pivot": { "type": "array" } } },
+    "key": {
+      "type": "object", "required": ["t"],
+      "properties": { "t": { "type": "number", "minimum": 0, "maximum": 1 }, "dp": { "$ref": "#/$defs/offset" }, "rot": { "$ref": "#/$defs/rot" },
+        "pose": { "type": "string", "description": "Group keys only: a name in poses." }, "vars": { "type": "object", "additionalProperties": { "$ref": "#/$defs/expr" } } }
+    },
+    "move": {
+      "type": "object", "required": ["to"],
+      "properties": {
+        "to": { "type": "array", "items": { "type": "string" }, "description": "Instance ids, or \"@group\"." },
+        "from": { "type": "object", "properties": { "dp": { "$ref": "#/$defs/offset" }, "rot": { "$ref": "#/$defs/rot" } } },
+        "keys": { "type": "array", "items": { "$ref": "#/$defs/key" }, "minItems": 2 },
+        "t": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "stagger": { "type": "number" }, "hideAfter": { "type": "boolean" }
+      }
+    },
+    "op": {
+      "description": "Work done to a printed part, animated in the step and listed on its card.",
+      "oneOf": [
+        { "type": "object", "required": ["type", "at", "dia", "depth"], "additionalProperties": false,
+          "properties": { "type": { "const": "drill" }, "group": { "type": "string" }, "at": { "$ref": "#/$defs/vec3" }, "axis": { "$ref": "#/$defs/vec3" },
+            "dia": { "$ref": "#/$defs/expr" }, "depth": { "$ref": "#/$defs/expr", "description": "How far the tip goes past `at` along the axis." },
+            "surface": { "$ref": "#/$defs/expr", "description": "Distance from `at` to the face being drilled (the hole starts there)." },
+            "approach": { "$ref": "#/$defs/expr" }, "t": { "type": "array", "items": { "$ref": "#/$defs/expr" }, "minItems": 2, "maxItems": 2 },
+            "label": { "type": "string", "description": "Text with {expr} placeholders." }, "repeat": { "$ref": "#/$defs/repeat" } } },
+        { "type": "object", "required": ["type", "at", "text"], "additionalProperties": false,
+          "properties": { "type": { "const": "callout" }, "group": { "type": "string" }, "at": { "$ref": "#/$defs/vec3" }, "text": { "type": "string" },
+            "t": { "type": "array", "items": { "$ref": "#/$defs/expr" } }, "repeat": { "$ref": "#/$defs/repeat" } } }
+      ]
+    },
+    "repeat": { "type": "object", "minProperties": 1, "maxProperties": 1, "additionalProperties": { "type": "array", "items": { "type": "number" } } },
+    "step": {
+      "type": "object", "required": ["id", "stage", "title", "text", "camera"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" }, "stage": { "type": "string" }, "modes": { "type": "array", "items": { "type": "string" } },
+        "optional": { "type": "boolean" }, "title": { "type": "string" }, "text": { "type": "string" }, "dur": { "type": "number", "exclusiveMinimum": 0 },
+        "camera": { "type": "object", "required": ["focus"], "properties": { "focus": { "type": "array", "items": { "type": "string" } }, "az": { "type": "number" }, "el": { "type": "number" }, "zoom": { "type": "number" }, "atEnd": { "type": "boolean" } } },
+        "moves": { "type": "array", "items": { "$ref": "#/$defs/move" } },
+        "ops": { "type": "array", "items": { "$ref": "#/$defs/op" } },
+        "derived": { "type": "array", "items": { "type": "string" } },
+        "verified": { "type": "string" }, "notVerified": { "type": "string" }, "warn": { "type": "string" }, "src": { "type": "string" }
+      }
+    }
+  }
+}

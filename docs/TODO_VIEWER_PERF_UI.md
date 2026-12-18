@@ -1,5 +1,12 @@
 # TODO (Opus): make the web viewer load fast and look good
 
+> **Status Dec 18: mostly done** (see `docs/VIEWER.md` §8 for the numbers). Done: profiling (59 requests / 2.89 MB before), mesh packs
+> in first-use order with streaming parse, one minified bundle (165 KB gzip), gzip JSON, Cache API by build id, render on demand,
+> redesign for desktop / tablet / phone, schema 2 with poses, controls and post-print steps, `tools/viewer/AGENTS.md`, `--init`, 33 tests.
+> **Not met:** header ≤ 1.0 s and step 1 ≤ 2.5 s on Slow 4G (modelled 2.8 s and 4.2 s): five sequential round trips at 562.5 ms each.
+> Next idea: let `index.html` start the index and manifest fetches itself. **Not done:** real throttled browser timings and screenshots
+> at the three widths (no browser in the build environment).
+
 Owner, Dec 19: "the load time is very bad right now and the UI sucks". Use anything you have: the design skills, the browser tools,
 subagents, a one-off bundler. Read `docs/VIEWER.md` first (architecture, `.vmesh` format, `viewer.json`, gates) and
 `projects/fresnel-300mm-bezel/docs/VIEWER_ASSEMBLY.md`. The app lives in `tools/viewer/`, its data builder is `tools/build_viewer.py`.
