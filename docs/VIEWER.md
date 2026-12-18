@@ -149,7 +149,8 @@ checks every cross-reference (unknown instance, part, stage, pose, control, came
   "instances": [ { "id", "part", "vp", "vk", "group", "pose": "CAD|DERIVED|HARDWARE", "modes"?, "label"? } ],
   "cameras": { "iso": { "az", "el" }, … },
   "steps":  [ … ],                                    // 3.2
-  "derived_checks": [ … ], "containment_checks": { … }   // 3.5
+  "disassembly": { "title", "stages"?, "steps": [ … ] },   // 3.5, optional: taking it apart
+  "derived_checks": [ … ], "containment_checks": { … }   // 3.6
 }
 ```
 
@@ -227,7 +228,48 @@ A stage with `"kind": "post_print"` is drawn in its own colour in the step list 
 The Fresnel project's `fit` stage has the ring-screw drilling with the jig (4 pilots, Ø `ring_screw_pilot_d`, depth `jig_drill_depth`) and an
 optional "open the rear holes" step. Add a new op type in `anim.js` (`opState`) and `views/assembly.js`; see `tools/viewer/AGENTS.md` §5.
 
-### 3.5 Checks declared in the spec
+### 3.5 Disassembly (taking it apart)
+
+An optional top-level `disassembly` block adds a second timeline, reached by the **Disassembly** tab (hash `#v=disassembly`), that
+plays from the finished assembly's end state back to nothing. Any project can add one; a project without it shows no tab.
+
+```jsonc
+"disassembly": {
+  "title": "Taking it apart",
+  "stages": { "covers": "Covers off", … },            // own stages; the assembly's stages are usable too
+  "steps": [
+    { "id": "d_cover", "stage": "covers", "undo": "cover",                // reversed automatically from the assembly step
+      "title": "Unclip the cover", "text": "…" },
+    { "id": "d_flip", "stage": "covers", "dur": 3,                        // no undo: authored like an assembly step
+      "title": "Turn it over", "camera": { "focus": ["…"], "az": 38, "el": 35, "zoom": 1 },
+      "moves": [ { "to": ["@bezel"], "keys": [ … ] } ] },
+    { "id": "d_rear", "undo": ["rear_lock", "rear_snap"], … }              // several steps in one: latest first, modes filtered
+  ]
+}
+```
+
+* A disassembly step has the same fields as an assembly step (`stage`, `modes`, `optional`, `dur`, `title`, `text`, `src`, `verified`,
+  `notVerified`, `warn`, `moves`, `ops`), plus **`undo`**: an assembly step id, or a list of them. `camera` is optional when `undo` is given
+  (the first, i.e. latest, undone step's camera is used) and required otherwise. Ids are unique across both lists.
+* **How a reversal is built** (`reverse_move` in `build_viewer.py`, the same code for every project): `from` becomes the keys
+  `[{t:0}, {t:1, …from}]`; `keys` run backwards (`t` becomes `1 - t`); the slice `[a, b]` becomes `[1 - b, 1 - a]`; the `to` list is
+  reversed (so the part that went in last, or first of a stagger, comes out first); and the part is hidden when its move ends
+  (`hideAfter`). Easing is symmetric, so a part passes through exactly the same poses as on the way in. Ops and callouts of an undone
+  step are not replayed. A step that already has `hideAfter` (a tool or jig that never stays) cannot be undone: the builder says so.
+  Several refs play latest-first, each in a share of the step proportional to its assembly `dur`; `dur` defaults to their sum.
+* **What `undo` skips by itself.** The disassembly starts from `endState` of the assembly timeline, so a part that is not on the model at
+  the end (an optional step left out, a mode-specific step of the other mode, a tool that was hidden) has no motion, and a step with
+  nothing left to do is dropped. `modes` and `optional` therefore only matter for steps with no `undo`. A step with `undo` refs that do
+  not exist in this mode is skipped.
+* Anything the assembly never did in reverse (turning the bezel over, setting something down) is written as an ordinary step with
+  `moves`; its `keys` may use the same `pose` names. Group moves start from the group's pose at the end of the assembly.
+* Controls (`show_in`, `live_in`, `seek`) may name disassembly step ids. Drill holes made during the assembly stay drawn.
+* The builder writes `disassembly` into each mode's manifest (steps already expanded) and a "Taking it apart" section into `ASSEMBLY.md`.
+* Tests (`viewer.test.mjs`): contiguous and finite; starts where the assembly ends and finishes with everything removed; the
+  **reversal invariant** (a part's pose at `d.t0 + (1 - u) * dur` equals its assembly pose at `a.t0 + u * dur`) with a positive control (a
+  damaged assembly key makes it fail); optional steps left out are not taken apart.
+
+### 3.6 Checks declared in the spec
 
 ```jsonc
 "derived_checks": [ { "id", "desc", "modes", "a": "wedge_bracket:0", "b": "nbr_rail_bkt:0", "max": 1.0, "known"?: "…" } ]
@@ -244,7 +286,10 @@ compared with `max`. `known` downgrades a deliberate overlap from FAIL to KNOWN 
 Pure functions, no three.js, so they run in node and in the tests.
 
 1. **Poses** are `{p: [x,y,z], q: [x,y,z,w]}`; `poseMul`, `poseApply`, `poseLerp` (lerp + slerp). Named poses are built from their chain.
-2. **`compile(manifest, {optional, vars})`** walks the steps, assigns `t0/t1`, and builds a motion track per instance and per group.
+2. **`compile(manifest, {optional, vars, steps, initial})`** walks the steps (default: the assembly's; `steps` selects another list, such as
+   the disassembly), assigns `t0/t1`, and builds a motion track per instance and per group. With `initial = endState(assemblyTimeline)` the
+   timeline starts from that state: parts not on the model are never shown and their moves dropped, a step left with nothing to do is
+   skipped, untouched parts are `idle` (shown at their initial pose), groups start from their initial pose.
 3. **`evalState(tl, T)`** returns for every instance `{visible, phase: future|placed|gone|absent, pose, active}`, every group's pose and
    every op's state (bit tip position, depth reached, label).
 4. **Camera:** each step frames its `focus` instances at the start and end of the step; between steps the azimuth takes the short way
@@ -296,14 +341,14 @@ The template (`templates/new-project/viewer/README.md`) repeats this.
 VIEWER_DATA=projects/<p>/exports/viewer node --test tools/viewer/test/viewer.test.mjs     # node >= 20
 ```
 
-33 tests, all on the real exported data (no mocks): pose/quaternion maths and easing; the expression grammar, including rejected
+40 tests, all on the real exported data (no mocks): pose/quaternion maths and easing; the expression grammar, including rejected
 injections (`alert(1)`, `a.b`, `constructor`, `__proto__`, `process.exit()`); drill and callout ops (tip position at the start, at the
 surface and at full depth, `repeat`, unknown op type); the bundle matches the sources (`dist/BUILD.json` hash) and `app.js.gz` unpacks to
 `app.js`; `index.json` format 2 and every `.gz` twin equals its plain file; per mode: every plate object inside the bed, every pack record
 parses with quantisation error < 0.01 mm and volume within 0.5 % of the manifest, the streaming reader gives the same meshes at any chunk
 size and rejects a truncated pack, manifest references resolve, gates pass, packs are in first-use order, timeline contiguous, optional
 steps droppable, CAD-pose parts end at their CAD position, cameras valid, the `stand` and `flipped` chains match the hand-written
-`tilt_frame` maths, a control moves the pose, drill ops reach full depth.
+`tilt_frame` maths, a control moves the pose, drill ops reach full depth; per mode with a disassembly: contiguous, starts at the assembly's end state and removes every part, the reversal invariant with a positive control, optional steps left out are not taken apart.
 
 A positive control was run: editing a js source without re-bundling makes the bundle test fail.
 
@@ -343,6 +388,7 @@ With reduced motion turned on, animations, transitions and camera glides are swi
 
 ## 10. Known limits
 
+* The disassembly of a step is its assembly played backwards; anything that cannot simply be reversed (a part that was hidden after use, a step with drilling) needs an authored step or is left out.
 * Rigid bodies only: no snap flex, no screw threads, no wire. Hardware is shown as simple solids.
 * Drilling is drawn, not cut: the bit and a hole marker, not a boolean on the mesh.
 * Assembly poses cannot be inferred from a model: each new project still needs a spec (`--init` scaffolds it; Plates work with none).

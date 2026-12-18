@@ -545,6 +545,104 @@
       "src": "README.md"
     }
   ],
+  "disassembly": {
+    "title": "Taking it apart",
+    "stages": {
+      "covers": "Covers off",
+      "standdown": "Tilt stand",
+      "bezeldown": "Bezel"
+    },
+    "steps": [
+      {
+        "id": "d_cover_r", "stage": "covers", "undo": "cover_r",
+        "title": "Unclip the back cover",
+        "text": "Release the cover's two latches (135° / 315°) and lift it off the back face. The covers are what keep the sun off the lens while the bezel is carried: put them away clean."
+      },
+      {
+        "id": "d_flip", "stage": "covers", "dur": 3,
+        "title": "Turn the bezel over, sun side up",
+        "text": "The front cover comes off from the sun side, so the bezel goes face up.",
+        "camera": { "focus": ["front_0", "front_1"], "az": 38, "el": 35, "zoom": 1.0 },
+        "moves": [{"to": ["@bezel"], "keys": [
+          {"t": 0, "pose": "bench", "dp": [0, 760, 0]}, {"t": 0.35, "pose": "bench", "dp": [0, 760, 200]},
+          {"t": 0.7, "pose": "flipped", "dp": [0, 760, 200]}, {"t": 1, "pose": "flipped", "dp": [0, 760, 0]}]}]
+      },
+      {
+        "id": "d_cover_f", "stage": "covers", "undo": "cover_f",
+        "title": "Unclip the front cover",
+        "text": "Release its two latch arms and lift the plug ring out of the lens window. The lens is exposed to the sun from here on: keep the bezel out of it."
+      },
+      {
+        "id": "d_flip_back", "stage": "covers", "dur": 3,
+        "title": "Turn it back over",
+        "text": "Back face up again for the rest of the work.",
+        "camera": { "focus": ["front_0", "front_1"], "az": 38, "el": 35, "zoom": 1.0 },
+        "moves": [{"to": ["@bezel"], "keys": [
+          {"t": 0, "pose": "flipped", "dp": [0, 760, 0]}, {"t": 0.35, "pose": "flipped", "dp": [0, 760, 200]},
+          {"t": 0.7, "pose": "bench", "dp": [0, 760, 200]}, {"t": 1, "pose": "bench", "dp": [0, 760, 0]}]}]
+      },
+      {
+        "id": "d_knobs", "stage": "standdown", "undo": "pivot",
+        "title": "Unscrew the knobs and pull the M8 bolts",
+        "text": "Back each knob off and slide its M8 bolt out through the post and the trunnion. The stand does not need the bezel on it to come apart."
+      },
+      {
+        "id": "d_posts", "stage": "standdown", "undo": "posts",
+        "title": "Pull the lock pins and lift the posts out",
+        "text": "Each post is held in its skid by one square lock pin: pull the pin, lift the post."
+      },
+      {
+        "id": "d_ties", "stage": "standdown", "undo": "ties",
+        "title": "Take the ties off the skids",
+        "text": "Slide each tie up out of the skids' dovetail channels and part the two halves of each tie (the key between them comes out too)."
+      },
+      {
+        "id": "d_skids", "stage": "standdown", "undo": "skids",
+        "title": "Put the skids away",
+        "text": "The skids are the base: nothing else is holding them."
+      },
+      {
+        "id": "d_pins", "stage": "bezeldown", "undo": "pins",
+        "title": "Lift out the safety pins",
+        "text": "Mode A, only if you fitted them: each T-pin comes up out of its bracket ear."
+      },
+      {
+        "id": "d_bolts", "stage": "bezeldown", "undo": "bolts",
+        "title": "Take out the four bracket bolts",
+        "text": "Mode B: each M3 × 12 bolt comes up out of its bracket ear (the nut stays in the ring)."
+      },
+      {
+        "id": "d_brackets", "stage": "bezeldown", "undo": "brackets",
+        "title": "Slide the four brackets off the dovetails",
+        "text": "Release each bracket's snap arm and slide it off along its dovetail: 270° tripod boss, 0° and 180° trunnions, 90° rail bracket."
+      },
+      {
+        "id": "d_screws", "stage": "bezeldown", "undo": "screws",
+        "title": "Take out the four ring screws",
+        "text": "Only if you fitted them after printing. They come out from the back face."
+      },
+      {
+        "id": "d_rear", "stage": "bezeldown", "undo": ["rear_lock", "rear_snap", "nuts"],
+        "title": "Open the rear ring",
+        "text": "Mode A: turn the two rear halves 12° to unlock them and lift them straight off. Mode B: lift the rear halves off the 8 snap hooks, then press the nuts and keys out of them."
+      },
+      {
+        "id": "d_springs", "stage": "bezeldown", "undo": "springs",
+        "title": "Take the lens springs out",
+        "text": "Only if you fitted them: the strips sit on the land between the lens edge and the pocket wall."
+      },
+      {
+        "id": "d_lens", "stage": "bezeldown", "undo": "lens",
+        "title": "Lift the lens out",
+        "text": "The lens only rests on the contact land of the front ring: lift it straight up by its edge."
+      },
+      {
+        "id": "d_front", "stage": "bezeldown", "undo": ["front", "keys_front"],
+        "title": "Separate the two front ring halves",
+        "text": "Mode B first takes the bowtie keys out of the 0° / 180° seams. The halves then slide apart."
+      }
+    ]
+  },
   "derived_checks": [
     { "id": "wedge_bracket_vs_bracket_and_rail", "desc": "Rail wedge in the rail-bracket clamp pocket vs bracket + rail", "modes": ["A", "B"], "a": "wedge_bracket:0", "b": "nbr_rail_bkt:0", "max": 1.0 },
     { "id": "wedge_collar_vs_collar_and_rail", "desc": "Rail wedge in the collar clamp pocket vs collar + rail", "modes": ["A", "B"], "a": "wedge_collar:0", "b": "nbr_collar:0", "max": 1.0 },

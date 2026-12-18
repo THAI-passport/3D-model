@@ -86,6 +86,16 @@
     },
     "cameras": { "type": "object", "additionalProperties": { "type": "object", "properties": { "az": { "type": "number" }, "el": { "type": "number" } } } },
     "steps": { "type": "array", "items": { "$ref": "#/$defs/step" } },
+    "disassembly": {
+      "type": "object", "required": ["steps"], "additionalProperties": false,
+      "description": "Optional second sequence that STARTS from the finished assembly and takes it apart (the Disassembly tab). docs/VIEWER.md 3.6.",
+      "properties": {
+        "title": { "type": "string", "description": "Panel heading (default 'Disassembly')." },
+        "stages": { "type": "object", "description": "Extra stage sections for the disassembly; stage ids of the main \"stages\" can be used as well.",
+          "additionalProperties": { "oneOf": [ { "type": "string" }, { "type": "object", "required": ["title"], "additionalProperties": false, "properties": { "title": { "type": "string" }, "kind": { "enum": ["post_print"] } } } ] } },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dstep" } }
+      }
+    },
     "derived_checks": {
       "type": "array",
       "items": {
@@ -151,6 +161,21 @@
         "id": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" }, "stage": { "type": "string" }, "modes": { "type": "array", "items": { "type": "string" } },
         "optional": { "type": "boolean" }, "title": { "type": "string" }, "text": { "type": "string" }, "dur": { "type": "number", "exclusiveMinimum": 0 },
         "camera": { "type": "object", "required": ["focus"], "properties": { "focus": { "type": "array", "items": { "type": "string" } }, "az": { "type": "number" }, "el": { "type": "number" }, "zoom": { "type": "number" }, "atEnd": { "type": "boolean" } } },
+        "moves": { "type": "array", "items": { "$ref": "#/$defs/move" } },
+        "ops": { "type": "array", "items": { "$ref": "#/$defs/op" } },
+        "derived": { "type": "array", "items": { "type": "string" } },
+        "verified": { "type": "string" }, "notVerified": { "type": "string" }, "warn": { "type": "string" }, "src": { "type": "string" }
+      }
+    },
+    "dstep": {
+      "description": "A disassembly step: the fields of a step (moves are authored the same way and start from the finished assembly), plus \"undo\". The camera is optional here.",
+      "type": "object", "required": ["id", "stage", "title", "text"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" }, "stage": { "type": "string" }, "modes": { "type": "array", "items": { "type": "string" } },
+        "optional": { "type": "boolean" }, "title": { "type": "string" }, "text": { "type": "string" }, "dur": { "type": "number", "exclusiveMinimum": 0 },
+        "undo": { "description": "Assembly step id(s) this step takes back: their moves play in reverse (latest step first) and each part vanishes when its move ends. Steps that hide parts (hideAfter), drill ops and callouts cannot be undone: author those as plain \"moves\".",
+          "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" }, "minItems": 1 } ] },
+        "camera": { "type": "object", "description": "Default: the camera of the first assembly step undone.", "required": ["focus"], "properties": { "focus": { "type": "array", "items": { "type": "string" } }, "az": { "type": "number" }, "el": { "type": "number" }, "zoom": { "type": "number" }, "atEnd": { "type": "boolean" } } },
         "moves": { "type": "array", "items": { "$ref": "#/$defs/move" } },
         "ops": { "type": "array", "items": { "$ref": "#/$defs/op" } },
         "derived": { "type": "array", "items": { "type": "string" } },

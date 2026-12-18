@@ -444,7 +444,7 @@ def spec_expressions(spec):
         for f in ("min", "max", "default"):
             if f in c:
                 out.append((f"control {c.get('id')} {f}", c[f], set()))
-    for st in spec.get("steps", []):
+    for st in spec.get("steps", []) + spec.get("disassembly", {}).get("steps", []):
         for op in st.get("ops", []):
             local = set(op.get("repeat", {}))
             for f in ("at", "axis", "t"):
@@ -524,6 +524,64 @@ def schema_problems(spec):
     return [f"schema: {'/'.join(map(str, e.absolute_path)) or '(top)'}: {e.message[:160]}" for e in errs[:20]]
 
 
+def reverse_move(mv, step_id):
+    """the move that takes an assembly move back: keys mirrored in time, window mirrored, targets reversed, parts vanish when it ends"""
+    if mv.get("hideAfter"):
+        raise ValueError(f"disassembly: step {step_id} hides parts when it ends (hideAfter), so it cannot be undone: author that step with \"moves\"")
+    a, b = mv.get("t", [0, 1])
+    out = {"to": list(reversed(mv["to"])), "t": [round(1 - b, 6), round(1 - a, 6)]}
+    if mv.get("stagger"):
+        out["stagger"] = mv["stagger"]
+    if "keys" in mv:
+        keys = [{**k, "t": round(1 - k.get("t", 0), 6)} for k in mv["keys"]]
+    else:
+        keys = [{"t": 0}, {"t": 1, **mv.get("from", {})}]
+    out["keys"] = sorted(keys, key=lambda k: k["t"])
+    if not all(t.startswith("@") for t in mv["to"]):
+        out["hideAfter"] = True
+    return out
+
+
+def expand_disassembly(spec, mode_key):
+    """the disassembly steps of one mode with every \"undo\" turned into moves; None when the spec has no disassembly.
+    Several refs play latest-first, each in its own share of the step (shares follow the assembly durations). The camera and the
+    duration default to the undone steps' (first ref's camera, summed duration). The result is plain steps."""
+    dis = spec.get("disassembly")
+    if not dis:
+        return None
+    asm = {st["id"]: st for st in spec["steps"] if mode_key in st.get("modes", [mode_key])}
+    order = {st["id"]: n for n, st in enumerate(spec["steps"])}
+    out = []
+    for ds in dis["steps"]:
+        if mode_key not in ds.get("modes", [mode_key]):
+            continue
+        refs = ds.get("undo")
+        refs = [refs] if isinstance(refs, str) else list(refs or [])
+        present = sorted((r for r in refs if r in asm), key=lambda r: order[r], reverse=True)
+        if refs and not present:
+            continue                                   # everything it takes back does not exist in this mode
+        st = {k: v for k, v in ds.items() if k != "modes"}
+        moves = []
+        total = sum(asm[r].get("dur", 3) for r in present) or 1
+        done = 0.0
+        for r in present:
+            d = asm[r].get("dur", 3)
+            lo, hi = done / total, (done + d) / total
+            for mv in asm[r].get("moves", []):
+                rv = reverse_move(mv, r)
+                if len(present) > 1:
+                    w = rv["t"]
+                    rv["t"] = [round(lo + (hi - lo) * w[0], 6), round(lo + (hi - lo) * w[1], 6)]
+                moves.append(rv)
+            done += d
+        if present:
+            st.setdefault("camera", asm[present[0]]["camera"])
+            st.setdefault("dur", total)
+        st["moves"] = moves + list(ds.get("moves", []))
+        out.append(st)
+    return out
+
+
 def validate_spec(spec, mode_key):
     """static consistency of viewer.json for one mode; returns list of problems"""
     pr = schema_problems(spec)
@@ -537,13 +595,12 @@ def validate_spec(spec, mode_key):
             pr.append(f"instance {i['id']}: unknown group {i['group']}")
     used = set()
     stepids = set()
-    for st in spec["steps"]:
-        if st["id"] in stepids:
-            pr.append(f"duplicate step id {st['id']}")
-        stepids.add(st["id"])
-        if mode_key not in st.get("modes", [mode_key]):
-            continue
-        for mv in st["moves"]:
+    stages = dict(spec.get("stages", {}))
+    stages.update(spec.get("disassembly", {}).get("stages", {}))
+
+    def check_step(st, track):
+        """references of one step (assembly or disassembly); `track` collects the instances an assembly step places"""
+        for mv in st.get("moves", []):
             for t in mv["to"]:
                 if t.startswith("@"):
                     if t[1:] not in spec["groups"]:
@@ -552,12 +609,12 @@ def validate_spec(spec, mode_key):
                     pr.append(f"step {st['id']}: unknown instance {t}")
                 elif t not in ids:
                     pr.append(f"step {st['id']}: instance {t} does not exist in mode {mode_key}")
-                else:
+                elif track:
                     used.add(t)
         for t in st.get("camera", {}).get("focus", []):
             if t not in allids:
                 pr.append(f"step {st['id']}: camera focus {t} is not an instance")
-        for mv in st["moves"]:
+        for mv in st.get("moves", []):
             for k in mv.get("keys", []):
                 if "pose" in k and k["pose"] not in spec.get("poses", {}):
                     pr.append(f"step {st['id']}: key pose '{k['pose']}' is not in \"poses\"")
@@ -566,8 +623,33 @@ def validate_spec(spec, mode_key):
                 pr.append(f"step {st['id']}: op type {op.get('type')!r} (drill | callout)")
             if op.get("group") and op["group"] not in spec["groups"]:
                 pr.append(f"step {st['id']}: op group {op['group']} unknown")
-        if st.get("stage") not in spec.get("stages", {}):
+        if st.get("stage") not in stages:
             pr.append(f"step {st['id']}: stage {st.get('stage')!r} is not in \"stages\"")
+
+    for st in spec["steps"]:
+        if st["id"] in stepids:
+            pr.append(f"duplicate step id {st['id']}")
+        stepids.add(st["id"])
+        if mode_key not in st.get("modes", [mode_key]):
+            continue
+        check_step(st, True)
+    asm_ids = set(stepids)
+    for st in spec.get("disassembly", {}).get("steps", []):
+        if st["id"] in stepids:
+            pr.append(f"disassembly step id {st['id']} is already used (ids are shared with the assembly steps)")
+        stepids.add(st["id"])
+        refs = st.get("undo")
+        for r in [refs] if isinstance(refs, str) else refs or []:
+            if r not in asm_ids:
+                pr.append(f"disassembly step {st['id']}: undo {r!r} is not an assembly step")
+        if not st.get("undo") and not st.get("camera"):
+            pr.append(f"disassembly step {st['id']}: needs a camera (only steps with \"undo\" inherit one)")
+        if mode_key in st.get("modes", [mode_key]):
+            check_step(st, False)
+    try:
+        expand_disassembly(spec, mode_key)
+    except ValueError as ex:
+        pr.append(str(ex))
     for i in sorted(ids - used):
         pr.append(f"instance {i} is never placed by a step in mode {mode_key}")
     for c in spec.get("controls", []):
@@ -663,15 +745,14 @@ def write_assembly_md(path, spec, manifests):
          "The interactive version is `tools/viewer.sh " + spec["project"] + "`.", ""]
     for n in spec.get("notes", []):
         L.append(f"> {n}")
-    for mk, man in manifests.items():
-        L += ["", f"## {man['label']}", ""]
+    def emit(man, steps, stages):
         prev, n = None, 0
-        for st in man["steps"]:
+        for st in steps:
             if st["stage"] != prev:
                 prev = st["stage"]
-                sv = spec["stages"].get(prev)
+                sv = stages.get(prev, prev)
                 kind = sv.get("kind") if isinstance(sv, dict) else None
-                L += ["", f"### {stage_title(spec, prev)}" + (" (after printing)" if kind == "post_print" else ""), ""]
+                L.extend(["", f"### {sv.get('title', prev) if isinstance(sv, dict) else sv}" + (" (after printing)" if kind == "post_print" else ""), ""])
             n += 1
             tags = [t for t, on in (("optional", st.get("optional")), ("design finding", st.get("warn"))) if on]
             L.append(f"{n}. **{st['title']}**" + (f" _({', '.join(tags)})_" if tags else "") + f"  \n   {st.get('text', '')}")
@@ -692,6 +773,14 @@ def write_assembly_md(path, spec, manifests):
             for f, title in (("verified", "Verified in CAD"), ("warn", "Design finding"), ("notVerified", "Not verified")):
                 if st.get(f):
                     L.append(f"   {title}: {st[f]}")
+
+    for mk, man in manifests.items():
+        L.extend(["", f"## {man['label']}", ""])
+        emit(man, man["steps"], man["stages"])
+        if man.get("disassembly"):
+            dis = man["disassembly"]
+            L.extend(["", f"## {man['label']}: {dis['title']}", "", "Starts from the finished assembly above; every step is the reverse of an assembly step or written out by hand."])
+            emit(man, dis["steps"], dis["stages"])
     open(path, "w").write("\n".join(L).rstrip() + "\n")
 
 
@@ -893,6 +982,10 @@ def main():
                                 checks=[{**{k: v for k, v in c.items() if k != "pass_"}, "pass": bool(c["pass_"])} for c in checks],
                                 notes=spec.get("notes", []), bed=bed, pack="assembly.vpk.gz",
                                 sources=dict(scad_sha1=hashlib.sha1(open(ex.scad, "rb").read()).hexdigest()[:12]))
+                dsteps = expand_disassembly(spec, mk)
+                if dsteps:
+                    manifest["disassembly"] = dict(title=spec["disassembly"].get("title", "Disassembly"),
+                                                   stages={**spec["stages"], **spec["disassembly"].get("stages", {})}, steps=dsteps)
                 # pack in first-use order so step 1 can draw before the rest has arrived
                 order, done, packed = record_order(manifest), set(), []
                 byid = {r["id"]: r for r in recs.values()}

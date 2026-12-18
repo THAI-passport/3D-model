@@ -11,6 +11,8 @@
 //   group moves use keys {t, pose: <name in manifest.poses>, vars: {name: value}, dp}   (a bare {tilt: 30} key field is read as a var)
 //   manifest.poses[name] = {vars: {v: default-expr}, chain: [{t:[x,y,z]} | {rx|ry|rz: deg} | {rot: {axis, deg, pivot}}]}
 //   the chain is applied to a point in order, first entry first; every number may be an expression (core/expr.js)
+//   disassembly: compile(manifest, {steps: manifest.disassembly.steps, initial: endState(assemblyTimeline)}) plays a second sequence that
+//   STARTS from where the assembly ended (parts visible at their end pose, groups at their end pose); see docs/VIEWER.md 3.6
 //   dp  = [x,y,z] | {outx: r, dz: z} | {radial: r, dz: z}           outx = sign(cx) * r in x, radial = unit xy of the bbox centre * r
 //   rot = {axis: [x,y,z], deg, pivot: [x,y,z]}                       rotation about a pivot (default the origin)
 
@@ -198,6 +200,11 @@ export function restPose(tl, g) {
   return tl.poses[name] ? groupPose(name, null, null, tl.params, tl.poses) : poseId();
 }
 
+/** pose of a group before its first motion: where the assembly left it (a disassembly timeline) or its rest pose */
+export function basePose(tl, g) {
+  return tl.initial?.group[g] || restPose(tl, g);
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------
 // post-print operations (step "ops"): drill, callout
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -261,18 +268,25 @@ export function opsAt(tl, T) {
 /**
  * @param manifest  {instances, steps, params, groups}
  * @param opts      {optional: {stepId: false}}   steps flagged "optional" are skipped when false
+ *                  {steps}    the step list to play instead of manifest.steps (the disassembly sequence)
+ *                  {initial}  endState() of the assembly: the sequence starts from that state instead of from an empty bench.
+ *                             Instances hidden at that point are never shown (their moves are ignored) and a step whose moves
+ *                             all fall away is skipped (for example the undo of an optional step that was left out).
  *                  evalState opts.vars = {name: value} overrides a pose variable everywhere (the spec's "controls" sliders)
- * @returns {steps, total, tracks: Map(id -> motions[]), groupTracks: Map(group -> motions[]), absent: Set}
+ * @returns {steps, total, tracks: Map(id -> motions[]), groupTracks: Map(group -> motions[]), absent: Set, idle: Set, initial}
+ *          idle = visible from the start and never moved by this sequence (only with `initial`)
  */
 export function compile(manifest, opts = {}) {
   const optional = opts.optional || {};
+  const ini = opts.initial || null;
   const inst = new Map(manifest.instances.map((i) => [i.id, i]));
   const steps = [], tracks = new Map(), groupTracks = new Map(), ops = [];
   let t = 0;
-  for (const st of manifest.steps) {
+  for (const st of opts.steps || manifest.steps) {
     if (st.optional && optional[st.id] === false) continue;
     const dur = st.dur ?? 3;
     const s = { id: st.id, index: steps.length, stage: st.stage, title: st.title, text: st.text || '', dur, t0: t, t1: t + dur, raw: st, targets: new Set(), groupTargets: new Set() };
+    const added = [];
     for (const mv of st.moves || []) {
       const names = mv.to;
       const n = names.length;
@@ -287,8 +301,10 @@ export function compile(manifest, opts = {}) {
           motion.keys = mv.keys.map((k2) => ({ ...k2, pose: k2.pose || manifest.groups?.[g]?.pose })).sort((p, q) => p.t - q.t);
           if (!groupTracks.has(g)) groupTracks.set(g, []);
           groupTracks.get(g).push(motion);
+          added.push(groupTracks.get(g));
           s.groupTargets.add(g);
         } else {
+          if (ini && !ini.inst[name]?.visible) continue;       // not there when the sequence starts: nothing to move
           const center = inst.get(name)?.center || [0, 0, 0];
           let keys;
           if (mv.keys) keys = mv.keys.map((k2) => normKey(k2, center));
@@ -301,7 +317,9 @@ export function compile(manifest, opts = {}) {
         }
       }
     }
-    for (const op of expandOps(st.ops, manifest.params || {})) {
+    const sops = expandOps(st.ops, manifest.params || {});
+    if (ini && (st.moves || []).length && !s.targets.size && !s.groupTargets.size && !sops.length) continue;   // everything it moves is already gone
+    for (const op of sops) {
       ops.push({ ...op, step: s, t0: t + op.t[0] * dur, t1: t + op.t[1] * dur });
       s.ops = (s.ops || 0) + 1;
     }
@@ -310,9 +328,21 @@ export function compile(manifest, opts = {}) {
   }
   for (const list of tracks.values()) list.sort((p, q) => p.step.t0 - q.step.t0 || p.t0 - q.t0);
   for (const list of groupTracks.values()) list.sort((p, q) => p.step.t0 - q.step.t0 || p.t0 - q.t0);
-  const absent = new Set(manifest.instances.filter((i) => !tracks.has(i.id)).map((i) => i.id));
+  const idle = new Set(), absent = new Set();
+  for (const i of manifest.instances) {
+    if (tracks.has(i.id)) continue;
+    if (ini && ini.inst[i.id]?.visible) idle.add(i.id); else absent.add(i.id);
+  }
   ops.sort((a, b) => a.step.t0 - b.step.t0 || a.t0 - b.t0);
-  return { steps, total: t, tracks, groupTracks, absent, ops, params: manifest.params || {}, poses: manifest.poses || {}, groups: manifest.groups || {} };
+  return { steps, total: t, tracks, groupTracks, absent, idle, initial: ini, ops, params: manifest.params || {}, poses: manifest.poses || {}, groups: manifest.groups || {} };
+}
+
+/** the state a timeline ends in, in the shape compile({initial}) takes: {inst: {id: {visible, pose}}, group: {g: pose}} */
+export function endState(tl, vars) {
+  const s = evalState(tl, tl.total, { vars });
+  const inst = {};
+  for (const [id, v] of Object.entries(s.inst)) inst[id] = { visible: v.visible, pose: v.pose };
+  return { inst, group: s.group };
 }
 
 /** index of the step containing T (the last step at T = total) */
@@ -328,7 +358,8 @@ export function evalState(tl, T, opts = {}) {
   const si = stepAt(tl, T);
   const cur = tl.steps[si];
   for (const [id, motions] of tl.tracks) {
-    let pose = poseId(), visible = false, active = false, phase = 'future';
+    const i0 = tl.initial?.inst[id];
+    let pose = i0 ? i0.pose : poseId(), visible = !!i0, active = false, phase = i0 ? 'placed' : 'future';
     for (const m of motions) {
       if (T < m.step.t0) break;
       visible = true; phase = 'placed';
@@ -341,8 +372,10 @@ export function evalState(tl, T, opts = {}) {
     inst[id] = { visible, absent: false, phase, pose, active };
   }
   for (const id of tl.absent) inst[id] = { visible: false, absent: true, phase: 'absent', pose: poseId(), active: false };
+  for (const id of tl.idle || []) inst[id] = { visible: true, absent: false, phase: 'placed', pose: tl.initial.inst[id].pose, active: false };
+  for (const g of Object.keys(tl.initial?.group || {})) if (!tl.groupTracks.has(g)) group[g] = tl.initial.group[g];
   for (const [g, motions] of tl.groupTracks) {
-    let pose = restPose(tl, g);
+    let pose = basePose(tl, g);
     for (const m of motions) {
       if (T < m.step.t0) break;
       const len = m.t1 - m.t0;

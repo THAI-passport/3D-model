@@ -5,8 +5,9 @@ import { toolbar, slider, dock, playButton, setPlaying, speedSelect, setDrawer, 
 import { stepAt } from '../anim.js';
 import { num } from '../core/expr.js';
 
-export const stageTitle = (man, id) => { const v = man.stages[id]; return v == null ? id : typeof v === 'string' ? v : v.title || id; };
-export const stageKind = (man, id) => { const v = man.stages[id]; return v && typeof v === 'object' ? v.kind || null : null; };
+// `stages` is manifest.stages (or manifest.disassembly.stages): {id: "Title" | {title, kind}}
+export const stageTitle = (stages, id) => { const v = stages[id]; return v == null ? id : typeof v === 'string' ? v : v.title || id; };
+export const stageKind = (stages, id) => { const v = stages[id]; return v && typeof v === 'object' ? v.kind || null : null; };
 
 const CAMS = [['iso', 'Iso', 38, 34], ['top', 'Top', 0, 89], ['front', 'Front', 0, 8], ['side', 'Side', 90, 8]];
 
@@ -16,6 +17,9 @@ export class AssemblyUI {
     this.ctx = ctx;
     this.a = asm;
     this.man = man;
+    this.dis = asm.seq === 'disassembly' && !!man.disassembly;      // which sequence this panel shows
+    this.steps = this.dis ? man.disassembly.steps : man.steps;
+    this.stages = this.dis ? man.disassembly.stages : man.stages;
     this.key = '';
   }
 
@@ -31,18 +35,18 @@ export class AssemblyUI {
     const a = this.a, man = this.man, left = $('#left');
     const idx = new Map(a.tl.steps.map((s) => [s.id, s.index]));
     const head = h('div', { class: 'panel-head' },
-      h('div', { class: 'row' }, h('h2', {}, 'Assembly'), h('span', { class: 'muted', id: 'stepCount' }, '')),
+      h('div', { class: 'row' }, h('h2', {}, this.dis ? man.disassembly.title || 'Disassembly' : 'Assembly'), h('span', { class: 'muted', id: 'stepCount' }, '')),
       h('div', { class: 'prog' }, h('i', { id: 'stepProg' })));
-    const list = h('ol', { class: 'steps', 'aria-label': 'Assembly steps' });
+    const list = h('ol', { class: 'steps', 'aria-label': (this.dis ? 'Disassembly' : 'Assembly') + ' steps' });
     let prev = null, group = null, n = 0;
-    for (const st of man.steps) {
+    for (const st of this.steps) {
       if (st.stage !== prev) {
         prev = st.stage;
-        const kind = stageKind(man, st.stage);
-        const count = man.steps.filter((x) => x.stage === st.stage).length;
+        const kind = stageKind(this.stages, st.stage);
+        const count = this.steps.filter((x) => x.stage === st.stage).length;
         group = h('ol', { class: 'stage-steps' });
         list.append(h('li', { class: 'stage' + (kind ? ' k-' + kind : '') },
-          h('div', { class: 'stage-h' }, kind === 'post_print' ? icon('drill') : null, h('span', {}, stageTitle(man, st.stage)),
+          h('div', { class: 'stage-h' }, kind === 'post_print' ? icon('drill') : null, h('span', {}, stageTitle(this.stages, st.stage)),
             kind === 'post_print' ? h('span', { class: 'chip post' }, 'after printing') : null, h('span', { class: 'cnt' }, count)), group));
       }
       const on = idx.has(st.id);
@@ -51,7 +55,8 @@ export class AssemblyUI {
       if (st.optional) tags.push(h('span', { class: 'chip opt' }, 'optional'));
       if (st.warn) tags.push(h('span', { class: 'chip warn' }, 'design finding'));
       if ((st.ops || []).some((o) => o.type === 'drill')) tags.push(h('span', { class: 'chip post' }, 'drill'));
-      const row = h('li', { class: 'step' + (on ? '' : ' off'), 'data-step': st.id },
+      if (!on && this.dis && st.undo && !st.optional) tags.push(h('span', { class: 'chip' }, 'not needed'));
+      const row = h('li', { class: 'step' + (on ? '' : ' off'), 'data-step': st.id, title: on ? '' : this.dis ? 'Skipped: nothing to take out here with the options you chose' : '' },
         h('button', { class: 'step-b', disabled: !on, onclick: () => this.go(idx.get(st.id)) },
           h('span', { class: 'n' }, on ? n : '–'),
           h('span', { class: 't' }, h('span', { class: 'tt' }, st.title), tags.length ? h('span', { class: 'tags' }, tags) : null)));
@@ -80,7 +85,7 @@ export class AssemblyUI {
     const a = this.a, S = this.ctx.S;
     const track = h('div', { class: 'track', role: 'slider', tabindex: 0, 'aria-label': 'Timeline', 'aria-valuemin': 0, 'aria-valuemax': Math.round(a.total) });
     for (const s of a.tl.steps) {
-      const kind = stageKind(this.man, s.stage);
+      const kind = stageKind(this.stages, s.stage);
       track.append(h('button', { class: 'seg' + (s.raw.optional ? ' opt' : '') + (kind ? ' k-' + kind : ''), tabindex: -1, 'data-i': s.index, title: `${s.index + 1}. ${s.title}`,
         style: { flexGrow: s.dur } }, h('i')));
     }
@@ -177,12 +182,12 @@ export class AssemblyUI {
   // ---- right: the step card -------------------------------------------------------------------------------------------------------
   buildCard() {
     const a = this.a, man = this.man, st = a.step, raw = st.raw, S = this.ctx.S;
-    const kind = stageKind(man, st.stage);
+    const kind = stageKind(this.stages, st.stage);
     const insts = [...st.targets].map((id) => a.instById.get(id));
     const byPart = new Map();
     for (const i of insts) byPart.set(i.part, (byPart.get(i.part) || 0) + 1);
     const out = [
-      h('div', { class: 'card-top' }, h('span', { class: 'pill' + (kind ? ' k-' + kind : '') }, kind === 'post_print' ? icon('drill') : null, stageTitle(man, st.stage)),
+      h('div', { class: 'card-top' }, h('span', { class: 'pill' + (kind ? ' k-' + kind : '') }, kind === 'post_print' ? icon('drill') : null, stageTitle(this.stages, st.stage)),
         h('span', { class: 'muted' }, `Step ${st.index + 1} of ${a.tl.steps.length}`), raw.optional ? h('span', { class: 'chip opt' }, 'optional') : null),
       h('h1', { class: 'step-title' }, st.title),
       h('p', { class: 'step-text' }, st.text),
@@ -228,7 +233,7 @@ export class AssemblyUI {
       const i = a.instById.get(S.selInst), p = man.parts[i.part] || {};
       out.push(h('section', { class: 'card sel' }, h('h3', {}, i.label || p.title || i.part), p.role ? h('p', {}, p.role) : null,
         h('dl', { class: 'kv' }, h('dt', {}, 'Kind'), h('dd', {}, p.kind === 'hardware' ? 'bought hardware' : 'printed part'),
-          h('dt', {}, 'Volume'), h('dd', {}, fmt(i.vol / 1000) + ' cm³'), h('dt', {}, 'Placed in'), h('dd', {}, `step ${this.a.tl.steps.findIndex((s) => s.targets.has(i.id)) + 1}`)),
+          h('dt', {}, 'Volume'), h('dd', {}, fmt(i.vol / 1000) + ' cm³'), h('dt', {}, this.dis ? 'Taken out in' : 'Placed in'), h('dd', {}, `step ${this.a.tl.steps.findIndex((s) => s.targets.has(i.id)) + 1}`)),
         h('button', { class: 'btn', onclick: () => { S.selInst = null; a.select(null); this.update(true); } }, 'Clear selection')));
     }
     out.push(h('p', { class: 'foot muted small' }, raw.src ? ['From ', h('code', {}, raw.src), '. '] : null, 'CAD only: nothing here has been printed or fit-tested.'));

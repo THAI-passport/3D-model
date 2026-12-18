@@ -22,9 +22,10 @@
     <span class="badge-cad" title="Every number here comes from the CAD model. Nothing has been printed or test-fitted.">CAD only</span>
   </div>
   <nav class="tabs only-wide" role="tablist" aria-label="View">
-    <button data-view="assembly" role="tab" aria-selected="true">Assembly <kbd>1</kbd></button>
-    <button data-view="plates" role="tab" aria-selected="false">Print plates <kbd>2</kbd></button>
-    <button data-view="checks" role="tab" aria-selected="false">Checks <kbd>3</kbd></button>
+    <button data-view="assembly" role="tab" aria-selected="true">Assembly</button>
+    <button data-view="disassembly" role="tab" aria-selected="false" hidden>Disassembly</button>
+    <button data-view="plates" role="tab" aria-selected="false">Print plates</button>
+    <button data-view="checks" role="tab" aria-selected="false">Checks</button>
   </nav>
   <div class="spacer"></div>
   <div id="variant" class="variant" hidden>
@@ -52,6 +53,7 @@
 
 <nav id="tabbar" class="only-phone" role="tablist" aria-label="View">
   <button data-view="assembly" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>Assembly</span></button>
+  <button data-view="disassembly" role="tab" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5 M3 3l3 3 M21 3l-3 3"/></svg><span>Disassemble</span></button>
   <button data-view="plates" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l9 5 9-5-9-5z M3 10l9 5 9-5-9-5z"/></svg><span>Plates</span></button>
   <button data-view="checks" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg><span>Checks</span></button>
 </nav>
@@ -63,7 +65,7 @@
   <table>
     <tr><td><kbd>Space</kbd></td><td>Play or pause</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous or next step</td></tr>
-    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Assembly, print plates, checks</td></tr>
+    <tr><td><kbd>1</kbd> … <kbd>4</kbd></td><td>The tabs in order: assembly, disassembly (when the model has it), print plates, checks</td></tr>
     <tr><td><kbd>A</kbd> <kbd>B</kbd></td><td>Switch design version</td></tr>
     <tr><td><kbd>X</kbd></td><td>X-ray the parts the step is not about</td></tr>
     <tr><td><kbd>G</kbd></td><td>Ghosts of the next step on or off</td></tr>

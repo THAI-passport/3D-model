@@ -61,6 +61,12 @@ Read this with `AGENTS.md` before a new part. Add to it when something non-obvio
   end with `echo "exit $?"` so the result is unambiguous.
 
 ## Web viewer (three.js, Dec 19)
+- **Disassembly is the assembly played backwards, so derive it, do not retype it.** Reverse each move (`from` -> keys, `t` -> `1 - t`, window
+  `[a, b]` -> `[1 - b, 1 - a]`, targets reversed, hide when done); with a symmetric easing the poses match exactly, and one node test proves it
+  (plus a positive control: damage an assembly key and the test must fail). Start the second timeline from `endState` of the first so optional
+  steps that were off and parts that were hidden afterwards need no special cases.
+- When a timeline starts from a given state, **a group's pose before its first motion is the state's pose, not the group's rest pose**; and a
+  part with no motion in the timeline is still on the model (idle), not absent.
 - `THREE.Matrix4.set` takes **16** arguments; passing 12 gives NaN matrices and an empty scene with no error. Test for non-finite poses.
 - Vendored three.js has `OrbitControls` at `three/addons/OrbitControls.js` (flat folder), not `controls/`.
 - `el.replaceChildren(a, null)` inserts the text "null": `.filter(Boolean)` the list first.

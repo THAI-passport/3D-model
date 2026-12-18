@@ -106,3 +106,17 @@ position"; the hardware shapes against real purchased parts.
 * New part => add it to `viewer/export_parts.scad`, then to `parts`, `instances` and a step in `viewer/viewer.json`. The builder fails if an
   instance is never placed by a step.
 * Re-run `tools/pipeline.sh projects/fresnel-300mm-bezel viewer` (rebuilds the data and runs the node tests).
+
+## Disassembly (Dec 19)
+
+`viewer.json` has a `disassembly` block, shown under the **Disassembly** tab: 15 steps in Mode A, 15 in Mode B (the steps that exist only in
+one mode are skipped in the other). It starts from the end of the assembly (bezel on the bench with both covers on) and runs: back cover
+off, turn over, front cover off, turn back, stand knobs and M8 bolts, posts and lock pins, ties, skids, bracket pins (A) or bolts (B),
+brackets, ring screws, rear ring (A: twist and lift; B: unhook, nuts and keys), lens springs, lens, front ring halves (+ keys in B).
+Everything is `undo` of the assembly step except the two flips, which are authored.
+
+* Not verified: the order is a sensible one drawn from the assembly, not a tested procedure. Each reversal is the assembly path backwards, so
+  it is only as clear of collisions as the assembly (checked in CAD for the assembly poses, not for every frame of the motion).
+* The rail kit is already hidden at the end of the assembly (it is taken off in "Unmount"), so it has no disassembly step; the stand's
+  tilt is not unwound, because nothing in the assembly puts the bezel back on the stand at the end.
+* Steps that need the optional fit kit (`screws`, `springs`) are dropped by the viewer's optional switch like their assembly twins.

@@ -267,6 +267,7 @@ dialog#help form { display: flex; justify-content: flex-end; margin-top: 6px; }
 /* ---- responsive --------------------------------------------------------------------------------------------------------------- */
 #scrim { display: none; }
 #tabbar { display: none; }
+.tabs button[hidden], #tabbar button[hidden] { display: none; }
 .only-narrow { display: none; }
 @media (max-width: 1100px) {
   :root { --right-w: 320px; }

@@ -334,7 +334,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_c60d9a92011f",
+   "mesh": "h_1c8292209ba6",
    "vol": 96436.6,
    "bbox": [
     -165.398,
@@ -349,7 +349,7 @@
     82.763,
     8.575
    ],
-   "tris": 3212,
+   "tris": 3030,
    "source": "front:0"
   },
   {
@@ -358,7 +358,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_975d9a538f29",
+   "mesh": "h_dc77aeeb4be2",
    "vol": 96436.6,
    "bbox": [
     -165.398,
@@ -373,7 +373,7 @@
     -82.763,
     8.575
    ],
-   "tris": 3212,
+   "tris": 3030,
    "source": "front:1"
   },
   {
@@ -382,8 +382,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_90ac6e421335",
-   "vol": 57023.1,
+   "mesh": "h_5d73fe87b2c9",
+   "vol": 57024.4,
    "bbox": [
     -162.3,
     -162.298,
@@ -397,7 +397,7 @@
     0.0,
     15.15
    ],
-   "tris": 3440,
+   "tris": 3244,
    "source": "rear:0"
   },
   {
@@ -406,8 +406,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_4d23f7084e0f",
-   "vol": 57023.1,
+   "mesh": "h_60c4c7427109",
+   "vol": 57024.4,
    "bbox": [
     0.125,
     -162.298,
@@ -421,7 +421,7 @@
     0.0,
     15.15
    ],
-   "tris": 3440,
+   "tris": 3238,
    "source": "rear:1"
   },
   {
@@ -430,7 +430,7 @@
    "label": "Trunnion 0\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_499cea807ff9",
+   "mesh": "h_115b45680544",
    "vol": 76119.1,
    "bbox": [
     133.606,
@@ -445,7 +445,7 @@
     -16.0,
     13.575
    ],
-   "tris": 1932,
+   "tris": 1634,
    "source": "bracket:0"
   },
   {
@@ -454,8 +454,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_708f47797c5a",
-   "vol": 60294.7,
+   "mesh": "h_3580c304f66b",
+   "vol": 60294.6,
    "bbox": [
     -39.0,
     133.606,
@@ -469,7 +469,7 @@
     164.703,
     9.15
    ],
-   "tris": 1948,
+   "tris": 1654,
    "source": "bracket:1"
   },
   {
@@ -478,7 +478,7 @@
    "label": "Trunnion 180\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7461aad510f0",
+   "mesh": "h_b474fdfa9aa2",
    "vol": 76119.1,
    "bbox": [
     -190.4,
@@ -493,7 +493,7 @@
     16.0,
     13.575
    ],
-   "tris": 1932,
+   "tris": 1634,
    "source": "bracket:2"
   },
   {
@@ -502,8 +502,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_703311330f6c",
-   "vol": 77160.5,
+   "mesh": "h_5bd92a432776",
+   "vol": 77160.6,
    "bbox": [
     -71.0,
     -183.4,
@@ -517,7 +517,7 @@
     -158.503,
     13.575
    ],
-   "tris": 2024,
+   "tris": 1738,
    "source": "bracket:3"
   },
   {
@@ -526,7 +526,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_32d3cd6f05ad",
+   "mesh": "h_a598b7226ab9",
    "vol": 15803.9,
    "bbox": [
     -15.2,
@@ -541,7 +541,7 @@
     176.6,
     369.975
    ],
-   "tris": 368,
+   "tris": 390,
    "source": "collar:0"
   },
   {
@@ -550,7 +550,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_53239ad29506",
+   "mesh": "h_6ae41766f458",
    "vol": 163530.0,
    "bbox": [
     -10.0,
@@ -574,8 +574,8 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_17e4f5aadf3d",
-   "vol": 231568.3,
+   "mesh": "h_ec581ae42797",
+   "vol": 231568.7,
    "bbox": [
     -150.0,
     -150.0,
@@ -589,7 +589,7 @@
     0.0,
     12.566
    ],
-   "tris": 1960,
+   "tris": 1964,
    "source": "lens:0"
   },
   {
@@ -598,7 +598,7 @@
    "label": "Wedge (bracket)",
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_aa4efdfbd6c6",
+   "mesh": "h_7b799501ab39",
    "vol": 1892.8,
    "bbox": [
     10.0,
@@ -622,7 +622,7 @@
    "label": "Wedge (collar)",
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_3c96417319e1",
+   "mesh": "h_79515c24ea9a",
    "vol": 1892.8,
    "bbox": [
     10.0,
@@ -646,10 +646,10 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_6d409b5ab791",
+   "mesh": "h_9ee3925e8d4e",
    "vol": 530.6,
    "bbox": [
-    84.85,
+    84.851,
     0.0,
     7.0,
     150.8,
@@ -657,7 +657,7 @@
     9.8
    ],
    "center": [
-    117.825,
+    117.826,
     62.079,
     8.4
    ],
@@ -670,7 +670,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_32d8cc793bca",
+   "mesh": "h_a0516573a6a4",
    "vol": 530.6,
    "bbox": [
     -64.73,
@@ -694,7 +694,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_fa98a019965e",
+   "mesh": "h_623022e3b902",
    "vol": 530.6,
    "bbox": [
     -150.318,
@@ -718,18 +718,18 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_49ee06361e0b",
+   "mesh": "h_2a9c22fc62f5",
    "vol": 530.6,
    "bbox": [
     -150.8,
     -124.158,
     7.0,
-    -84.85,
+    -84.851,
     0.0,
     9.8
    ],
    "center": [
-    -117.825,
+    -117.826,
     -62.079,
     8.4
    ],
@@ -742,7 +742,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_c397d894f6db",
+   "mesh": "h_2b9a48855481",
    "vol": 530.6,
    "bbox": [
     -75.4,
@@ -766,7 +766,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_6c0f5900fcef",
+   "mesh": "h_196c1fb71369",
    "vol": 530.6,
    "bbox": [
     74.75,
@@ -790,8 +790,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_f9230f31b74e",
-   "vol": 12458.8,
+   "mesh": "h_f03bcd3af43d",
+   "vol": 12458.7,
    "bbox": [
     113.965,
     32.643,
@@ -805,7 +805,7 @@
     65.008,
     20.65
    ],
-   "tris": 680,
+   "tris": 862,
    "source": "jig:0"
   },
   {
@@ -814,7 +814,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_baf3d2e74d21",
+   "mesh": "h_5b1dccad0a5a",
    "vol": 154.3,
    "bbox": [
     131.697,
@@ -838,7 +838,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_f727a3f644f2",
+   "mesh": "h_8a06ea5acf32",
    "vol": 154.3,
    "bbox": [
     -83.533,
@@ -862,7 +862,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_8ee60251e900",
+   "mesh": "h_8bbc9921ef54",
    "vol": 154.3,
    "bbox": [
     -137.196,
@@ -886,7 +886,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_455b43b02ca5",
+   "mesh": "h_cc25a5fada8f",
    "vol": 154.3,
    "bbox": [
     78.034,
@@ -910,8 +910,8 @@
    "label": "Cover (front)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_f96dbdab59e7",
-   "vol": 100502.7,
+   "mesh": "h_3a7f095d78fe",
+   "vol": 100502.6,
    "bbox": [
     -150.5,
     -150.5,
@@ -925,7 +925,7 @@
     0.0,
     9.125
    ],
-   "tris": 3308,
+   "tris": 3900,
    "source": "cover_front:0"
   },
   {
@@ -934,8 +934,8 @@
    "label": "Cover (back)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_728cb48be219",
-   "vol": 100502.8,
+   "mesh": "h_7ddc8f32a0db",
+   "vol": 100502.6,
    "bbox": [
     -150.5,
     -150.5,
@@ -949,7 +949,7 @@
     0.0,
     8.025
    ],
-   "tris": 3308,
+   "tris": 3900,
    "source": "cover_rear:0"
   },
   {
@@ -958,7 +958,7 @@
    "label": "Key (front seam 0\u00b0)",
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_5c8ce209c147",
+   "mesh": "h_45bf8ca7465e",
    "vol": 1209.6,
    "bbox": [
     152.35,
@@ -985,7 +985,7 @@
    "label": "Key (front seam 180\u00b0)",
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_d56d347667bf",
+   "mesh": "h_399c3c47433d",
    "vol": 1209.6,
    "bbox": [
     -161.35,
@@ -1012,7 +1012,7 @@
    "label": "Key (rear seam 90\u00b0)",
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_351b1725cd25",
+   "mesh": "h_d3333169f9bd",
    "vol": 1209.6,
    "bbox": [
     -13.0,
@@ -1039,7 +1039,7 @@
    "label": "Key (rear seam 270\u00b0)",
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_f5f3a81adc8f",
+   "mesh": "h_a68bbff687d0",
    "vol": 1209.6,
    "bbox": [
     -13.0,
@@ -1066,7 +1066,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_7e767f3224ba",
+   "mesh": "h_49b5d9f25547",
    "vol": 75.7,
    "bbox": [
     146.374,
@@ -1093,7 +1093,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_1aeb35fe74a2",
+   "mesh": "h_ee4c76a9ddc0",
    "vol": 75.7,
    "bbox": [
     43.805,
@@ -1120,7 +1120,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_81e34cef18fd",
+   "mesh": "h_f619b7486e36",
    "vol": 75.7,
    "bbox": [
     -152.911,
@@ -1147,7 +1147,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_7972d322fc97",
+   "mesh": "h_b7d54a1da8dd",
    "vol": 75.7,
    "bbox": [
     -50.195,
@@ -1174,7 +1174,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_e567b9f5b13c",
+   "mesh": "h_ef7d80817ba1",
    "vol": 154.3,
    "bbox": [
     146.895,
@@ -1201,7 +1201,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_ecb07363f4fc",
+   "mesh": "h_3212abe91b90",
    "vol": 154.3,
    "bbox": [
     44.252,
@@ -1228,7 +1228,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_b1a7c2b3f339",
+   "mesh": "h_7b14c0e9bc1c",
    "vol": 154.3,
    "bbox": [
     -152.39,
@@ -1255,7 +1255,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_eca5988f8589",
+   "mesh": "h_77b006dd1407",
    "vol": 154.3,
    "bbox": [
     -49.748,
@@ -1282,8 +1282,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_027e78a7a131",
-   "vol": 197507.8,
+   "mesh": "h_daea463d3652",
+   "vol": 197505.4,
    "bbox": [
     190.4,
     -60.0,
@@ -1297,7 +1297,7 @@
     0.0,
     154.0
    ],
-   "tris": 588,
+   "tris": 596,
    "source": "post:0"
   },
   {
@@ -1306,8 +1306,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_703d7ec7d1cd",
-   "vol": 197507.8,
+   "mesh": "h_25d6e6dcac1c",
+   "vol": 197505.4,
    "bbox": [
     -207.4,
     -60.0,
@@ -1321,7 +1321,7 @@
     0.0,
     154.0
    ],
-   "tris": 588,
+   "tris": 596,
    "source": "post:1"
   },
   {
@@ -1330,7 +1330,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_a927da69bd6a",
+   "mesh": "h_d2478193d046",
    "vol": 166309.3,
    "bbox": [
     182.4,
@@ -1345,7 +1345,7 @@
     0.0,
     15.0
    ],
-   "tris": 140,
+   "tris": 154,
    "source": "skid:0"
   },
   {
@@ -1354,7 +1354,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_b10e9b42dc20",
+   "mesh": "h_d5d698fdac40",
    "vol": 166309.3,
    "bbox": [
     -218.4,
@@ -1369,7 +1369,7 @@
     0.0,
     15.0
    ],
-   "tris": 140,
+   "tris": 154,
    "source": "skid:1"
   },
   {
@@ -1378,7 +1378,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_377b443677d8",
+   "mesh": "h_a60c832a2503",
    "vol": 1764.2,
    "bbox": [
     182.4,
@@ -1402,7 +1402,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_57c5f137bff2",
+   "mesh": "h_89e5a106b5e6",
    "vol": 1764.2,
    "bbox": [
     -218.4,
@@ -1426,7 +1426,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_526e1262fc57",
+   "mesh": "h_827b57064236",
    "vol": 57951.2,
    "bbox": [
     0.15,
@@ -1450,7 +1450,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_9a8862d8b2e3",
+   "mesh": "h_e9fed1b993ec",
    "vol": 57951.2,
    "bbox": [
     -187.4,
@@ -1474,7 +1474,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_52e0ae5a06ca",
+   "mesh": "h_a3f3ffcea102",
    "vol": 57951.2,
    "bbox": [
     0.15,
@@ -1498,7 +1498,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_6f6b4b4a8225",
+   "mesh": "h_f8dec2b3e47e",
    "vol": 57951.2,
    "bbox": [
     -187.4,
@@ -1522,7 +1522,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_27bf7faca6bd",
+   "mesh": "h_41fca4f6109e",
    "vol": 6300.0,
    "bbox": [
     -20.0,
@@ -1546,7 +1546,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_228982328a5b",
+   "mesh": "h_45f616d52263",
    "vol": 6300.0,
    "bbox": [
     -20.0,
@@ -1570,7 +1570,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_ee050179997e",
+   "mesh": "h_68139e48803c",
    "vol": 21566.9,
    "bbox": [
     207.4,
@@ -1594,7 +1594,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_ff11ac49bdc6",
+   "mesh": "h_17cae0b63b50",
    "vol": 21566.9,
    "bbox": [
     -223.4,
@@ -1618,7 +1618,7 @@
    "label": null,
    "group": "stand",
    "pose": "HARDWARE",
-   "mesh": "h_f3c841ba84ae",
+   "mesh": "h_eb94a4d79378",
    "vol": 2236.1,
    "bbox": [
     178.4,
@@ -1642,7 +1642,7 @@
    "label": null,
    "group": "stand",
    "pose": "HARDWARE",
-   "mesh": "h_c7a2c418d116",
+   "mesh": "h_8d8a86e2825e",
    "vol": 2236.1,
    "bbox": [
     -223.4,
@@ -3244,14 +3244,14 @@
    "id": "contained_bezel",
    "kind": "containment",
    "text": "19 bezel instances are inside the design's own assembly module (assembly_group)",
-   "detail": "worst deviation 0.023%",
+   "detail": "worst deviation 0.013%",
    "pass": true
   },
   {
    "id": "overlap_bezel",
    "kind": "overlap",
    "text": "bezel: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 616218 mm3, union 616175 mm3, difference +0.007%",
+   "detail": "sum 616220 mm3, union 616179 mm3, difference +0.007%",
    "pass": true
   },
   {
@@ -3265,7 +3265,7 @@
    "id": "overlap_stand",
    "kind": "overlap",
    "text": "stand: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 1018701 mm3, union 1018703 mm3, difference -0.000%",
+   "detail": "sum 1018696 mm3, union 1018698 mm3, difference -0.000%",
    "pass": true
   },
   {
@@ -3335,5 +3335,964 @@
  "pack": "assembly.vpk.gz",
  "sources": {
   "scad_sha1": "689960db9836"
+ },
+ "disassembly": {
+  "title": "Taking it apart",
+  "stages": {
+   "bezel": "Bezel",
+   "fit": {
+    "title": "Fit kit and fixes after printing (optional)",
+    "kind": "post_print"
+   },
+   "rail": "Focal rail",
+   "stand": "Tilt stand",
+   "carry": "Carry mode",
+   "covers": "Covers off",
+   "standdown": "Tilt stand",
+   "bezeldown": "Bezel"
+  },
+  "steps": [
+   {
+    "id": "d_cover_r",
+    "stage": "covers",
+    "undo": "cover_r",
+    "title": "Unclip the back cover",
+    "text": "Release the cover's two latches (135\u00b0 / 315\u00b0) and lift it off the back face. The covers are what keep the sun off the lens while the bezel is carried: put them away clean.",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1",
+      "cover_r"
+     ],
+     "az": 38,
+     "el": 40,
+     "zoom": 1.0
+    },
+    "dur": 3.5,
+    "moves": [
+     {
+      "to": [
+       "cover_r"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         70
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_flip",
+    "stage": "covers",
+    "dur": 3,
+    "title": "Turn the bezel over, sun side up",
+    "text": "The front cover comes off from the sun side, so the bezel goes face up.",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1"
+     ],
+     "az": 38,
+     "el": 35,
+     "zoom": 1.0
+    },
+    "moves": [
+     {
+      "to": [
+       "@bezel"
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "pose": "bench",
+        "dp": [
+         0,
+         760,
+         0
+        ]
+       },
+       {
+        "t": 0.35,
+        "pose": "bench",
+        "dp": [
+         0,
+         760,
+         200
+        ]
+       },
+       {
+        "t": 0.7,
+        "pose": "flipped",
+        "dp": [
+         0,
+         760,
+         200
+        ]
+       },
+       {
+        "t": 1,
+        "pose": "flipped",
+        "dp": [
+         0,
+         760,
+         0
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "d_cover_f",
+    "stage": "covers",
+    "undo": "cover_f",
+    "title": "Unclip the front cover",
+    "text": "Release its two latch arms and lift the plug ring out of the lens window. The lens is exposed to the sun from here on: keep the bezel out of it.",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1",
+      "cover_f"
+     ],
+     "az": 38,
+     "el": 40,
+     "zoom": 1.0
+    },
+    "dur": 3.5,
+    "moves": [
+     {
+      "to": [
+       "cover_f"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         -70
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_flip_back",
+    "stage": "covers",
+    "dur": 3,
+    "title": "Turn it back over",
+    "text": "Back face up again for the rest of the work.",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1"
+     ],
+     "az": 38,
+     "el": 35,
+     "zoom": 1.0
+    },
+    "moves": [
+     {
+      "to": [
+       "@bezel"
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "pose": "flipped",
+        "dp": [
+         0,
+         760,
+         0
+        ]
+       },
+       {
+        "t": 0.35,
+        "pose": "flipped",
+        "dp": [
+         0,
+         760,
+         200
+        ]
+       },
+       {
+        "t": 0.7,
+        "pose": "bench",
+        "dp": [
+         0,
+         760,
+         200
+        ]
+       },
+       {
+        "t": 1,
+        "pose": "bench",
+        "dp": [
+         0,
+         760,
+         0
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "d_knobs",
+    "stage": "standdown",
+    "undo": "pivot",
+    "title": "Unscrew the knobs and pull the M8 bolts",
+    "text": "Back each knob off and slide its M8 bolt out through the post and the trunnion. The stand does not need the bezel on it to come apart.",
+    "camera": {
+     "focus": [
+      "post_0",
+      "post_1",
+      "knob_0",
+      "knob_1"
+     ],
+     "az": 62,
+     "el": 18,
+     "zoom": 1.5
+    },
+    "dur": 4.5,
+    "moves": [
+     {
+      "to": [
+       "bolt8_1",
+       "bolt8_0"
+      ],
+      "t": [
+       0.3,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "outx": 90
+       }
+      ],
+      "hideAfter": true
+     },
+     {
+      "to": [
+       "knob_1",
+       "knob_0"
+      ],
+      "t": [
+       0,
+       0.75
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "outx": 90
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_posts",
+    "stage": "standdown",
+    "undo": "posts",
+    "title": "Pull the lock pins and lift the posts out",
+    "text": "Each post is held in its skid by one square lock pin: pull the pin, lift the post.",
+    "camera": {
+     "focus": [
+      "skid_0",
+      "skid_1",
+      "post_0",
+      "post_1"
+     ],
+     "az": 30,
+     "el": 28,
+     "zoom": 1.0
+    },
+    "dur": 5,
+    "moves": [
+     {
+      "to": [
+       "post_1",
+       "post_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "dp": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "t": 0.45,
+        "dp": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         160
+        ]
+       }
+      ],
+      "hideAfter": true
+     },
+     {
+      "to": [
+       "lockpin_1",
+       "lockpin_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "dp": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "t": 0.45,
+        "dp": {
+         "outx": 70
+        }
+       },
+       {
+        "t": 1,
+        "dp": {
+         "outx": 70
+        }
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_ties",
+    "stage": "standdown",
+    "undo": "ties",
+    "title": "Take the ties off the skids",
+    "text": "Slide each tie up out of the skids' dovetail channels and part the two halves of each tie (the key between them comes out too).",
+    "camera": {
+     "focus": [
+      "skid_0",
+      "skid_1",
+      "tie_0",
+      "tie_1",
+      "tie_2",
+      "tie_3"
+     ],
+     "az": 25,
+     "el": 40,
+     "zoom": 1.0
+    },
+    "dur": 6,
+    "moves": [
+     {
+      "to": [
+       "tie_3",
+       "tie_2",
+       "tie_1",
+       "tie_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "dp": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "t": 0.6,
+        "dp": [
+         0,
+         0,
+         55
+        ]
+       },
+       {
+        "t": 1,
+        "dp": {
+         "outx": 60,
+         "dz": 55
+        }
+       }
+      ],
+      "hideAfter": true
+     },
+     {
+      "to": [
+       "tiekey_1",
+       "tiekey_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "dp": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "t": 0.5,
+        "dp": [
+         0,
+         0,
+         55
+        ]
+       },
+       {
+        "t": 0.7,
+        "dp": [
+         0,
+         0,
+         120
+        ]
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         120
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_skids",
+    "stage": "standdown",
+    "undo": "skids",
+    "title": "Put the skids away",
+    "text": "The skids are the base: nothing else is holding them.",
+    "camera": {
+     "focus": [
+      "skid_0",
+      "skid_1"
+     ],
+     "az": 25,
+     "el": 38,
+     "zoom": 1.0
+    },
+    "dur": 3,
+    "moves": [
+     {
+      "to": [
+       "skid_1",
+       "skid_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "outx": 90
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_bolts",
+    "stage": "bezeldown",
+    "undo": "bolts",
+    "title": "Take out the four bracket bolts",
+    "text": "Mode B: each M3 \u00d7 12 bolt comes up out of its bracket ear (the nut stays in the ring).",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1",
+      "rear_0",
+      "rear_1",
+      "trunA",
+      "trunB",
+      "tripod",
+      "railbkt"
+     ],
+     "az": 38,
+     "el": 50,
+     "zoom": 1.0
+    },
+    "dur": 3.5,
+    "moves": [
+     {
+      "to": [
+       "bolt_3",
+       "bolt_2",
+       "bolt_1",
+       "bolt_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "stagger": 0.1,
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         35
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_brackets",
+    "stage": "bezeldown",
+    "undo": "brackets",
+    "title": "Slide the four brackets off the dovetails",
+    "text": "Release each bracket's snap arm and slide it off along its dovetail: 270\u00b0 tripod boss, 0\u00b0 and 180\u00b0 trunnions, 90\u00b0 rail bracket.",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1",
+      "rear_0",
+      "rear_1",
+      "trunA",
+      "trunB",
+      "tripod",
+      "railbkt"
+     ],
+     "az": 38,
+     "el": 42,
+     "zoom": 1.0
+    },
+    "dur": 4.5,
+    "moves": [
+     {
+      "to": [
+       "tripod",
+       "trunB",
+       "railbkt",
+       "trunA"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "stagger": 0.1,
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "rot": {
+         "axis": [
+          0,
+          0,
+          1
+         ],
+         "deg": -25
+        }
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_screws",
+    "stage": "bezeldown",
+    "undo": "screws",
+    "title": "Take out the four ring screws",
+    "text": "Only if you fitted them after printing. They come out from the back face.",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1",
+      "rear_0",
+      "rear_1"
+     ],
+     "az": 30,
+     "el": 52,
+     "zoom": 1.0
+    },
+    "dur": 3.5,
+    "moves": [
+     {
+      "to": [
+       "scr_3",
+       "scr_2",
+       "scr_1",
+       "scr_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "stagger": 0.1,
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         40
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_rear",
+    "stage": "bezeldown",
+    "undo": [
+     "rear_lock",
+     "rear_snap",
+     "nuts"
+    ],
+    "title": "Open the rear ring",
+    "text": "Mode A: turn the two rear halves 12\u00b0 to unlock them and lift them straight off. Mode B: lift the rear halves off the 8 snap hooks, then press the nuts and keys out of them.",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1",
+      "rear_0",
+      "rear_1"
+     ],
+     "az": 38,
+     "el": 40,
+     "zoom": 1.0
+    },
+    "dur": 7.0,
+    "moves": [
+     {
+      "to": [
+       "key_r1",
+       "key_r0",
+       "nut_3",
+       "nut_2",
+       "nut_1",
+       "nut_0",
+       "rear_1",
+       "rear_0"
+      ],
+      "t": [
+       0.0,
+       0.5
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "dp": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         70
+        ]
+       }
+      ],
+      "hideAfter": true
+     },
+     {
+      "to": [
+       "rear_1",
+       "rear_0"
+      ],
+      "t": [
+       0.5,
+       1.0
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "dp": [
+         0,
+         0,
+         70
+        ]
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         70
+        ]
+       }
+      ],
+      "hideAfter": true
+     },
+     {
+      "to": [
+       "key_r1",
+       "key_r0",
+       "nut_3",
+       "nut_2",
+       "nut_1",
+       "nut_0"
+      ],
+      "t": [
+       0.5,
+       1.0
+      ],
+      "stagger": 0.1,
+      "keys": [
+       {
+        "t": 0,
+        "dp": [
+         0,
+         0,
+         70
+        ]
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         42
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_springs",
+    "stage": "bezeldown",
+    "undo": "springs",
+    "title": "Take the lens springs out",
+    "text": "Only if you fitted them: the strips sit on the land between the lens edge and the pocket wall.",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1",
+      "lens"
+     ],
+     "az": 38,
+     "el": 45,
+     "zoom": 1.0
+    },
+    "dur": 3.5,
+    "moves": [
+     {
+      "to": [
+       "spring_5",
+       "spring_4",
+       "spring_3",
+       "spring_2",
+       "spring_1",
+       "spring_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "stagger": 0.08,
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         40
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_lens",
+    "stage": "bezeldown",
+    "undo": "lens",
+    "title": "Lift the lens out",
+    "text": "The lens only rests on the contact land of the front ring: lift it straight up by its edge.",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1",
+      "lens"
+     ],
+     "az": 38,
+     "el": 35,
+     "zoom": 1.0
+    },
+    "dur": 3,
+    "moves": [
+     {
+      "to": [
+       "lens"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         90
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_front",
+    "stage": "bezeldown",
+    "undo": [
+     "front",
+     "keys_front"
+    ],
+    "title": "Separate the two front ring halves",
+    "text": "Mode B first takes the bowtie keys out of the 0\u00b0 / 180\u00b0 seams. The halves then slide apart.",
+    "camera": {
+     "focus": [
+      "front_0",
+      "front_1"
+     ],
+     "az": 20,
+     "el": 55,
+     "zoom": 1.0
+    },
+    "dur": 6.5,
+    "moves": [
+     {
+      "to": [
+       "key_f1",
+       "key_f0"
+      ],
+      "t": [
+       0.0,
+       0.461538
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         45
+        ]
+       }
+      ],
+      "hideAfter": true
+     },
+     {
+      "to": [
+       "front_1",
+       "front_0"
+      ],
+      "t": [
+       0.461538,
+       1.0
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "radial": 150
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   }
+  ]
  }
 }

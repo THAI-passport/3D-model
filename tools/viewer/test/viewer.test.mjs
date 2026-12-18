@@ -9,7 +9,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { V, Q, ease, poseId, poseApply, poseMul, poseLerp, evalKeys, compile, evalState, stepAt, groupPose, expandOps, drillTip, opsAt } from '../js/anim.js';
+import { V, Q, ease, poseId, poseApply, poseMul, poseLerp, evalKeys, compile, endState, evalState, stepAt, groupPose, expandOps, drillTip, opsAt } from '../js/anim.js';
 import { compileExpr, num, fillText } from '../js/core/expr.js';
 import { parsePack, readPackStream, meshVolume } from '../js/core/pack.js';
 
@@ -253,6 +253,86 @@ if (!have) {
       assert.equal(tl.steps.length, man.steps.length - Object.keys(opt).length);
       for (let n = 0; n <= 100; n++) for (const s of Object.values(evalState(tl, (tl.total * n) / 100).inst)) assert.ok(finitePose(s.pose));
     });
+
+    if (man.disassembly) {
+      const asmTl = compile(man);
+      const disTl = (m = man, opt = {}) => compile(m, { optional: opt, steps: m.disassembly.steps, initial: endState(compile(m, { optional: opt })) });
+      const asmStep = (id) => asmTl.steps.find((s) => s.id === id);
+      const same = (a, b) => Math.max(...a.p.map((v, i) => Math.abs(v - b.p[i])), ...a.q.map((v, i) => Math.abs(Math.abs(a.q[0] * b.q[0] + a.q[1] * b.q[1] + a.q[2] * b.q[2] + a.q[3] * b.q[3]) - 1) + 0 * i));
+      // Largest deviation between a part's pose while being taken out and its pose while it was put in, played backwards.
+      const reversalError = (m) => {
+        const aTl = compile(m), dTl = disTl(m);
+        let worst = 0, checked = 0;
+        for (const d of dTl.steps) {
+          const ref = m.disassembly.steps.find((x) => x.id === d.id).undo;
+          if (typeof ref !== 'string') continue;                    // several undone steps are sub-windows: covered by the end-state test
+          const a = aTl.steps.find((x) => x.id === ref);
+          for (const id of d.targets) {
+            for (const u of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+              const pa = evalState(aTl, a.t0 + u * a.dur).inst[id].pose;
+              const pd = evalState(dTl, d.t0 + (1 - u) * d.dur).inst[id].pose;
+              worst = Math.max(worst, same(pa, pd)); checked++;
+            }
+          }
+        }
+        return { worst, checked };
+      };
+
+      test(`[${mk}] disassembly: contiguous steps, finite poses, ids unique and shared with the assembly only for undo`, () => {
+        const tl = disTl();
+        let t = 0;
+        for (const s of tl.steps) { near(s.t0, t); assert.ok(s.dur > 0); t = s.t1; }
+        near(tl.total, t);
+        assert.ok(tl.steps.length > 0);
+        const ids = man.disassembly.steps.map((s) => s.id);
+        assert.equal(new Set(ids).size, ids.length);
+        for (const id of ids) assert.ok(!man.steps.some((s) => s.id === id), `${id} is also an assembly step id`);
+        for (let n = 0; n <= 400; n++) {
+          const st = evalState(tl, (tl.total * n) / 400);
+          for (const [id, s] of Object.entries(st.inst)) assert.ok(finitePose(s.pose), `${id} not finite`);
+          for (const [g, p] of Object.entries(st.group)) assert.ok(finitePose(p), `group ${g} not finite`);
+        }
+      });
+
+      test(`[${mk}] disassembly: starts exactly where the assembly ends, and ends with every part taken away`, () => {
+        const tl = disTl();
+        const end = evalState(asmTl, asmTl.total), start = evalState(tl, 0);
+        for (const [id, s] of Object.entries(end.inst)) {
+          assert.equal(!!start.inst[id].visible, !!s.visible, `${id}: visible at the start of the disassembly != at the end of the assembly`);
+          if (s.visible) near(same(start.inst[id].pose, s.pose), 0, 1e-9);
+        }
+        for (const [g, p] of Object.entries(end.group)) near(same(start.group[g], p), 0, 1e-9);
+        const gone = evalState(tl, tl.total);
+        const left = Object.entries(gone.inst).filter(([, s]) => s.visible).map(([id]) => id);
+        assert.deepEqual(left, [], `still visible after the last step: ${left}`);
+      });
+
+      test(`[${mk}] disassembly: a part moves back along the path it was put in on (invariant, with a positive control)`, () => {
+        const { worst, checked } = reversalError(man);
+        assert.ok(checked > 20, `only ${checked} samples checked`);
+        assert.ok(worst < 1e-6, `reversal differs from the assembly by ${worst}`);
+        // positive control: damage one assembly key; the same check must now fail
+        const bad = JSON.parse(JSON.stringify(man));
+        const undone = man.disassembly.steps.find((d) => typeof d.undo === 'string').undo;      // the disassembly keeps the OLD path of this step
+        const holder = bad.steps.find((s) => s.id === undone).moves.map((m) => m.from || (m.keys || []).find((k) => k.dp)).find((k) => k && k.dp);
+        holder.dp = holder.dp.map((v) => v + 5);
+        const r = reversalError(bad);
+        assert.ok(r.worst > 1, `positive control not detected (worst ${r.worst})`);
+      });
+
+      test(`[${mk}] disassembly: an optional step left out of the assembly is not taken apart`, () => {
+        const opt = Object.fromEntries(man.steps.filter((s) => s.optional).map((s) => [s.id, false]));
+        const tl = disTl(man, opt);
+        for (const u of man.disassembly.steps) {
+          if (!u.undo) continue;
+          const refs = [].concat(u.undo);
+          if (refs.every((r) => opt[r] === false)) assert.ok(!tl.steps.some((s) => s.id === u.id), `${u.id} should have been skipped`);
+        }
+        assert.ok(tl.steps.length < disTl().steps.length);
+        assert.ok(!tl.steps.some((s) => s.id === 'd_springs'));
+        for (let n = 0; n <= 100; n++) for (const s of Object.values(evalState(tl, (tl.total * n) / 100).inst)) assert.ok(finitePose(s.pose));
+      });
+    }
 
     test(`[${mk}] parts that start in the CAD pose end every own move at identity`, () => {
       const tl = compile(man);

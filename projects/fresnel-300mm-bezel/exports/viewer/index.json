@@ -31,5 +31,5 @@
   "Rings are drawn with the 4 ring-screw holes (ring_screws = true) so the optional screws have somewhere to go; the printed plates are the default rings without them."
  ],
  "auto": false,
- "build": "6815fc2ca485"
+ "build": "82cb6ab10279"
 }

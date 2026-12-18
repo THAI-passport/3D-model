@@ -3,7 +3,7 @@
 import * as THREE from '../three.js';
 import { geometryOf } from '../stage.js';
 import { loadPack, meshById, hasMesh } from '../core/data.js';
-import { compile, evalState, camAt, poseId, V, Q, poseApply, poseMul, stepAt, opsAt } from '../anim.js';
+import { compile, endState, evalState, camAt, poseId, V, Q, poseApply, poseMul, stepAt, opsAt } from '../anim.js';
 
 const HIGHLIGHT = new THREE.Color(0x3b82f6);
 const HOLE = new THREE.MeshBasicMaterial({ color: 0x07090c, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -20,6 +20,7 @@ export class AssemblyView {
     this.root = new THREE.Group();
     this.root.visible = false;
     stage.scene.add(this.root);
+    this.seq = 'assembly';            // 'assembly' | 'disassembly' (manifest.disassembly, when the spec has one)
     this.opts = { xray: false, ghost: true, explode: 0, edges: true, section: { on: false, axis: 'x', pos: 0 }, optional: {}, vars: {} };
     this.objs = new Map();
     this.groups = new Map();
@@ -93,9 +94,11 @@ export class AssemblyView {
   // ---- timeline ----------------------------------------------------------------------------------------------------------------
   recompile() {
     const keepId = this.tl && this.tl.steps[stepAt(this.tl, this.T)]?.id;
-    this.tl = compile(this.m, { optional: this.opts.optional });
+    const asm = compile(this.m, { optional: this.opts.optional });
+    this.asmTl = asm;
+    // explode offsets always come from the assembly: a part's "from" offset is where it sits when pulled apart
     this.explodeOff = new Map();
-    for (const [id, motions] of this.tl.tracks) {
+    for (const [id, motions] of asm.tracks) {
       const k0 = motions[0].keys[0];
       let d = k0.dp.slice();
       if (V.len(d) < 1) {
@@ -105,12 +108,33 @@ export class AssemblyView {
       }
       this.explodeOff.set(id, d);
     }
+    // the disassembly starts from the state the assembly ends in (parts visible, groups posed), then plays its own steps
+    this.tl = this.seq === 'disassembly' && this.m.disassembly
+      ? compile(this.m, { optional: this.opts.optional, steps: this.m.disassembly.steps, initial: endState(asm) })
+      : asm;
+    if (this.tl !== asm) {
+      // holes drilled during the assembly are still in the parts when it is taken apart: replay them as finished
+      const ghostStep = { t0: -2, t1: -1, id: '' };
+      const done = asm.ops.filter((o) => o.type === 'drill').map((o) => ({ ...o, step: ghostStep, t0: -2, t1: -1 }));
+      this.tl.ops = [...done, ...this.tl.ops];
+    }
     this.cams = this.tl.steps.map((s) => this.stepCamera(s));
     this.buildOps();
     const i = keepId ? this.tl.steps.findIndex((s) => s.id === keepId) : -1;
     this.T = Math.min(this.T, this.tl.total);
     if (i >= 0) this.T = Math.min(Math.max(this.T, this.tl.steps[i].t0), this.tl.steps[i].t1 - 1e-6);
     this.apply();
+  }
+
+  /** switch between the assembly and the disassembly sequence (the timeline is rebuilt; playback starts at step 1) */
+  setSequence(seq) {
+    if (seq === 'disassembly' && !this.m.disassembly) seq = 'assembly';
+    if (seq === this.seq && this.tl) return;
+    this.seq = seq;
+    this.tl = null;
+    this.T = 0;
+    this.selected = null;
+    this.recompile();
   }
 
   refreshCams() { this.cams = this.tl.steps.map((s) => this.stepCamera(s)); }

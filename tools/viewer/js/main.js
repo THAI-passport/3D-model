@@ -17,6 +17,7 @@ const S = {
   playing: false, printing: false, speed: 1, selInst: null, pkg: null, plate: 'all',
   t0: performance.now(), marks: {},
 };
+const isAsm = (v) => v === 'assembly' || v === 'disassembly';      // the two sequences share one view and one UI
 const mark = (k) => { if (!(k in S.marks)) S.marks[k] = Math.round(performance.now() - S.t0); };
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -51,10 +52,10 @@ async function boot() {
   $('#scrim').addEventListener('click', () => setDrawer(false));
   S.stage.onFrame = frame;
   S.stage.onRender = drawLabels;
-  S.stage.onUserCamera = () => { const a = cur()?.asm; if (a && a.autoCam && S.view === 'assembly') { a.autoCam = false; S.asmUI?.syncTools(); } };
+  S.stage.onUserCamera = () => { const a = cur()?.asm; if (a && a.autoCam && isAsm(S.view)) { a.autoCam = false; S.asmUI?.syncTools(); } };
   bindPointer();
   let rz = 0;
-  new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { const a = cur()?.asm; if (a?.tl) { a.refreshCams(); if (S.view === 'assembly' && a.autoCam) a.applyCamera(); } }, 120); }).observe($('#stage'));
+  new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { const a = cur()?.asm; if (a?.tl) { a.refreshCams(); if (isAsm(S.view) && a.autoCam) a.applyCamera(); } }, 120); }).observe($('#stage'));
   window.addEventListener('keydown', onKey);
   window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== S.lastHash) applyHash(); });
   await applyHash(true);
@@ -67,7 +68,7 @@ async function applyHash(first) {
   const p = new URLSearchParams(location.hash.slice(1));
   const keys = Object.keys(S.index.modes);
   const mode = keys.includes(p.get('m')) ? p.get('m') : S.mode || keys[0];
-  const view = ['assembly', 'plates', 'checks'].includes(p.get('v')) ? p.get('v') : S.view || 'assembly';
+  const view = ['assembly', 'disassembly', 'plates', 'checks'].includes(p.get('v')) ? p.get('v') : S.view || 'assembly';
   S.pkg = p.get('pk') || S.pkg;
   S.plate = p.get('pl') ? (p.get('pl') === 'all' ? 'all' : +p.get('pl') || 'all') : S.plate;
   await setMode(mode, view, { step: p.get('s'), first });
@@ -114,11 +115,12 @@ async function setMode(k, view = S.view || 'assembly', { step = null, first = fa
       return;
     }
     const prev = cur();
-    const keepStep = prev?.asm && S.view === 'assembly' ? prev.asm.step?.id : null;
+    const keepStep = prev?.asm && isAsm(S.view) ? prev.asm.step?.id : null;
     if (prev) { prev.asm?.setActive(false); prev.plv?.setActive(false); }
     S.mode = k;
     $$('#modeSeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === k)));
     S.view = null;
+    $$('[data-view=disassembly]').forEach((b) => { b.hidden = !d.man?.disassembly; });
     step = step || keepStep;
     if (d.asm) {
       d.asm.opts = { ...d.asm.opts, ...(prev?.asm ? { xray: prev.asm.opts.xray, ghost: prev.asm.opts.ghost, edges: prev.asm.opts.edges, vars: prev.asm.opts.vars } : {}) };
@@ -128,9 +130,10 @@ async function setMode(k, view = S.view || 'assembly', { step = null, first = fa
     overlay(null);
     if (first) setTimeout(prefetchOthers, 1500);
   }
+  if (view === 'disassembly' && !cur().man?.disassembly) view = 'assembly';
   if (!cur().man && view !== 'plates' && view !== 'checks') view = 'plates';
   await setView(view, true);
-  if (step && S.view === 'assembly') {
+  if (step && isAsm(S.view)) {
     const a = cur().asm, i = a.tl.steps.findIndex((s) => s.id === step);
     if (i >= 0) { a.seekStep(i); a.applyCamera(); S.asmUI.update(true); }
   }
@@ -150,11 +153,12 @@ async function setView(v, force) {
   setDrawer(false);
   document.body.dataset.view = v;
   $$('[data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === v)));
-  d.asm?.setActive(v === 'assembly');
+  if (isAsm(v) && d.asm) { if (d.asm.seq !== v) S.selInst = null; d.asm.setSequence(v); }
+  d.asm?.setActive(isAsm(v));
   d.plv.setActive(v === 'plates');
   $('#checksView').hidden = v !== 'checks';
   $('#labels').replaceChildren();
-  if (v === 'assembly') {
+  if (isAsm(v)) {
     S.asmUI = new AssemblyUI(ctx(), d.asm, d.man);
     S.asmUI.mount();
     d.asm.apply();
@@ -207,7 +211,7 @@ function ctx() {
 function writeHash() {
   const p = new URLSearchParams({ v: S.view, m: S.mode });
   const a = cur()?.asm;
-  if (S.view === 'assembly' && a?.step) p.set('s', a.step.id);
+  if (isAsm(S.view) && a?.step) p.set('s', a.step.id);
   if (S.view === 'plates') { p.set('pk', S.pkg); p.set('pl', S.plate); }
   S.lastHash = p.toString();
   if (location.hash.slice(1) !== S.lastHash) history.replaceState(null, '', '#' + S.lastHash);
@@ -219,7 +223,7 @@ function writeHash() {
 function frame(dt) {
   const d = cur();
   if (!d) return false;
-  if (S.view === 'assembly' && S.playing && d.asm) {
+  if (isAsm(S.view) && S.playing && d.asm) {
     const a = d.asm;
     a.setT(a.T + dt * S.speed);
     if (a.T >= a.total - 1e-6) { S.playing = false; setPlaying('play', false); }
@@ -243,7 +247,7 @@ function togglePlay() {
     S.printing = !S.printing;
     if (S.printing && (d.plv.layerMM == null || d.plv.layerMM >= d.plv.maxZ)) d.plv.setLayerMM(0);
     S.plUI.sync();
-  } else if (S.view === 'assembly') {
+  } else if (isAsm(S.view)) {
     const a = d.asm;
     if (!S.playing && a.T >= a.total - 1e-3) a.seekStep(0);
     S.playing = !S.playing;
@@ -259,7 +263,7 @@ function togglePlay() {
 function drawLabels() {
   const host = $('#labels');
   const a = cur()?.asm;
-  const ls = S.view === 'assembly' && a ? a.screenLabels() : [];
+  const ls = isAsm(S.view) && a ? a.screenLabels() : [];
   while (host.children.length > ls.length) host.lastChild.remove();
   ls.forEach((l, i) => {
     let el = host.children[i];
@@ -279,7 +283,7 @@ function bindPointer() {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) { down = null; return; }
     down = null;
     const d = cur();
-    if (S.view === 'assembly') { S.selInst = d.asm.pick(ndc(e)); d.asm.select(S.selInst); S.asmUI.update(true); }
+    if (isAsm(S.view)) { S.selInst = d.asm.pick(ndc(e)); d.asm.select(S.selInst); S.asmUI.update(true); }
     else if (S.view === 'plates') { const o = d.plv.pick(ndc(e)); if (o) S.plUI.select(o); else { d.plv.select(null); S.plUI.buildRight(); } }
   });
   cv.addEventListener('pointermove', (e) => {
@@ -291,7 +295,7 @@ function bindPointer() {
       pending = false;
       const tip = $('#tip'), d = cur();
       let text = null;
-      if (S.view === 'assembly' && d?.asm) {
+      if (isAsm(S.view) && d?.asm) {
         const id = d.asm.pick(ndc(ev));
         if (id) { const i = d.asm.instById.get(id), p = d.man.parts[i.part]; text = (i.label || p?.title || i.part) + (p?.kind === 'hardware' ? ' · buy' : ''); }
       } else if (S.view === 'plates' && d?.plv) {
@@ -311,13 +315,13 @@ function onKey(e) {
   if (!d) return;
   const onControl = e.target.matches('button, select, input, [role=slider]');
   if (k === ' ' && !onControl) { e.preventDefault(); togglePlay(); }
-  else if (k === 'arrowright' && S.view === 'assembly' && !e.target.matches('input, select')) S.asmUI.stepBy(1);
-  else if (k === 'arrowleft' && S.view === 'assembly' && !e.target.matches('input, select')) S.asmUI.stepBy(-1);
-  else if (k === '1') setView(d.man ? 'assembly' : 'plates'); else if (k === '2') setView('plates'); else if (k === '3') setView('checks');
+  else if (k === 'arrowright' && isAsm(S.view) && !e.target.matches('input, select')) S.asmUI.stepBy(1);
+  else if (k === 'arrowleft' && isAsm(S.view) && !e.target.matches('input, select')) S.asmUI.stepBy(-1);
+  else if (/^[1-4]$/.test(k)) { const tab = $$('nav.tabs [data-view]').filter((b) => !b.hidden)[+k - 1]; if (tab && (d.man || tab.dataset.view !== 'assembly')) setView(tab.dataset.view); }
   else if (/^[a-f]$/.test(k) && k !== 'e' && S.index.modes[k.toUpperCase()]) setMode(k.toUpperCase(), S.view);
-  else if (k === 'x' && S.view === 'assembly') { d.asm.setOption('xray', !d.asm.opts.xray); S.asmUI.syncTools(); }
-  else if (k === 'g' && S.view === 'assembly') { d.asm.setOption('ghost', !d.asm.opts.ghost); S.asmUI.syncTools(); }
-  else if (k === 'e' && S.view === 'assembly') { d.asm.setOption('explode', d.asm.opts.explode > 0 ? 0 : 1); S.asmUI.syncTools(); }
+  else if (k === 'x' && isAsm(S.view)) { d.asm.setOption('xray', !d.asm.opts.xray); S.asmUI.syncTools(); }
+  else if (k === 'g' && isAsm(S.view)) { d.asm.setOption('ghost', !d.asm.opts.ghost); S.asmUI.syncTools(); }
+  else if (k === 'e' && isAsm(S.view)) { d.asm.setOption('explode', d.asm.opts.explode > 0 ? 0 : 1); S.asmUI.syncTools(); }
   else if (k === 's') screenshot();
   else if (k === 'escape') { closePopover(); setDrawer(false); }
   else if (e.key === '?') $('#help').showModal();
@@ -326,7 +330,7 @@ function onKey(e) {
 function screenshot() {
   const url = S.stage.snapshot();
   const a = cur()?.asm;
-  const el = h('a', { href: url, download: `${S.index.project}-${S.mode}-${S.view}${S.view === 'assembly' && a?.step ? '-' + a.step.id : ''}.png` });
+  const el = h('a', { href: url, download: `${S.index.project}-${S.mode}-${S.view}${isAsm(S.view) && a?.step ? '-' + a.step.id : ''}.png` });
   document.body.append(el); el.click(); el.remove();
   toast('Picture saved');
 }

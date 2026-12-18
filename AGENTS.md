@@ -76,7 +76,9 @@ Interactive page for parts-on-plates (from the packaged 3MFs) and the animated a
 changes parts, plates or the assembly needs the viewer data rebuilt and committed with it. Derived poses (parts the design never places) are
 labelled illustrative and gated by an overlap check with a positive control; the viewer must never imply a print or fit test. Fresnel
 project notes: `projects/fresnel-300mm-bezel/docs/VIEWER_ASSEMBLY.md`. To add a model or write assembly / post-print steps, read
-`tools/viewer/AGENTS.md` first (`tools/build_viewer.py projects/<p> --init` scaffolds the spec; the schema validates it). Any change under
+`tools/viewer/AGENTS.md` first (`tools/build_viewer.py projects/<p> --init` scaffolds the spec; the schema validates it). Every project with an
+assembly should also have a `disassembly` block (a step with `undo: "<assembly step>"` is reversed automatically; see docs/VIEWER.md 3.5): when
+you add or change an assembly step, add or check its disassembly step in the same change. Any change under
 `tools/viewer/js/` needs `tools/viewer/bundle.sh` re-run and `dist/` committed (a test fails on a stale bundle).
 
 ## Open TODO briefs

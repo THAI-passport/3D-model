@@ -46,6 +46,14 @@ docs/VIEWER.md section 3, and validate it in `validate_spec`.
   `at` is where the bit starts cutting measured back along `axis`; `surface` is how far along the axis the part's face is (the hole
   is drawn from there); `depth` is how far the tip goes. Labels take `{expr}`. A part added after printing is an ordinary instance
   moved in a `post_print` step; a note pinned to the model is `{ "type": "callout", "at": [...], "text": "..." }`.
+* **Disassembly** (`"disassembly": { "steps": [...] }`, docs/VIEWER.md 3.5). Write it after the assembly is right. Reversible steps are one
+  line each: `{ "id": "d_x", "stage": "...", "undo": "<assembly step id>", "title": "Take X out", "text": "..." }`; the builder reverses the
+  moves, so the part leaves along the path it came in on. List the steps in the order a person would really take it apart (usually the
+  assembly order backwards, but a part that is in the way may force another order: check the clearance). Things that were never a move
+  (turning the model over, setting a sub-assembly aside) are authored steps with `moves` and their own `camera`. Steps you cannot undo
+  (tools and jigs that were hidden afterwards, drilling) simply have no disassembly step. Use `modes` only on authored steps; `undo` refs
+  that do not exist in a mode, or whose parts are not on the model at the end (optional steps off), are skipped. Use `undo: [a, b]` to
+  take two assembly steps out in one step.
 * Sliders: a `controls` entry drives one pose variable (e.g. a tilt angle). `live_in` = steps where it acts in place; elsewhere it
   first jumps to the end of `seek`.
 
@@ -82,6 +90,8 @@ the DOM so node can test them.
   the card in `ui/assembly.js`, the schema (`$defs/op`), the op-type check in `validate_spec`, a node test. Keep it generic.
 * **New pose chain entry:** `groupPose` in `anim.js` and the schema `$defs/chainOp`; prove it with a test against the design's own
   transform (see the `poses:` test).
+* **A new timeline** (another sequence like the disassembly): `compile(man, { steps, initial })` already takes any step list and a start
+  state; add the list to the spec, the schema and `validate_spec`, the manifest, a tab in `index.html`, and `setSequence` in `views/assembly.js`.
 * **New spec key:** schema + `validate_spec` + docs/VIEWER.md section 3 + manifest (written by `main()` in build_viewer.py).
 
 ## 6. Rules that keep it fast (docs/VIEWER.md "Performance" has the numbers)
