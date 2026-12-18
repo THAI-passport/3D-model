@@ -19,7 +19,7 @@ Prompt and requirements: `spec.md`.
 - `print_a2l_brim.3mf` — 7 plates (~29.4 h) with room for a 5 mm brim round every part (recommended for the PETG half rings). `print_a2l_roomy.3mf` — 7 plates (~29.5 h), >= 9.5 mm margin.
   Single-part 3MFs too. `plate_1-3.3mf` are the old hand layouts, kept for reference only: plate 2 is ~8.7 h, so do not use them.
 - Layouts come from `AUTOPACK` in `build.conf`; method and limits: `../../docs/PLATE_PACKING.md`; open work: `docs/TODO_OPUS_PRINT_TIME.md`
-  (your Dec 17 answers and what was done) and `docs/TODO_OPUS_PLATES.md`. **Not verified:** opening these 3MFs in the Studio GUI, slicing them, printing.
+  (your Dec 17 answers and what was done), `docs/TODO_OPUS_PLATES.md` and `docs/TODO_LENS_COVERS_BOTH_SIDES.md` (rear cover, not designed yet). **Not verified:** opening these 3MFs in the Studio GUI, slicing them, printing.
 - The 3MFs carry "Generic PETG @BBL A2L" and "0.20mm Standard @BBL A2L" with **supports off**. Turn supports on per object only, never globally:
   no Mode A part needs them (support scan in every build). Mode B front half rings need support under the skirt-groove lip (`docs/AUDIT_AND_BOM.md` section 7).
 - Slicer (PETG): 0.4 mm nozzle, 0.20 mm layers, walls/infill per part as set in the 3MF (lean profile: 2-3 walls, 6 % gyroid on the big parts, 15 % on boss/trunnion/bracket), nozzle 255 °C (preset),
