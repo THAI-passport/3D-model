@@ -1,0 +1,160 @@
+// plates.js - the plates view: every object of a package's plate(s) at its exact 3MF position on a 330 x 320 bed, with layer simulation.
+import * as THREE from 'three';
+import { loadGeometry } from './stage.js';
+
+const SEL = new THREE.Color(0x2a6fb8);
+
+function labelSprite(text, size = 26) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const g = c.getContext('2d');
+  g.font = `600 ${size * 1.6}px system-ui, sans-serif`;
+  g.fillStyle = '#cfd6de';
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(text, 6, 32);
+  const t = new THREE.CanvasTexture(c);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
+  s.scale.set(70, 17.5, 1);
+  s.center.set(0, 0.5);
+  return s;
+}
+
+export class PlatesView {
+  constructor(stage, platesDoc, manifest, base) {
+    this.stage = stage;
+    this.doc = platesDoc;
+    this.m = manifest;
+    this.base = base;
+    this.bed = platesDoc.bed;
+    this.root = new THREE.Group();
+    this.root.visible = false;
+    stage.scene.add(this.root);
+    this.items = [];
+    this.clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e6);
+    this.layerMM = null;
+    this.selected = null;
+    this.hovered = null;
+  }
+
+  setActive(on) {
+    this.root.visible = on;
+    if (on) this.applyClip(); else this.stage.setClip([]);
+    this.stage.invalidate();
+  }
+
+  dispose() { this.clear(); this.stage.scene.remove(this.root); }
+
+  clear() {
+    while (this.root.children.length) {
+      const c = this.root.children[0];
+      this.root.remove(c);
+      c.traverse((o) => { if (o.material && !o.userData.shared) { (o.material.map || null)?.dispose?.(); o.material.dispose?.(); } });
+    }
+    this.items = [];
+  }
+
+  /** @param plateSel 1-based plate number, or 'all' */
+  async show(pkgId, plateSel) {
+    const pkg = this.doc.packages.find((p) => p.id === pkgId);
+    this.pkg = pkg;
+    this.plateSel = plateSel;
+    this.clear();
+    const [bw, bh] = this.bed;
+    const plates = plateSel === 'all' ? pkg.plates : [pkg.plates[plateSel - 1]];
+    const cols = plateSel === 'all' ? Math.ceil(Math.sqrt(pkg.plates.length)) : 1;
+    this.plateOrigins = [];
+    this.maxZ = 0;
+    const jobs = [];
+    plates.forEach((pl, k) => {
+      const ox = plateSel === 'all' ? (k % cols) * 1.2 * bw : 0;
+      const oy = plateSel === 'all' ? -Math.floor(k / cols) * 1.2 * bh : 0;
+      this.plateOrigins.push([ox, oy]);
+      this.root.add(this.bedObject(ox, oy, pl, plateSel === 'all'));
+      pl.items.forEach((it, idx) => {
+        jobs.push(loadGeometry(this.base + '/' + it.mesh).then(({ geo, edges }) => {
+          const part = this.m.parts[it.part] || { title: it.part, color: '#bbbbbb', kind: 'printed', role: '' };
+          const mat = new THREE.MeshStandardMaterial({ color: part.color, roughness: 0.6, metalness: 0.04, flatShading: true, side: THREE.DoubleSide, clippingPlanes: [this.clip], emissive: SEL.clone(), emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+          const mesh = new THREE.Mesh(geo, mat);
+          const m = it.m;
+          // 3MF row-vector transform v' = v.M + t -> column matrix [m0 m3 m6 tx; m1 m4 m7 ty; m2 m5 m8 tz]
+          mesh.matrixAutoUpdate = false;
+          mesh.matrix.set(m[0], m[3], m[6], m[9] + it.at[0] + ox, m[1], m[4], m[7], m[10] + it.at[1] + oy, m[2], m[5], m[8], m[11], 0, 0, 0, 1);
+          mesh.matrixWorldNeedsUpdate = true;
+          const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x0a0c0e, transparent: true, opacity: 0.4, clippingPlanes: [this.clip] }));
+          lines.matrixAutoUpdate = false;
+          lines.matrix.copy(mesh.matrix);
+          mesh.userData = { plate: pl.n, idx, item: it, part: it.part };
+          this.root.add(mesh, lines);
+          this.items.push({ mesh, lines, mat, it, plate: pl.n, part });
+          this.maxZ = Math.max(this.maxZ, it.bbox[5]);
+        }));
+      });
+    });
+    await Promise.all(jobs);
+    this.root.updateMatrixWorld(true);
+    this.applyClip();
+    this.stage.invalidate();
+    return this.view();
+  }
+
+  bedObject(ox, oy, pl, withLabel) {
+    const [bw, bh] = this.bed;
+    const g = new THREE.Group();
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ color: 0x2b3036, transparent: true, opacity: 0.92, depthWrite: false }));
+    plane.position.set(ox + bw / 2, oy + bh / 2, -0.3);
+    plane.userData.shared = false;
+    g.add(plane);
+    const pts = [];
+    for (let x = 0; x <= bw; x += 10) pts.push(ox + x, oy, -0.2, ox + x, oy + bh, -0.2);
+    for (let y = 0; y <= bh; y += 10) pts.push(ox, oy + y, -0.2, ox + bw, oy + y, -0.2);
+    const gg = new THREE.BufferGeometry();
+    gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    g.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x3d444c, transparent: true, opacity: 0.5 })));
+    const tight = pl.margin != null && pl.margin < 3;
+    const b = new THREE.BufferGeometry();
+    b.setAttribute('position', new THREE.Float32BufferAttribute([ox, oy, 0, ox + bw, oy, 0, ox + bw, oy + bh, 0, ox, oy + bh, 0], 3));
+    g.add(new THREE.LineLoop(b, new THREE.LineBasicMaterial({ color: tight ? 0xf0b429 : 0x8d98a5 })));
+    if (withLabel) {
+      const s = labelSprite(`Plate ${pl.n}${pl.hours != null ? '  ' + pl.hours + ' h' : ''}`);
+      s.position.set(ox + 2, oy + bh + 12, 0);
+      g.add(s);
+    }
+    return g;
+  }
+
+  /** default camera: looking down at everything on show */
+  view(tilt = 90) {
+    const [bw, bh] = this.bed;
+    const xs = this.plateOrigins.map((o) => o[0]), ys = this.plateOrigins.map((o) => o[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs) + bw, y0 = Math.min(...ys), y1 = Math.max(...ys) + bh;
+    const w = x1 - x0, h = y1 - y0;
+    const aspect = this.stage.camera.aspect || 1.5;
+    const fov = (this.stage.camera.fov * Math.PI) / 180;
+    const dist = Math.max(h / 2 / Math.tan(fov / 2), w / 2 / Math.tan(fov / 2) / aspect) * 1.12;
+    return { target: [(x0 + x1) / 2, (y0 + y1) / 2, 0], az: 0, el: tilt, dist };
+  }
+
+  // ---- layers ------------------------------------------------------------------------------------------------------------------
+  setLayerMM(z) { this.layerMM = z; this.applyClip(); }
+  applyClip() {
+    if (this.layerMM == null) { this.clip.constant = 1e6; } else this.clip.constant = this.layerMM;
+    if (this.root.visible) this.stage.setClip([]);
+    this.stage.invalidate();
+  }
+
+  // ---- picking -----------------------------------------------------------------------------------------------------------------
+  pick(ndc) {
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), this.stage.camera);
+    const hit = rc.intersectObjects(this.items.map((i) => i.mesh), false)[0];
+    return hit ? this.items.find((i) => i.mesh === hit.object) : null;
+  }
+
+  highlight(obj, hover = false) {
+    for (const i of this.items) i.mat.emissiveIntensity = i === this.selected ? 0.5 : i === obj ? 0.28 : 0;
+    this.stage.invalidate();
+  }
+  select(obj) { this.selected = obj; this.highlight(obj); }
+
+  byKey(plate, idx) { return this.items.find((i) => i.plate === plate && i.mesh.userData.idx === idx); }
+}

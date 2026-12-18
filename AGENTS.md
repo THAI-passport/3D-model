@@ -42,6 +42,9 @@ tools/                      generic helpers, project-independent
   pack_parts.py             nest many parts (x counts) onto as few plates as possible -> plate_NN.stl + plates.txt + layout.png (docs/PLATE_PACKING.md)
   test_pack_parts.py        packer self-test with positive controls (overlap, margin); run by the fresnel project's verify/run_all.sh
   test_overhang_scan.py     support-scan self-test: known-good shapes and positive controls (cantilever, island, plain counterbore)
+  build_viewer.py           data for the web viewer: 3MF plates + per-instance meshes + gates -> projects/<p>/exports/viewer/ (docs/VIEWER.md)
+  viewer.sh                 serve the repo on 127.0.0.1 and print the viewer URL (tools/viewer.sh <project>)
+  viewer/                   the web viewer engine (three.js vendored, no build step): assembly animation, print plates, checks; test/ = node tests
   selftest.sh               whole-toolchain self-test in a temp copy (template project end to end + gate positive controls)
   bambu_templates/          project_settings_a2l.json (PETG, supports off) + set_filament.py
 projects/<name>/
@@ -50,6 +53,8 @@ projects/<name>/
   build.conf                SCAD path, mode variable, modes, part list, PRINTER, AUTOPACK (@GROUP, >> sections), PACKAGES, SUPPORT_EXCEPTIONS
   src/<name>.scad           THE design file (single source of truth)
   verify/                   project-specific checks; run_all.sh runs them all and exits non-zero on failure
+  viewer/                   optional web-viewer spec: viewer.json (parts, instances, steps, checks) + export_parts.scad; docs/VIEWER.md
+  exports/viewer/           generated viewer data (.vmesh meshes + json); regenerate with tools/build_viewer.py
   exports/<mode>/*.stl      generated; never hand-edit; regenerate with tools/build.sh
   docs/                     AUDIT_AND_BOM.md etc. (findings, BOM, assembly, caveats)
   legacy/                   superseded inputs, kept read-only for reference
@@ -63,6 +68,13 @@ Owner's standing instruction (2026-12-17): commit and **push directly to `main` 
 Do **not** open a pull request or a side branch for normal work. Pull first (`git pull origin main`), run `tools/build.sh`
 for the project you touched, then commit and push. Never commit secrets or personal paths/emails; use the GitHub noreply identity.
 Exports (STL/3MF) are meant to be committed and kept forever.
+
+## Web viewer (read `docs/VIEWER.md`)
+Interactive page for parts-on-plates (from the packaged 3MFs) and the animated assembly: `tools/build_viewer.py projects/<p>` then
+`tools/viewer.sh <p>`; `tools/pipeline.sh projects/<p> viewer` builds the data and runs `tools/viewer/test/viewer.test.mjs`. Anything that
+changes parts, plates or the assembly needs the viewer data rebuilt and committed with it. Derived poses (parts the design never places) are
+labelled illustrative and gated by an overlap check with a positive control; the viewer must never imply a print or fit test. Fresnel
+project notes: `projects/fresnel-300mm-bezel/docs/VIEWER_ASSEMBLY.md`.
 
 ## Open TODO briefs
 `projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) `docs/TODO_LENS_COVERS_BOTH_SIDES.md` (owner, Dec 18: add a rear cover so both lens faces are covered and the bezel carries as one piece; fit the **already printed** rings, ring geometry frozen; open questions inside) `docs/TODO_RING_LOCK_AND_LENS_FIT.md` (owner's first-print findings, Dec 19: **done in CAD**: 4 M3 ring screws drilled with a printed jig, 6 printed lens springs in two sizes; no ring reprint; not printed) and `docs/TODO_OPUS_PRINT_TIME.md` (cut total print hours; constraints: **total hours is the metric**, 6 h per plate is soft (may run a bit over), no printing after 20:00, mostly printed, supports per object).

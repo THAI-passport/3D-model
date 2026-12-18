@@ -1,10 +1,11 @@
 #!/bin/bash
 # Prompt -> printable file pipeline driver.  See docs/PIPELINE.md.
-# usage: tools/pipeline.sh projects/<name> [stage ...]     stages: spec build verify package  (default: all four)
+# usage: tools/pipeline.sh projects/<name> [stage ...]     stages: spec build verify package  (default: all four) and viewer (opt-in)
 #   spec     check spec.md (the prompt + requirements) and the printer profile exist; print the brief
 #   build    export every part in every mode with OpenSCAD and validate the STLs (tools/build.sh)
 #   verify   run the project's own checks: verify/run_all.sh if present
 #   package  write the 3MF print files (build.conf AUTOPACK = nested multi-plate, PACKAGES = single parts) into exports/<mode>/
+#   viewer   opt-in: build the web viewer data (tools/build_viewer.py) from the packaged 3MFs + viewer/viewer.json, then run its node tests; docs/VIEWER.md
 #   (the spec stage also lints the .scad against build.conf: tools/scadlint.py)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; PROJ="$(cd "$1" && pwd)"; shift || true
@@ -81,6 +82,10 @@ PY
         done <<< "${AUTOPACK:-}"
         rm -rf "$packcache"
       done ;;
+    viewer)
+      [ -f "$PROJ/viewer/viewer.json" ] || { echo "(no viewer/viewer.json: this project has no web viewer spec)"; continue; }
+      python3 "$HERE/build_viewer.py" "$PROJ"
+      if command -v node >/dev/null 2>&1; then VIEWER_DATA="$PROJ/exports/viewer" node --test "$HERE/viewer/test/viewer.test.mjs"; else echo "(node not found: viewer tests skipped)"; fi ;;
     *) echo "unknown stage $st"; exit 1 ;;
   esac
 done

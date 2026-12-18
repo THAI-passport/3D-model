@@ -59,3 +59,17 @@ Read this with `AGENTS.md` before a new part. Add to it when something non-obvio
   cut a function in half (time_calib.py, Dec 17). Prefer exact `replace` with a `count == 1` assert.
 - A long pipeline (`tools/pipeline.sh`, ~1 h for 2 modes x 6 packages) runs in the background; write its log to the scratchpad and
   end with `echo "exit $?"` so the result is unambiguous.
+
+## Web viewer (three.js, Dec 19)
+- `THREE.Matrix4.set` takes **16** arguments; passing 12 gives NaN matrices and an empty scene with no error. Test for non-finite poses.
+- Vendored three.js has `OrbitControls` at `three/addons/OrbitControls.js` (flat folder), not `controls/`.
+- `el.replaceChildren(a, null)` inserts the text "null": `.filter(Boolean)` the list first.
+- ES modules and `fetch` need HTTP; `file://` fails. `tools/viewer.sh` serves the repo root. Edited modules stay cached in the in-app
+  browser until `fetch(url, {cache: 'reload'})` and a reload.
+- The in-app browser pane throttles `requestAnimationFrame` to ~2 fps; that is not the app's speed (render ~2 ms). Check frame cost with
+  `performance.now()` around `render()`, not by watching the animation there.
+- 3MF object transform is the row-vector form `v' = v·M + t` (`m[0..8]` = M, `m[9..11]` = t); Bambu plates sit on a grid, so a plate-local
+  position needs the grid origin removed. Verify with real vertices against the plate bbox, never with the bbox alone.
+- `node --test <directory>` fails on node 24; pass the test **file** path.
+- Fit a camera to a bounding sphere with the narrower of the vertical and horizontal FOV, or the part clips in a narrow pane.
+- A destructive option (`--bundle`) must refuse any directory that does not carry the tool's own marker file.

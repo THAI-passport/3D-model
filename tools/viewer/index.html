@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print &amp; assembly viewer</title>
+<link rel="stylesheet" href="css/viewer.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><span class="logo" aria-hidden="true"></span><span id="title">Loading…</span></div>
+  <div class="seg" id="modeSeg" role="tablist" aria-label="Fastener mode"></div>
+  <nav class="seg" id="viewSeg" role="tablist" aria-label="View">
+    <button data-view="assembly" role="tab">Assembly <kbd>1</kbd></button>
+    <button data-view="plates" role="tab">Print plates <kbd>2</kbd></button>
+    <button data-view="checks" role="tab">Checks <kbd>3</kbd></button>
+  </nav>
+  <div class="spacer"></div>
+  <button id="btnShot" class="ghost" title="Save the current view as a PNG (S)">Screenshot</button>
+  <button id="btnHelp" class="ghost" title="Keyboard shortcuts (?)">?</button>
+</header>
+
+<main id="main">
+  <aside id="left" aria-label="Steps or plates"></aside>
+  <section id="stageWrap">
+    <div id="stage"></div>
+    <div id="hud"></div>
+    <div id="tip" hidden></div>
+    <div id="bar"></div>
+    <div id="loading"><div class="spin"></div><div id="loadingText">Loading…</div></div>
+    <div id="checksView" hidden></div>
+  </section>
+  <aside id="right" aria-label="Details"></aside>
+</main>
+
+<dialog id="help">
+  <h3>Keyboard</h3>
+  <table>
+    <tr><td><kbd>Space</kbd></td><td>play / pause the assembly</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>previous / next step</td></tr>
+    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>assembly / plates / checks</td></tr>
+    <tr><td><kbd>A</kbd> <kbd>B</kbd></td><td>fastener mode A / B</td></tr>
+    <tr><td><kbd>X</kbd></td><td>x-ray the parts the step is not about</td></tr>
+    <tr><td><kbd>G</kbd></td><td>show / hide ghosts of parts not yet placed</td></tr>
+    <tr><td><kbd>E</kbd></td><td>toggle exploded view</td></tr>
+    <tr><td><kbd>S</kbd></td><td>save a screenshot</td></tr>
+  </table>
+  <p>Drag to orbit, right-drag to pan, wheel to zoom. Moving the camera yourself switches the automatic camera off; “Auto camera” turns it back on.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

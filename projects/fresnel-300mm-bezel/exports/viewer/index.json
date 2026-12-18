@@ -1,0 +1,30 @@
+{
+ "project": "fresnel-300mm-bezel",
+ "title": "Fresnel 300 mm bezel + focal rail + tilt stand",
+ "modes": {
+  "A": {
+   "fastener_mode": "toolless_twist_lock",
+   "label": "Mode A \u00b7 tool-less twist lock",
+   "dir": "toolless_twist_lock",
+   "manifest": "toolless_twist_lock/manifest.json",
+   "plates": "toolless_twist_lock/plates.json"
+  },
+  "B": {
+   "fastener_mode": "minimal_screw_hybrid",
+   "label": "Mode B \u00b7 4-screw hybrid",
+   "dir": "minimal_screw_hybrid",
+   "manifest": "minimal_screw_hybrid/manifest.json",
+   "plates": "minimal_screw_hybrid/plates.json"
+  }
+ },
+ "bed": [
+  330.0,
+  320.0
+ ],
+ "min_margin": 3.0,
+ "printer": "bambu_a2l",
+ "notes": [
+  "CAD only. Nothing here has been printed or test-fitted.",
+  "Rings are drawn with the 4 ring-screw holes (ring_screws = true) so the optional screws have somewhere to go; the printed plates are the default rings without them."
+ ]
+}
