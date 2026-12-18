@@ -77,6 +77,7 @@ labelled illustrative and gated by an overlap check with a positive control; the
 project notes: `projects/fresnel-300mm-bezel/docs/VIEWER_ASSEMBLY.md`.
 
 ## Open TODO briefs
+`docs/TODO_VIEWER_PERF_UI.md` (owner, Dec 19: the web viewer loads slowly and the UI is poor; profile throttled, set budgets, shrink data/code, stage loading, render on demand, redesign for three screen sizes; gates and tests stay green; not started).
 `projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) `docs/TODO_LENS_COVERS_BOTH_SIDES.md` (owner, Dec 18: add a rear cover so both lens faces are covered and the bezel carries as one piece; fit the **already printed** rings, ring geometry frozen; open questions inside) `docs/TODO_RING_LOCK_AND_LENS_FIT.md` (owner's first-print findings, Dec 19: **done in CAD**: 4 M3 ring screws drilled with a printed jig, 6 printed lens springs in two sizes; no ring reprint; not printed) and `docs/TODO_OPUS_PRINT_TIME.md` (cut total print hours; constraints: **total hours is the metric**, 6 h per plate is soft (may run a bit over), no printing after 20:00, mostly printed, supports per object).
 **Print-time status (2026-12-17):** T0-T5 and T7 done. The owner answered: flow 12 mm3/s ("probably", untested: calibrate first),
 lean profile approved (`PRINT_PROFILE_LEAN`), per-object settings kept, the lens cover is a **sun block** (keep it opaque and >= 1.2 mm), 6-12 h of printing a day.

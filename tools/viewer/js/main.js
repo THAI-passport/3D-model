@@ -87,7 +87,7 @@ async function boot() {
   S.stage.onUserCamera = () => { if (S.asm && S.asm.autoCam) { S.asm.autoCam = false; syncHud(); } };
   bindPointer();
   let rz = 0;
-  new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { if (S.asm) { S.asm.cams = S.asm.tl.steps.map((s) => S.asm.stepCamera(s)); if (S.view === 'assembly' && S.asm.autoCam) S.asm.applyCamera(); } }, 120); }).observe($('#stage'));
+  new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { if (S.asm && S.asm.tl) { S.asm.cams = S.asm.tl.steps.map((s) => S.asm.stepCamera(s)); if (S.view === 'assembly' && S.asm.autoCam) S.asm.applyCamera(); } }, 120); }).observe($('#stage'));
   window.addEventListener('keydown', onKey);
   S.initial = { view: hash.get('v') || 'assembly', step: hash.get('s'), pkg: hash.get('pk'), plate: hash.get('pl') };
   await setMode(mode, S.initial.view);
