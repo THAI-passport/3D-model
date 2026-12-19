@@ -1,0 +1,90 @@
+diff --git a/projects/fresnel-300mm-bezel/src/fresnel_300mm_mount_v2.scad b/projects/fresnel-300mm-bezel/src/fresnel_300mm_mount_v2.scad
+index 3324932..7481086 100644
+--- a/projects/fresnel-300mm-bezel/src/fresnel_300mm_mount_v2.scad
++++ b/projects/fresnel-300mm-bezel/src/fresnel_300mm_mount_v2.scad
+@@ -232,6 +232,17 @@ tie_key_len          = 40.0;
+ tie_key_wing         = 14.0;
+ tie_key_neck         = 7.0;
+ tie_key_clear        = 0.20;
++// Dec 19 owner finding: the printed tie tongue is too big for the printed skid channel. Fix: the tongue is made smaller (relief, per side,
++// on every flank; the skid channel is NOT changed, so the skid you already printed still works) and each tie end is held by one M3 screw
++// along X: head + washer on the skid's outer face, shank through a 5.2 mm hole in the skid wall and a 3.4 mm hole in the tie, nut in a
++// top-open slot in the tie. The loose skid hole takes up the tongue slack. tie_screws = false = the old dovetail-only joint.
++tie_tongue_relief    = 0.80;   // mm per side the tie tongue is smaller than the channel's nominal dovetail (0 = old part)
++tie_screws           = true;   // one M3 screw per tie end (4 in all), drilled through the skid wall at +-tie_u
++tie_screw_z          = tie_h / 2;   // screw axis height above the table (skids and ties stand on it)
++tie_screw_d          = 3.4;    // hole in the tie (M3 clearance)
++skid_screw_d         = 5.2;    // hole through the skid wall: oversize on purpose, = tie_screw_d + 2 x the tongue slack (+-0.9 mm)
++tie_nut_x            = 7.0;    // M3 nut slot centre, this far behind the skid inner face (tie side)
++tie_screw_len        = 35;     // bought M3 x 35 (viewer + BOM); the hole in the tie runs 6 mm past the nut
+ // stability inputs (grams) -- change to your real numbers
+ mass_lens_g          = 235;    // 300 mm PMMA Fresnel, ~2.8 mm thick (assumed)
+ mass_rail_g          = 205;    // 2020 extrusion ~0.5 kg/m x 410 mm
+@@ -989,6 +1000,8 @@ module stand_skid() {
+             cube([upright_t + 2 * post_slot_clear, 2 * post_half + 2 * post_slot_clear, skid_h]);
+         // lock pin, through both walls
+         translate([skid_xc, 0, pin_z]) pin_hole_x(skid_w + 2);
++        // tie screws (Dec 19): one 5.2 mm teardrop bore per tie end, from the channel out through the skid wall, axis along X
++        if (tie_screws) for (yc = [-tie_u, tie_u]) translate([skid_x_in + tie_dt_depth - 0.5, yc, tie_screw_z]) bore_x(skid_screw_d, skid_end_w + 1);
+         // vertical dovetail channels for the tie ends, through the full height
+         for (yc = [-tie_u, tie_u]) translate([skid_x_in, yc, -1]) linear_extrude(skid_h + 2)
+             polygon([[-1, -nh], [0, -nh], [dd, -nh - dd], [dd, nh + dd], [0, nh], [-1, nh]]);
+@@ -1015,15 +1028,30 @@ module bowtie_tie2d(c = 0) {
+                                [tie_key_len / 2, tie_key_wing / 2], [0, tie_key_neck / 2], [-tie_key_len / 2, tie_key_wing / 2]]);
+ }
+ // +X half tie in world position (prints standing exactly like this, z = 0 on the bed).  The -X half is the same part turned 180 deg.
++module bore_x(d, len) {            // horizontal bore along +X from the origin, teardrop roof (prints without support when the part stands on the bed)
++    rotate([90, 0, 90]) linear_extrude(len) union() { circle(d = d, $fn = fn_hole); rotate(45) square(d / 2); }
++}
++// +X half tie in world position (prints standing exactly like this, z = 0 on the bed).  The -X half is the same part turned 180 deg.
+ module stand_half_tie() {
+-    nh = tie_dt_neck / 2;
+-    linear_extrude(tie_h) difference() {
+-        union() {
+-            translate([tie_center_gap / 2, -tie_w / 2]) square([skid_x_in - 0.1 - tie_center_gap / 2, tie_w]);
+-            polygon([[skid_x_in - 0.5, -nh], [skid_x_in, -nh], [skid_x_in + tie_dt_depth, -nh - tie_dt_depth],
+-                     [skid_x_in + tie_dt_depth, nh + tie_dt_depth], [skid_x_in, nh], [skid_x_in - 0.5, nh]]);
++    r  = tie_tongue_relief;
++    nh = tie_dt_neck / 2 - r;           // tongue is the skid channel's nominal dovetail made r smaller all round
++    dd = tie_dt_depth - r;
++    difference() {
++        linear_extrude(tie_h) difference() {
++            union() {
++                translate([tie_center_gap / 2, -tie_w / 2]) square([skid_x_in - 0.1 - tie_center_gap / 2, tie_w]);
++                polygon([[skid_x_in - 0.5, -nh], [skid_x_in, -nh], [skid_x_in + dd, -nh - dd],
++                         [skid_x_in + dd, nh + dd], [skid_x_in, nh], [skid_x_in - 0.5, nh]]);
++            }
++            bowtie_tie2d(tie_key_clear);
++        }
++        if (tie_screws) {
++            // screw hole from the tongue back, 6 mm past the nut slot (blind), teardrop roof
++            translate([skid_x_in - tie_nut_x - m3_nut_depth / 2 - 6, 0, tie_screw_z]) bore_x(tie_screw_d, tie_nut_x + m3_nut_depth / 2 + 6 + dd + 0.1);
++            // nut slot, open at the top: the nut drops in flats-to-the-sides and the screw pulls it against the skid side of the slot
++            translate([skid_x_in - tie_nut_x - m3_nut_depth / 2 - 0.1, -(m3_nut_af + 0.4) / 2, tie_screw_z - (m3_nut_af / cos(30)) / 2 - 0.2])
++                cube([m3_nut_depth + 0.2, m3_nut_af + 0.4, tie_h]);
+         }
+-        bowtie_tie2d(tie_key_clear);
+     }
+ }
+ module stand_tie_key() { linear_extrude(tie_h) bowtie_tie2d(0); }
+@@ -1231,8 +1259,19 @@ module stand_knobs_world() {
+ }
+ module stand_skids_world() { stand_skid(); rotate([0, 0, 180]) stand_skid(); }
+ module stand_pins_world() { for (sx = [-1, 1]) translate([sx * skid_xc, 0, pin_z]) rotate([45, 0, 0]) translate([0, 0, -lockpin_s / 2]) stand_pin(); }
+-ss_what = "all";                       // "all" | "posts" | "skids" | "pins" | "ties" | "knobs" (verify/stand_check.py)
++// the 4 bought M3 x tie_screw_len tie screws as plain 3.0 mm solids (not part of "all": masses and the stand containment stay as before).
++// screw_dy shifts the screws sideways (check: the loose skid hole must still clear them when the tie sits at the extreme of its slack)
++screw_dy = 0;
++module stand_tie_screws_world() {
++    for (sx = [1, -1], yc = [-tie_u, tie_u]) translate([sx * (skid_x_in + skid_end_w + 0.6), yc + screw_dy, tie_screw_z]) rotate([0, -sx * 90, 0])
++        union() {                      // head under-side at the washer face, shank toward the tie
++            cylinder(d = 3.0, h = tie_screw_len, $fn = 24);
++            translate([0, 0, -3.0]) cylinder(d = 5.5, h = 3.0, $fn = 24);
++        }
++}
++ss_what = "all";                       // "all" | "posts" | "skids" | "pins" | "ties" | "knobs" | "screws" (verify/stand_check.py)
+ module stand_static() {
++    if (ss_what == "screws") stand_tie_screws_world();
+     if (ss_what == "all" || ss_what == "posts") { stand_upright_world(1); stand_upright_world(-1); }
+     if (ss_what == "all" || ss_what == "skids") stand_skids_world();
+     if (ss_what == "all" || ss_what == "pins")  stand_pins_world();
