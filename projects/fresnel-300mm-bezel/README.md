@@ -6,12 +6,15 @@ focal rail, and a tabletop stand that tilts -30..+60° and locks with two knobs.
 Prompt and requirements: `spec.md`.
 
 ## Print on the A2L
-### v3 kit (Dec 19): new bezel in quarters + printed stand pivot, 2 plates
+### v3 kit (Dec 19): new bezel in quarters + printed stand pivot, 2 plates + your second lens cover
 - **`exports/toolless_twist_lock/v3_kit.3mf`** (Mode A; Mode B: `minimal_screw_hybrid/v3_kit.3mf`). Replaces the printed v2 bezel halves, the v2
-  trunnions, the M8 bolts and the v2 ties. Plate 1: 4 front + 4 rear quarters, the second stand skid, small parts (**~9.1 h**). Plate 2: 2 trunnions,
-  4 half ties, pucks, washers, knobs, 8 seam keys, 8 lens springs, wedges, lock pins, tie key (**~8.8 h**). About **17.9 h**, ~450 g, calibrated
-  model, not sliced here. Both plates run past 6 h: start each by about 10:45 to finish before 20:00.
-- Spares in the free room (~1.4 h of the total): 1 pivot puck, 1 washer, 1 knob, 2 seam keys, 2 lens springs, 2 tie wedges, plus one soft and
+  trunnions, the M8 bolts and the v2 ties. 3 plates, calibrated model, not sliced here:
+  1. 4 front + 3 rear quarters, the second stand skid, 9 lens springs incl. the firm test spring (**~7.7 h**).
+  2. 1 rear quarter, 2 trunnions, 4 half ties, 3 knobs, 3 springs incl. the soft test spring (**~7.4 h**).
+  3. **The second lens cover**, with 3 pucks, 3 washers, 10 seam keys, 6 tie wedges, 2 lock pins and the tie key in its corners (**~7.1 h**;
+     the cover alone is 4.4 h). Print this one instead of the second cover from `cover_only` / `print_a2l`.
+  About **22.2 h**, ~580 g. Each plate runs past 6 h: start by about 12:15 to finish before 20:00.
+- Spares (Dec 19, owner: an extra spare is fine): 1 puck, 1 washer, 1 knob, 2 seam keys, 2 lens springs, 2 tie wedges, plus one soft and
   one firm test spring.
 - Buy only 4 x M3 x 12 socket-head screws (ring lock; holes are printed). Mode B also keeps its 4 bracket M3 bolts + nuts. No M8.
 - Reused as printed: tripod boss, rail bracket, collar, rail wedges, lens covers, posts, the skid you printed, lock pins.

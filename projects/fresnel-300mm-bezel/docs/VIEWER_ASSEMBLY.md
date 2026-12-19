@@ -18,7 +18,7 @@ tools/viewer.sh fresnel-300mm-bezel                              # http://127.0.
 | Triangles | 233,528 | 235,992 |
 | Assembly steps | 29 | 29 |
 | Disassembly steps | 15 | 15 |
-| Print package `v3_kit` (Dec 19) | 2 plates, 17.9 h (calibrated model), 55 objects | 2 plates, 17.7 h |
+| Print package `v3_kit` (Dec 19) | 3 plates incl. the second lens cover, 22.2 h (calibrated model), 56 objects | 3 plates, 22.1 h |
 
 v3 rings have their four ring-screw holes printed, so the viewer and the plates now show the same rings. The Plates view still lists
 the older v2 packages; their v2 part names (`front_segment`, `stand_knob`, ...) and the two test springs (`lens_spring_v3_soft` / `_firm`)

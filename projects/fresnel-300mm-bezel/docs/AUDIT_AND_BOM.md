@@ -168,10 +168,13 @@ Brief: `TODO_ONE_PLATE_BEZEL_V3.md` (owner: whole new bezel if it is one plate, 
 - Unchanged and reused: tripod boss, rail bracket, collar, rail wedges, safety pins, lens covers, posts, the printed skid, lock pins.
   The v2 part names (`front_segment`, `rear_segment`, `tilt_trunnion`, `stand_knob`, ...) still build the v2 geometry.
 
-**Print:** `exports/<mode>/v3_kit.3mf` (new file; `print_a2l.3mf` untouched), Mode A, lean profile, calibrated model:
-plate 1 = 4 front + 4 rear quarters, the second stand skid, 3 seam keys, washers, a knob (~9.1 h, margin 6.2 mm from the 3MF);
-plate 2 = 2 trunnions v3, 4 half ties v3, the rest (~8.8 h, margin 20.3 mm). ~17.9 h, ~450 g. Both plates are over the 6 h soft limit (one plate
-of quarters cannot be split without a third plate). The spares (1 puck, 1 washer, 1 knob, 2 seam keys, 2 lens springs, 2 tie wedges) add about 1.4 h.
+**Print:** `exports/<mode>/v3_kit.3mf` (new file; `print_a2l.3mf` untouched), Mode A, lean profile, calibrated model, margins from the 3MF:
+plate 1 = 4 front + 3 rear quarters, the second stand skid, 9 springs (~7.7 h, margin 9.8 mm); plate 2 = 1 rear quarter, 2 trunnions v3,
+4 half ties v3, 3 knobs, 3 springs (~7.4 h, margin 14.7 mm); plate 3 = the owner's **second lens cover** with the small parts in its corners
+(3 pucks, 3 washers, 10 seam keys, 6 tie wedges, 2 lock pins, tie key; ~7.1 h, margin 5.0 mm). ~22.2 h, ~580 g (Mode B 7.6 + 7.4 + 7.1 = 22.1 h).
+Owner, Dec 19: couple the kit with the lens cover still to print. That moves ~2.7 h of small parts onto the cover plate; the total is the same
+as the 2-plate kit plus a bare cover (17.9 + 4.4 h), but both kit plates get shorter. Knobs and springs do not fit the cover's corners.
+All plates are over the 6 h soft limit. The spares (1 puck, 1 washer, 1 knob, 2 seam keys, 2 lens springs, 2 tie wedges) add about 1.4 h.
 
 **BOM, v3.**
 | Item | Mode A | Mode B | Note |
