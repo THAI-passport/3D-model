@@ -25,7 +25,7 @@ defaults you chose) before the SCAD. A stage's gate must pass before the next st
 ## Repo layout (every project follows this)
 ```
 AGENTS.md  CLAUDE.md  README.md  LEARNED.md (skills / tricks learned)
-printers/<id>.conf          printer profile: BED, MAX_Z, NOZZLE, MAX_BED_C, ENCLOSED, MATERIALS, MIN_MARGIN,
+printers/<id>.conf          printer profile (swap per run: USE_PRINTER=<id> tools/pipeline.sh ..., docs/PIPELINE.md; bambu_a2l, bambu_p2s): BED, MAX_Z, NOZZLE, MAX_BED_C, ENCLOSED, MATERIALS, MIN_MARGIN,
                             PRINT_LAYER/LINE/FLOW, TIME_CALIB, PLATE_SETUP_H, PLATE_SOFT_H, PLATE_TARGET_H (empty = no cap), FILAMENT (time model + owner's plate rule)
 lib/printlib.scad           shared helpers: fits, hw(m) metric hardware, teardrops, bridged_counterbore, nut/insert holes, foot chamfer, snap_strain
 tools/                      generic helpers, project-independent

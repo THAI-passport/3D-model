@@ -18,3 +18,7 @@ and overwrites only keys the template already has, keeping each list's length. C
 
 New printer: in Bambu Studio select the printer/process/filament, save any 1-plate project as .3mf, unzip it, copy
 `Metadata/project_settings.config` here as `project_settings_<printer>.json`, and pass `--settings` to `make_bambu_project.py`.
+
+Another printer from Studio's own presets, no GUI save needed: `set_printer.py "Bambu Lab P2S 0.4 nozzle" "0.20mm Standard @BBL P2S" "Generic PETG @BBL P2S"
+--template project_settings_a2l.json --out project_settings_p2s.json --flow 12` (machine, process and filament chains are overlaid on the template's
+keys). `project_settings_p2s.json` was made this way (Dec 20) and is **not yet checked in Studio**; the printer conf names it in `BAMBU_SETTINGS`.

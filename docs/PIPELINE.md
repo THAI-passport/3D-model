@@ -28,6 +28,18 @@ How to write the prompt and the agent's one-shot procedure: `docs/ONESHOT.md`. T
   `SUPPORT_EXCEPTIONS="mode/part ..."` = parts allowed through the support scan; each needs its reason in the project's `docs/`.
 - `projects/<p>/verify/run_all.sh` — project checks; exit non-zero on failure.
 
+## Swapping the printer (plate size) for one run
+
+`USE_PRINTER=<id> tools/pipeline.sh projects/<p> package` repacks for another printer without editing the project: the bed, height, print-time
+model and the 3MF project template come from `printers/<id>.conf`, and the plates go to `exports/<mode>/<suffix>/` (suffix = id without `bambu_`; the
+viewer data keeps using the project's own printer). In `build.conf`, `AUTOPACK_<id>="name|margin|gap|step|items"` replaces `AUTOPACK` for that
+printer, so a smaller bed can carry a different part set (leave out what cannot fit, e.g. a 301 mm cover); with none defined the normal AUTOPACK
+lines run and the packer errors on any part that does not fit. Add `PACK_ONLY=<name>` / `PACK_MODES=<mode>` to pack just one line.
+To add a printer: copy `printers/bambu_p2s.conf`, set BED/MAX_Z, and make its template with
+`tools/bambu_templates/set_printer.py "<machine preset>" "<process preset>" "<filament preset>" --template project_settings_a2l.json --out project_settings_<id>.json`
+(presets resolved from Bambu Studio's own profiles); name it in `BAMBU_SETTINGS`. Time hours are the A2L calibration until a slice of the new printer
+is added to `verify/studio_slices.txt`. Open the first 3MF in Studio and check printer name, bed outline and the plate list.
+
 ## Importing a mesh instead of designing one
 Put the STL in `exports/<mode>/`, list it in `PACKAGES` or an `AUTOPACK` group (not `PARTS`, which build.sh would try to render), check it with
 `python3 tools/stlcheck.py --bed WxH --max-z Z file.stl`, then run `pipeline.sh <p> package`. Meshes that are not watertight must be repaired first.

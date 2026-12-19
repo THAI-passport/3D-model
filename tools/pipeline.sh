@@ -11,6 +11,14 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; PROJ="$(cd "$1" && pwd)"; shift || true
 STAGES="${*:-spec build verify package}"
 source "$PROJ/build.conf"
+# USE_PRINTER=<id> swaps the printer for this run without touching build.conf (e.g. USE_PRINTER=bambu_p2s tools/pipeline.sh projects/p package):
+# bed, height, time model and the 3MF project template come from printers/<id>.conf, the plates go to exports/<mode>/<suffix>/ (viewer data stays
+# on the project's own printer), and AUTOPACK_<id> in build.conf, when present, replaces AUTOPACK (a different part set for a smaller bed).
+OUTSUB=""
+if [ -n "${USE_PRINTER:-}" ]; then
+  PRINTER="$USE_PRINTER"; OUTSUB="${USE_PRINTER#bambu_}"
+  apv="AUTOPACK_${PRINTER}"; [ -z "${!apv:-}" ] || AUTOPACK="${!apv}"
+fi
 [ -n "${PRINTER:-}" ] && source "$HERE/../printers/$PRINTER.conf"
 for st in $STAGES; do
   echo "######## $st"
@@ -26,11 +34,12 @@ for st in $STAGES; do
     package)
       # PACK_ONLY="name ..." packs just those AUTOPACK lines (no single-part PACKAGES, other files untouched); PACK_MODES="mode ..." limits the modes
       for m in ${PACK_MODES:-$MODES}; do
+        OUT="$PROJ/exports/$m${OUTSUB:+/$OUTSUB}"; mkdir -p "$OUT"
         for pk in $([ -n "${PACK_ONLY:-}" ] || echo ${PACKAGES:-}); do
           name="${pk%%=*}"; IFS=',' read -r -a parts <<< "${pk#*=}"
           files=(); for p in "${parts[@]}"; do files+=("$PROJ/exports/$m/$p.stl"); done
-          if [ ${#files[@]} -eq 1 ]; then python3 "$HERE/make3mf.py" "${files[0]}" "$PROJ/exports/$m/$name.3mf" ${BED/x/ } --center
-          else python3 "$HERE/make_bambu_project.py" "$PROJ/exports/$m/$name.3mf" --bed "$BED" "${files[@]}"; fi
+          if [ ${#files[@]} -eq 1 ]; then python3 "$HERE/make3mf.py" "${files[0]}" "$OUT/$name.3mf" ${BED/x/ } --center
+          else python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} "${files[@]}"; fi
         done
         # auto-packed multi-plate files (see build.conf AUTOPACK)
         packcache="$(mktemp -d)"
@@ -71,12 +80,12 @@ for st in $STAGES; do
             fi
             cat "$tmp/s$sec/plates.txt" >> "$tmp/names.txt"; plates+=("$tmp/s$sec"/plate_*.stl)
           done <<< "${exp//>>/$'\n'}"
-          python3 - "$PROJ/exports/$m/$name.layout.png" "$tmp"/s*/layout.png <<'PY'
+          python3 - "$OUT/$name.layout.png" "$tmp"/s*/layout.png <<'PY'
 import sys, cv2, numpy as np
 ims = [cv2.imread(p) for p in sys.argv[2:]]; w = max(i.shape[1] for i in ims)
 cv2.imwrite(sys.argv[1], np.vstack([cv2.copyMakeBorder(i, 0, 6, 0, w - i.shape[1], cv2.BORDER_CONSTANT, value=(255, 255, 255)) for i in ims]))
 PY
-          python3 "$HERE/make_bambu_project.py" "$PROJ/exports/$m/$name.3mf" --bed "$BED" --names "$tmp/names.txt" ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} "${plates[@]}"
+          python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" --names "$tmp/names.txt" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} "${plates[@]}"
           awk -v n="$m/$name" -v soft="${PLATE_SOFT_H:-0}" -v cap="${PLATE_TARGET_H:-}" '{ if (match($0, /~[0-9.]+ h/)) { x = substr($0, RSTART + 1, RLENGTH - 3); h += x; k++; if (x > mx) mx = x; if (soft > 0 && x > soft) o++ } }
                END { printf "   %s: %d plates, ~%.1f h in all, longest %.1f h (calibrated model)%s%s\n", n, k, h, mx,
                      (cap != "" ? ", cap " cap " h" : ", no per-plate cap: fewest plates"), (o ? sprintf("; %d plate(s) over the %g h soft limit", o, soft) : "") }' "$tmp/names.txt"

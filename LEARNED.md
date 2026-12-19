@@ -112,3 +112,7 @@ Read this with `AGENTS.md` before a new part. Add to it when something non-obvio
   right-hand helix; cut the nut with the same rod grown by the clearance, placed in the same frame, so the two helices line up in the checks.
 - **A horizontal bolt hole in a bracket can be avoided** by a socket the bolt's anchor plugs into: the diamond socket prints in the bracket
   (45 deg roof), the round thread prints standing in its own small part.
+- **Swapping plate size = swapping the printer conf, not the project.** `USE_PRINTER=bambu_p2s tools/pipeline.sh projects/<p> package` (plus an optional
+  `AUTOPACK_bambu_p2s` part set in build.conf) writes to `exports/<mode>/p2s/`. Packing the same bezel set: A2L 330x320 = 1 plate (8.6 h, core only), P2S
+  256x256 = 2 plates (8.9 h); with the pivot kit and spares both are 2 plates, 12.0 h. Plate count is what changes between beds, hours barely do.
+  zsh does not word-split unquoted variables: build argument lists as arrays (`ARGS+=(...)`, `"${ARGS[@]}"`) in shell snippets.
