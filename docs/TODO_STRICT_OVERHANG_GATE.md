@@ -1,5 +1,24 @@
 # TODO (Opus): stop sub-2 mm overhang lips reaching Bambu Studio, plus printer-swap and slicer-feedback improvements (owner, Dec 20)
 
+Status: **DONE Dec 20 (Opus), except E (needs a Studio-saved P2S file from the owner).** CAD and tools only; nothing printed, no slicer here.
+
+| Step | Result |
+|---|---|
+| 1. Identify lips | Bracket z 18.3 = square end of the retention **snap bump** (bracket prints upside down), on every bracket incl. `tilt_trunnion_v3` (the part Studio flagged). Tripod boss / v2 trunnion z 22.7 = **teardrops upside down** in print (tip pointed to the bed, round crown on top). Front ring z 9.3 = flat **roof of the bracket notch** on the OD. Lens cover z 18.7 = the **latch hook's catch face**. Also found at the strict level: v2 rear ring z 1.1 (inner land slope a bit steeper than 45 deg in the first layers); Mode B nut pockets and ear counterbores (bridged-hole layers, facing an enclosed hole). |
+| 2. Fix accidental ones | Bump: 45 deg ramp at both ends (`bump_solid(both_ends)`), all brackets. Teardrops: tip now points up in the print (`bracket_hole_tip = -1`). v3 front quarter: notch roof is a 45 deg ramp (`notch_cut(top_ramp)`, v3 only; it only removes material above the notch). v2 rings untouched (frozen). Bracket/notch interference re-run: all EMPTY, slide 1/8/16/25 mm EMPTY, v2 and v3. |
+| 3. Gate | `overhang_scan.py --strict 0.6`: a lip on the **outside skin** over 0.6 mm FAILs unless `LIP_EXCEPTIONS` (`mode/part@z reason`) lists it; lips facing an enclosed hole stay with the 2 mm tier. Calibration table and why Studio's rule is not just size: `docs/DESIGN_RULES_A2L.md` "Overhang lips". |
+| 4. Positive control | `test_overhang_scan.py` +8 cases (0.8 mm step FAIL, listed ok, chamfered ok, 0.5 mm ok, listed step with a 3 mm cantilever above still FAIL, bridged pockets and teardrop ok): 22/22. `tools/selftest.sh` PASSED. |
+| 5. Rule + helper | `DESIGN_RULES_A2L.md` row + section; `overhang_step(depth, len, h, top)` in `lib/printlib.scad`. |
+| 6. Rebuild | Every STL watertight, in the bed, scan green in both modes (5 lips kept, all listed). Lip count per part, before -> after (strict 0.6, Mode A / Mode B): tilt_trunnion_v3 1/0 -> 0/0; tilt_trunnion 3/2 -> 0/0; tripod_boss 2/1 -> 0/0; focal_rail_bracket 1/0 -> 0/0; front_quarter 1/- -> 0/-; front_segment 2/- kept (v2 frozen); rear_segment 1/1 kept (v2 frozen); lens_cover 2/2 kept (catch face). `v3_kit.3mf` (22.2 h, unchanged) and `p2s/p2s_bezel.3mf` (2 plates, 5.1 + 4.9 h) repacked; viewer **plates** rebuilt (node tests 41/41); the viewer's 3D meshes are still the Dec 19 build, which differs only by the bump ramps and the teardrop turn: a full rebuild with its gates takes ~85 min here (`--no-checks` drops the checks the tests need), so it is left for the next viewer build. Other 3MFs (`print_a2l*`, `bezel_only`, ...) were **not** repacked: owner's local files / already printed. |
+| 7. Status, AGENTS.md | this block; pointer updated. |
+| A. Studio warnings log | `verify/studio_warnings.txt` + `tools/studio_warnings.py` (run by `verify/run_all.sh`; an `open` line fails). Seeded with the `tilt_trunnion_v3 9` warning, status fixed. |
+| B. Per-printer calibration | `printer=<id>` on each `settings:` line; the newest block per printer is that printer's calibration, checked against `printers/<id>.conf` (STALE if off by > 0.05). P2S block added: fit **1.178** (profile 1.18), both plates within 0.3 %; A2L still 1.418. |
+| C. Fit report | `tools/fit_report.py projects/<p> [printer ...]`: P2S cannot take front/rear_segment (282/277 mm), stand_upright (258 mm), lens_cover (301 mm); everything v3 fits. |
+| D. Printer-swap selftest | `selftest.sh` 5a-5c: P2S output in `p2s/` with a 256x256 `printable_area`; unset keeps the default paths and leaves `p2s/` alone; a 280 mm square stops the packer with "does not fit an empty 256x256 bed". |
+| E. `set_printer.py` vs a Studio file | **Open.** Static check only (README in `tools/bambu_templates/`): the template has 155 keys and no machine g-code keys (Studio takes those from the printer preset named in `printer_settings_id`); 12 keys differ from the A2L file. A diff against a Studio-saved P2S 3MF still needs that file from the owner. |
+| F. Spare counts | `SPRING_COUNT=8`, `SPRING_SPARES=2`, `SPARE_<part>` in `build.conf`; the package report prints "spares included: 2 of 10 lens_spring_v3; ...". |
+| G. Layout labels | A name is drawn only where it fits inside its own part and clashes with no other name; other parts get a number tag and a legend under the plate. |
+
 ## What happened
 The owner opened `p2s_bezel.3mf` in Bambu Studio: **"object tilt_trunnion_v3 9 has floating cantilever, re-orient or enable support"**.
 Our gate (`tools/overhang_scan.py`, called by `tools/build.sh`) only FAILs a cantilever **> 2 mm** (`--cantilever 2`), so a 0.8 mm lip passed

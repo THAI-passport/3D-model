@@ -22,3 +22,12 @@ New printer: in Bambu Studio select the printer/process/filament, save any 1-pla
 Another printer from Studio's own presets, no GUI save needed: `set_printer.py "Bambu Lab P2S 0.4 nozzle" "0.20mm Standard @BBL P2S" "Generic PETG @BBL P2S"
 --template project_settings_a2l.json --out project_settings_p2s.json --flow 12` (machine, process and filament chains are overlaid on the template's
 keys). `project_settings_p2s.json` was made this way (Dec 20) and is **not yet checked in Studio**; the printer conf names it in `BAMBU_SETTINGS`.
+
+### `project_settings_p2s.json` check (Dec 20, static only)
+Compared with `project_settings_a2l.json` (both 155 keys): 12 differ (`printable_area` 256x256, `printable_height`, `printer_model`, the three
+`*_settings_id`, `wall_generator`, `sparse_infill_density`, `filament_start_gcode`, `filament_flush_temp_fast`, `filament_cooling_before_tower`,
+`pre_start_fan_time`). The template carries **no machine g-code keys** (`machine_start_gcode` etc.): Studio takes those from the printer preset
+named in `printer_settings_id`, so they cannot be A2L leftovers. Keys left equal to the A2L values and worth checking against a Studio-saved P2S
+file: `curr_bed_type`, `bed_exclude_area` (empty on both), `chamber_temperatures`, `nozzle_temperature*`, the fan keys. **Not done:** the diff
+against Studio's own saved P2S 3MF (`Metadata/project_settings.config`): it needs one such file from the owner (save any 1-plate P2S project).
+The owner opened and sliced `p2s_bezel.3mf` in Studio (bed and both plates correct), so this is polish.

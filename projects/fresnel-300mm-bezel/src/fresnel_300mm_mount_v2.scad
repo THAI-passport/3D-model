@@ -502,9 +502,13 @@ module bridged_pocket_hole(hole_d, pocket_d, pdepth, total_h, is_hex = false, he
     }
 }
 
-// horizontal hole along local +Y (bores in from y=0 plane going -Y), teardrop top (no sag)
-module teardrop_hole_y(d, depth) {
-    rotate([90, 0, 0]) union() {
+// horizontal hole along local +Y (bores in from y=0 plane going -Y), teardrop top (no sag).
+// tip = +1 points the tip to local +z, -1 to local -z.  The brackets print upside down (bracket_print flips them), so their holes use
+// bracket_hole_tip = -1: the tip then points UP in the print (Dec 20 strict lip gate: with +1 the round side was on top in the print,
+// a 0.8 mm unsupported lip at the crown of every bore; docs/TODO_STRICT_OVERHANG_GATE.md).
+bracket_hole_tip = -1;
+module teardrop_hole_y(d, depth, tip = 1) {
+    mirror([0, 0, tip < 0 ? 1 : 0]) rotate([90, 0, 0]) union() {
         cylinder(d = d, h = depth, $fn = fn_hole);
         rotate([0, 0, 45]) translate([0, 0, 0]) cube([d / 2 / sqrt(2) * sqrt(2) * 0.7071 * 1.4142, d / 2 / sqrt(2) * sqrt(2) * 0.7071 * 1.4142, depth]);
     }
@@ -553,15 +557,26 @@ module bump_plan(h, wtop, dir) {
     wb = wtop + 2 * h;
     polygon([[-0.5 * dir, -wb / 2], [h * dir, -wtop / 2], [h * dir, wtop / 2], [-0.5 * dir, wb / 2]]);
 }
-module bump_solid(h, wtop, z0, z1, dir = 1) {
+// both_ends: 45 deg ramp at z1 too, for a bump that prints with z1 down (the bracket retention bump: brackets print upside down,
+// and a square z1 end was the 0.8 mm lip Studio flagged on tilt_trunnion_v3, Dec 20).  The rear-ring detent bumps print z0 down: unchanged.
+module bump_solid(h, wtop, z0, z1, dir = 1, both_ends = false) {
+    base = [[-0.5 * dir, -(wtop / 2 + h)], [0.01 * dir, -(wtop / 2 + h)], [0.01 * dir, (wtop / 2 + h)], [-0.5 * dir, (wtop / 2 + h)]];
     hull() {
-        translate([0, 0, z0 + h]) linear_extrude(z1 - z0 - h) bump_plan(h, wtop, dir);
-        translate([0, 0, z0]) linear_extrude(0.01) polygon([[-0.5 * dir, -(wtop / 2 + h)], [0.01 * dir, -(wtop / 2 + h)], [0.01 * dir, (wtop / 2 + h)], [-0.5 * dir, (wtop / 2 + h)]]);
+        translate([0, 0, z0 + h]) linear_extrude(z1 - z0 - h - (both_ends ? h : 0)) bump_plan(h, wtop, dir);
+        translate([0, 0, z0]) linear_extrude(0.01) polygon(base);
+        if (both_ends) translate([0, 0, z1 - 0.01]) linear_extrude(0.01) polygon(base);
     }
 }
-module notch_cut(depth, wbot, z0, z1, dir = 1) {
-    translate([0, 0, z0]) linear_extrude(z1 - z0)
-        polygon([[-0.4 * dir, -(wbot / 2 + depth + 0.4)], [depth * dir, -wbot / 2], [depth * dir, wbot / 2], [-0.4 * dir, (wbot / 2 + depth + 0.4)]]);
+// top_ramp: the roof of the notch rises at 45 deg to the surface instead of a flat roof (a flat roof on an outer wall is a lip as deep
+// as the notch; front quarters, Dec 20).  Only removes material above z1.
+module notch_cut(depth, wbot, z0, z1, dir = 1, top_ramp = false) {
+    prof = [[-0.4 * dir, -(wbot / 2 + depth + 0.4)], [depth * dir, -wbot / 2], [depth * dir, wbot / 2], [-0.4 * dir, (wbot / 2 + depth + 0.4)]];
+    translate([0, 0, z0]) linear_extrude(z1 - z0) polygon(prof);
+    if (top_ramp) hull() {
+        translate([0, 0, z1 - 0.01]) linear_extrude(0.01) polygon(prof);
+        translate([0, 0, z1 + depth + 0.4]) linear_extrude(0.01)
+            polygon([[-0.4 * dir, -(wbot / 2 + depth + 0.4)], [-0.39 * dir, -(wbot / 2 + depth + 0.4)], [-0.39 * dir, (wbot / 2 + depth + 0.4)], [-0.4 * dir, (wbot / 2 + depth + 0.4)]]);
+    }
 }
 
 // detent geometry shared by rear (bumps) and front (notches)
@@ -613,7 +628,7 @@ module front_ring_full() {
         if (mode_A)
             for (a = bracket_angles)
                 rotate([0, 0, ret_notch_angle(a)]) translate([R_outer, 0, 0])
-                    notch_cut(bump_h + 0.15, bump_w + 2 * snap_clearance, ret_bump_z0 - 0.3, ret_bump_z1 + 0.3, -1);
+                    notch_cut(bump_h + 0.15, bump_w + 2 * snap_clearance, ret_bump_z0 - 0.3, ret_bump_z1 + 0.3, -1, top_ramp = gen3);   // v2 rings as printed
     }
 }
 
@@ -798,7 +813,7 @@ module ret_bump() {
     half = leg_arm_len / 2 * deg_per_mm(R_leg_in + leg_arm_t);
     ab = ac + half - 5.5 * deg_per_mm(R_leg_in);
     intersection() {
-        rotate([0, 0, ab]) translate([R_leg_in, 0, 0]) bump_solid(bump_h, bump_w, ret_bump_z0, ret_bump_z1, -1);
+        rotate([0, 0, ab]) translate([R_leg_in, 0, 0]) bump_solid(bump_h, bump_w, ret_bump_z0, ret_bump_z1, -1, both_ends = true);
         // keep only the part belonging to the arm
         translate([0, 0, 0]) cylinder(r = R_leg_in + leg_arm_t + 0.01, h = bracket_z_top, $fn = fn_ring);
     }
@@ -830,8 +845,8 @@ module tripod_boss_local() {
     outer_y = R_outer + 18.0;
     difference() {
         bracket_blank() plan_block(outer_y);
-        translate([0, outer_y + 0.1, asm_total_thick / 2]) teardrop_hole_y(insert_q20_d, insert_q20_depth + 0.1);
-        for (sx = [-20, 20]) translate([sx, outer_y + 0.1, asm_total_thick / 2]) teardrop_hole_y(insert_m5_d, insert_m5_depth + 0.1);
+        translate([0, outer_y + 0.1, asm_total_thick / 2]) teardrop_hole_y(insert_q20_d, insert_q20_depth + 0.1, bracket_hole_tip);
+        for (sx = [-20, 20]) translate([sx, outer_y + 0.1, asm_total_thick / 2]) teardrop_hole_y(insert_m5_d, insert_m5_depth + 0.1, bracket_hole_tip);
     }
 }
 
@@ -840,7 +855,7 @@ module tilt_trunnion_local() {
     outer_y = trunnion_face_r;
     difference() {
         bracket_blank() plan_trunnion(outer_y, R_outer + 4.0);
-        translate([0, outer_y + 0.1, asm_total_thick / 2]) teardrop_hole_y(trunnion_hole_d, trunnion_hole_depth + 0.1);
+        translate([0, outer_y + 0.1, asm_total_thick / 2]) teardrop_hole_y(trunnion_hole_d, trunnion_hole_depth + 0.1, bracket_hole_tip);
         // captive M8 nut for the stand pivot bolt: slot opens on the front (z = 0) face,
         // flats across x, the nut drops in corner-first and self-centres on the bore
         if (trunnion_nut_trap)

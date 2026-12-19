@@ -6,7 +6,8 @@
 # 4) tabletop stand: tilt sweep, table clearance, stand parts vs each other, tipping and friction-lock margins (+ positive controls)
 # 5) plate packer self-test: a normal pack plus two positive controls (forced overlap, forced margin violation)
 # 6) support-scan self-test (known ok / bridge / cantilever / island shapes, incl. the de63458 bracket-pocket bug)
-# 7) print-time model vs the owner's Bambu Studio slice (verify/studio_slices.txt): worst plate within 15 % after calibration
+# 7) print-time model vs the owner's Bambu Studio slices (verify/studio_slices.txt), one calibration per printer: worst plate within 15 %
+#    and each printer's TIME_CALIB within 0.05 of its fit; and verify/studio_warnings.txt: no warning the owner reported is still open
 # 8) skid slot walls across layers with PRINT_PROFILE's wall count: margin >= 2.0 (+ 1-wall positive control)
 # 9) lens cover latches: seated cover vs lens / rear ring / brackets / bezel OD (ribs off) EMPTY, nose control non-empty,
 #    and the hold calc at 15 m/s wind (cover_latch_check.py, + thin-pad positive control)
@@ -80,5 +81,6 @@ python3 -I "$HERE/lens_spring_check.py" --control || fail=1
 python3 -I "$HERE/../../../tools/test_pack_parts.py" || fail=1
 python3 -I "$HERE/../../../tools/test_overhang_scan.py" || fail=1
 python3 -I "$HERE/../../../tools/time_calib.py" "$HERE/studio_slices.txt" || fail=1
+python3 -I "$HERE/../../../tools/studio_warnings.py" "$HERE/studio_warnings.txt" || fail=1
 [ $fail -eq 0 ] && echo "ALL PROJECT CHECKS PASSED" || echo "PROJECT CHECKS FAILED"
 exit $fail

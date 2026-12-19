@@ -348,10 +348,12 @@ def verify_and_export(plates, out, bw, bh, margin, gap):
             for (p, _, _), m in zip(pl.items, meshes):
                 c = (m[:, :, :2].reshape(-1, 2).min(0) + m[:, :, :2].reshape(-1, 2).max(0)) / 2 - cen
                 f.write('%s %.3f %.3f\n' % (p.base, c[0], c[1]))
-        # preview
+        # preview.  Labels (Dec 20, they used to overlap and run off the plate): a part whose name fits inside its own silhouette gets
+        # the name, centred on it, font sized to the part; any other part gets a small number tag, one number per part kind, and a
+        # legend under the plate ("3  pivot_knob x2").
         pad = 4; canvas = np.full((int(bh) * 2 + 2 * pad, int(bw) * 2 + 2 * pad, 3), 245, np.uint8)
         cv2.rectangle(canvas, (pad, pad), (pad + int(bw) * 2, pad + int(bh) * 2), (120, 120, 120), 2)
-        rng = np.random.RandomState(3)
+        rng = np.random.RandomState(3); FONT = cv2.FONT_HERSHEY_SIMPLEX; labels = []; tags = {}
         for (p, a, v), m in zip(pl.items, meshes):
             col = tuple(int(c) for c in rng.randint(70, 210, 3)); img, lo = p.mask(a, 0)
             big = cv2.resize(img, None, fx=2 * RES, fy=2 * RES, interpolation=cv2.INTER_NEAREST)
@@ -359,13 +361,40 @@ def verify_and_export(plates, out, bw, bh, margin, gap):
             ys, xs = np.nonzero(big); Y = int(bh) * 2 - 1 - (ys + y0); X = xs + x0
             okk = (Y >= 0) & (Y < int(bh) * 2) & (X >= 0) & (X < int(bw) * 2)
             canvas[pad + Y[okk], pad + X[okk]] = col
-            cv2.putText(canvas, p.name, (pad + int(v[0] * 2) - 30, pad + int(bh * 2 - v[1] * 2)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 1, cv2.LINE_AA)
+            if okk.any():
+                own = np.zeros(canvas.shape[:2], bool); own[pad + Y[okk], pad + X[okk]] = True
+                cx, cy = int(np.median(X[okk])) + pad, int(np.median(Y[okk])) + pad
+                labels.append((p, cx, cy, int(np.ptp(X[okk])), own))
+        placed = []                                      # text boxes already drawn: a name never overlaps another name
+        for p, cx, cy, w_px, own in labels:
+            sc = 0.45
+            while sc > 0.3 and cv2.getTextSize(p.name, FONT, sc, 1)[0][0] > 0.9 * w_px: sc -= 0.05
+            (tw, th), _ = cv2.getTextSize(p.name, FONT, sc, 1)
+            x1, y1, x2, y2 = cx - tw // 2, cy - th // 2 - 2, cx + tw // 2, cy + th // 2 + 2
+            inside = own[max(y1, 0):y2, max(x1, 0):x2].mean() if x2 > x1 and y2 > y1 else 0.0
+            clash = any(not (x2 < a1 or a2 < x1 or y2 < b1 or b2 < y1) for a1, b1, a2, b2 in placed)
+            if tw <= 0.9 * w_px and inside >= 0.6 and not clash:
+                placed.append((x1, y1, x2, y2))
+                cv2.putText(canvas, p.name, (x1, cy + th // 2), FONT, sc, (0, 0, 0), 1, cv2.LINE_AA)
+            else:
+                k = tags.setdefault(p.base, [len(tags) + 1, 0]); k[1] += 1; t = str(k[0])
+                (tw, th), _ = cv2.getTextSize(t, FONT, 0.38, 1)
+                cv2.circle(canvas, (cx, cy), max(tw, th) // 2 + 4, (255, 255, 255), -1, cv2.LINE_AA)
+                cv2.circle(canvas, (cx, cy), max(tw, th) // 2 + 4, (60, 60, 60), 1, cv2.LINE_AA)
+                cv2.putText(canvas, t, (cx - tw // 2, cy + th // 2), FONT, 0.38, (0, 0, 0), 1, cv2.LINE_AA)
+        if tags:
+            items = ['%d  %s x%d' % (n, b, c) if c > 1 else '%d  %s' % (n, b) for b, (n, c) in sorted(tags.items(), key=lambda kv: kv[1][0])]
+            per = max(1, int((canvas.shape[1] - 16) // 215)); nrow = (len(items) + per - 1) // per
+            leg = np.full((nrow * 18 + 8, canvas.shape[1], 3), 255, np.uint8)
+            for j, txt in enumerate(items):
+                cv2.putText(leg, txt, (8 + (j % per) * 215, 16 + (j // per) * 18), FONT, 0.42, (0, 0, 0), 1, cv2.LINE_AA)
+            canvas = np.vstack([canvas, leg])
         cv2.putText(canvas, 'plate %d  %d parts  min margin %.1f  min gap %s' % (i, len(meshes), mg, ('%.1f' % mind if mind < 1e8 else 'n/a')), (12, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 160), 2, cv2.LINE_AA)
         grams = sum(p.grams for p, _, _ in pl.items)
         sheets.append(canvas); rep.append((i, [p.name for p, _, _ in pl.items], mg, mind, allv[:, 2].max(), plate_name(pl), grams, pl.hours))
     cols = 2; rows = (len(sheets) + 1) // 2
-    hh, ww = sheets[0].shape[:2]; big = np.full((rows * hh, cols * ww, 3), 255, np.uint8)
-    for k, s in enumerate(sheets): big[(k // cols) * hh:(k // cols + 1) * hh, (k % cols) * ww:(k % cols + 1) * ww] = s
+    hh = max(s.shape[0] for s in sheets); ww = sheets[0].shape[1]; big = np.full((rows * hh, cols * ww, 3), 255, np.uint8)
+    for k, s in enumerate(sheets): big[(k // cols) * hh:(k // cols) * hh + s.shape[0], (k % cols) * ww:(k % cols + 1) * ww] = s
     cv2.imwrite(os.path.join(out, 'layout.png'), big)
     with open(os.path.join(out, 'plates.txt'), 'w') as f:
         for r in rep: f.write('%s (~%.1f h)\n' % (r[5], r[7]))

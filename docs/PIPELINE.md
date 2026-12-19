@@ -9,7 +9,10 @@
 | 5 | Package | STL → `exports/<mode>/*.3mf` | `pipeline.sh <p> package` (`make3mf.py`, `make_bambu_project.py`) | `AUTOPACK` entries = many parts nested per plate (`pack_parts.py`) into one multi-plate Bambu Studio project, every plate ≤ `PLATE_TARGET_H` (calibrated model hours); `PACKAGES` entries = single/hand-listed parts |
 
 Then slice (Bambu Studio), print, and write what was and wasn't verified in the project's `docs/`. After slicing, add the Studio times
-to `verify/studio_slices.txt` and run `tools/time_calib.py` on it: it prints the calibration factor for `TIME_CALIB` in the printer conf.
+to `verify/studio_slices.txt` (one `settings:` line per slice, with `printer=<id>`) and run `tools/time_calib.py` on it: it fits each printer's
+newest slice on its own and flags a printer conf whose `TIME_CALIB` is off by more than 0.05. Studio's warnings go in `verify/studio_warnings.txt`
+(`tools/studio_warnings.py`: an `open` line fails the project checks). Before packing for another printer, `tools/fit_report.py projects/<p> [printer]`
+lists the parts that do not fit its bed or height.
 How to write the prompt and the agent's one-shot procedure: `docs/ONESHOT.md`. Toolchain self-test: `tools/selftest.sh`.
 
 ## Files that drive it
@@ -26,6 +29,9 @@ How to write the prompt and the agent's one-shot procedure: `docs/ONESHOT.md`. T
   `PACK_OPTS` / `PACK_GROUPS` apply to every AUTOPACK line (restarts, parts kept together); `PRINT_PROFILE` = per-part walls/top-bottom/infill, used by
   the time estimate and written per object into the 3MF; `PACKAGES="name=part,part ..."` = hand-listed, one part (or STL) per plate.
   `SUPPORT_EXCEPTIONS="mode/part ..."` = parts allowed through the support scan; each needs its reason in the project's `docs/`.
+  `LIP_EXCEPTIONS` = one line per outside lip over `LIP_STRICT` (default 0.6 mm) that stays: `mode/part@z reason` (mode may be `*`, z may be
+  `z0-z1`); the build fails on any other lip and on an entry without a reason (`docs/DESIGN_RULES_A2L.md` "Overhang lips").
+  `SPARE_<part>=N` = N of that part's copies are spares: the package report prints "spares included: N of M <part>".
 - `projects/<p>/verify/run_all.sh` — project checks; exit non-zero on failure.
 
 ## Swapping the printer (plate size) for one run
@@ -34,7 +40,7 @@ How to write the prompt and the agent's one-shot procedure: `docs/ONESHOT.md`. T
 model and the 3MF project template come from `printers/<id>.conf`, and the plates go to `exports/<mode>/<suffix>/` (suffix = id without `bambu_`; the
 viewer data keeps using the project's own printer). In `build.conf`, `AUTOPACK_<id>="name|margin|gap|step|items"` replaces `AUTOPACK` for that
 printer, so a smaller bed can carry a different part set (leave out what cannot fit, e.g. a 301 mm cover); with none defined the normal AUTOPACK
-lines run and the packer errors on any part that does not fit. Add `PACK_ONLY=<name>` / `PACK_MODES=<mode>` to pack just one line.
+lines run and the packer errors on any part that does not fit (run `tools/fit_report.py projects/<p> <id>` first to see which). Add `PACK_ONLY=<name>` / `PACK_MODES=<mode>` to pack just one line.
 To add a printer: copy `printers/bambu_p2s.conf`, set BED/MAX_Z, and make its template with
 `tools/bambu_templates/set_printer.py "<machine preset>" "<process preset>" "<filament preset>" --template project_settings_a2l.json --out project_settings_<id>.json`
 (presets resolved from Bambu Studio's own profiles); name it in `BAMBU_SETTINGS`. Time hours are the A2L calibration until a slice of the new printer

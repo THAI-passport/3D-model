@@ -89,6 +89,12 @@ PY
           awk -v n="$m/$name" -v soft="${PLATE_SOFT_H:-0}" -v cap="${PLATE_TARGET_H:-}" '{ if (match($0, /~[0-9.]+ h/)) { x = substr($0, RSTART + 1, RLENGTH - 3); h += x; k++; if (x > mx) mx = x; if (soft > 0 && x > soft) o++ } }
                END { printf "   %s: %d plates, ~%.1f h in all, longest %.1f h (calibrated model)%s%s\n", n, k, h, mx,
                      (cap != "" ? ", cap " cap " h" : ", no per-plate cap: fewest plates"), (o ? sprintf("; %d plate(s) over the %g h soft limit", o, soft) : "") }' "$tmp/names.txt"
+          # spares: SPARE_<part>=N in build.conf says N of that part's copies are spares (the report says so, the 3MF does not)
+          declare -A cnt=(); sp=""
+          for tok in ${exp//>>/ }; do [[ "$tok" == --* ]] && continue; pn="${tok%%:*}"; pc="${tok#"$pn"}"; pc="${pc#:}"; cnt[$pn]=$(( ${cnt[$pn]:-0} + ${pc:-1} )); done
+          for pn in "${!cnt[@]}"; do sv="SPARE_$pn"; [ -n "${!sv:-}" ] && sp+=" ${!sv} of ${cnt[$pn]} $pn;"; done
+          [ -z "$sp" ] || echo "   spares included:${sp%;}"
+          unset cnt
           rm -rf "$tmp"
         done <<< "${AUTOPACK:-}"
         rm -rf "$packcache"

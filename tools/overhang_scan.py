@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Layer-by-layer support scan of a printable STL: finds what a slicer would call a floating island or a floating cantilever.
 
-usage: overhang_scan.py [--layer 0.2] [--res 0.25] [--angle 45] [--cantilever 2] [--bridge 10] [--quiet] file.stl ...
+usage: overhang_scan.py [--layer 0.2] [--res 0.25] [--angle 45] [--cantilever 2] [--bridge 10] [--strict 0] [--allow-z "z,z0-z1"]
+                        [--quiet] file.stl ...
 
 The part is sliced like a slicer does (even-odd fill of the cross-section at each layer centre, rasterised at --res mm).
 Each layer may grow past the layer below by layer x tan(angle) (45 deg -> 0.2 mm per 0.2 mm layer); anything beyond that is
@@ -10,6 +11,11 @@ UNSUPPORTED. Every unsupported region is classified:
   CANTILEVER  some free edge hangs with no anchor across from it; reach = its distance to the nearest anchor            -> FAIL if reach > --cantilever
   BRIDGE      every free edge has an anchor across from it, reached in a straight line over this layer's material (not
               across a hole), or anchored all round (a roof); span = anchor to anchor                  -> WARN if span > --bridge
+  LIP         (strict tier, --strict L > 0) a cantilever on the part's OUTSIDE skin whose lip (reach + one layer's 45 deg growth,
+              i.e. about the real step size) is over L mm but within --cantilever: the size of step a slicer reports as a "floating
+              cantilever" (Bambu Studio flagged a 0.9 mm step, Dec 20).  -> FAIL, unless its layer z is in --allow-z (a recorded exception)
+              Lips facing an enclosed hole (round-hole crowns, bridged counterbores and nut pockets) are left to the hard tier: those
+              are the bridging conventions of lib/printlib.scad.  --allow-z never allows a CANTILEVER, ISLAND or anything over --cantilever.
 Exit 1 on any FAIL. Reports x, y, z of the worst point so the SCAD can be fixed (AGENTS.md: a part that needs supports is a bug).
 Limits: per-layer check only, so a long steady 50-60 deg slope passes here (stlcheck.py's `ovh` area reports it); slivers
 narrower than one pixel are ignored; it is a geometric check, not a slicer. Needs numpy + opencv-python.
@@ -60,13 +66,21 @@ def slice_masks(tris, layer, res):
         yield z, mask, (x0, y0)
 
 
-def scan(path, layer=0.2, res=0.25, angle=45.0, cant_max=2.0, bridge_max=10.0, min_area=0.5):
+def outside_of(cur):
+    """empty pixels connected to the image border (the outside of the part on this layer), as uint8"""
+    emp = (1 - cur).astype(np.uint8)
+    n, lab = cv2.connectedComponents(emp, connectivity=4)
+    edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    return np.isin(lab, edge[edge > 0]).astype(np.uint8) & emp
+
+
+def scan(path, layer=0.2, res=0.25, angle=45.0, cant_max=2.0, bridge_max=10.0, min_area=0.5, strict=0.0):
     tris = load(path)
     grow = layer * math.tan(math.radians(angle)) / res        # px the next layer may grow
     k = 2 * int(math.ceil(grow)) + 1
     kern = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
     one = np.ones((3, 3), np.uint8)
-    found = []; prev = None
+    found = []; prev = None; grow_mm = layer * math.tan(math.radians(angle))
     for z, cur, (x0, y0) in slice_masks(tris, layer, res):
         if prev is not None and cur.any():
             sup = cv2.dilate(prev, kern) if grow >= 0.5 else prev
@@ -74,6 +88,7 @@ def scan(path, layer=0.2, res=0.25, angle=45.0, cant_max=2.0, bridge_max=10.0, m
             if un.any():
                 anchored = cur & sup
                 nc, lab, st, _ = cv2.connectedComponentsWithStats(un, connectivity=8)
+                outs = cv2.dilate(outside_of(cur), one) if strict > 0 else None
                 for c in range(1, nc):
                     if st[c, cv2.CC_STAT_AREA] * res * res < min_area: continue
                     comp = (lab == c).astype(np.uint8)
@@ -122,6 +137,14 @@ def scan(path, layer=0.2, res=0.25, angle=45.0, cant_max=2.0, bridge_max=10.0, m
                         w = F[hang][d1[hang].argmax()]
                         at = (round(x0 + (w[1] + .5) * res, 1), round(y0 + (w[0] + .5) * res, 1), round(z, 2))
                         found.append(dict(kind='CANTILEVER', z=z, at=at, area=area, size=round(reach, 1), sev='FAIL'))
+                    elif strict > 0 and hang.any():
+                        ext = hang & (outs[Fi[:, 0], Fi[:, 1]] > 0)            # hanging free-edge points on the outside skin
+                        if ext.any():
+                            lip = float(d1[ext].max()) * res + grow_mm
+                            if lip > strict + 1e-6:
+                                w = F[ext][d1[ext].argmax()]
+                                at = (round(x0 + (w[1] + .5) * res, 1), round(y0 + (w[0] + .5) * res, 1), round(z, 2))
+                                found.append(dict(kind='LIP', z=z, at=at, area=area, size=round(lip, 1), sev='LIP'))
                     elif span > bridge_max and not hang.any():           # a true bridge: every free edge point is spanned
                         found.append(dict(kind='BRIDGE', z=z, at=at, area=area, size=round(span, 1), sev='WARN'))
         prev = cur
@@ -129,28 +152,42 @@ def scan(path, layer=0.2, res=0.25, angle=45.0, cant_max=2.0, bridge_max=10.0, m
 
 
 if __name__ == '__main__':
-    a = sys.argv[1:]; opt = dict(layer=0.2, res=0.25, angle=45.0, cantilever=2.0, bridge=10.0); quiet = False; files = []
+    a = sys.argv[1:]; opt = dict(layer=0.2, res=0.25, angle=45.0, cantilever=2.0, bridge=10.0, strict=0.0); quiet = False; files = []
+    allow = []                                   # (z0, z1) layer ranges where a LIP is a recorded exception
     while a:
         t = a.pop(0)
         if t == '--quiet': quiet = True
+        elif t == '--allow-z':
+            for tok in a.pop(0).replace(' ', ',').split(','):
+                if not tok: continue
+                lo, _, hi = tok.partition('-') if not tok.startswith('-') else (tok, '', '')
+                allow.append((float(lo), float(hi or lo)))
         elif t.startswith('--'): opt[t[2:]] = float(a.pop(0))
         else: files.append(t)
     rc = 0
     for f in files:
-        res = scan(f, opt['layer'], opt['res'], opt['angle'], opt['cantilever'], opt['bridge'])
+        res = scan(f, opt['layer'], opt['res'], opt['angle'], opt['cantilever'], opt['bridge'], strict=opt['strict'])
+        for r in res:
+            if r['sev'] == 'LIP':
+                ok = any(lo - 0.15 <= r['z'] <= hi + 0.15 for lo, hi in allow)
+                r['sev'] = 'ALLOWED' if ok else 'FAIL'
         fails = [r for r in res if r['sev'] == 'FAIL']; warns = [r for r in res if r['sev'] == 'WARN']
+        lips = [r for r in res if r['kind'] == 'LIP']; allowed = [r for r in lips if r['sev'] == 'ALLOWED']
         rc |= bool(fails)
-        print('%-30s %s' % (os.path.basename(f), 'FAIL %d unsupported, %d long bridges' % (len(fails), len(warns)) if fails
-                            else ('ok, %d long bridges' % len(warns) if warns else 'ok (no support needed)')))
+        tail = ' (%d lip(s) allowed by exception)' % len(allowed) if allowed else ''
+        print('%-30s %s%s' % (os.path.basename(f), 'FAIL %d unsupported, %d long bridges' % (len(fails), len(warns)) if fails
+                              else ('ok, %d long bridges' % len(warns) if warns else 'ok (no support needed)'), tail))
         if not quiet or fails:
             # merge consecutive layers of the same feature: report the first layer and the worst size
             seen = {}
             for r in res:
+                if quiet and r['sev'] not in ('FAIL',): continue
                 key = (r['kind'], round(r['at'][0] / 3), round(r['at'][1] / 3))
                 if key not in seen: seen[key] = dict(r)
                 else: seen[key]['size'] = max(seen[key]['size'], r['size'])
             for r in list(seen.values())[:12]:
                 what = {'ISLAND': 'starts in mid-air, area %.1f mm2' % r['area'], 'CANTILEVER': 'sticks out %.1f mm from one side' % r['size'],
-                        'BRIDGE': 'spans %.1f mm' % r['size']}[r['kind']]
-                print('    %-4s %-10s at x=%.1f y=%.1f z=%.2f: %s' % (r['sev'], r['kind'], r['at'][0], r['at'][1], r['at'][2], what))
+                        'BRIDGE': 'spans %.1f mm' % r['size'],
+                        'LIP': 'a %.1f mm step on the outside, no 45 deg chamfer' % r['size']}[r['kind']]
+                print('    %-7s %-10s at x=%.1f y=%.1f z=%.2f: %s' % (r['sev'], r['kind'], r['at'][0], r['at'][1], r['at'][2], what))
     sys.exit(rc)

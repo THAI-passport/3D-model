@@ -51,7 +51,7 @@ tools/                      generic helpers, project-independent
 projects/<name>/
   README.md                 one-page summary + how to print/assemble + slicer settings
   spec.md                   prompt, checkable requirements, open questions, defaults taken
-  build.conf                SCAD path, mode variable, modes, part list, PRINTER, AUTOPACK (@GROUP, >> sections), PACKAGES, SUPPORT_EXCEPTIONS
+  build.conf                SCAD path, mode variable, modes, part list, PRINTER, AUTOPACK (@GROUP, >> sections), PACKAGES, SUPPORT_EXCEPTIONS, LIP_EXCEPTIONS, SPARE_<part>
   src/<name>.scad           THE design file (single source of truth)
   verify/                   project-specific checks; run_all.sh runs them all and exits non-zero on failure
   viewer/                   optional web-viewer spec: viewer.json (parts, instances, steps, checks) + export_parts.scad; docs/VIEWER.md
@@ -82,7 +82,7 @@ you add or change an assembly step, add or check its disassembly step in the sam
 `tools/viewer/js/` needs `tools/viewer/bundle.sh` re-run and `dist/` committed (a test fails on a stale bundle).
 
 ## Open TODO briefs
-`docs/TODO_STRICT_OVERHANG_GATE.md` (owner, Dec 20: Studio flagged a 0.8 mm lip on `tilt_trunnion_v3` that our 2 mm gate passed; classify and remove accidental lips, add a strict 0.6 mm tier with recorded `LIP_EXCEPTIONS`, positive control; plus printer-swap/slicer-feedback items A-G: warnings log, per-printer time calibration, fit report, selftest for USE_PRINTER; not started).
+`docs/TODO_STRICT_OVERHANG_GATE.md` (owner, Dec 20: Studio flagged a 0.9 mm lip the 2 mm gate passed; **done Dec 20** except item E: strict 0.6 mm outside-lip tier with `LIP_EXCEPTIONS`, accidental lips fixed, slicer-warning log, per-printer time calibration, `tools/fit_report.py`, printer-swap selftest, spare counts, layout labels).
 `docs/TODO_VIEWER_PERF_UI.md` (owner, Dec 19: the web viewer loads slowly and the UI is poor; profile throttled, set budgets, shrink data/code, stage loading, render on demand, redesign for three screen sizes; gates and tests stay green; mostly done Dec 18, see the status block in that file).
 `projects/fresnel-300mm-bezel/docs/TODO_ONE_PLATE_BEZEL_V3.md` (owner, Dec 19: bezel as 4 front + 4 rear quarters, printed pivot/knob/tie fasteners, tie tongue vs printed skid, lens springs; **done in CAD Dec 19**: `v3_kit.3mf`, 2 kit plates + the second lens cover with small parts, `bezel_gen_default = 3`; not printed) `projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) `docs/TODO_LENS_COVERS_BOTH_SIDES.md` (owner, Dec 18: add a rear cover so both lens faces are covered and the bezel carries as one piece; fit the **already printed** rings, ring geometry frozen; open questions inside) `docs/TODO_RING_LOCK_AND_LENS_FIT.md` (owner's first-print findings, Dec 19: **done in CAD**: 4 M3 ring screws drilled with a printed jig, 6 printed lens springs in two sizes; no ring reprint; not printed) and `docs/TODO_OPUS_PRINT_TIME.md` (cut total print hours; constraints: **total hours is the metric**, 6 h per plate is soft (may run a bit over), no printing after 20:00, mostly printed, supports per object).
 **Print-time status (2026-12-17):** T0-T5 and T7 done. The owner answered: flow 12 mm3/s ("probably", untested: calibrate first),
@@ -124,6 +124,9 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
 ## Print rules the gates enforce (numbers in `docs/DESIGN_RULES_A2L.md`)
 - Support scan in every build: no island, no cantilever > 2 mm; bridges > 10 mm are reported. A part that cannot comply goes in
   `SUPPORT_EXCEPTIONS` with its reason in the project's docs, and supports are then enabled for that object only.
+- Strict lip tier (Dec 20): a step on a part's outside skin over `LIP_STRICT` (0.6 mm) fails too (Studio calls a 0.9 mm one a "floating
+  cantilever"). Give it a 45 deg underside (`overhang_step`, `support_chamfer`), or list that one lip in `LIP_EXCEPTIONS` (`mode/part@z reason`).
+- When the owner reports a Studio warning, log it in `verify/studio_warnings.txt` (`tools/studio_warnings.py` fails while one is `open`).
 - **Total print hours for all parts is THE objective (owner, Dec 17).** Per plate, 6 h is a soft limit (`PLATE_SOFT_H`): plates may run a bit
   over and are reported, never split just to stay under it (each extra plate costs `PLATE_SETUP_H`, ~11 min, for nothing). The packer has no
   per-plate cap (`PLATE_TARGET_H` empty): fewest plates per section, then the hours evened out between those plates (`--balance`, same total;

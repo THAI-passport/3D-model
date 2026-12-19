@@ -92,5 +92,14 @@ module foot_chamfer_extrude(h, c = 0.4) {
 module rounded_box(size, r = 2) {
     linear_extrude(size[2]) offset(r = r) offset(delta = -r) square([size[0], size[1]]);
 }
-// 45 deg chamfer under an overhanging lip instead of a flat ledge: use when a ledge would stick out > 2 mm.
+// 45 deg chamfer under an overhanging lip instead of a flat ledge.  Any step on the OUTSIDE skin that sticks out more than
+// ~0.6 mm needs one (tools/build.sh strict lip tier; Bambu Studio flagged a 0.9 mm square step as a "floating cantilever").
 module support_chamfer(width, len) { rotate([90, 0, 0]) linear_extrude(len, center = true) polygon([[0, 0], [width, width], [0, width]]); }
+// A ledge (bump, rib, latch, step) sticking out `depth` from a wall at x = 0 toward +x, `len` long in y (centred), from z = 0 to h,
+// with a 45 deg underside so it starts at zero width: a step that prints without a lip.  top = true ramps the top too (for a part
+// that may be printed either way up).  h must be >= depth (2 x depth with top = true).
+module overhang_step(depth, len, h, top = false) {
+    assert(h >= depth * (top ? 2 : 1) - 1e-9, "overhang_step: h too small for the 45 deg ramp(s)");
+    rotate([90, 0, 0]) linear_extrude(len, center = true)
+        polygon(top ? [[0, 0], [depth, depth], [depth, h - depth], [0, h]] : [[0, 0], [depth, depth], [depth, h], [0, h]]);
+}

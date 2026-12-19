@@ -201,3 +201,11 @@ and `run_interference.sh` reports an aborted render as RENDER FAILED.
 **Not verified:** nothing is printed. Quarter seams' real stiffness, the seam key fit, the printed thread fit (0.3 mm clearance) and strength across
 layers, the spring force on the real lens, how far the wedges go in, warping of the 234 mm quarters. Slicing in Studio not done here (the times are
 the calibrated model, ±10 %).
+
+## 9. Overhang lips (Dec 20, `../../../docs/TODO_STRICT_OVERHANG_GATE.md`)
+Studio flagged `tilt_trunnion_v3` ("floating cantilever") in the owner's P2S slice. Cause: the bracket retention bump's square end, 0.9 mm, on the
+underside because brackets print upside down. Fixed in the SCAD for every bracket (45 deg ramp at both bump ends), plus the bracket teardrops
+(tip now points up in the print) and the v3 front quarter's notch roof (45 deg ramp). Bump and notch still meet: bracket vs ring and the slide
+path 1/8/16/25 mm are EMPTY in v2 and v3. Kept on purpose and listed in `LIP_EXCEPTIONS`: the v2 rings (frozen as printed) and the lens cover's
+hook (its flat underside is the catch). The brackets the owner already printed are unchanged in the plastic: the fix matters for a reprint and
+for `tilt_trunnion_v3` / `front_quarter` in `v3_kit.3mf` and `p2s/p2s_bezel.3mf`, which were repacked. Not verified: a Studio re-slice.

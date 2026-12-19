@@ -116,3 +116,16 @@ Read this with `AGENTS.md` before a new part. Add to it when something non-obvio
   `AUTOPACK_bambu_p2s` part set in build.conf) writes to `exports/<mode>/p2s/`. Packing the same bezel set: A2L 330x320 = 1 plate (8.6 h, core only), P2S
   256x256 = 2 plates (8.9 h); with the pivot kit and spares both are 2 plates, 12.0 h. Plate count is what changes between beds, hours barely do.
   zsh does not word-split unquoted variables: build argument lists as arrays (`ARGS+=(...)`, `"${ARGS[@]}"`) in shell snippets.
+
+## Overhang lips and slicer feedback (Dec 20)
+- A 2 mm cantilever gate is not what Studio checks: it called a **0.9 mm** square step a "floating cantilever". The scan's "reach" is about the
+  step minus one layer's 45 deg growth (0.8 mm step -> 0.5 reported at 0.25 mm resolution), so a threshold on reach alone hides the size that matters;
+  the strict tier reports reach + growth. Studio did not flag a 1.05 mm notch roof in the same file, so its rule is not size alone.
+- Parts that print **upside down** (the brackets) turn every "good" detail over: a teardrop's tip pointed at the bed and a bump's square top end
+  became the underside. Check details in the print frame, not the assembly frame.
+- Lips that face an enclosed hole (round-hole crowns, bridged counterbores, nut pockets) are the bridging conventions; separating "outside skin"
+  (empty pixels connected to the border) from enclosed holes keeps the strict tier from flagging every bridged pocket.
+- A `cube([300, 20, 5])` fits a 256 mm bed at 45 deg: a positive control for "does not fit" must not fit at any rotation.
+- One calibration per printer: a single "last block wins" calibration file let a P2S slice overwrite the A2L factor.
+- Comparing re-exported STLs by volume + bbox misses a mirrored hole (same volume, same bbox): list the parts a change touches instead.
+- `build_viewer.py --no-checks` writes manifests without `checks`, and the viewer tests then fail: rebuild the meshes with the gates, or only the plates (`--plates-only`).

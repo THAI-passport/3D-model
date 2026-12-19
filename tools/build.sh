@@ -21,11 +21,25 @@ for m in $MODES; do
   echo "== $m"; python3 "$HERE/stlcheck.py" --bed "$BED" ${MAX_Z:+--max-z $MAX_Z} --margin "${MIN_MARGIN:-0}" \
       ${PRINT_LAYER:+--time "$PRINT_LAYER ${PRINT_LINE:-0.42} ${PRINT_FLOW:-8} ${TIME_CALIB:-1}"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} \
       $(for p in $PARTS; do echo "$PROJ/exports/$m/$p.stl"; done)
-  # supports gate: a part that needs supports is a design bug (AGENTS.md).  Known, documented exceptions: SUPPORT_EXCEPTIONS="mode/part ..."
-  echo "-- support scan ($m, layer ${PRINT_LAYER:-0.2} mm, 45 deg, cantilever <= 2 mm)"
+  # supports gate: a part that needs supports is a design bug (AGENTS.md).  Two tiers (docs/DESIGN_RULES_A2L.md "Overhang lips"):
+  #  hard:   islands and cantilevers > 2 mm FAIL; whole-part exceptions: SUPPORT_EXCEPTIONS="mode/part ..." (documented in docs/)
+  #  strict: a step on the outside skin bigger than LIP_STRICT (default 0.6 mm, the size Bambu Studio flags as a "floating cantilever")
+  #          FAILs unless LIP_EXCEPTIONS lists it: one line per lip, "mode/part@z reason" (mode may be *, z may be z0-z1)
+  echo "-- support scan ($m, layer ${PRINT_LAYER:-0.2} mm, 45 deg, cantilever <= 2 mm, outside lips <= ${LIP_STRICT:-0.6} mm)"
   for p in $PARTS; do
-    if python3 "$HERE/overhang_scan.py" --quiet --layer "${PRINT_LAYER:-0.2}" "$PROJ/exports/$m/$p.stl"; then :
+    allow=""
+    while read -r key reason; do
+      [ -n "$key" ] || continue; [[ "$key" == \#* ]] && continue
+      kp="${key%@*}"; kz="${key##*@}"
+      if [ "$kp" = "$m/$p" ] || [ "$kp" = "*/$p" ]; then
+        [ -n "$reason" ] || { echo "FAIL LIP_EXCEPTIONS entry '$key' has no reason"; exit 1; }
+        allow+="${allow:+,}$kz"
+      fi
+    done <<< "${LIP_EXCEPTIONS:-}"
+    if python3 "$HERE/overhang_scan.py" --quiet --layer "${PRINT_LAYER:-0.2}" --strict "${LIP_STRICT:-0.6}" ${allow:+--allow-z "$allow"} \
+         "$PROJ/exports/$m/$p.stl"; then :
     elif [[ " ${SUPPORT_EXCEPTIONS:-} " == *" $m/$p "* ]]; then echo "   ^ allowed by SUPPORT_EXCEPTIONS in build.conf (documented in the project's docs)"
-    else echo "FAIL $m/$p needs supports: fix the SCAD, or list it in SUPPORT_EXCEPTIONS with the reason in docs/"; exit 1; fi
+    else echo "FAIL $m/$p needs supports or has an outside lip: fix the SCAD (45 deg chamfer: lib/printlib.scad overhang_step), or list it"
+         echo "     in SUPPORT_EXCEPTIONS (whole part) / LIP_EXCEPTIONS (one lip, with the reason) in build.conf"; exit 1; fi
   done
 done

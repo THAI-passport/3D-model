@@ -12,7 +12,12 @@ When a part changed after the slice, rebuild it as it was sliced: settings ... r
 recompiles only the listed parts from the project's SCAD (build.conf SCAD / MODE_VAR, tools/scad.sh) with those -D values.
 Several slices: start each with its own settings: line (older first).  Each block is fitted on its own as
     slicer hours = calib x model part hours + setup x plates        (least squares; 3+ plates, else setup is held at --setup)
-and the LAST block is the current calibration: use its calib / setup as TIME_CALIB / PLATE_SETUP_H in the printer profile.
+Each block belongs to a printer: printer=<id> on its settings line (printers/<id>.conf; default bambu_a2l).  For EACH printer the
+LAST of its blocks is that printer's current calibration: use its calib / setup as TIME_CALIB / PLATE_SETUP_H in printers/<id>.conf
+(a P2S slice no longer overwrites the A2L calibration).  The fitted value is compared with the profile's TIME_CALIB and a gap over 0.05
+is reported as STALE (exit 1): the profile and the slices disagree.
+Parts: a block for another printer often packs the parts in a subfolder (exports/<mode>/p2s/); the STLs are the same, so they are
+read from exports/<mode>/ as for any block.
 Exit 1 if a plate of the last block is off by more than --tol after the fit (and by more than --abs hours: a 25-minute plate
 may be 30 % off and not matter), i.e. the model no longer tells the truth: re-slice and update the file, or fix the model.
 Older blocks are printed for the record only.
@@ -37,7 +42,7 @@ def fit(rows, setup0):
     return float((R - setup0).sum() / M.sum()), setup0
 
 
-def block(st, plates, proj, path, calib, setup0, tol, abs_h, gate):
+def block(st, plates, proj, path, calib, setup0, tol, abs_h, gate, ret_fit=False):
     pp.PROFILE.clear()
     pp.LAYER = float(st.get('layer', 0.2)); pp.FLOW = float(st.get('flow', 8)); pp.LINE_W = float(st.get('line', 0.42)); pp.TIME_CALIB = 1.0
     pv = st.get('profile', '')        # profile=build.conf (PRINT_PROFILE) or build.conf:VAR (the profile the slice was made with)
@@ -84,7 +89,15 @@ def block(st, plates, proj, path, calib, setup0, tol, abs_h, gate):
         print('  plate %d  slicer %5.2f h  model parts %5.2f h  x%.3f + %.2f = %5.2f h  (%+5.1f %%)' % (i, r, m, k, s, m * k + s, 100 * e))
     print('  total   slicer %5.2f h  fit %5.2f h  -> calib %.3f, setup %.2f h/plate; worst plate %.1f %% (tol %.0f %% or %.2f h)'
           % (R, k * M + s * len(rows), k, s, 100 * worst, 100 * tol, abs_h))
-    return bad
+    return (bad, k, s) if ret_fit else bad
+
+
+def profile_calib(proj, printer):
+    """TIME_CALIB and PLATE_SETUP_H from printers/<printer>.conf (repo root = two levels above the project)"""
+    conf = os.path.join(os.path.dirname(os.path.dirname(proj)), 'printers', printer + '.conf')
+    if not os.path.exists(conf): return None, None
+    k, s = conf_var(conf, 'TIME_CALIB'), conf_var(conf, 'PLATE_SETUP_H')
+    return (float(k) if k else None), (float(s) if s else None)
 
 
 def main():
@@ -106,10 +119,20 @@ def main():
         if not blocks: blocks.append(({}, []))
         hm, *parts = ln.split(); h, m = hm.split(':'); blocks[-1][1].append((int(h) + int(m) / 60.0, parts))
     bad = False
+    printers = [st.get('printer', 'bambu_a2l') for st, _ in blocks]
     for i, (st, plates) in enumerate(blocks):
-        last = i == len(blocks) - 1
-        b = block(st, plates, proj, path, calib if last else None, setup0, tol, abs_h, last)
-        if last: bad = b
+        pr = printers[i]
+        last = i == max(j for j, q in enumerate(printers) if q == pr)       # the newest block of this printer is its current one
+        print('[%s]' % pr, end=' ')
+        if not last:
+            block(st, plates, proj, path, None, setup0, tol, abs_h, False); continue
+        pk, ps = profile_calib(proj, pr)
+        b, k, s_ = block(st, plates, proj, path, calib, ps if ps is not None else setup0, tol, abs_h, True, ret_fit=True)
+        bad |= b
+        if pk is not None:
+            stale = calib is None and abs(k - pk) > 0.05
+            print('  printers/%s.conf: TIME_CALIB %.3f, fitted %.3f%s' % (pr, pk, k, '  -> STALE: update TIME_CALIB' if stale else '  ok'))
+            bad |= stale
     sys.exit(1 if bad else 0)
 
 

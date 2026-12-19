@@ -32,6 +32,7 @@ values. Replace them with measured ones after the first test print (see *Calibra
 |---|---|---|
 | Overhang | ≤ 45° from vertical. Each 0.2 mm layer may grow ≤ 0.2 mm past the one below | scan: grow = layer·tan 45° |
 | Cantilever (an edge hanging off one side) | ≤ 2 mm reach; more is a design bug, as in the "floating cantilever" Studio reported in `de63458` | scan FAIL |
+| Lip on the outside skin (a square step, bump end, notch roof, hook) | ≤ 0.6 mm; bigger gets a 45° underside, or a line in `LIP_EXCEPTIONS` saying why it stays (see "Overhang lips" below) | `overhang_step`, `support_chamfer`; scan strict tier |
 | Island (starts in mid-air) | never | scan FAIL |
 | Bridge (anchored on both ends, straight across over material) | ≤ 10 mm span is clean; larger spans get a WARN and should be ≤ ~20 mm with a 45° alternative considered | scan WARN |
 | Horizontal hole | teardrop (45° roof), optionally truncated | `teardrop_hole_x/_y` |
@@ -40,6 +41,20 @@ values. Replace them with measured ones after the first test print (see *Calibra
 | Heat-set insert | hole = insert d, depth = insert length + 0.5 mm, 0.4 mm lead-in | `insert_hole_top` |
 | First layer | 0.4 mm × 45° foot chamfer on bed-side edges (stops elephant's foot ruining fits) | `foot_chamfer_extrude` |
 | Downward-facing ledge | 45° support chamfer underneath | `support_chamfer` |
+
+### Overhang lips (strict tier, Dec 20)
+Bambu Studio flagged `tilt_trunnion_v3` as a "floating cantilever" for a **0.9 mm** square step (the end of the bracket's snap bump, printed
+upside down). The 2 mm cantilever gate let it through. The build now has a second tier (`tools/overhang_scan.py --strict`, run by
+`tools/build.sh` with `LIP_STRICT`, default 0.6 mm): a lip on the part's **outside skin** bigger than 0.6 mm FAILs unless `LIP_EXCEPTIONS`
+in `build.conf` lists it (`mode/part@z reason`). The lip size is the scan's reach plus one layer's 45° growth, which is about the real step:
+| real step | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1.0 | 1.2 mm |
+|---|---|---|---|---|---|---|---|---|
+| reported lip (res 0.25 mm) | 0.4 | 0.4 | 0.4 | 0.7 | 0.7 | 1.0 | 1.0 | 1.2 mm |
+So 0.7 mm steps and up fail, 0.6 and below pass. Studio's own rule is not known: in the same file it did **not** flag the front quarter's
+1.05 mm notch roof (a long, thin lip along an outer wall), so it is not a size threshold alone; 0.6 mm keeps us on the safe side of the
+one case we have. Lips that face an **enclosed** hole (crowns of round holes, `bridged_counterbore` pockets) are not in this tier: they
+are the bridging conventions above, still held to the 2 mm hard gate. A round horizontal hole that runs out of the part **is** on the
+outside skin: use a teardrop (rule above). An exception never hides a cantilever over 2 mm or an island.
 
 A part that truly cannot avoid support goes in `SUPPORT_EXCEPTIONS` in `build.conf` (`mode/part`), with the reason written in the
 project's `docs/`. Supports are then enabled **per object** in Studio, never globally (owner rule).

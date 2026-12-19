@@ -16,16 +16,16 @@ ECHO: "LENS SPRINGS v3: 8 x 102 mm wave strips (3 waves, 0.9 x 2.8 mm, test 0.8 
 ECHO: "PIVOT v3: printed puck + stud (thread 8 x 2, 90 deg, core 34 mm2), keyed washer D34, knob D46 | pivot axis at z 13.575 in the bezel | socket walls 2.26 mm"
 ECHO: "PIVOTNUM 3.3 34 8 15.5 2 0.7"
 ECHO: "TIE v3: tongue 0.7 mm smaller all round + 0.3 at the back, back gap 1.2 mm, wedge 0.6 .. 2 mm: home 6.4 mm into the channel"
-Geometries in cache: 264
-Geometry cache size in bytes: 366352
+Geometries in cache: 265
+Geometry cache size in bytes: 367368
 CGAL Polyhedrons in cache: 9
-CGAL cache size in bytes: 8521048
-Total rendering time: 0:00:03.953
+CGAL cache size in bytes: 8525728
+Total rendering time: 0:00:03.817
    Top level object is a 3D object:
    Simple:        yes
-   Vertices:      849
-   Halfedges:    2656
-   Edges:        1328
+   Vertices:      850
+   Halfedges:    2658
+   Edges:        1329
    Halffacets:    962
    Facets:        481
    Volumes:         2
