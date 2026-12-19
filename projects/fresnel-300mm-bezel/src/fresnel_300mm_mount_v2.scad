@@ -54,8 +54,21 @@
 //   "stand_upright" (print 2x), "stand_half_tie" (4x), "stand_tie_key" (2x), "stand_knob" (2x)
 //   "lens_cover" (sun cover, 2x: front + turned over on the back)
 //   Dec 19 fit kit: "ring_drill_jig" (1x), "lens_spring_s" (6x, lens OD ~294.5..297.5), "lens_spring_l" (6x, ~297..299)
+//   v3 (Dec 19, section 8; docs/TODO_ONE_PLATE_BEZEL_V3.md): "front_quarter" (4x), "rear_quarter" (4x), "seam_key" (8x),
+//   "lens_spring_v3" (8x; "lens_spring_v3_soft" / "_firm" = test strip), "tilt_trunnion_v3" (2x), "pivot_puck" (2x: puck + threaded stud),
+//   "pivot_washer" (2x), "pivot_knob" (2x), "stand_half_tie_v3" (4x), "tie_wedge" (4x)
 render_part      = "assembly";
 fastener_mode    = "toolless_twist_lock";   // or "minimal_screw_hybrid"
+
+// BEZEL GENERATION. 3 = v3 (Dec 19): 4 front + 4 rear quarters (one plate), seam keys, retained lens springs, ring screw holes printed,
+// printed stand fasteners. 2 = v2 as the owner printed it (two halves per ring). The v2 part names below always build v2, whatever
+// bezel_gen_default says, so the v2 STLs and 3MFs the owner already has stay exactly as they were.
+bezel_gen_default = 3;
+v2_only_parts    = ["plate_1", "plate_2", "plate_3", "front_segment", "rear_segment", "tilt_trunnion", "stand_knob", "stand_half_tie",
+                    "bowtie_key", "lens_spring_s", "lens_spring_l", "ring_drill_jig"];
+function in_list(x, l) = len([for (e = l) if (e == x) 1]) > 0;
+bezel_gen        = in_list(render_part, v2_only_parts) ? 2 : bezel_gen_default;
+gen3             = (bezel_gen == 3);
 
 // assembly preview options (ignored for STL parts)
 show_lens        = true;
@@ -75,10 +88,11 @@ radial_clearance     = 0.9;    // per side
 axial_clearance      = 0.35;   // total axial play in pocket
 rim_contact_width    = 3.0;
 relief_zone_width    = 1.5;
+land3_extra          = 0.4;    // v3: the lens land reaches 0.4 mm further in (smaller lenses still sit on it); R_clear and the covers unchanged
 relief_step_depth    = 1.0;
 
 // -------------------- 2. RINGS --------------------
-num_segments         = 2;      // v2 is designed for 2 (180 deg halves, 90 deg stagger)
+num_segments         = gen3 ? 4 : 2;   // v2: 2 (180 deg halves, 90 deg stagger); v3: 4 (90 deg quarters, 45 deg stagger)
 flange_width         = 14.5;
 base_thick           = 6.0;
 seam_gap             = 0.25;
@@ -101,7 +115,8 @@ ceil_chamfer         = 0.8;
 entry_slop           = 2.0;    // extra window length so alignment is forgiving (mm)
 lug_wall_in          = 2.6;    // wall between lens pocket and tunnel
 
-n_detents            = 4;      // rear flexure arms / front skirt notches
+n_detents            = gen3 ? 0 : 4;   // rear flexure arms / front skirt notches. v3: none (a rear seam key sits where an arm was, and the
+                                       // ring screws, now printed in every quarter, stop the rear ring turning back)
 det_phase            = 18.0;   // arm centre offset from nearest lug (deg)
 arm_len              = 26.0;
 arm_t                = 2.5;
@@ -178,7 +193,7 @@ pair_s               = -24.0;  // sideways slide of 2nd half
 gap_print            = 2.0;
 single_part_rot      = 45.0;   // a lone half-ring is 330.8 wide unrotated (> 330 bed); at 45 deg it is ~282 x 282
 
-// -------------------- 6. TABLETOP TILT STAND (added Dec 2026) --------------------
+// -------------------- 6. TABLETOP TILT STAND (added Dec 1926) --------------------
 // Two identical A-frame uprights (one STL, print 2x) + two tie bars (4 identical half
 // ties joined at the centre by bowtie keys) + 2 printed knobs.  Pivot: one M8 x 45
 // bolt per side through the knob, upright and trunnion into a captive M8 nut in the
@@ -289,6 +304,8 @@ cover_pad_slot       = 0.60;   // pad stops this far inside the bezel OD where t
 //   ring_screws = false : rings exactly as already printed; drill them with the printed ring_drill_jig (no reprint)
 //   ring_screws = true  : the same holes modelled in the rings, for a future reprint (both are verified)
 ring_screws          = false;
+screw_holes_off      = false;  // checks only: build the rings without the screw holes (verify/interference.scad rscrew_*)
+ring_screws_on       = (ring_screws || gen3) && !screw_holes_off;   // v3 rings always have the holes printed
 ring_screw_phase     = 31.0;   // deg past each bracket angle (0 / 90 / 180 / 270): screws at 31 / 121 / 211 / 301
 ring_screw_len       = 12.0;   // M3 x 12 socket head, head on the back face
 ring_screw_head_d    = 5.5;    // M3 socket head (DIN 912)
@@ -323,6 +340,67 @@ spring_wall_gap      = 0.10;   // free outer peaks vs the pocket wall
 spring_c_min         = 0.50;   // working band: lens edge pushes the inner peaks out by c_min .. c_max
 spring_c_max         = 1.80;
 
+// -------------------- 8. BEZEL v3 + PRINTED STAND FASTENERS (owner, Dec 19: docs/TODO_ONE_PLATE_BEZEL_V3.md) --------------------
+// A. QUARTERS. Each ring is cut in 4 (front seams at 0/90/180/270, rear seams at 45/135/225/315: every seam lies over the middle of a piece
+// of the other ring). Each seam is closed by one printed bowtie key (one STL, 8 in all): front keys drop into pockets in the front
+// ring's MATING face (the rear ring then covers them), rear keys into pockets in the rear ring's BACK face. The rear keys make the 4 rear
+// quarters turn as one ring during the twist; after that every rear quarter hangs on 2 lugs of the (keyed) front ring and one ring
+// screw. Same twist lock (Mode A) / snap clips (Mode B) as v2; the 4 ring screws are printed as holes, one per quarter of each ring.
+seam_key_h           = 4.6;    // key height; pockets are seam_key_h + seam_key_pocket_extra deep (key sits that much below the face)
+seam_key_pocket_extra= 0.4;
+// B. LENS SPRINGS v3 (owner, Dec 19: v2 springs "too stiff to fit the gap" and "frequently fall out"). Softer (0.9 mm strip, 2 lines),
+// a 45 deg lead-in on the top inner edge so the lens pushes them aside instead of landing on them, and a tab at each end that drops
+// into a slot in the pocket wall (printed in the v3 front ring) so a spring cannot jump out or slide round. 8 springs (2 per front
+// quarter), 3 waves each = 24 lens contacts. Hand calc: verify/lens_spring_check.py. Test strip: one soft (0.8) and one firm (1.1).
+spring3_t            = 0.90;   // strip thickness (radial, bending direction)
+spring3_t_soft       = 0.80;
+spring3_t_firm       = 1.10;
+spring3_h            = 2.8;    // <= pocket_depth - 0.3
+spring3_lambda       = 34.0;   // 3 waves = 102 mm: two springs per quarter fit between the seams
+spring3_waves        = 3;
+spring3_n            = 8;      // centred at 22.5 + 45 k (between the seams)
+spring3_in_gap       = 0.20;   // free inner peaks this far outside the land's inner edge (R_contact_in)
+spring3_wall_gap     = 0.10;
+spring3_c_min        = 0.70;   // working band: the lens edge pushes the inner peaks out by c_min .. c_max
+spring3_c_max        = 2.40;
+spring3_lead         = 0.7;    // 45 deg lead-in on the top inner edge
+spring3_tab_w        = 2.4;    // end tab, along the arc
+spring3_tab_len      = 1.5;    // end tab, radially into the pocket wall
+spring3_slot_clear   = 0.25;   // tab vs slot, per side
+// C. PIVOT (owner: no M8 bolt, "no concrete way to connect the stand and the knob"). All printed, round holes only:
+//   puck   = a square block turned 45 deg (a diamond) that plugs into a diamond socket in the v3 trunnion's outer face, with a threaded
+//            stud printed standing on it (axis vertical in the print = round thread). The stud goes out through the post's 8.5 mm bore.
+//   washer = keyed to a flat on the stud, so it turns with the bezel; it rubs on the post's outer face.
+//   knob   = a nut with lobes. Because the washer is keyed, the knob never turns on the thread when the bezel tilts: no self-loosening.
+// Friction: post boss on the puck face + washer on the post's outer face. Clamp loop: knob -> washer -> post -> boss -> puck -> stud; the
+// trunnion carries no clamp force, only the tilt torque through the diamond (verify/stand_check.py).
+// The pivot axis moves to the middle of the trunnion's 27 mm face height in v3 (was the middle of the bezel), so the socket has walls.
+pivot_thread_d       = 8.0;    // stud major diameter (goes through the post's 8.5 mm bore)
+pivot_pitch          = 2.0;    // 90 deg trapezoid thread (45 deg flanks: prints standing without supports)
+pivot_thread_depth   = 0.70;   // radial
+pivot_thread_clear   = 0.30;   // knob thread vs stud, radial (flank clearance ~0.21)
+pivot_flat           = 3.3;    // stud flat for the keyed washer, this far from the axis (thread minor radius = 3.3)
+puck_s               = 15.5;   // diamond side (corner to corner 21.9)
+puck_depth           = 12.0;   // depth of the diamond socket in the trunnion
+puck_clear           = 0.25;   // puck vs socket, per side
+puck_proud           = 0.5;    // the v3 trunnion face sits this far inside trunnion_face_r: only the puck touches the post's boss
+washer_d             = 34.0;   // <= 2 x upright_top_r (the post's round top)
+washer_key_clear     = 0.15;   // washer flat vs stud flat
+washer_t             = 3.0;
+knob3_d              = 46.0;
+knob3_h              = 14.0;   // thread length in the knob
+knob_engage          = 11.0;   // stud length inside the knob (the rest is tip clearance)
+// D. TIE FIT (owner: the tie tongue is too big for the printed skid channel). The v3 half tie has its tongue made tie3_relief smaller
+// all round (the skid is NOT changed) and tie3_back_relief more at its back face, so it drops in easily. A printed tapered wedge pushed
+// down the channel behind each tongue then takes up the slack: the two wedges of a tie push both tongues toward the middle, the tie
+// (two halves + bowtie key) is held in compression between them, so the skids can neither close nor spread. No screws, skids unchanged.
+tie3_relief          = 0.70;
+tie3_back_relief     = 0.30;
+tie_wedge_w          = 12.0;   // across the channel back
+tie_wedge_t0         = 0.6;    // thickness at the bottom
+tie_wedge_t1         = 2.0;    // thickness at the top. Back gap = 1.2 mm nominal (+ up to ~0.25 as the tie closes up): it seats about 6-9 mm down (6.4 nominal)
+tie_wedge_head       = 3.0;    // grip above the channel (pull it out with pliers), 1.5 mm wider than the top of the taper
+
 fn_ring = 180;
 fn_hole = 32;
 
@@ -334,8 +412,8 @@ mode_B = (fastener_mode == "minimal_screw_hybrid");
 
 R_lens         = lens_od / 2;
 R_pocket       = R_lens + radial_clearance;
-R_contact_in   = R_lens - rim_contact_width;
-R_clear        = R_contact_in - relief_zone_width;
+R_clear        = (R_lens - rim_contact_width) - relief_zone_width;           // same in v2 and v3 (the lens covers plug in here)
+R_contact_in   = R_lens - rim_contact_width - (gen3 ? land3_extra : 0);
 R_outer        = R_pocket + flange_width;
 R_skirt_in     = R_outer - skirt_wall;
 R_rear_out     = R_skirt_in - fit_clearance;
@@ -348,6 +426,9 @@ asm_total_thick= front_mate_z + rear_thick;
 skirt_lead     = 1.0;
 
 rear_seam_offset = 180 / num_segments;
+front_seam_angles= [for (i = [0 : num_segments - 1]) i * 360 / num_segments];
+rear_seam_angles = [for (a = front_seam_angles) a + rear_seam_offset];
+seam_key_pocket  = seam_key_h + seam_key_pocket_extra;
 
 head_flare     = (head_w - neck_w) / 2;
 slot_w         = neck_w + 2 * snap_clearance;
@@ -377,7 +458,7 @@ z_focus          = z_lens_top + focal_length;
 pin_top_z        = front_mate_z + ledge_t + lug_axial_play + head_flare + head_h;
 ceiling_z        = front_mate_z + ledge_t + chamber_h;
 
-assert(num_segments == 2, "v2 lock geometry is designed for num_segments = 2");
+assert(num_segments == 2 || num_segments == 4, "the lock geometry is laid out for 2 (v2) or 4 (v3) pieces per ring");
 assert(R_contact_in - relief_step_depth > R_clear, "relief chamfer wider than relief zone");
 assert(ceiling_z > pin_top_z + 0.3, "lug head would touch tunnel ceiling");
 assert(ledge_t + chamber_h < rear_thick - 1.2, "rear roof over tunnel too thin");
@@ -435,7 +516,8 @@ module seg_mask(idx, start_ang, gap = seam_gap) {
     a0 = start_ang + idx * seg_ang;
     a1 = a0 + seg_ang;
     steps = 90;
-    pts = [for (i = [0 : steps]) let(a = a0 + (a1 - a0) * i / steps) [(R_outer + 12) * cos(a), (R_outer + 12) * sin(a)]];
+    arc = [for (i = [0 : steps]) let(a = a0 + (a1 - a0) * i / steps) [(R_outer + 12) * cos(a), (R_outer + 12) * sin(a)]];
+    pts = num_segments > 2 ? concat([[0, 0]], arc) : arc;      // a 180 deg arc's chord already passes through the centre (v2 unchanged)
     translate([0, 0, -10]) linear_extrude(height = 80)
         difference() {
             polygon(pts);
@@ -513,16 +595,20 @@ module front_ring_full() {
                     rotate([0, 0, lug_phase + k * 360 / n_lugs])
                         translate([R_pin, 0, front_mate_z - 0.01]) lug_pin();
         }
-        if (mode_A) {
+        if (mode_A && n_detents > 0) {
             for (j = [0 : n_detents - 1])
                 rotate([0, 0, det_bump_angle(j)]) translate([R_skirt_in, 0, 0])
                     notch_cut(notch_depth, bump_w + 2 * snap_clearance, bump_z0 - 0.3, bump_z1 + 0.5, 1);
         }
         if (mode_B) {
             skirt_groove();
-            for (a = [0, 180]) key_pocket_at(a, front_mate_z - 7.5, 7.6);
+            if (!gen3) for (a = [0, 180]) key_pocket_at(a, front_mate_z - 7.5, 7.6);
         }
-        if (ring_screws) ring_screw_holes_front();
+        if (gen3) {
+            for (a = front_seam_angles) key_pocket_at(a, front_mate_z - seam_key_pocket, seam_key_pocket + 0.1);   // seam keys, from the mating face
+            spring3_slots();
+        }
+        if (ring_screws_on) ring_screw_holes_front();
         // bracket retention notches in front OD (Mode A)
         if (mode_A)
             for (a = bracket_angles)
@@ -616,26 +702,27 @@ module rear_ring_full() {
             }
             if (mode_A) {
                 for (k = [0 : n_lugs - 1]) tunnel_cut(lug_phase + k * 360 / n_lugs);
-                for (j = [0 : n_detents - 1])
+                if (n_detents > 0) for (j = [0 : n_detents - 1])
                     arm_slits(det_arm_angle(j), arm_len, R_rear_out, arm_t, front_mate_z - 0.1, asm_total_thick + 0.1);
             }
+            if (gen3) for (a = rear_seam_angles) key_pocket_at(a, asm_total_thick - seam_key_pocket, seam_key_pocket + 0.1);   // from the back face
             if (mode_B) {
                 for (k = [0 : n_clips - 1])
                     arm_slits(clip_phase + k * 360 / n_clips, arm_len, R_rear_out, arm_t, front_mate_z - 0.1, asm_total_thick + 0.1);
-                for (a = [90, 270]) key_pocket_at(a, front_mate_z - 0.05, 5.0);
+                if (!gen3) for (a = [90, 270]) key_pocket_at(a, front_mate_z - 0.05, 5.0);
                 // captive M3 nut pocket on the mating face (nut is pressed in BEFORE the rings are
                 // joined; the front ring then closes the pocket).  Bolt enters later from the top.
                 for (a = bracket_angles)
                     rotate([0, 0, ear_angle(a)]) translate([R_pin, 0, front_mate_z])
                         bridged_pocket_hole(m3_hole_d, m3_nut_af + 0.2, m3_nut_depth, rear_thick, true, 30);
             }
-            if (ring_screws) ring_screw_holes_rear();
+            if (ring_screws_on) ring_screw_holes_rear();
             if (mode_A)       // blind seat for the optional printed safety pin
                 for (a = bracket_angles)
                     rotate([0, 0, ear_angle(a)]) translate([R_pin, 0, asm_total_thick - pin_hole_depth])
                         cylinder(d = pin_d + 2 * pin_clear + 0.2, h = pin_hole_depth + 0.1, $fn = 24);
         }
-        if (mode_A)
+        if (mode_A && n_detents > 0)
             for (j = [0 : n_detents - 1])
                 rotate([0, 0, det_bump_angle(j)]) translate([R_rear_out, 0, 0]) bump_solid(bump_h, bump_w, bump_z0, bump_z1, 1);
         if (mode_B)
@@ -869,6 +956,7 @@ module bracket_print(kind) {
     translate([0, 0, bracket_z_top]) rotate([180, 0, 0]) translate([0, -(R_outer + 12), 0]) {
         if (kind == "tripod") tripod_boss_local();
         else if (kind == "trunnion") tilt_trunnion_local();
+        else if (kind == "trunnion_v3") tilt_trunnion_v3_local();
         else focal_rail_bracket_local();
     }
 }
@@ -935,7 +1023,7 @@ stand_x_out  = stand_x_in + upright_t;            // upright outer face (|x|)
 skid_xc      = stand_x_in + upright_t / 2;        // skid / post mid-plane (|x|)
 skid_x_in    = skid_xc - skid_w / 2;              // skid inner face (|x|): the ties end here
 pin_z        = (skid_floor + skid_h) / 2;         // lock pin axis height
-z_pivot_ring = asm_total_thick / 2;               // pivot axis height in ring coords
+z_pivot_ring = gen3 ? bracket_z_top / 2 : asm_total_thick / 2;   // pivot axis height in ring coords (v3: middle of the trunnion face, for the socket walls)
 rail_tip_z   = z_focus + 30;                      // end of the 2020 rail as drawn (rail_box_bot_z + 2 .. here)
 function low_z(y, z, e) = stand_pivot_h + y * cos(e) - (z - z_pivot_ring) * sin(e);
 stand_rail_clear   = low_z(R_rail - rail_core_size / 2, rail_tip_z, stand_tilt_max);
@@ -954,6 +1042,7 @@ assert(skid_band_half >= post_half + 10 && skid_band_half + 5 < tie_u - tie_dt_n
 assert(tie_h <= skid_end_h + 1e-6, "ties taller than the low part of the skid they stand in");
 assert((skid_w - upright_t) / 2 - post_slot_clear - tie_dt_depth - tie_dt_clear > 0, "skid inner wall too thin");
 assert(pin_z + (lockpin_s / 2 + lockpin_clear) * sqrt(2) < skid_h - 2 && pin_z - (lockpin_s / 2 + lockpin_clear) * sqrt(2) > skid_floor + 2, "lock pin does not fit the post band");
+echo(str("STANDGEN ", bezel_gen));
 echo(str("STANDNUM ", stand_pivot_h, " ", z_pivot_ring, " ", R_rail, " ", z_focus, " ", stand_x_out, " ", upright_foot_half, " ",
          mass_lens_g, " ", mass_rail_g, " ", mass_target_g, " ", infill_factor, " ", brake_boss_d, " ", pivot_bolt_d));
 echo(str("STAND: pivot h ", stand_pivot_h, " | upright faces |x| ", stand_x_in, "..", stand_x_out,
@@ -1049,7 +1138,7 @@ assert(cover_plug_h < base_thick - 0.5, "cover plug would reach the lens");
 assert(cover_t >= 1.2, "lens cover is a sun block: keep it >= 1.2 mm solid (thinner light PETG lets light through)");
 assert(R_cover < R_outer - 2, "cover disc must stay inside the bezel OD (the brackets sit on the OD)");
 assert(2 * R_cover + 2 * 8 <= 320 - 2, "cover disc too big for the A2L bed with a 5 mm brim");
-assert(cover_bump_h > cover_clear && cover_bump_h - cover_clear < 0.3, "cover ribs: want a light (0.05..0.3 mm) interference");
+assert(cover_bump_h == 0 || (cover_bump_h > cover_clear && cover_bump_h - cover_clear < 0.3), "cover ribs: want a light (0.05..0.3 mm) interference");   // 0 = ribs off (checks only)
 assert(cl_strain <= 0.025, "cover latch: snap strain over the PETG repeated limit (2.5 %)");
 assert(cover_latch_hook <= skirt_wall - skirt_lead - 0.5, "cover latch nose must land on the flat skirt back face");
 assert(cover_latch_gap + cover_latch_hook <= 2.0, "cover latch nose overhang > 2 mm (support-scan limit)");
@@ -1090,7 +1179,7 @@ assert(ring_screw_r - m3_hole_d / 2 - ring_screw_min_wall >= R_pocket, "ring scr
 assert(ring_screw_r + ring_screw_head_d / 2 <= R_rear_out, "ring screw head hangs over the rear ring OD");
 assert(jig_a1 > ring_screw_phase + m3_hole_d * deg_per_mm(R_pin) && jig_a0 < ring_screw_phase - 3, "drill jig does not cover the screw angle");
 echo(str("RING SCREWS: 4x M3 x ", ring_screw_len, " at ", ring_screw_angles, " deg, R ", ring_screw_r, " | ",
-         ring_screws ? "holes printed in the rings" : "rings as printed: drill with ring_drill_jig",
+         ring_screws_on ? "holes printed in the rings" : "rings as printed: drill with ring_drill_jig",
          " | drill 2.5 mm to ", jig_drill_depth, " mm below the jig top; jig off, then 3.4 mm through the rear ring only (", rear_thick, " mm from the back face)"));
 
 R_spring_fit  = lens_spring_od / 2;                                           // nominal lens edge for this set
@@ -1225,32 +1314,38 @@ module stand_upright_world(side) {
 module stand_ties_world() {
     for (yc = [-tie_u, tie_u]) translate([0, yc, 0]) { stand_half_tie(); rotate([0, 0, 180]) stand_half_tie(); stand_tie_key(); }
 }
+module stand_ties3_world() {
+    for (yc = [-tie_u, tie_u]) translate([0, yc, 0]) { stand_half_tie_v3(); rotate([0, 0, 180]) stand_half_tie_v3(); stand_tie_key(); }
+}
+module tie_wedges_world() { for (yc = [-tie_u, tie_u], sd = [1, -1]) tie_wedge_world(yc, sd); }
 module stand_knobs_world() {
     translate([stand_x_out, 0, stand_pivot_h]) rotate([0, 90, 0]) stand_knob();
     translate([-stand_x_out, 0, stand_pivot_h]) rotate([0, -90, 0]) stand_knob();
 }
 module stand_skids_world() { stand_skid(); rotate([0, 0, 180]) stand_skid(); }
 module stand_pins_world() { for (sx = [-1, 1]) translate([sx * skid_xc, 0, pin_z]) rotate([45, 0, 0]) translate([0, 0, -lockpin_s / 2]) stand_pin(); }
-ss_what = "all";                       // "all" | "posts" | "skids" | "pins" | "ties" | "knobs" (verify/stand_check.py)
+ss_what = "all";                       // "all" | "posts" | "skids" | "pins" | "ties" | "knobs" | "wedges" (verify/stand_check.py)
 module stand_static() {
     if (ss_what == "all" || ss_what == "posts") { stand_upright_world(1); stand_upright_world(-1); }
     if (ss_what == "all" || ss_what == "skids") stand_skids_world();
     if (ss_what == "all" || ss_what == "pins")  stand_pins_world();
-    if (ss_what == "all" || ss_what == "ties")  stand_ties_world();
-    if (ss_what == "all" || ss_what == "knobs") stand_knobs_world();
+    if (ss_what == "all" || ss_what == "ties")  { if (gen3) stand_ties3_world(); else stand_ties_world(); }
+    if (ss_what == "all" || ss_what == "knobs") { if (!gen3) stand_knobs_world(); }   // v3: the knobs turn with the bezel (moving_solids "pivot")
+    if (gen3 && (ss_what == "all" || ss_what == "wedges")) tie_wedges_world();
 }
 module tilt_frame(e) { translate([0, 0, stand_pivot_h]) rotate([90 + e, 0, 0]) translate([0, 0, -z_pivot_ring]) children(); }
 // solid stand-in for everything that tilts (used by verify/stand_check.py)
-ms_what = "all";                       // "all" | "printed" | "lens" | "rail"
+ms_what = "all";                       // "all" | "printed" | "lens" | "rail" | "pivot" (v3 puck / washer / knob)
 module moving_solids() {
     if (ms_what == "all" || ms_what == "printed") {
         for (i = [0 : num_segments - 1]) { front_segment(i); rear_segment(i); }
         place_bracket(270) tripod_boss_local();
-        place_bracket(0)   tilt_trunnion_local();
-        place_bracket(180) tilt_trunnion_local();
+        place_bracket(0)   if (gen3) tilt_trunnion_v3_local(); else tilt_trunnion_local();
+        place_bracket(180) if (gen3) tilt_trunnion_v3_local(); else tilt_trunnion_local();
         place_bracket(90)  focal_rail_bracket_local();
         translate([0, R_rail, z_focus - 12]) focal_target_collar();
     }
+    if (gen3 && (ms_what == "all" || ms_what == "pivot")) pivot_hw_world();     // puck + stud, keyed washer and knob turn with the bezel
     if (ms_what == "all" || ms_what == "rail")
         translate([0, R_rail, rail_box_bot_z + 2]) translate([-10, -10, 0]) cube([20, 20, rail_tip_z - rail_box_bot_z - 2]);
     if (ms_what == "all" || ms_what == "lens")
@@ -1259,7 +1354,7 @@ module moving_solids() {
 stand_tilt = 30;                       // preview angle for render_part = "stand_assembly"
 module stand_assembly() {
     color([0.55, 0.55, 0.6]) stand_static();
-    tilt_frame(stand_tilt) full_assembly();
+    tilt_frame(stand_tilt) { full_assembly(); if (gen3) color([0.85, 0.3, 0.3]) pivot_hw_world(); }
     for (sx = [-1, 1]) %translate([sx * (stand_x_out + knob_h), 0, stand_pivot_h]) rotate([0, sx * -90, 0]) cylinder(d = 8, h = 45, $fn = 24);
 }
 // plate 3 (hand layout, kept for reference; print_a2l.3mf is auto-packed): 4 half ties + 2 keys + 2 knobs + 2 pins
@@ -1270,6 +1365,203 @@ module plate_3() {
     for (i = [0 : 1]) translate([50, 22 + i * 26, 0]) stand_tie_key();
     for (i = [0 : 1]) translate([0, 90 + i * 16, 0]) stand_pin();
 }
+
+
+// =============================================================================
+// v3 (section 8): SEAM KEYS, LENS SPRINGS, PRINTED PIVOT, TIE FIT
+// =============================================================================
+// ---- A. seam keys --------------------------------------------------------------
+module seam_key() { linear_extrude(seam_key_h) bowtie_2d(0); }           // print 8x (4 front seams + 4 rear seams)
+module seam_keys_world() {
+    for (a = front_seam_angles) rotate([0, 0, a]) translate([R_pin, 0, front_mate_z - seam_key_pocket + 0.1]) rotate([0, 0, 90]) seam_key();
+    for (a = rear_seam_angles)  rotate([0, 0, a]) translate([R_pin, 0, asm_total_thick - seam_key_pocket + 0.1]) rotate([0, 0, 90]) seam_key();
+}
+assert(!gen3 || R_pin - key_wing / 2 - key_clear > R_pocket + 1.2, "seam key pocket too close to the lens pocket");
+assert(!gen3 || seam_key_pocket < rear_thick - 1.5, "rear seam key pocket leaves < 1.5 mm under it");
+assert(!gen3 || seam_key_pocket < front_mate_z - front_contact_z + 2.5, "front seam key pocket too deep");
+
+// ---- B. lens springs v3 --------------------------------------------------------
+spr3_out    = R_pocket - spring3_wall_gap;                    // outer face of the outer peaks
+spr3_in     = R_contact_in + spring3_in_gap;                  // inner face of the inner peaks (free)
+function spr3_mid(t) = (spr3_out - t / 2 + spr3_in + t / 2) / 2;
+function spr3_a(t)   = (spr3_out - spr3_in - t) / 2;
+spr3_len    = spring3_waves * spring3_lambda;
+spr3_deg    = spr3_len / spr3_mid(spring3_t) * 180 / PI;
+spring3_centres = [for (q = [0 : 3]) each [90 * q + 45 - 21.5, 90 * q + 45 + 21.5]];   // 2 per front quarter, clear of the front seams
+spr3_lens_min = 2 * (spr3_in + spring3_c_min);
+spr3_lens_max = 2 * (spr3_in + min(spring3_c_max, 2 * spr3_a(spring3_t)));
+function wv_c(s, rm, a, lam) = let(th = s / rm * 180 / PI, r = rm + a * cos(360 * s / lam)) [r * cos(th), r * sin(th)];
+function wv_n(s, rm, a, lam) = let(d = 0.05, p0 = wv_c(s - d, rm, a, lam), p1 = wv_c(s + d, rm, a, lam), tx = p1[0] - p0[0], ty = p1[1] - p0[1],
+                                   L = sqrt(tx * tx + ty * ty)) [ty / L, -tx / L];
+module wave_strip_2d(t, rm, a, lam, len) {
+    n = ceil(len / 0.6);
+    outer = [for (i = [0 : n]) let(s = len * i / n) wv_c(s, rm, a, lam) + wv_n(s, rm, a, lam) * t / 2];
+    inner = [for (i = [n : -1 : 0]) let(s = len * i / n) wv_c(s, rm, a, lam) - wv_n(s, rm, a, lam) * t / 2];
+    polygon(concat(outer, inner));
+}
+// one v3 spring drawn from angle 0 to spr3_deg (its own centre line), standing at z = 0 .. spring3_h
+module lens_spring3(t = spring3_t) {
+    rm = spr3_mid(t); a = spr3_a(t); deg = spr3_len / rm * 180 / PI;
+    difference() {
+        linear_extrude(spring3_h) union() {
+            wave_strip_2d(t, rm, a, spring3_lambda, spr3_len);
+            for (e = [0, deg]) rotate([0, 0, e]) translate([spr3_out - 0.4, -spring3_tab_w / 2]) square([spring3_tab_len + 0.4, spring3_tab_w]);
+        }
+        // 45 deg lead-in on the top inner edge: the lens edge slides the inner peaks outward instead of landing on them
+        rotate([0, 0, -5]) rotate_extrude(angle = deg + 10, $fn = 720)
+            polygon([[spr3_in - 2, spring3_h - spring3_lead], [spr3_in, spring3_h - spring3_lead], [spr3_in + spring3_lead + 0.05, spring3_h + 0.05], [spr3_in - 2, spring3_h + 0.05]]);
+    }
+}
+function spr3_ends(c) = [c - spr3_deg / 2, c + spr3_deg / 2];
+module lens_springs3_world(t = spring3_t) {
+    for (c = spring3_centres) rotate([0, 0, c - spr3_deg / 2]) translate([0, 0, front_contact_z]) lens_spring3(t);
+}
+module spring3_slots() {                // in the v3 front ring: one slot per spring end, open toward the mating face
+    for (c = spring3_centres, e = spr3_ends(c)) rotate([0, 0, e])
+        translate([R_pocket - 0.2, -(spring3_tab_w / 2 + spring3_slot_clear), front_contact_z - 0.01])
+            cube([spr3_out + spring3_tab_len + spring3_slot_clear - (R_pocket - 0.2), spring3_tab_w + 2 * spring3_slot_clear, pocket_depth + 0.2]);
+}
+module lens_spring3_print(t = spring3_t) {
+    rm = spr3_mid(t); deg = spr3_len / rm * 180 / PI;
+    translate([0, -rm, 0]) rotate([0, 0, 90 - deg / 2]) lens_spring3(t);
+}
+assert(!gen3 || spring3_h <= pocket_depth - 0.3, "v3 lens spring taller than the pocket");
+assert(!gen3 || spr3_a(spring3_t) > 0.5, "v3 lens spring: no room left to spring");
+assert(!gen3 || spr3_in >= R_contact_in, "v3 lens spring inner peaks must stand on the land");
+assert(!gen3 || min([for (i = [0 : len(spring3_centres) - 1]) let(d = spring3_centres[(i + 1) % len(spring3_centres)] - spring3_centres[i]) (d + 360) % 360]) > spr3_deg + 2 * (spring3_tab_w + 2) * 180 / (PI * R_pocket),
+       "v3 lens springs overlap");
+assert(!gen3 || min([for (c = spring3_centres, e = spr3_ends(c), f = front_seam_angles) abs(((e - f + 540) % 360) - 180)]) * PI * R_pocket / 180 > 6,
+       "a v3 spring slot is within 6 mm of a front seam");
+if (gen3) echo(str("LENS SPRINGS v3: ", spring3_n, " x ", round(spr3_len), " mm wave strips (", spring3_waves, " waves, ", spring3_t, " x ", spring3_h,
+         " mm, test ", spring3_t_soft, " / ", spring3_t_firm, "), end tabs in wall slots, ", spring3_lead, " mm lead-in | fits lens OD ",
+         round(spr3_lens_min * 10) / 10, " .. ", round(spr3_lens_max * 10) / 10, " (bare pocket up to ", 2 * R_pocket - 0.4, ")"));
+
+// ---- C. printed pivot: trunnion socket, puck + stud, keyed washer, knob ------------------------------------------
+trunnion3_face = trunnion_face_r - puck_proud;                // v3 trunnion outer face
+puck_len       = puck_depth + puck_proud - 0.3;               // the puck stops 0.3 short of the socket floor
+stud_thread_z0 = brake_boss_h + 1.0;                          // plain 8 mm root inside the post's boss bore, thread beyond
+stud_len       = brake_boss_h + upright_t + washer_t + knob_engage;
+pivot_minor_r  = pivot_thread_d / 2 - pivot_thread_depth;
+// 90 deg trapezoid thread profile along the axis (u = 0 .. pitch): root, 45 deg flank, crest, 45 deg flank
+function thr_rise(u) = let(H = pivot_thread_depth, w = (pivot_pitch - 2 * H), wr = w * 0.55, wc = w - wr)
+    u < wr ? 0 : u < wr + H ? u - wr : u < wr + H + wc ? H : max(0, H - (u - wr - H - wc));
+module thread_section_2d(grow = 0, n = 96) {
+    polygon([for (i = [0 : n - 1]) let(th = 360 * i / n, u = (pivot_pitch - pivot_pitch * i / n) % pivot_pitch,
+                                       r = pivot_minor_r + thr_rise(u) + grow) [r * cos(th), r * sin(th)]]);
+}
+// right-hand thread solid (everything inside the thread surface), z = 0 .. len
+module thread_rod(len, grow = 0) {
+    linear_extrude(height = len, twist = -360 * len / pivot_pitch, slices = ceil(len / pivot_pitch * 24), convexity = 6) thread_section_2d(grow);
+}
+// puck local frame: stud axis = +Z (radially outward from the lens axis), puck face at z = 0, puck body below. Diamond corners along X and Y.
+module pivot_puck_local() {
+    difference() {
+        union() {
+            translate([0, 0, -puck_len]) linear_extrude(puck_len) rotate(45) square(puck_s, center = true);
+            cylinder(d = pivot_thread_d, h = stud_thread_z0 + 0.01, $fn = 48);          // plain root through the boss bore
+            translate([0, 0, stud_thread_z0]) thread_rod(stud_len - stud_thread_z0);
+        }
+        // flat for the keyed washer, from just past the boss to the tip
+        translate([pivot_flat, -10, stud_thread_z0]) cube([10, 20, stud_len]);
+        // 0.8 mm tip chamfer
+        translate([0, 0, stud_len - 0.8]) difference() { cylinder(r = 10, h = 2, $fn = 32); translate([0, 0, -0.01]) cylinder(r1 = pivot_thread_d / 2, r2 = pivot_thread_d / 2 - 0.8, h = 0.82, $fn = 48); }
+    }
+}
+module pivot_washer_local() {               // washer local frame = puck frame, bottom face on the post's outer face
+    translate([0, 0, brake_boss_h + upright_t]) difference() {
+        cylinder(d = washer_d, h = washer_t, $fn = 96);
+        translate([0, 0, -1]) intersection() {
+            cylinder(d = pivot_thread_d + 0.4, h = washer_t + 2, $fn = 48);
+            translate([-10, -10, 0]) cube([10 + pivot_flat + washer_key_clear, 20, washer_t + 2]);
+        }
+    }
+}
+module knob3_blank() {
+    difference() {
+        hull() for (i = [0 : knob_lobes - 1]) rotate([0, 0, i * 360 / knob_lobes]) translate([knob3_d / 2 - 6, 0, 0]) cylinder(r = 6, h = knob3_h, $fn = 32);
+        for (i = [0 : knob_lobes - 1]) rotate([0, 0, (i + 0.5) * 360 / knob_lobes]) translate([knob3_d / 2 + 2.5, 0, -1]) cylinder(r = 6, h = knob3_h + 2, $fn = 32);
+    }
+}
+module knob3_entry_chamfers() {
+    translate([0, 0, -0.01]) cylinder(r1 = pivot_thread_d / 2 + pivot_thread_clear + 0.6, r2 = pivot_minor_r, h = 0.6 + pivot_thread_clear + pivot_thread_depth, $fn = 48);
+    translate([0, 0, knob3_h + 0.01]) mirror([0, 0, 1]) cylinder(r1 = pivot_thread_d / 2 + pivot_thread_clear + 0.6, r2 = pivot_minor_r, h = 0.6 + pivot_thread_clear + pivot_thread_depth, $fn = 48);
+}
+// knob in the puck frame (its thread cut with the stud's own rod, so the two helices line up)
+module pivot_knob_local() {
+    z0 = brake_boss_h + upright_t + washer_t;
+    difference() {
+        translate([0, 0, z0]) knob3_blank();
+        translate([0, 0, stud_thread_z0]) thread_rod(z0 + knob3_h + 2 - stud_thread_z0, pivot_thread_clear);
+        translate([0, 0, z0]) knob3_entry_chamfers();
+    }
+}
+module pivot_knob_print() {                 // bearing face on the bed
+    difference() {
+        knob3_blank();
+        translate([0, 0, -1]) thread_rod(knob3_h + 2, pivot_thread_clear);
+        knob3_entry_chamfers();
+    }
+}
+module tilt_trunnion_v3_local() {
+    outer_y = trunnion3_face;
+    difference() {
+        bracket_blank() plan_trunnion(outer_y, R_outer + 4.0);
+        translate([0, outer_y + 0.1, z_pivot_ring]) rotate([90, 0, 0]) linear_extrude(puck_depth + 0.1) rotate(45) square(puck_s + 2 * puck_clear, center = true);
+    }
+}
+// pivot hardware for the trunnion at bracket angle a (0 or 180), ring coordinates
+module pivot_at(a) { place_bracket(a) translate([0, trunnion_face_r, z_pivot_ring]) rotate([-90, 0, 0]) children(); }
+pivot3_what = "all";                    // "all" | "puck" | "washer" | "knob" (checks)
+module pivot_hw_world() {
+    for (a = [0, 180]) pivot_at(a) {
+        if (pivot3_what == "all" || pivot3_what == "puck")   pivot_puck_local();
+        if (pivot3_what == "all" || pivot3_what == "washer") pivot_washer_local();
+        if (pivot3_what == "all" || pivot3_what == "knob")   pivot_knob_local();
+    }
+}
+sock_half = (puck_s + 2 * puck_clear) / sqrt(2);
+assert(!gen3 || z_pivot_ring - sock_half >= 2.0 && bracket_z_top - (z_pivot_ring + sock_half) >= 2.0, "v3 trunnion: < 2 mm round the puck socket");
+assert(!gen3 || puck_s / 2 > pivot_thread_d / 2 + 2.5, "puck face too small round the stud");
+assert(!gen3 || pivot_thread_d < pivot_bolt_d - 0.3, "stud does not pass the post's printed bore");
+assert(!gen3 || washer_d <= 2 * upright_top_r, "washer wider than the post's round top");
+assert(!gen3 || pivot_flat >= pivot_minor_r - 0.01, "washer flat cuts into the stud core");
+pivot_core_area = PI * pivot_minor_r * pivot_minor_r;
+if (gen3) echo(str("PIVOT v3: printed puck + stud (thread ", pivot_thread_d, " x ", pivot_pitch, ", 90 deg, core ", round(pivot_core_area), " mm2), ",
+         "keyed washer D", washer_d, ", knob D", knob3_d, " | pivot axis at z ", z_pivot_ring, " in the bezel | socket walls ",
+         round((z_pivot_ring - sock_half) * 100) / 100, " mm"));
+echo(str("PIVOTNUM ", pivot_minor_r, " ", washer_d, " ", pivot_thread_d, " ", puck_s, " ", pivot_pitch, " ", pivot_thread_depth));
+
+// ---- D. tie fit -------------------------------------------------------------------
+module tie3_tongue2d() {
+    sx = skid_x_in; nh = tie_dt_neck / 2; d = tie_dt_depth;
+    intersection() {
+        offset(delta = -tie3_relief) polygon([[sx - 3, -nh], [sx, -nh], [sx + d, -nh - d], [sx + d, nh + d], [sx, nh], [sx - 3, nh]]);
+        translate([sx - 5, -50]) square([5 + d - tie3_relief - tie3_back_relief, 100]);
+    }
+}
+module stand_half_tie_v3() {            // +X half tie in world position, prints standing like this (z = 0 on the bed); print 4x
+    linear_extrude(tie_h) difference() {
+        union() { translate([tie_center_gap / 2, -tie_w / 2]) square([skid_x_in - 0.1 - tie_center_gap / 2, tie_w]); tie3_tongue2d(); }
+        bowtie_tie2d(tie_key_clear);
+    }
+}
+tie3_back_gap = (tie_dt_depth + tie_dt_clear) - (tie_dt_depth - tie3_relief - tie3_back_relief);
+module tie_wedge() {                     // print: profile in XY (x = thickness, y = along the channel, head at +y), 12 mm tall
+    L = tie_h;
+    linear_extrude(tie_wedge_w) polygon([[0, 0], [tie_wedge_t0, 0], [tie_wedge_t1, L], [tie_wedge_t1 + 1.5, L],
+                                         [tie_wedge_t1 + 1.5, L + tie_wedge_head], [0, L + tie_wedge_head]]);
+}
+// in the +X skid's channel at y = yc, behind the tongue (tongue at its nominal place), pushed down until it fills the back gap
+tie_wedge_dz = 0;          // checks only: push the wedge this much further down (positive control: -3)
+tie_wedge_z  = tie_h - (tie3_back_gap - tie_wedge_t0) / (tie_wedge_t1 - tie_wedge_t0) * tie_h + tie_wedge_dz;   // wedge bottom above the table
+module tie_wedge_world(yc, side = 1) {
+    xb = skid_x_in + tie_dt_depth - tie3_relief - tie3_back_relief;   // tongue back face
+    rotate([0, 0, side > 0 ? 0 : 180]) translate([xb, side * yc + tie_wedge_w / 2, tie_wedge_z]) rotate([90, 0, 0]) tie_wedge();
+}
+assert(!gen3 || (tie3_back_gap > tie_wedge_t0 + 0.2 && tie3_back_gap < tie_wedge_t1 - 0.3), "tie wedge taper does not cover the back gap");
+assert(!gen3 || tie_dt_neck - 2 * tie3_relief >= 8, "tie tongue neck < 8 mm after the relief");
+if (gen3) echo(str("TIE v3: tongue ", tie3_relief, " mm smaller all round + ", tie3_back_relief, " at the back, back gap ", tie3_back_gap,
+                   " mm, wedge ", tie_wedge_t0, " .. ", tie_wedge_t1, " mm: home ", round((tie_h - tie_wedge_z) * 10) / 10, " mm into the channel"));
 
 // =============================================================================
 // ASSEMBLY
@@ -1288,8 +1580,8 @@ module full_assembly() {
     if (show_brackets) {
         color([0.90, 0.45, 0.15]) translate([0, 0, explode_z * 1.5]) {
             place_bracket(270) tripod_boss_local();
-            place_bracket(0)   tilt_trunnion_local();
-            place_bracket(180) tilt_trunnion_local();
+            place_bracket(0)   if (gen3) tilt_trunnion_v3_local(); else tilt_trunnion_local();
+            place_bracket(180) if (gen3) tilt_trunnion_v3_local(); else tilt_trunnion_local();
         }
         color([0.20, 0.65, 0.40]) translate([0, 0, explode_z * 1.5]) place_bracket(90) focal_rail_bracket_local();
     }
@@ -1300,8 +1592,9 @@ module full_assembly() {
         }
         color([0.20, 0.65, 0.40]) translate([0, R_rail, z_focus - 12]) focal_target_collar();
     }
-    color([0.95, 0.75, 0.2]) lens_springs_world();
-    if (ring_screws) color([0.3, 0.3, 0.3]) ring_screws_world();
+    color([0.95, 0.75, 0.2]) if (gen3) lens_springs3_world(); else lens_springs_world();
+    if (ring_screws_on) color([0.3, 0.3, 0.3]) ring_screws_world();
+    if (gen3) color([0.95, 0.55, 0.2]) seam_keys_world();
     if (show_lens)
         %translate([0, 0, z_lens_bot]) {
             cylinder(r = R_lens, h = lens_edge_thick, $fn = fn_ring);
@@ -1336,5 +1629,17 @@ else if (render_part == "lens_cover") lens_cover();            // print 2x (fron
 else if (render_part == "ring_drill_jig") ring_drill_jig();    // print 1x: drill guide for the 4 ring screws (section 7A)
 else if (render_part == "lens_spring_s") lens_spring_print();  // print 6x: lens springs for the default set (lens_spring_od_s)
 else if (render_part == "lens_spring_l") lens_spring_print();  // print 6x: lens springs for a 297 .. 299 mm lens (lens_spring_od_l)
+else if (render_part == "front_quarter") front_print(0);       // v3: print 4x (one plate with the 4 rear quarters)
+else if (render_part == "rear_quarter") rear_print(0);         // v3: print 4x
+else if (render_part == "seam_key") seam_key();                // v3: print 8x
+else if (render_part == "lens_spring_v3") lens_spring3_print(spring3_t);        // v3: print 8x
+else if (render_part == "lens_spring_v3_soft") lens_spring3_print(spring3_t_soft);   // test strip: softer
+else if (render_part == "lens_spring_v3_firm") lens_spring3_print(spring3_t_firm);   // test strip: firmer
+else if (render_part == "tilt_trunnion_v3") bracket_print("trunnion_v3");     // v3: print 2x
+else if (render_part == "pivot_puck") translate([0, 0, puck_len]) pivot_puck_local();          // v3: print 2x, stud up
+else if (render_part == "pivot_washer") translate([0, 0, -(brake_boss_h + upright_t)]) pivot_washer_local();   // v3: print 2x
+else if (render_part == "pivot_knob") pivot_knob_print();      // v3: print 2x, bearing face down
+else if (render_part == "stand_half_tie_v3") translate([-(skid_x_in + tie_dt_depth) / 2, 0, 0]) stand_half_tie_v3();   // v3: print 4x
+else if (render_part == "tie_wedge") tie_wedge();              // v3: print 4x
 else if (render_part == "moving_solids") moving_solids();
 else if (render_part == "stand_static") stand_static();

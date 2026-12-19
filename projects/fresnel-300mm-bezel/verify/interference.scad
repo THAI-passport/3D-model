@@ -2,7 +2,7 @@ include <../src/fresnel_300mm_mount_v2.scad>
 t = "ff";      // which pair
 tw = 0; dd = 0; zz = 0;        // twist fraction of rear ring (0=locked)
 module rear_t() { translate([0,0,zz]) rotate([0,0,mode_A ? tw*twist_angle : 0]) rear_ring_full(); }
-module br(a) { place_bracket(a) { if (a==270) tripod_boss_local(); else if (a==90) focal_rail_bracket_local(); else tilt_trunnion_local(); } }
+module br(a) { place_bracket(a) { if (a==270) tripod_boss_local(); else if (a==90) focal_rail_bracket_local(); else if (gen3) tilt_trunnion_v3_local(); else tilt_trunnion_local(); } }
 module lens_solid() { translate([0,0,z_lens_bot]) cylinder(r=R_lens, h=lens_edge_thick, $fn=180); }
 module cone_clear() { translate([0,0,z_lens_top]) cylinder(r1=R_clear, r2=2, h=focal_length, $fn=90); }
 module cone() { translate([0,0,z_lens_top]) cylinder(r1=R_lens, r2=2, h=focal_length, $fn=90); }
@@ -95,3 +95,30 @@ if (t=="spr_front")  intersection(){ lens_springs_world(); front_ring_full(); }
 if (t=="spr_rear")   intersection(){ lens_springs_world(); rear_t(); }
 if (t=="spr_covers") intersection(){ lens_springs_world(); union(){ lens_cover_front_world(); lens_cover_rear_world(); } }
 if (t=="spr_lens")   intersection(){ lens_springs_world(); lens_at(spr_in + lens_r_add); }
+
+// v3 (Dec 19, section 8 of the design). Run with the default bezel_gen_default = 3. Expected EMPTY unless noted.
+// qsym_front / qsym_rear: every quarter = quarter 0 turned by 90 k (one STL printed 4x is honest): symmetric difference EMPTY.
+if (t=="qsym_front") for (i = [1 : 3]) { difference(){ front_segment(i); rotate([0,0,90*i]) front_segment(0); } difference(){ rotate([0,0,90*i]) front_segment(0); front_segment(i); } }
+if (t=="qsym_rear")  for (i = [1 : 3]) { difference(){ rear_segment(i);  rotate([0,0,90*i]) rear_segment(0);  } difference(){ rotate([0,0,90*i]) rear_segment(0);  rear_segment(i);  } }
+// seam keys in their pockets: vs the ring they sit in, vs the other ring, brackets, covers and lens. Control: -D key_clear=-0.3
+if (t=="keys_front") intersection(){ seam_keys_world(); front_ring_full(); }
+if (t=="keys_rear")  intersection(){ seam_keys_world(); rear_t(); }
+if (t=="keys_other") intersection(){ seam_keys_world(); union(){ br(0); br(90); br(180); br(270); lens_cover_front_world(); lens_cover_rear_world(); lens_solid(); } }
+// v3 lens springs: tabs in the wall slots, standing on the land (contact only), below the rear ring, clear of the covers' plugs.
+// spr3_lens: a lens just short of the free inner peaks -> EMPTY; control -D lens_r_add=0.3 must go non-empty. Control for the slots:
+// -D spring3_slot_clear=-0.3 -> spr3_front non-empty.
+if (t=="spr3_front")  intersection(){ lens_springs3_world(); front_ring_full(); }
+if (t=="spr3_rear")   intersection(){ lens_springs3_world(); rear_t(); }
+if (t=="spr3_covers") intersection(){ lens_springs3_world(); union(){ lens_cover_front_world(); lens_cover_rear_world(); } }
+if (t=="spr3_lens")   intersection(){ lens_springs3_world(); lens_at(spr3_in + lens_r_add); }
+// printed pivot (one side = trunnion at 0 deg; the other is the same turned 180). pivot_trun: puck vs its socket; pivot_thread: knob vs
+// stud (control -D pivot_thread_clear=-0.2); pivot_washer: keyed washer vs stud flat (control -D pivot_flat=3.8); pivot_bezel: all
+// of it vs the rings, the other brackets and both covers.
+if (t=="pivot_trun")   intersection(){ pivot_at(0) pivot_puck_local(); br(0); }
+if (t=="pivot_thread") intersection(){ pivot_at(0) pivot_knob_local(); pivot_at(0) pivot_puck_local(); }
+if (t=="pivot_washer") intersection(){ pivot_at(0) pivot_washer_local(); pivot_at(0) pivot_puck_local(); }
+if (t=="pivot_bezel")  intersection(){ pivot_hw_world(); union(){ front_ring_full(); rear_t(); br(90); br(270); lens_cover_front_world(); lens_cover_rear_world(); } }
+// v3 ties (world / stand frame): relieved tongue vs the skid channel (control -D tie3_relief=-0.3); the wedges home in the back gap vs
+// skids + ties (contact only; control -D tie_wedge_dz=-3 drives them 3 mm too far)
+if (t=="tie3_skid")  intersection(){ stand_ties3_world(); stand_skids_world(); }
+if (t=="tie3_wedge") intersection(){ tie_wedges_world(); union(){ stand_skids_world(); stand_ties3_world(); } }

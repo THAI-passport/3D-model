@@ -92,3 +92,23 @@ Read this with `AGENTS.md` before a new part. Add to it when something non-obvio
   five sequential trips (2.8 s) before size matters. Count the chain before shrinking files, and start independent fetches early.
 - **Order a mesh pack by first use** and parse records as they stream in: step 1 needed 2 of 46 meshes, so it can draw after ~33 KB.
 - **Content-hash mesh ids** (`sha12`) make identical shapes in plates, modes and the assembly share one record and one GPU buffer.
+
+## Fresnel v3: quarters and printed fasteners (Dec 19)
+- **A segment mask must be a sector, not a chord.** `seg_mask` drew the arc's points only; for 180 deg halves the chord runs through the
+  centre, so it worked by luck. For quarters the mask was only the circular segment outside the chord, which cut away both ends of the
+  quarter (about 4 deg each). Add the centre point.
+- **A render that stops on an assert writes no file, and "no file" read as EMPTY.** Two checks had been passing that way: `cover_front` /
+  `rcover_rear` with the ribs off (`cover_bump_h = 0` broke the rib assert, so the render aborted since Dec 18), and a tie control whose
+  numbers tripped the wedge assert. `run_interference.sh` now greps the log and prints RENDER FAILED, and `run_all.sh` fails on it. A
+  positive control is what catches this: a control that comes out EMPTY means the check is broken, not the design.
+- **OpenSCAD + Manifold output is not byte-stable** (three runs of the same file gave three different STL files, same volume). Compare
+  geometry by volume / bbox / boolean, never by checksum, and restore untouched exports from git instead of re-exporting them.
+- **Keep the old generation buildable by part name** when the owner has printed it: `bezel_gen` follows the part name (v2 names build v2),
+  so the v2 STLs and 3MFs did not move while the default became v3.
+- **A friction joint clamped by a thread loosens itself when the clamped part turns** unless the nut is keyed to the part that turns.
+  The v3 pivot puts a flat on the printed stud and a D-hole washer under the knob, so the rubbing faces are washer/post and puck/boss and the
+  thread never turns.
+- **Printed thread: twist a polar profile.** `linear_extrude(twist = -360 L / p)` of the cross-section r(theta) = profile(-p theta / 360) is an exact
+  right-hand helix; cut the nut with the same rod grown by the clearance, placed in the same frame, so the two helices line up in the checks.
+- **A horizontal bolt hole in a bracket can be avoided** by a socket the bolt's anchor plugs into: the diamond socket prints in the bracket
+  (45 deg roof), the round thread prints standing in its own small part.

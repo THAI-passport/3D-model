@@ -21,6 +21,7 @@ module bracket_world(a) {
     place_bracket(a) {
         if (a == 270) tripod_boss_local();
         else if (a == 90) focal_rail_bracket_local();
+        else if (gen3) tilt_trunnion_v3_local();
         else tilt_trunnion_local();
     }
 }
@@ -82,13 +83,28 @@ if (p == "params") {
     echo(str("VIEWERPARAM wedge_y_jam ", wedge_y_jam));
     echo(str("VIEWERPARAM ear_angle_0 ", ear_angle(0)));
     echo(str("VIEWERPARAM mode_A ", mode_A ? 1 : 0));
+    echo(str("VIEWERPARAM bezel_gen ", bezel_gen));
+    echo(str("VIEWERPARAM seam_key_h ", seam_key_h));
+    echo(str("VIEWERPARAM spr3_lens_min ", spr3_lens_min));
+    echo(str("VIEWERPARAM spr3_lens_max ", spr3_lens_max));
+    echo(str("VIEWERPARAM washer_t ", washer_t));
+    echo(str("VIEWERPARAM tie_wedge_z ", tie_wedge_z));
 }
 // ---- bezel group, ring coordinates (z = optical axis, sun face z = 0) -- CAD -------------------------------------------------
 else if (p == "front")  front_segment(k);                                              // full_assembly
 else if (p == "rear")   rear_segment(k);                                               // twist 0 = locked
 else if (p == "bracket") bracket_world(ring_a(k));                                      // 0,180 trunnion | 90 rail bracket | 270 tripod boss
 else if (p == "collar") translate([0, R_rail, z_focus - 12]) focal_target_collar();      // full_assembly
-else if (p == "spring") rotate([0, 0, k * 360 / spring_n]) translate([0, 0, front_contact_z]) lens_spring();   // lens_springs_world
+else if (p == "spring") {
+        if (gen3) rotate([0, 0, spring3_centres[k] - spr3_deg / 2]) translate([0, 0, front_contact_z]) lens_spring3();   // lens_springs3_world
+        else rotate([0, 0, k * 360 / spring_n]) translate([0, 0, front_contact_z]) lens_spring();                       // lens_springs_world
+    }
+else if (p == "key3_front") rotate([0, 0, front_seam_angles[k]]) translate([R_pin, 0, front_mate_z - seam_key_pocket + 0.1]) rotate([0, 0, 90]) seam_key();   // seam_keys_world
+else if (p == "key3_rear")  rotate([0, 0, rear_seam_angles[k]])  translate([R_pin, 0, asm_total_thick - seam_key_pocket + 0.1]) rotate([0, 0, 90]) seam_key();
+else if (p == "puck")   pivot_at([0, 180][k]) pivot_puck_local();      // pivot_hw_world (stand_assembly), ring coordinates
+else if (p == "washer") pivot_at([0, 180][k]) pivot_washer_local();
+else if (p == "knob3")  pivot_at([0, 180][k]) pivot_knob_local();
+else if (p == "pivot_all") pivot_hw_world();                           // group check only
 else if (p == "screw")  rotate([0, 0, ring_screw_angles[k]]) translate([ring_screw_r, 0, 0]) {   // ring_screws_world (one of 4)
         translate([0, 0, asm_total_thick - ring_screw_len]) cylinder(d = 3.0, h = ring_screw_len, $fn = 24);
         translate([0, 0, asm_total_thick]) cylinder(d = ring_screw_head_d, h = ring_screw_head_h, $fn = 24);
@@ -119,7 +135,8 @@ else if (p == "nut_m3")  rotate([0, 0, ear_angle(ring_a(k))]) translate([R_pin, 
 else if (p == "post")    stand_upright_world([1, -1][k]);                                                    // stand_static
 else if (p == "skid")    rotate([0, 0, 180 * k]) stand_skid();
 else if (p == "lockpin") translate([[1, -1][k] * skid_xc, 0, pin_z]) rotate([45, 0, 0]) translate([0, 0, -lockpin_s / 2]) stand_pin();
-else if (p == "tie_half") translate([0, [-tie_u, tie_u][floor(k / 2)], 0]) rotate([0, 0, 180 * (k % 2)]) stand_half_tie();   // k 0..3
+else if (p == "tie_half") translate([0, [-tie_u, tie_u][floor(k / 2)], 0]) rotate([0, 0, 180 * (k % 2)]) { if (gen3) stand_half_tie_v3(); else stand_half_tie(); }   // k 0..3
+else if (p == "tie_wedge") tie_wedge_world([-tie_u, -tie_u, tie_u, tie_u][k], [1, -1, 1, -1][k]);                   // tie_wedges_world
 else if (p == "tie_key")  translate([0, [-tie_u, tie_u][k], 0]) stand_tie_key();
 else if (p == "knob")     translate([[1, -1][k] * stand_x_out, 0, stand_pivot_h]) rotate([0, [90, -90][k], 0]) stand_knob();
 else if (p == "stand_all") stand_static();                                                                    // group check only
@@ -134,8 +151,8 @@ else if (p == "assembly_group") full_assembly();
 else if (p == "pocket_key_front") key_pocket_at([0, 180][k], front_mate_z - 7.5, 7.6);    // the voids the keys go into (checks only)
 else if (p == "pocket_key_rear")  key_pocket_at([90, 270][k], front_mate_z - 0.05, 5.0);
 else if (p == "key_rear_low")     rotate([0, 0, [90, 270][k]]) translate([R_pin, 0, front_mate_z - 0.05 + key_rear_dz]) rotate([0, 0, 90]) bowtie_key();   // variants for the check
-else if (p == "nbr_rings")    { front_segment(0); front_segment(1); rear_segment(0); rear_segment(1); }
-else if (p == "nbr_bracket")  { for (a = bracket_angles) bracket_world(a); front_segment(0); front_segment(1); rear_segment(0); rear_segment(1); }
+else if (p == "nbr_rings")    { for (i = [0 : num_segments - 1]) { front_segment(i); rear_segment(i); } }
+else if (p == "nbr_bracket")  { for (a = bracket_angles) bracket_world(a); for (i = [0 : num_segments - 1]) { front_segment(i); rear_segment(i); } }
 else if (p == "nbr_rail_bkt") { bracket_world(90); translate([0, R_rail, rail_box_bot_z + 2]) translate([-10, -10, 0]) cube([20, 20, z_focus + 30 - rail_box_bot_z]); }
 else if (p == "nbr_collar")   { translate([0, R_rail, z_focus - 12]) focal_target_collar(); translate([0, R_rail, rail_box_bot_z + 2]) translate([-10, -10, 0]) cube([20, 20, z_focus + 30 - rail_box_bot_z]); }
 }

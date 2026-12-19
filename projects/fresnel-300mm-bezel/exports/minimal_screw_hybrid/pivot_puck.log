@@ -1,0 +1,31 @@
+ECHO: "=== FRESNEL BEZEL v2 SUMMARY ==="
+ECHO: "Mode: minimal_screw_hybrid"
+ECHO: "Bezel OD 330.8 | rear ring OD 324.6 | clear aperture 291"
+ECHO: "Pocket ID 301.8 | pocket depth 3.15 (lens 2.8, play 0.35)"
+ECHO: "Assembled thickness 17.15 | cone half-angle 22.62"
+ECHO: "Lug head top z 14.55 vs tunnel ceiling 15.55 (margin 1)"
+ECHO: "R_pin 156.85 | rail centre R_rail 180.6 | nearest rail face to cone edge 20.4 mm"
+ECHO: "STANDGEN 3"
+ECHO: "STANDNUM 280 13.575 180.6 369.975 207.4 150 235 205 50 0.6 17 8.5"
+ECHO: "STAND: pivot h 280 | upright faces |x| 193.4..207.4 | rail tip clearance @60 deg 30.6 | collar 39.7 | ring vs ties 81.6"
+ECHO: "COVER: disc D 301 x 1.2 mm | plug D 290.2 x 4 | 2 latches at 45 (+180) deg, arm 2.5 x 20.65 x 40 mm, hook 1 mm, snap strain 0.32 % (limit 2.5), force 4.1 N/arm, clear of brackets by 11.8 deg"
+ECHO: "REAR COVER: 2nd lens_cover turned over, latches at 315 / 135 deg | disc R 150.5 vs bracket flange R 151.3 (0.8 mm) and rails R 152.35 | plug 4 of 6 mm bore"
+ECHO: "RING SCREWS: 4x M3 x 12 at [31, 121, 211, 301] deg, R 156.85 | holes printed in the rings | drill 2.5 mm to 25 mm below the jig top; jig off, then 3.4 mm through the rear ring only (7 mm from the back face)"
+ECHO: "LENS SPRINGS: set for lens OD 296: 6 x 144 mm wave strips, 1.3 x 2.8 mm, wave 36 mm, free gap 3.85 mm | fits lens OD 294.9 .. 297.5 (bare pocket: up to 301.4)"
+ECHO: "LENS SPRINGS v3: 8 x 102 mm wave strips (3 waves, 0.9 x 2.8 mm, test 0.8 / 1.1), end tabs in wall slots, 0.7 mm lead-in | fits lens OD 295 .. 298.4 (bare pocket up to 301.4)"
+ECHO: "PIVOT v3: printed puck + stud (thread 8 x 2, 90 deg, core 34 mm2), keyed washer D34, knob D46 | pivot axis at z 13.575 in the bezel | socket walls 2.26 mm"
+ECHO: "PIVOTNUM 3.3 34 8 15.5 2 0.7"
+ECHO: "TIE v3: tongue 0.7 mm smaller all round + 0.3 at the back, back gap 1.2 mm, wedge 0.6 .. 2 mm: home 6.4 mm into the channel"
+Geometries in cache: 13
+Geometry cache size in bytes: 9021280
+CGAL Polyhedrons in cache: 1
+CGAL cache size in bytes: 75883536
+Total rendering time: 0:00:41.849
+   Top level object is a 3D object:
+   Simple:        yes
+   Vertices:    31928
+   Halfedges:  176592
+   Edges:       88296
+   Halffacets: 112756
+   Facets:      56378
+   Volumes:         2

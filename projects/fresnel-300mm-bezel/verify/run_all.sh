@@ -17,7 +17,12 @@
 #    contact; controls: screw angle into a tunnel / clip, screw 4 mm deeper, jig into the rail end, a lens that compresses the
 #    springs, springs pushed into the wall; and the spring / screw hand calc (lens_spring_check.py, + 20 mm wave control)
 set -uo pipefail
+# 12) v3 (Dec 20, docs/TODO_ONE_PLATE_BEZEL_V3.md): quarters are one part turned 90 deg, seam keys in their pockets, v3 springs in their slots,
+#    printed pivot (puck in its socket, knob thread vs stud, keyed washer), v3 ties + wedges in the printed skid, twist sweep, trunnion slide,
+#    covers and ring screws on the v3 rings; a positive control for each new check. Tests 1-11 run on v2 (GEN=2): the rings already printed.
+# Any render that stops on an assert is reported as RENDER FAILED and fails the run (an aborted render writes no file and used to read as EMPTY).
 HERE="$(cd "$(dirname "$0")" && pwd)"; fail=0
+export GEN=2
 for m in toolless_twist_lock minimal_screw_hybrid; do
   "$HERE/run_interference.sh" $m 0 ff lens_front lens_rear cclr_rear cclr_front b0f b0r b90f b90r b180f b180r b270f b270r cone_b bb | tee -a /tmp/fresnel_verify.txt
   for d in 1 8 16 25; do DD=$d "$HERE/run_interference.sh" $m 0 slide_r0; done | tee -a /tmp/fresnel_verify.txt
@@ -39,6 +44,32 @@ EXTRA="-D fit_clearance=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_
 EXTRA="-D cover_latch_play=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 cover_nose | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D cover_latch_play=-0.5" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 rcover_nose | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D rr=45" TAG=_CONTROL "$HERE/run_interference.sh" toolless_twist_lock 0 rcover_b | tee -a /tmp/fresnel_verify.txt
+export GEN=3
+R="$HERE/run_interference.sh"; A=toolless_twist_lock
+for m in toolless_twist_lock minimal_screw_hybrid; do
+  $R $m 0 ff lens_front lens_rear cclr_rear cclr_front b0f b0r b90f b90r b180f b180r b270f b270r cone_b bb | tee -a /tmp/fresnel_verify.txt
+  $R $m 0 qsym_front qsym_rear keys_front keys_rear keys_other spr3_front spr3_rear spr3_covers spr3_lens | tee -a /tmp/fresnel_verify.txt
+  $R $m 0 pivot_trun pivot_thread pivot_washer pivot_bezel tie3_skid tie3_wedge | tee -a /tmp/fresnel_verify.txt
+  for d in 1 8 16 25; do DD=$d $R $m 0 slide_r0; done | tee -a /tmp/fresnel_verify.txt
+  $R $m 0 cover_lens cover_b cover_rear cover_nose rcover_front rcover_lens rcover_b rcover_cover rcover_rail rcover_nose | tee -a /tmp/fresnel_verify.txt
+  EXTRA="-D cover_bump_h=0" TAG=_noribs $R $m 0 cover_front rcover_rear | tee -a /tmp/fresnel_verify.txt
+  EXTRA="-D screw_holes_off=true" TAG=_noholes $R $m 0 rscrew_rear rscrew_front | tee -a /tmp/fresnel_verify.txt
+  $R $m 0 rscrew_head rscrew_core rscrew_shank | tee -a /tmp/fresnel_verify.txt
+done
+for tw in 0.25 0.5 0.75 1; do $R $A $tw ff; done | tee -a /tmp/fresnel_verify.txt      # v3 has no detent arms: EMPTY all the way
+EXTRA="-D key_clear=-0.3" TAG=_CONTROL $R $A 0 keys_front keys_rear | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D spring3_slot_clear=-0.3" TAG=_CONTROL $R $A 0 spr3_front | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D lens_r_add=0.3" TAG=_CONTROL $R $A 0 spr3_lens | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D pivot_thread_clear=-0.2" TAG=_CONTROL $R $A 0 pivot_thread | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D washer_key_clear=-0.3" TAG=_CONTROL $R $A 0 pivot_washer | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D puck_clear=-0.3" TAG=_CONTROL $R $A 0 pivot_trun | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D tie3_relief=-0.3 -D tie3_back_relief=0.6 -D tie_wedge_t0=0.2" TAG=_CONTROL $R $A 0 tie3_skid | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D tie_wedge_dz=-3" TAG=_CONTROL $R $A 0 tie3_wedge | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D fit_clearance=-0.5" TAG=_CONTROL $R $A 0 ff | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D n_lugs=6" TAG=_CONTROL $R $A 0 qsym_front | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D cover_bump_h=0 -D cover_clear=-0.3" TAG=_CONTROL $R $A 0 cover_front | tee -a /tmp/fresnel_verify.txt
+unset GEN
+grep "RENDER FAILED" /tmp/fresnel_verify.txt && fail=1
 grep -v CONTROL /tmp/fresnel_verify.txt | awk '/vol=/{v=$NF; sub("vol=","",v); if (v+0 > 1 || v+0 < -1) {print "OVERLAP:", $0; bad=1}} END{exit bad}' || fail=1
 grep CONTROL /tmp/fresnel_verify.txt | awk '{v=$NF; sub("vol=","",v)} !/vol=/ || v+0 <= 1 {print "POSITIVE CONTROL FAILED (overlap not detected):", $0; bad=1} END{exit bad}' || fail=1
 rm -f /tmp/fresnel_verify.txt

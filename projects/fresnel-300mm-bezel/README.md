@@ -1,11 +1,23 @@
 # Fresnel 300 mm bezel + focal rail + tilt stand (Bambu Lab A2L)
 
-300 mm / 360 mm-FL circular Fresnel lens bezel, split into 180° halves, with a floating non-pinching lens pocket, a 2020
+300 mm / 360 mm-FL circular Fresnel lens bezel, split into 180° halves (v3: 90° quarters), with a floating non-pinching lens pocket, a 2020
 focal rail, and a tabletop stand that tilts -30..+60° and locks with two knobs. The lens itself is bought, not printed.
 `fastener_mode` in `src/fresnel_300mm_mount_v2.scad`: `"toolless_twist_lock"` (0 screws) or `"minimal_screw_hybrid"` (4 x M3).
 Prompt and requirements: `spec.md`.
 
 ## Print on the A2L
+### v3 kit (Dec 19): new bezel in quarters + printed stand pivot, 2 plates
+- **`exports/toolless_twist_lock/v3_kit.3mf`** (Mode A; Mode B: `minimal_screw_hybrid/v3_kit.3mf`). Replaces the printed v2 bezel halves, the v2
+  trunnions, the M8 bolts and the v2 ties. Plate 1: 4 front + 4 rear quarters, the second stand skid, small parts (**~9.1 h**). Plate 2: 2 trunnions,
+  4 half ties, pucks, washers, knobs, 8 seam keys, 8 lens springs, wedges, lock pins, tie key (**~8.8 h**). About **17.9 h**, ~450 g, calibrated
+  model, not sliced here. Both plates run past 6 h: start each by about 10:45 to finish before 20:00.
+- Spares in the free room (~1.4 h of the total): 1 pivot puck, 1 washer, 1 knob, 2 seam keys, 2 lens springs, 2 tie wedges, plus one soft and
+  one firm test spring.
+- Buy only 4 x M3 x 12 socket-head screws (ring lock; holes are printed). Mode B also keeps its 4 bracket M3 bolts + nuts. No M8.
+- Reused as printed: tripod boss, rail bracket, collar, rail wedges, lens covers, posts, the skid you printed, lock pins.
+- Design, BOM, checks: `docs/AUDIT_AND_BOM.md` section 8, `docs/STAND.md` "v3". **Not print-tested.**
+
+### v2 files (the bezel you printed)
 - **First, check your PETG really runs 12 mm³/s** (Studio: *Calibration → Max volumetric speed*, about 10 min). The 3MFs are set to 12 (the
   preset says 8) and the times below assume it; if it fails, see "Filament flow" in `docs/PRINT_SETTINGS_AND_LIMITS.md`.
 - Packed for the **least total print time** (owner, Dec 17): fewest plates, hours evened out, parts square and centred; 6 h per plate is soft.

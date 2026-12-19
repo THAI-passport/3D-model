@@ -28,8 +28,8 @@
  "printer": "bambu_a2l",
  "notes": [
   "CAD only. Nothing here has been printed or test-fitted.",
-  "Rings are drawn with the 4 ring-screw holes (ring_screws = true) so the optional screws have somewhere to go; the printed plates are the default rings without them."
+  "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown."
  ],
  "auto": false,
- "build": "82cb6ab10279"
+ "build": "ac8acde4e3f7"
 }

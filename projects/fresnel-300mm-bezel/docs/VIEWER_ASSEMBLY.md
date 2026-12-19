@@ -14,50 +14,62 @@ tools/viewer.sh fresnel-300mm-bezel                              # http://127.0.
 
 | Item | Mode A | Mode B |
 |---|---|---|
-| Instances (rigid meshes) | 46 | 54 |
-| Triangles | 44,696 | 46,522 |
-| Assembly steps | 24 | 26 |
-| Print package `print_a2l` | 6 plates, 34.1 h (calibrated model), 38 objects | same plates view, mode's own 3MF |
+| Instances (rigid meshes) | 65 | 69 |
+| Triangles | 233,528 | 235,992 |
+| Assembly steps | 29 | 29 |
+| Disassembly steps | 15 | 15 |
+| Print package `v3_kit` (Dec 19) | 2 plates, 17.9 h (calibrated model), 55 objects | 2 plates, 17.7 h |
 
-The rings are drawn **with the four ring-screw holes** (`export_defs: ring_screws = true`) so the optional screw step has holes to
-go into. The printed plates are the default rings **without** holes (the jig drills them), and the Plates view shows what the 3MF
-holds. This difference is stated in the viewer's notes.
+v3 rings have their four ring-screw holes printed, so the viewer and the plates now show the same rings. The Plates view still lists
+the older v2 packages; their v2 part names (`front_segment`, `stand_knob`, ...) and the two test springs (`lens_spring_v3_soft` / `_firm`)
+have no `parts` entry and show with their raw names (a build warning, cosmetic).
+Build, Dec 19: every gate passes in both modes (bezel 33, stand 16 and pivot 6 instances inside the design's own assembly; no overlaps;
+rail wedges 0 mm³ with controls 728 mm³), node tests 41/41. With the threaded pivot the build takes about 85 min on 4 cores with
+OpenSCAD 2021 (CGAL); the pivot containment checks are most of it.
 
-## 2. Steps (28 in the spec: 24 in Mode A, 26 in Mode B)
+## 2. Steps (v3, Dec 19: 33 in the spec, 29 in Mode A, 29 in Mode B)
+
+The viewer shows the **v3** bezel (`bezel_gen_default = 3`): quarters, seam keys, retained lens springs, printed ring screw holes, the printed
+stand pivot (puck, keyed washer, knob) and tie wedges. The v2 halves the owner printed are no longer drawn; the v2 step list is in git history.
 
 | # | id | Modes | Optional | What happens |
 |---|---|---|---|---|
-| 1 | `front` | A B | | Lay the front ring halves |
-| 2 | `keys_front` | B | | Drop the bowtie keys into the front seams (derived pose) |
-| 3 | `lens` | A B | | Lay the lens in the pocket |
-| 4 | `springs` | A B | yes | Push in the six lens springs |
-| 5 | `nuts` | B | | Press the M3 nuts and rear keys into the rear halves (derived pose) |
-| 6 | `rear_lock` | A | | Lower the rear halves open, then twist 12° to lock |
-| 7 | `rear_snap` | B | | Push the rear ring down until the 8 hooks click |
-| 8 | `jig` | A B | yes | Drill the four ring-screw pilots with the jig (the jig leaves afterwards) |
-| 9 | `screws` | A B | yes | Drive the four M3 × 12 ring screws |
-| 10 | `brackets` | A B | | Slide the four brackets onto the dovetails |
-| 11 | `pins` | A | yes | Optional safety pins through the bracket ears (derived pose) |
-| 12 | `bolts` | B | | Drop an M3 × 12 through each bracket ear into its nut (derived pose) |
-| 13 | `rail` | A B | | Insert the 2020 rail into the rail bracket |
-| 14 | `wedge_a` | A B | | Drive the first wedge, tip down, into the bracket clamp (derived pose) |
-| 15 | `collar` | A B | | Slide the target collar onto the rail |
-| 16 | `wedge_b` | A B | | Drive the second wedge into the collar (derived pose) |
-| 17 | `set_aside` | A B | | Set the finished bezel aside |
-| 18 | `skids` | A B | | Set the two skids on the table |
-| 19 | `ties` | A B | | Join the tie halves with a key and drop them into the skids |
-| 20 | `posts` | A B | | Drop a post into each skid and push in its lock pin |
-| 21 | `mount` | A B | | Lift the bezel upright and lower it between the posts |
-| 22 | `pivot` | A B | | Push the M8 bolts through and fit the knobs |
-| 23 | `tilt` | A B | | Set the angle, −30° to +60° (slider; 30° default) |
-| 24 | `unmount` | A B | | Carry mode: take the bezel and the rail kit out |
-| 25 | `flip` | A B | | Turn the bezel over, sun side up |
-| 26 | `cover_f` | A B | | Press the lens cover on until both latches click |
-| 27 | `flip_back` | A B | | Turn it back over |
-| 28 | `cover_r` | A B | | Press the same cover on the back, turned over |
+| 1 | `front` | A B |  | Lay the four front quarters |
+| 2 | `keys_front` | A B |  | Drop a seam key into each front seam |
+| 3 | `springs` | A B | yes | Stand the eight lens springs in their slots |
+| 4 | `lens` | A B |  | Press the lens down between the springs |
+| 5 | `nuts` | B |  | Press the M3 nuts into the rear quarters |
+| 6 | `rear_lower` | A |  | Lower the four rear quarters, open |
+| 7 | `keys_rear_a` | A |  | Drop a seam key into each rear seam |
+| 8 | `rear_lock` | A |  | Twist the rear ring 12° to lock |
+| 9 | `rear_snap` | B |  | Push the four rear quarters down until the hooks click |
+| 10 | `keys_rear_b` | B |  | Drop a seam key into each rear seam |
+| 11 | `screws` | A B |  | Drive the four M3 × 12 ring screws |
+| 12 | `brackets` | A B |  | Slide the four brackets onto the dovetails |
+| 13 | `pins` | A | yes | Optional: safety pins through the bracket ears |
+| 14 | `bolts` | B |  | Drop an M3 × 12 through each bracket ear into its nut |
+| 15 | `rail` | A B |  | Insert the 2020 rail into the rail bracket |
+| 16 | `wedge_a` | A B |  | Drive the first wedge, tip down, into the bracket clamp |
+| 17 | `collar` | A B |  | Slide the target collar onto the rail |
+| 18 | `wedge_b` | A B |  | Drive the second wedge into the collar |
+| 19 | `set_aside` | A B |  | Set the finished bezel aside |
+| 20 | `pucks` | A B |  | Plug a pivot puck into each trunnion |
+| 21 | `skids` | A B |  | Set the two skids on the table |
+| 22 | `mount` | A B |  | Lift the bezel upright above the skids |
+| 23 | `hang` | A B |  | Hang a post on each stud, then washer and knob |
+| 24 | `lower` | A B |  | Lower the bezel and posts into the skids |
+| 25 | `lockpins` | A B |  | Push in the two lock pins |
+| 26 | `ties` | A B |  | Join the tie halves with a key and drop them into the skids |
+| 27 | `wedges` | A B |  | Push a wedge down behind each tie end |
+| 28 | `tilt` | A B |  | Set the angle, then tighten both knobs |
+| 29 | `unmount` | A B |  | Carry mode: take the bezel and rail kit out |
+| 30 | `flip` | A B |  | Turn the bezel over, sun side up |
+| 31 | `cover_f` | A B |  | Press the front cover on until both latches click |
+| 32 | `flip_back` | A B |  | Turn it back over |
+| 33 | `cover_r` | A B |  | Press the same cover on the back, turned over |
 
 The "2020 rail" is what the CAD draws. **Open question to the owner (still unanswered): is the owner's rail a 2020 profile or a
-16 mm rod?** If it is a rod, step 13 and the rail instance change.
+16 mm rod?** If it is a rod, the `rail` step and the rail instance change.
 
 ## 3. Where each position comes from
 
@@ -109,14 +121,14 @@ position"; the hardware shapes against real purchased parts.
 
 ## Disassembly (Dec 19)
 
-`viewer.json` has a `disassembly` block, shown under the **Disassembly** tab: 15 steps in Mode A, 15 in Mode B (the steps that exist only in
-one mode are skipped in the other). It starts from the end of the assembly (bezel on the bench with both covers on) and runs: back cover
-off, turn over, front cover off, turn back, stand knobs and M8 bolts, posts and lock pins, ties, skids, bracket pins (A) or bolts (B),
-brackets, ring screws, rear ring (A: twist and lift; B: unhook, nuts and keys), lens springs, lens, front ring halves (+ keys in B).
+`viewer.json` has a `disassembly` block, shown under the **Disassembly** tab: 16 steps, 15 in each mode (bracket pins are Mode A only,
+bracket bolts Mode B only). v3 order (Dec 19): back cover off, turn over, front cover off, turn back, tie wedges, ties, skids (the bezel and
+posts stay together; knobs, washers and lock pins already came off in "Unmount"), pivot pucks, bracket pins (A) or bolts (B), brackets,
+ring screws, rear quarters with their seam keys (A: twist and lift; B: unhook, nuts), lens, lens springs, front quarters with their keys.
 Everything is `undo` of the assembly step except the two flips, which are authored.
 
 * Not verified: the order is a sensible one drawn from the assembly, not a tested procedure. Each reversal is the assembly path backwards, so
   it is only as clear of collisions as the assembly (checked in CAD for the assembly poses, not for every frame of the motion).
 * The rail kit is already hidden at the end of the assembly (it is taken off in "Unmount"), so it has no disassembly step; the stand's
   tilt is not unwound, because nothing in the assembly puts the bezel back on the stand at the end.
-* Steps that need the optional fit kit (`screws`, `springs`) are dropped by the viewer's optional switch like their assembly twins.
+* The optional `springs` step (and `d_springs`) is dropped by the viewer's optional switch; ring screws are part of v3, not optional.

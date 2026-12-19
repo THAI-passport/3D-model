@@ -1,6 +1,23 @@
 # TODO (for Opus): revamp the bezel so the WHOLE bezel is ONE plate, fix the stand joints, print the screws too
 
-Status: **OPEN, owner's brief of Dec 19 2026 (written by Sonnet, to be run by Opus).** Nothing here is designed yet. Nothing is print-tested.
+Status: **DONE in CAD (Dec 19, Opus): designed, checked, packed. Nothing is print-tested.** The result is `exports/<mode>/v3_kit.3mf`
+(2 plates, Mode A ~9.1 h + ~8.8 h calibrated, spares included). Design summary, BOM and what is and is not verified: `AUDIT_AND_BOM.md` section 8
+and `STAND.md` "v3". Owner's open questions were taken at their one-line defaults (below). Below is the original brief, unchanged.
+
+How each task ended:
+- **T1** 4 front + 4 rear quarters (`front_quarter` x4, `rear_quarter` x4, one STL each), seams staggered 45 deg, every seam bridged by a printed
+  seam key (`seam_key` x8) and by the other ring, ring screws printed round at all 4 brackets. All 8 quarters fit one plate with the second stand
+  skid and small parts (margin 6.2 mm from the 3MF). `bezel_gen_default = 3`; v2 part names still build the old geometry.
+- **T2** printed pivot: diamond socket in `tilt_trunnion_v3`, `pivot_puck` with a printed 8 x 2 thread stud, keyed `pivot_washer`, `pivot_knob`.
+  Holds 2.6x gravity at 0.7 N·m (one knob), stud 2.0x. Ties: `stand_half_tie_v3` (tongue 0.7 mm smaller) + `tie_wedge` x4, no screws, no change to
+  the printed skid. `docs/wip_tie_screw_dec19.patch` was not used.
+- **T3** 2 plates (the 8 quarters alone fit one; everything with spares needs two). Springs: `lens_spring_v3` (k 0.42 N/mm, was 1.05) with end
+  tabs that sit in slots, plus a soft and a firm test spring.
+- **T1b** every hole a fastener passes through prints round: ring screw holes and the pivot thread stand vertical in print, the post bore was
+  already vertical, the trunnion has no bolt bore any more. Teardrops are left only on the tripod boss insert bores (heat-set inserts, nothing
+  passes through, part not reprinted).
+- **T4** viewer data rebuilt for the v3 steps, docs updated.
+
 Owner's words (verbatim, spelling kept): "revamp this thing and have opus print it and what if for bezel instead of 2 halves we print in 4
 pieces 8 total top and bottom so it fit one plate i dont mind printing the whole new one if i only need to print only one plate and there is
 no concrete way to connect the stand and the knob i dont ahve screw for that i would also need the screw printed on that plate too".

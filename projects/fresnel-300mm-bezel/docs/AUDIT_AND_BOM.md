@@ -148,3 +148,53 @@ Radiance argument (not measured): light that a white disc scatters cannot be foc
 own brightness. Here sin θ = 150/390 for this 300 mm / 360 mm FL lens, so the focus gets ≤ 0.15 x (transmission) x sun: no hot spot.
 Light that passes straight through clear plastic is focused normally.
 The posts and skids are 30 mm or less tall, so they warp less; a 3 mm brim on the stand plates is optional (stand plates margin >= 4.7 mm in `print_a2l.3mf`).
+
+## 8. v3 (Dec 19): new bezel in quarters, printed fasteners, two plates (`bezel_gen_default = 3`)
+Brief: `TODO_ONE_PLATE_BEZEL_V3.md` (owner: whole new bezel if it is one plate, no M8/M3 for the stand, springs too stiff and falling out,
+"the fix all in one printable plate or at most 2" with spares in the free room). **CAD and hand calc only. Nothing printed.**
+
+**Design.**
+- **Quarters:** 4 front + 4 rear 90° pieces (`front_quarter`, `rear_quarter`: one STL each, printed 4x). Front seams at 0/90/180/270°, rear seams
+  45° from them, so no seam sits on a seam. Same twist lock (Mode A) or snap groove (Mode B) as v2; the 4 v2 detents are dropped (the ring screws
+  hold the twist instead).
+- **Seam keys** (`seam_key`, 26 x 9 x 4.6 mm bowtie, 8x): one in a pocket across every seam, front seams from the mating face, rear seams from the back
+  face, so every quarter is tied to its neighbours as well as to the other ring (finding A: the v2 bezel locked on one side only).
+- **Ring screws:** the 4 M3 x 12 holes are printed in the rings (vertical, round), not drilled; the drill jig is not needed for v3.
+- **Lens springs v3** (`lens_spring_v3`, 8x): 102 mm wave strips, 0.9 x 2.8 mm, 3 waves, k 0.42 N/mm (v2 1.05) for the "too stiff" finding; end tabs
+  drop into slots in the front ring wall so they cannot fall out; 0.7 mm 45° lead-in. Fits lens OD 295.0–298.4 at 0.29–1.00 N per contact
+  (24 contacts). Land 0.4 mm wider (finding B). A soft (0.8 mm, k 0.29) and a firm (1.1 mm, k 0.76) test spring are in the kit.
+- **Stand:** printed pivot (puck + 8 x 2 stud, keyed washer, knob) in a new trunnion with a diamond socket, v3 ties that fit the printed skid,
+  tie wedges. Details and numbers: `STAND.md` "v3".
+- Unchanged and reused: tripod boss, rail bracket, collar, rail wedges, safety pins, lens covers, posts, the printed skid, lock pins.
+  The v2 part names (`front_segment`, `rear_segment`, `tilt_trunnion`, `stand_knob`, ...) still build the v2 geometry.
+
+**Print:** `exports/<mode>/v3_kit.3mf` (new file; `print_a2l.3mf` untouched), Mode A, lean profile, calibrated model:
+plate 1 = 4 front + 4 rear quarters, the second stand skid, 3 seam keys, washers, a knob (~9.1 h, margin 6.2 mm from the 3MF);
+plate 2 = 2 trunnions v3, 4 half ties v3, the rest (~8.8 h, margin 20.3 mm). ~17.9 h, ~450 g. Both plates are over the 6 h soft limit (one plate
+of quarters cannot be split without a third plate). The spares (1 puck, 1 washer, 1 knob, 2 seam keys, 2 lens springs, 2 tie wedges) add about 1.4 h.
+
+**BOM, v3.**
+| Item | Mode A | Mode B | Note |
+|---|---|---|---|
+| M3 x 12 socket-head screw, ring lock | 4 | 4 | holes printed; self-tapping into the 2.5 mm front pilot |
+| M3 x 12 bolt + M3 nut, brackets | 0 | 4 + 4 | as v2 |
+| M8 bolt / nut for the stand | **0** | **0** | replaced by the printed pivot |
+| Inserts, 2020 rail | as v2 | as v2 | section 3 |
+| Printed v3 parts | 4 front quarter, 4 rear quarter, 8 seam key, 8 lens spring v3 (+1 soft, +1 firm), 2 trunnion v3, 2 puck, 2 washer, 2 knob, 4 half tie v3, 4 tie wedge, 1 tie key, 2 lock pins, 1 skid | same | + spares listed above |
+
+**Assembly, bezel (v3).** Front quarters face down; a seam key into each front seam. Clip the 8 springs into their slots (tabs down into the slots),
+lay the lens on them. Rear quarters on, keys into the rear seams from the back. Mode A: lower the rear ring with the lugs in their windows and twist
+it 12° as one piece; Mode B: press it down until the hooks click. Fit the 4 ring screws from the back. Brackets and stand as before / `STAND.md`.
+
+**Verified (CAD, both modes):** every v3 STL compiles, is watertight and fits the bed; support scan clean (Mode B front quarter needs support under
+the skirt-groove lip, the same as the v2 front half). Interference EMPTY (or 0.0 contact): quarter symmetry, seam keys vs rings and each other,
+springs vs rings, covers and the lens at OD 295 and 298.4, pivot vs trunnion, thread, washer key, rings, brackets and covers, v3 tie vs the printed
+skid, wedges home, twist sweep 0.25–1.0, bracket slide 1–25 mm, covers, ring screws. Positive controls (Mode A): seam keys 355 mm³, springs 62 / 67,
+thread 39, washer key 3.2, puck 213, tie 126, wedge 20, ring fit 3197, lug count 1059 mm³: every check can fail. Stand: `stand_check.py --control` PASS;
+springs: `lens_spring_check.py --control` PASS.
+Fixed on the way: the `_noribs` cover checks had been aborting on an assert since Dec 18 and reading as EMPTY; the assert allows ribs off now
+and `run_interference.sh` reports an aborted render as RENDER FAILED.
+
+**Not verified:** nothing is printed. Quarter seams' real stiffness, the seam key fit, the printed thread fit (0.3 mm clearance) and strength across
+layers, the spring force on the real lens, how far the wedges go in, warping of the 234 mm quarters. Slicing in Studio not done here (the times are
+the calibrated model, ±10 %).

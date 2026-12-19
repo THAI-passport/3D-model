@@ -3,7 +3,51 @@
 Status: **designed and checked in CAD; not printed.** Brief: `TODO_TABLETOP_STAND.md`. Design: section 6 and the
 TABLETOP TILT STAND section of `../src/fresnel_300mm_mount_v2.scad`.
 
-## Design (Dec 16 rev: post + skid, was a one-piece 302 x 300 triangle; lightened later on Dec 16 to cut print time)
+
+## v3 (Dec 19): printed pivot and tie wedges, nothing bought
+Owner, Dec 19: no M8 bolt, "no concrete way to connect the stand and the knob", and the tie tongue is too big for the printed skid.
+The posts, the one skid already printed and the lock pins are **unchanged**; the new parts are printed (`tools/build.sh`, v3 kit 3MF).
+
+- **Trunnion v3 (`tilt_trunnion_v3`, print 2):** the same bracket without the M8 bore and nut slot. Its outer face sits 0.5 mm further in and has a
+  **diamond socket** (15.5 mm square turned 45°, 12 mm deep, 0.25 mm per side): the 45° roof prints without support, so the bracket has no
+  horizontal hole at all. The pivot axis moves to the middle of the trunnion face (13.6 mm from the front face, was 8.6) so the socket has 2.3 mm
+  walls; the posts, skids and the stand's world geometry do not change.
+- **Puck + stud (`pivot_puck`, print 2):** a diamond block that plugs into the socket, with an 8 mm stud printed **standing** on it (round,
+  90° trapezoid thread, pitch 2.0, 6.6 mm core, flat on one side). It goes out through the post's printed 8.5 mm bore.
+- **Keyed washer (`pivot_washer`, print 2):** 34 x 3 mm, D-hole on the stud's flat, so it turns with the bezel and rubs on the post's outer face.
+- **Knob (`pivot_knob`, print 2):** 46 mm six-lobe nut, thread 0.3 mm radial clearance, lead-in chamfers both ends, printed bearing face down.
+- Clamp: knob → washer → post → boss → puck → stud. The trunnion carries only the tilt torque through the diamond, no clamp force (v2 pulled the
+  rear halves apart through the bolt). Because the washer is keyed, the knob never turns on its thread when you tilt: it cannot unscrew itself.
+- **Ties v3 (`stand_half_tie_v3`, print 4):** tongue 0.7 mm smaller all round and 0.3 mm more at its back: drops into the skid you printed.
+  **Tie wedge (`tie_wedge`, print 4):** a 0.6 → 2.0 mm taper pushed down the channel behind each tongue until tight (about 6–9 mm in); the two
+  wedges of a tie hold it in compression between the skids. Pull it out by its head (pliers).
+
+### Assembly (v3)
+1. Plug a puck into each trunnion socket, stud out. 2. Set the skids on the table. 3. Hold the bezel upright above them (two people make it easy),
+slide a post onto each stud (boss in), then the washer (flat to the flat) and the knob, 2–3 turns. 4. Lower bezel and posts until the posts sit
+in their skid slots; push the lock pins in. 5. Join each tie's halves with a key, slide the ties down into the skid channels, push a wedge down
+behind each tie end. 6. Set the angle and tighten both knobs **firm finger tight, about 0.7 N·m** (30 N at the knob's rim).
+Carrying: knobs and washers off, lock pins out, lift the bezel with the posts on its studs, slide the posts off.
+
+### Checked (Dec 19, CAD + hand calc, `verify/stand_check.py --control`, `verify/run_interference.sh`)
+| Check | Result |
+|---|---|
+| Moving parts (v3 rings, brackets, pucks, washers, knobs, collar, rail, lens) ∩ stand, tilt −30, 0, 15, 30, 45, 60 | 0 mm³ at every angle |
+| Moving parts ∩ table | 0 mm³ at every angle |
+| Stand parts vs each other (posts, skids, pins, v3 ties, wedges) | all empty |
+| Puck vs socket / knob vs stud / washer vs stud flat / pivot vs rings, brackets, covers | all 0 mm³; controls (puck +0.3, thread −0.2, washer key −0.3) 213 / 39 / 3.2 mm³ |
+| v3 tongue vs the printed skid channel / wedges home in the back gap | 0 mm³; controls (tongue +0.3: 126 mm³, wedge 3 mm too deep: 20 mm³) |
+| Positive controls of the stand check | slot/pin clearances −0.3 → 3654 / 363 / 225 mm³; tilt 75 → 35056 mm³ into the table; ring +4 mm → 4961 mm³ |
+| Masses (PETG, infill factor 0.6) | tilting part 947 g; stand 743 g |
+| Tipping | worst combined CoM 43.6 mm off centre at 40°: **margin 3.4x** (gate 2.0) |
+| Friction lock (μ 0.3, K 0.25 for a printed thread, ONE knob counted) | 1.5x at 0.4 N·m, **2.6x at 0.7 N·m** (gate 2.0), 3.8x at 1.0 N·m vs 0.72 N·m gravity |
+| Stud, printed standing (20 MPa across layers assumed) | 5.8 MPa / **3.4x** at 0.4 N·m, 10.2 MPa / **2.0x** at 0.7 N·m, 14.6 MPa / 1.4x at 1.0 N·m: do not crank it |
+
+**Not verified:** nothing printed. The printed thread's real fit (0.3 mm clearance is a guess for PETG at 0.2 mm layers), its strength across layers
+and its friction coefficient are assumptions; that is why the kit has a spare puck, washer and knob. How far the wedges go in depends on the real
+printed tongue. If the knob binds, run it on and off the stud once; if the thread strips, print the spare and tighten less.
+
+## v2 design (Dec 16 rev: post + skid, was a one-piece 302 x 300 triangle; lightened later on Dec 16 to cut print time)
 The one-piece triangular uprights took a whole plate each: two of them need at least 326 x 326 mm side by side (checked with a
 polygon search), so the stand cost 2 plates. Each upright is now three parts that fit together without tools:
 - **Post (`stand_upright.stl`, print 2):** 296 x 120 x 17 mm, printed flat on its outer face. Foot band 120 mm long, pivot at the top with the

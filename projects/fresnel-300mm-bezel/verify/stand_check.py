@@ -3,7 +3,11 @@
 usage: python3 verify/stand_check.py [--tilts -30,0,15,30,45,60] [--control]
 Renders moving/static solids with OpenSCAD via tools/scad.sh, then uses manifold3d booleans.
 --control also runs positive controls (must come out NON-empty): tilt 75 deg (rail into the table) and the
-ring shifted 4 mm toward one upright (trunnion into the brake boss)."""
+ring shifted 4 mm toward one upright (trunnion into the brake boss).
+Bezel v3 (default, bezel_gen_default = 3): the printed pivot (puck + stud, keyed washer, knob) turns with the bezel, so it is part
+of the moving solids; the v3 ties and their wedges are in the stand. The friction lock is then: boss on the puck face + keyed washer
+on the post's outer face, clamp from the printed thread (K = 0.25, printed PETG thread), and the stud (printed standing: pulled across
+its layers) is checked at the same clamp force. EXTRA="-D bezel_gen_default=2" checks the v2 stand (M8 bolt) instead."""
 import os, sys, re, subprocess, tempfile, numpy as np, trimesh, manifold3d as m3
 HERE = os.path.dirname(os.path.abspath(__file__)); PROJ = os.path.dirname(HERE)
 SCAD = os.path.join(PROJ, 'src', 'fresnel_300mm_mount_v2.scad')
@@ -34,6 +38,8 @@ def main():
     mov, log = render('moving_solids')
     sta, _ = render('stand_static')
     num = [float(x) for x in re.search(r'STANDNUM ([^"]+)"', log).group(1).split()]
+    gen = int(re.search(r'STANDGEN (\d)', log).group(1))
+    piv = [float(x) for x in re.search(r'PIVOTNUM ([^"]+)"', log).group(1).split()]
     H, zp, R_rail, z_focus, x_out, foot, m_lens, m_rail, m_tgt, fill, boss_d, bolt_d = num
     M, S = to_m(mov), to_m(sta)
     table = m3.Manifold.cube([3000, 3000, 1000]).translate([-1500, -1500, -1000])
@@ -49,7 +55,8 @@ def main():
         print(f'{e:5.0f}  {vs:12.1f}  {vt:12.1f}  {"FAIL" if bad else "ok"}')
     # stand parts against each other (post in skid slot, lock pin through both, tie ends in the skid channels)
     def static_pairs(extra=()):
-        g = {k: to_m(render('stand_static', ss=k, extra=extra)[0]) for k in ('posts', 'skids', 'pins', 'ties', 'knobs')}
+        keys = ('posts', 'skids', 'pins', 'ties', 'wedges') if gen == 3 else ('posts', 'skids', 'pins', 'ties', 'knobs')
+        g = {k: to_m(render('stand_static', ss=k, extra=extra)[0]) for k in keys}
         ks = list(g); return {f'{ks[i]}∩{ks[j]}': (g[ks[i]] ^ g[ks[j]]).volume() for i in range(len(ks)) for j in range(i + 1, len(ks))}
     sp = static_pairs(); bad = {k: v for k, v in sp.items() if v > 1}; ok &= not bad
     print('stand parts vs each other:', 'all empty' if not bad else f'FAIL {bad}')
@@ -66,7 +73,7 @@ def main():
     pr, _ = render('moving_solids', 'printed'); ln, _ = render('moving_solids', 'lens'); rl, _ = render('moving_solids', 'rail')
     parts = [(pr.volume * rho, pr.center_mass), (m_lens, ln.center_mass), (m_rail, rl.center_mass), (m_tgt, np.array([0, R_rail, z_focus]))]
     m_mov = sum(p[0] for p in parts); c_mov = sum(p[0] * p[1] for p in parts) / m_mov
-    m_sta = sta.volume * rho + 2 * 25.0       # + two M8x45 bolts, nuts, washers
+    m_sta = sta.volume * rho + (0 if gen == 3 else 2 * 25.0)       # v2: + two M8x45 bolts, nuts, washers (v3: printed, in the moving part)
     c_sta = sta.center_mass
     print(f'\nmass: tilting part {m_mov:.0f} g (printed {pr.volume*rho:.0f}, lens {m_lens:.0f}, rail {m_rail:.0f}, target {m_tgt:.0f}); stand {m_sta:.0f} g')
     worst = (0, None); grav = 0
@@ -92,11 +99,29 @@ def main():
         F = kw * v * v; print(f'  {v:5d}   {F:7.1f}   {mt*9.81*lev/(F*H):14.1f}   {0.3*mt*9.81/F:14.1f}')
     for kg in (0, 3):
         vs, vt = wind(kg); print(f'  ballast {kg} kg centred on the skids: slides at {vs:.1f} m/s, tips at {vt:.1f} m/s')
-    mu, K = 0.30, 0.20; ro, ri = boss_d / 2, bolt_d / 2
-    r_eff = 2 / 3 * (ro**3 - ri**3) / (ro**2 - ri**2)
-    for Tk in (0.5, 1.0, 1.5):
-        F = Tk / (K * 0.008); hold = 2 * mu * F * r_eff / 1000
-        print(f'friction lock @ {Tk:.1f} N*m per knob: clamp {F:.0f} N, holds {hold:.2f} N*m vs gravity {grav:.2f} N*m -> {hold/grav:.1f}x')
-        if Tk == 1.0: ok &= hold / grav >= 2.0
+    reff = lambda ro, ri: 2 / 3 * (ro**3 - ri**3) / (ro**2 - ri**2)
+    if gen == 2:
+        mu, K = 0.30, 0.20; ro, ri = boss_d / 2, bolt_d / 2
+        r_eff = reff(ro, ri)
+        for Tk in (0.5, 1.0, 1.5):
+            F = Tk / (K * 0.008); hold = 2 * mu * F * r_eff / 1000
+            print(f'friction lock @ {Tk:.1f} N*m per knob: clamp {F:.0f} N, holds {hold:.2f} N*m vs gravity {grav:.2f} N*m -> {hold/grav:.1f}x')
+            if Tk == 1.0: ok &= hold / grav >= 2.0
+    else:
+        # v3 printed pivot: two rubbing faces per side, both turning with the bezel's puck / keyed washer against the fixed post:
+        # boss (d boss_d) on the puck face (inscribed radius puck_s/2), and the washer (washer_d) on the post's outer face; inner edge =
+        # the post's bore. Only ONE side's faces are counted (conservative: both knobs are tightened, but one may be looser).
+        minor_r, washer_d, thr_d, puck_s, pitch, depth = piv
+        mu, K, S_LAYER = 0.30, 0.25, 20.0
+        ri = bolt_d / 2
+        r1 = reff(min(boss_d / 2, puck_s / 2), ri); r2 = reff(washer_d / 2, ri)
+        A = np.pi * minor_r ** 2
+        print(f'printed pivot: rubbing radii {r1:.1f} (boss on puck) + {r2:.1f} (washer on post) mm, stud core {A:.1f} mm2 '
+              f'(printed standing, {S_LAYER:.0f} MPa across layers assumed), K {K} (printed thread)')
+        for Tk in (0.4, 0.7, 1.0):
+            F = Tk / (K * thr_d / 1000); hold = mu * F * (r1 + r2) / 1000; sf = S_LAYER / (F / A)
+            print(f'friction lock @ {Tk:.1f} N*m on ONE knob: clamp {F:.0f} N, holds {hold:.2f} N*m vs gravity {grav:.2f} N*m -> {hold/grav:.1f}x; '
+                  f'stud {F/A:.1f} MPa -> {sf:.1f}x')
+            if Tk == 0.7: ok &= hold / grav >= 2.0 and sf >= 1.8
     print('\nRESULT:', 'PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)
 main()
