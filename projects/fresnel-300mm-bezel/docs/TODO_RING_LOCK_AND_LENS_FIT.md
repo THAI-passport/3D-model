@@ -190,8 +190,8 @@ both fixes are add-on printed parts plus 4 screws.
 
 ## Follow-up findings (owner, Dec 19 2026, after the spring set was printed): not yet diagnosed
 
-- "the spring does not work with my printed version bezel": the printed lens springs do not work in the owner's already-printed bezel. **Symptom not
-  yet reported** (too stiff / does not fit the gap / falls out / does not hold the lens): ask before redesigning. Open item; it is carried into
+- "the spring does not work with my printed version bezel": the printed lens springs do not work in the owner's already-printed bezel. **Symptom (owner): the springs are too stiff to
+  fit the gap and they frequently fall out.** Also: the screw holes are teardrop-shaped, the owner wants regular round holes (see T1b of the new brief). Open item; it is carried into
   `TODO_ONE_PLATE_BEZEL_V3.md` (open question 1), where the springs are redesigned against the new bezel.
 - "h wedge is too large to fit the stand skid": the stand tie tongue does not fit the printed skid channel. A work-in-progress fix (relieved tongue +
   M3 screw per tie end) is kept in `wip_tie_screw_dec19.patch`, not applied, not verified; it is superseded by T2 of the same brief.

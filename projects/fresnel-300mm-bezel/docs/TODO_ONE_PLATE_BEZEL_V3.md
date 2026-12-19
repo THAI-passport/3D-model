@@ -15,7 +15,9 @@ and the top of `src/fresnel_300mm_mount_v2.scad`.
   bezel plus its hardware is **one plate** (that is the metric: plates and total hours, not reuse).
 - The first-print findings already logged still apply and must be designed in, not rediscovered: ring lock only on the screw side, the lens
   gap (`TODO_RING_LOCK_AND_LENS_FIT.md`, A and B), and **the lens springs do not work with the printed bezel (symptom not yet given: ask the owner
-  what exactly fails before redesigning them: too stiff / does not fit the gap / falls out / does not hold the lens)**.
+  what exactly fails before redesigning them)**. **Answered (owner, Dec 19): "the springs are too stiff to fit the gap and it frequently fall out"**: so soften
+  them (lower force, more travel, lead-in so they seat into the gap without forcing) AND add retention so they cannot fall out (a detent/hook or a captured
+  seat), tested against the 2 mm vs 4 mm +-1 gap finding; print a spring test strip with several stiffnesses.
 - The owner has **no M8 screw/bolt and no M3 screws on hand that fit the stand/knob joint, and "no concrete way" to join the stand and the knob**.
   Everything that clamps must be printed, on the same plate.
 
@@ -69,9 +71,16 @@ times against the owner's "no printing after 20:00" rule. Cut hours through volu
 - Positive controls for every new interference check (shift a clearance by 0.5 mm and see the check go non-empty). Run `tools/selftest.sh` if anything
   under `tools/`, `lib/`, `printers/` or `templates/` changes.
 
+### T1b. Screw holes must be round, not teardrop (owner, Dec 19)
+Owner: "the hole for the screw is teardrop shape rather than a regular circular hole as well". The design uses teardrop holes for horizontal bores
+(print rule: no supports). Wherever a **bought or printed screw/bolt passes through** (ring screws, stand/knob, tie fasteners, boss), make the hole
+**circular**: orient the part so the bore axis is vertical where possible, or keep a teardrop only as a printed sacrificial bridge layer that is
+round after the first layer (bridged counterbore, `lib/printlib.scad`), and say which holes could not be made round and why. Verify bore roundness
+in the STL (section the bore and measure min/max diameter) and keep the support scan green. Ask the owner which screw holes they mean if it is not
+the ring screw holes (drilled with the jig) or the stand bores.
+
 ## Open questions for the owner (ask before designing; a one-line default is given)
-1. **Lens springs**: what exactly fails with the printed bezel (too stiff, wrong gap, falls out)? Default: redesign them against the new pocket and
-   the 2 mm vs 4 mm +-1 gap finding, and print a spring test strip on the hardware plate.
+1. **Lens springs**: answered (too stiff for the gap, falls out); see T3 note above. Default: redesign soft and retained, test strip on the hardware plate.
 2. **Printed thread size/strength**: a printed M12-class coarse thread for the stand bolt is a guess. Default: print 2 spare bolts and 2 spare nuts.
 3. **Reuse**: is the printed v2 bezel to be scrapped? Default: yes (owner said they do not mind printing a whole new one), keep it for the lens
    cover test meanwhile.
