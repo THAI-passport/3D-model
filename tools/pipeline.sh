@@ -18,6 +18,7 @@ OUTSUB=""
 if [ -n "${USE_PRINTER:-}" ]; then
   PRINTER="$USE_PRINTER"; OUTSUB="${USE_PRINTER#bambu_}"
   apv="AUTOPACK_${PRINTER}"; [ -z "${!apv:-}" ] || AUTOPACK="${!apv}"
+  ppv="PRINT_PROFILE_${PRINTER}"; [ -z "${!ppv:-}" ] || PRINT_PROFILE="${!ppv}"   # per-printer/filament walls+infill (build.conf), e.g. PLA 25 % gyroid
 fi
 [ -n "${PRINTER:-}" ] && source "$HERE/../printers/$PRINTER.conf"
 for st in $STAGES; do
@@ -90,11 +91,12 @@ PY
                END { printf "   %s: %d plates, ~%.1f h in all, longest %.1f h (calibrated model)%s%s\n", n, k, h, mx,
                      (cap != "" ? ", cap " cap " h" : ", no per-plate cap: fewest plates"), (o ? sprintf("; %d plate(s) over the %g h soft limit", o, soft) : "") }' "$tmp/names.txt"
           # spares: SPARE_<part>=N in build.conf says N of that part's copies are spares (the report says so, the 3MF does not)
-          declare -A cnt=(); sp=""
-          for tok in ${exp//>>/ }; do [[ "$tok" == --* ]] && continue; pn="${tok%%:*}"; pc="${tok#"$pn"}"; pc="${pc#:}"; cnt[$pn]=$(( ${cnt[$pn]:-0} + ${pc:-1} )); done
-          for pn in "${!cnt[@]}"; do sv="SPARE_$pn"; [ -n "${!sv:-}" ] && sp+=" ${!sv} of ${cnt[$pn]} $pn;"; done
+          # (no associative array: macOS ships bash 3.2, where `declare -A` fails and made the stage exit non-zero)
+          sp=""
+          while read -r pn n; do sv="SPARE_$pn"; [ -n "${!sv:-}" ] && sp+=" ${!sv} of $n $pn;"; done < <(
+            for tok in ${exp//>>/ }; do [[ "$tok" == --* ]] && continue; pn="${tok%%:*}"; pc="${tok#"$pn"}"; echo "$pn ${pc#:}"; done |
+            awk '{ c[$1] += ($2 == "" ? 1 : $2) } END { for (k in c) print k, c[k] }')
           [ -z "$sp" ] || echo "   spares included:${sp%;}"
-          unset cnt
           rm -rf "$tmp"
         done <<< "${AUTOPACK:-}"
         rm -rf "$packcache"

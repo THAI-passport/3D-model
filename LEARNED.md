@@ -134,3 +134,6 @@ Read this with `AGENTS.md` before a new part. Add to it when something non-obvio
 - One calibration per printer: a single "last block wins" calibration file let a P2S slice overwrite the A2L factor.
 - Comparing re-exported STLs by volume + bbox misses a mirrored hole (same volume, same bbox): list the parts a change touches instead.
 - `build_viewer.py --no-checks` writes manifests without `checks`, and the viewer tests then fail: rebuild the meshes with the gates, or only the plates (`--plates-only`).
+- Headless slicing works with plain `BambuStudio --slice 0 --outputdir d x.3mf` (the segfault is `--load-settings`); grams and the gcode header settings are trustworthy, its hours ran ~1.9x the calibrated model on a PETG plate: ask for a Studio slice before quoting hours.
+- `declare -A` does not exist in macOS bash 3.2: it made `pipeline.sh package` exit non-zero (selftest 5a/5b failed on the Mac); count with awk instead.
+- A printer id can stand for a filament as well as a machine: `printers/bambu_a2l_pla.conf` (same bed, PLA template with gyroid 25 %) + `AUTOPACK_<id>` + `PRINT_PROFILE_<id>` in build.conf; the printer confs must stay full copies, tools read them without `source`.
