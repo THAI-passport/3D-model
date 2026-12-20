@@ -22,7 +22,7 @@ export function renderChecks(man, plates, index) {
       h('div', { class: 'ok' }, icon('check'), h('b', {}, pass), h('span', {}, 'checks pass')),
       h('div', { class: known ? 'kn' : '' }, icon('warn'), h('b', {}, known), h('span', {}, 'known, accepted')),
       h('div', { class: fail ? 'bad' : '' }, icon('close'), h('b', {}, fail), h('span', {}, 'fail')),
-      h('div', {}, icon('box'), h('b', {}, man.instances.length), h('span', {}, `parts · ${(tri / 1000).toFixed(0)}k triangles`))),
+      h('div', {}, icon('box'), h('b', {}, man.instances.length), h('span', {}, `parts, ${(tri / 1000).toFixed(0)}k triangles`))),
     h('h2', {}, 'Build gates'),
     h('div', { class: 'tablewrap' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Result'), h('th', {}, 'Check'), h('th', {}, 'Numbers'))), h('tbody', {}, man.checks.map(row)))),
     h('p', { class: 'muted small' }, 'CAD poses are proved to sit inside the design’s own assembly module. Derived poses (parts the design never places, such as wedges, pins and keys) are checked against the pockets they go into, each with a positive control: the part nudged 2–3 mm must then collide, or the check proves nothing.'),
@@ -30,7 +30,7 @@ export function renderChecks(man, plates, index) {
     findings.length ? [h('h2', {}, 'Findings and open points'), h('ul', { class: 'findings' }, findings.map((s) => h('li', {}, h('b', {}, s.title),
       s.warn ? h('div', { class: 'warnc' }, s.warn) : null, s.notVerified ? h('div', { class: 'muted' }, 'Not verified: ' + s.notVerified) : null)))] : null,
     h('h2', {}, 'Notes'), h('ul', {}, (man.notes || []).map((n) => h('li', {}, n))),
-    h('p', { class: 'muted small' }, `Mode ${man.fastener_mode} · design file ${man.sources?.scad_sha1 || '–'} · data build ${index.build || '–'}`)));
+    h('p', { class: 'muted small' }, `Mode ${man.fastener_mode}, design file ${man.sources?.scad_sha1 || 'unknown'}, data build ${index.build || 'unknown'}`)));
 }
 
 function plateChecks(plates, index) {

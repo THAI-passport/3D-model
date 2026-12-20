@@ -72,7 +72,7 @@ Exports (STL/3MF) are meant to be committed and kept forever.
 
 ## Web viewer (read `docs/VIEWER.md`)
 Interactive page for parts-on-plates (from the packaged 3MFs) and the animated assembly: `tools/build_viewer.py projects/<p>` then
-`tools/viewer.sh <p>`; `tools/pipeline.sh projects/<p> viewer` builds the data and runs `tools/viewer/test/viewer.test.mjs`. Anything that
+`tools/viewer.sh <p>`; `tools/pipeline.sh projects/<p> viewer` builds the data and runs `tools/viewer/test/*.test.mjs`. Any look-and-feel change follows `tools/viewer/DESIGN.md` and the front-end rules in `tools/viewer/AGENTS.md` section 7 (no emoji, no browser pop-ups, tokens only). Anything that
 changes parts, plates or the assembly needs the viewer data rebuilt and committed with it. Derived poses (parts the design never places) are
 labelled illustrative and gated by an overlap check with a positive control; the viewer must never imply a print or fit test. Fresnel
 project notes: `projects/fresnel-300mm-bezel/docs/VIEWER_ASSEMBLY.md`. To add a model or write assembly / post-print steps, read

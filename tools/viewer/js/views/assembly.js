@@ -3,12 +3,13 @@
 import * as THREE from '../three.js';
 import { geometryOf } from '../stage.js';
 import { loadPack, meshById, hasMesh } from '../core/data.js';
+import { col, css } from '../core/theme.js';
 import { compile, endState, evalState, camAt, poseId, V, Q, poseApply, poseMul, stepAt, opsAt } from '../anim.js';
 
-const HIGHLIGHT = new THREE.Color(0x3b82f6);
-const HOLE = new THREE.MeshBasicMaterial({ color: 0x07090c, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-const STEEL = new THREE.MeshStandardMaterial({ color: 0xb9c2cc, metalness: 0.85, roughness: 0.28 });
-const CHUCK = new THREE.MeshStandardMaterial({ color: 0x2d333b, metalness: 0.5, roughness: 0.5 });
+const HIGHLIGHT = new THREE.Color(col('highlight', 0x3b82f6));
+const HOLE = new THREE.MeshBasicMaterial({ color: col('hole', 0x07090c), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const STEEL = new THREE.MeshStandardMaterial({ color: col('steel', 0xb9c2cc), metalness: 0.85, roughness: 0.28 });
+const CHUCK = new THREE.MeshStandardMaterial({ color: col('chuck', 0x2d333b), metalness: 0.5, roughness: 0.5 });
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class AssemblyView {
@@ -35,7 +36,7 @@ export class AssemblyView {
 
   /** build the scene; meshes arrive later. onProgress(n, total). Resolves {first, all}: promises for step 1's meshes and every mesh. */
   load(onProgress) {
-    const grid = new THREE.GridHelper(1600, 32, 0x4b535d, 0x30363d);
+    const grid = new THREE.GridHelper(1600, 32, col('grid-major', 0x4b535d), col('grid', 0x30363d));
     grid.rotation.x = Math.PI / 2;
     grid.position.set(0, 300, -0.2);
     grid.material.transparent = true;
@@ -47,12 +48,12 @@ export class AssemblyView {
       this.root.add(o);
     }
     for (const inst of this.m.instances) {
-      const part = this.m.parts[inst.part] || { color: '#cccccc', kind: 'printed' };
+      const part = this.m.parts[inst.part] || { color: css('part', 0xcccccc), kind: 'printed' };
       const mat = new THREE.MeshStandardMaterial({ color: part.color, roughness: part.kind === 'hardware' ? 0.35 : 0.62, metalness: part.kind === 'hardware' ? 0.6 : 0.03,
         flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
       mat.emissive = HIGHLIGHT.clone();
       mat.emissiveIntensity = 0;
-      const lmat = new THREE.LineBasicMaterial({ color: 0x0a0c0e, transparent: true, opacity: 0.45 });
+      const lmat = new THREE.LineBasicMaterial({ color: col('edge', 0x0a0c0e), transparent: true, opacity: 0.45 });
       const holder = new THREE.Group();
       holder.name = inst.id;
       holder.visible = false;

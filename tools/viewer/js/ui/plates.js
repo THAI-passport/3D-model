@@ -35,7 +35,7 @@ export class PlatesUI {
       const li = h('li', { class: 'pkg' + (cur ? ' cur' : '') },
         h('button', { class: 'pkg-b', 'aria-current': cur ? 'true' : null, onclick: () => { if (!cur) { S.pkg = pk.id; S.plate = 'all'; this.ctx.showPlates(); setDrawer(false); } } },
           h('span', { class: 'pt' }, pk.title), h('span', { class: 'ph' }, fmt(pk.hours) + ' h'),
-          h('span', { class: 'muted small' }, `${pk.plates.length} plate${pk.plates.length > 1 ? 's' : ''} · ${objs} objects`)));
+          h('span', { class: 'muted small' }, `${pk.plates.length} plate${pk.plates.length > 1 ? 's' : ''}, ${objs} objects`)));
       if (cur) {
         const chips = h('div', { class: 'plate-chips', role: 'group', 'aria-label': 'Plates' });
         if (pk.plates.length > 1) chips.append(h('button', { 'aria-pressed': String(S.plate === 'all'), onclick: () => { S.plate = 'all'; this.ctx.showPlates(); } }, 'All'));
@@ -65,7 +65,7 @@ export class PlatesUI {
     const p = this.p, S = this.ctx.S;
     const sl = $('#layer'), tm = $('#time');
     if (sl) { sl.max = Math.ceil(p.maxZ || 1); if (document.activeElement !== sl) sl.value = p.layerMM ?? p.maxZ; }
-    if (tm) tm.textContent = p.layerMM == null ? `${fmt(p.maxZ)} mm tall` : `layer ${Math.round(p.layerMM / 0.2)} · ${fmt(p.layerMM)} mm`;
+    if (tm) tm.textContent = p.layerMM == null ? `${fmt(p.maxZ)} mm tall` : `layer ${Math.round(p.layerMM / 0.2)} at ${fmt(p.layerMM)} mm`;
     setPlaying('play', S.printing);
   }
 
@@ -93,7 +93,7 @@ export class PlatesUI {
     for (const x of items) byPart.set(x.it.part, [...(byPart.get(x.it.part) || []), x]);
     const legend = h('ul', { class: 'legend' });
     for (const [pid, xs] of byPart) {
-      const part = parts[pid] || { title: pid, color: '#999' };
+      const part = parts[pid] || { title: pid, color: 'var(--color-muted)' };
       legend.append(h('li', { tabindex: 0, onpointerenter: () => p.highlightMany(xs.map((x) => p.byKey(x.pl.n, x.idx))), onpointerleave: () => p.highlight(null),
         onclick: () => this.select(p.byKey(xs[0].pl.n, xs[0].idx)), onkeydown: (e) => { if (e.key === 'Enter') e.currentTarget.click(); } },
         h('span', { class: 'sw', style: { background: part.color } }), h('span', { class: 'pn' }, part.title), h('span', { class: 'cnt' }, '× ' + xs.length)));

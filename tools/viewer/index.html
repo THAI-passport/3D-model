@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#101317">
+<meta name="theme-color" content="#062f61">
+<meta name="description" content="Step-by-step 3D assembly, print plates and CAD checks for a printable design.">
 <title>Assembly viewer</title>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/viewer.css">
 <!-- Only dev mode (?dev) uses this: the vendored OrbitControls imports the bare name 'three'. It must resolve to the same file
      js/three.js imports, so there is one three.js instance. The bundle in dist/ has no imports at all. -->
@@ -17,7 +19,6 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
   </button>
   <div class="brand">
-    <span class="logo" aria-hidden="true"></span>
     <div class="brand-t"><span id="title">Loading…</span><span id="subtitle"></span></div>
     <span class="badge-cad" title="Every number here comes from the CAD model. Nothing has been printed or test-fitted.">CAD only</span>
   </div>
@@ -61,7 +62,7 @@
 
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">How to use the viewer</h2>
-  <p class="muted">Pick a step on the left, or press play. The parts that move in a step are in colour; the next step's parts show as faint ghosts. Steps marked <span class="chip post">after printing</span> are fixes you make to printed parts, like drilling.</p>
+  <p class="muted">Pick a step on the left, or press play. The parts that move in a step are in colour; the next step’s parts show as faint ghosts. Steps marked <span class="chip post">after printing</span> are fixes you make to printed parts, like drilling.</p>
   <table>
     <tr><td><kbd>Space</kbd></td><td>Play or pause</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous or next step</td></tr>

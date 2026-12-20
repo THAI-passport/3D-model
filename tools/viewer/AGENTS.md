@@ -61,7 +61,7 @@ docs/VIEWER.md section 3, and validate it in `validate_spec`.
 
 ```
 index.html                 page shell + loader (dist/app.js.gz -> dist/app.js -> js/ with ?dev)
-css/viewer.css             all styles; CSS variables at the top; 3 layouts: >1100 px, 700-1100 px (drawer), <700 px (phone)
+css/viewer.css             all styles; every token at the top (DESIGN.md); 3 layouts: >1100 px, 700-1100 px (drawer), <700 px (phone)
 js/main.js                 controller: state S, boot, modes, views, playback, keyboard, URL hash
 js/stage.js                renderer + camera + controls; renders ON DEMAND (request()), glides the camera
 js/anim.js                 PURE (node-tested): poses, timeline compile/evalState, group poses, ops (expandOps, drillTip, opsAt)
@@ -69,6 +69,7 @@ js/core/expr.js            PURE: the safe expression language (mirror: expr_eval
 js/core/pack.js            PURE: VPK1 mesh pack reader (whole or streamed)
 js/core/data.js            fetch + Cache API (keyed by the data build id) + gunzip + mesh registry
 js/core/dom.js             h() element builder, fmt(), inline SVG icons
+js/core/theme.js           3D colours from the --3d-* CSS tokens
 js/views/assembly.js       3D for the assembly: instances, groups, ghosts/x-ray/explode/section, drill animation, picking
 js/views/plates.js         3D for plates: 3MF transforms, layer clip, picking
 js/ui/shell.js             loading overlay, progress line, toasts, toolbar + popovers, drawer, dock
@@ -78,6 +79,9 @@ js/ui/checks.js            Checks page
 dist/                      GENERATED bundle: run tools/viewer/bundle.sh after any change in js/ (a test fails if it is stale)
 schema/viewer.schema.json  the spec's shape
 test/viewer.test.mjs       node tests: pure modules + the real exported data + bundle freshness
+test/frontend.test.mjs     node tests: the front-end rules of section 7
+DESIGN.md                  the visual system (tokens, surfaces, controls, motion, copy)
+fonts/                     self-hosted Latin subsets (Chakra Petch, IBM Plex Sans and Mono; SIL OFL, LICENSE.txt)
 vendor/three/              three.js r0.187 (MIT), unmodified
 ```
 
@@ -104,12 +108,44 @@ the DOM so node can test them.
 * Keep the JSON small: the builder writes `.json` + `.json.gz`; the page reads the `.gz`.
 * After editing js/: `tools/viewer/bundle.sh` (ESBUILD=/path/to/esbuild, or it uses `npx esbuild@0.25.12`), then the node tests.
 
-## 7. Verify before you say done
+## 7. Front-end rules (look and feel)
+
+The design system is `DESIGN.md` beside this file (Hallmark's Blueprint sheet, app-screen scope). Read it before any change to
+`css/`, `index.html` or anything in `js/ui/` that builds DOM. `test/frontend.test.mjs` enforces the rules marked (t).
+
+* **No emoji**, anywhere: copy, buttons, toasts, comments. Icons are the inline SVG set in `core/dom.js` (`icon()`). (t)
+* **No browser pop-ups**: never `alert`, `confirm` or `prompt`. Messages are toasts (`shell.js toast()`), questions and help are an
+  in-page `<dialog>` opened with `showModal()` (focus stays inside, Esc closes, focus returns to the opener). (t)
+* **Every colour is a token** in `:root` of `css/viewer.css`; nowhere else, not in JS, not inline. The 3D scene's colours are the
+  `--3d-*` hex tokens read by `core/theme.js` (`col('name', 0xfallback)`). Part colours come from the project data, as before. (t)
+* **One accent per view, used only for state**: the primary action, the current step, the selection, the focus ring. The amber
+  `--color-note` marks post-print work, design findings and tight margins, nothing else. No gradients, glow, blur or shadows. (t)
+* **Keyboard first**: every control is a real `<button>`, `<input>` or `<select>` (or has a role, `tabindex` and Enter/Space), and shows
+  the 2px `:focus-visible` ring instantly. Never remove an outline. (t)
+* **Touch**: controls 32 to 40px, hit targets 44px (`--hit`; `@media (hover: none)` enlarges them). (t)
+* **Motion shows state only**: transition `transform`, `opacity` and colours; never `transition: all`, never width, height, top or
+  left (set progress widths from JS per frame instead). Everything stops under `prefers-reduced-motion`. (t)
+* **Copy**: sentence case (no uppercase or tracked labels), a unit on every figure, figures in tabular numerals, no middle-dot meta
+  strings. An error says what broke and what to do, next to where it happened (the loading overlay, the toast, the card). (t, partly)
+* **States**: every region that loads data has loading, empty, error and full (see `shell.js overlay()` and `main.js` boot).
+* **Check every screen at phone (390 px), tablet (820 px) and desktop (1440 px)** before saying done, with no console errors.
+* **Run Hallmark's linter** on the stylesheet and the running page; it must report `0 FAIL` and no open REFLEX (a waiver needs a
+  page-specific reason in the stamp block at the top of `viewer.css`):
+  ```bash
+  git clone https://github.com/nutlope/hallmark /tmp/hallmark          # once
+  python3 -m http.server 8765 --bind 127.0.0.1 &                       # from the repo root
+  node /tmp/hallmark/skills/hallmark/scripts/sloplint.mjs tools/viewer/css/viewer.css --genre modern-minimal --scope app \
+    --render --url "http://127.0.0.1:8765/tools/viewer/index.html?project=<p>"
+  ```
+  The render tier needs Chrome (`CHROME_PATH`) and puppeteer-core (`HALLMARK_PUPPETEER` points at the package when it is not global).
+  It writes screenshots under `.hallmark/`; delete that folder, never commit it.
+
+## 8. Verify before you say done
 
 ```bash
 python3 tools/build_viewer.py projects/<p>                        # all gates PASS (KNOWN needs a reason)
 tools/viewer/bundle.sh                                             # only if js/ changed
-VIEWER_DATA=projects/<p>/exports/viewer node --test tools/viewer/test/
+VIEWER_DATA=projects/<p>/exports/viewer node --test tools/viewer/test/   # data, bundle and front-end rules
 tools/selftest.sh                                                  # if anything under tools/ changed
 ```
 

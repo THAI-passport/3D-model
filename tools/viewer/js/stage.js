@@ -2,6 +2,7 @@
 // nothing changes (no idle GPU or battery use). Call request() after any change; a view that animates returns true from onFrame.
 import * as THREE from './three.js';
 import { camPos, lerpCam } from './anim.js';
+import { col } from './core/theme.js';
 
 /** three.js geometry for a parsed pack mesh, shared by every object that uses the same mesh id */
 const geoCache = new Map();
@@ -40,14 +41,14 @@ export class Stage {
     this.controls.dampingFactor = 0.14;
     this.controls.maxDistance = 6000;
     this.controls.screenSpacePanning = true;
-    this.scene.add(new THREE.HemisphereLight(0xe8eef6, 0x30353c, 1.1));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+    this.scene.add(new THREE.HemisphereLight(col('sky', 0xe8eef6), col('ground', 0x30353c), 1.1));
+    const sun = new THREE.DirectionalLight(col('sun', 0xffffff), 1.6);
     sun.position.set(400, -600, 900);
     this.scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xb4cbec, 0.6);
+    const fill = new THREE.DirectionalLight(col('fill', 0xb4cbec), 0.6);
     fill.position.set(-700, 500, 300);
     this.scene.add(fill);
-    const rim = new THREE.DirectionalLight(0xffe2c0, 0.35);
+    const rim = new THREE.DirectionalLight(col('rim', 0xffe2c0), 0.35);
     rim.position.set(0, 900, -300);
     this.scene.add(rim);
     this.onFrame = null;        // (dt seconds) -> true while it wants more frames (playback)

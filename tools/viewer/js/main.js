@@ -37,7 +37,7 @@ async function boot() {
   S.base = found.base;
   S.index = found.idx;
   setBuild(found.idx.build);
-  document.title = found.idx.title + ' · viewer';
+  document.title = found.idx.title + ': assembly viewer';
   $('#title').textContent = found.idx.title;
   $('#subtitle').textContent = found.idx.printer ? `for ${found.idx.printer.replace(/_/g, ' ').toUpperCase()}` : '';
   mark('index');
@@ -297,11 +297,11 @@ function bindPointer() {
       let text = null;
       if (isAsm(S.view) && d?.asm) {
         const id = d.asm.pick(ndc(ev));
-        if (id) { const i = d.asm.instById.get(id), p = d.man.parts[i.part]; text = (i.label || p?.title || i.part) + (p?.kind === 'hardware' ? ' · buy' : ''); }
+        if (id) { const i = d.asm.instById.get(id), p = d.man.parts[i.part]; text = (i.label || p?.title || i.part) + (p?.kind === 'hardware' ? ' (bought part)' : ''); }
       } else if (S.view === 'plates' && d?.plv) {
         const o = d.plv.pick(ndc(ev));
         d.plv.highlight(o);
-        if (o) text = `${o.part.title || o.it.part} · ${o.it.name}`;
+        if (o) text = `${o.part.title || o.it.part}, ${o.it.name}`;
       }
       if (text) { const r = cv.getBoundingClientRect(); tip.hidden = false; tip.textContent = text; tip.style.left = Math.min(r.width - 240, ev.clientX - r.left + 14) + 'px'; tip.style.top = ev.clientY - r.top + 16 + 'px'; } else tip.hidden = true;
     });

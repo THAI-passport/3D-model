@@ -3,15 +3,16 @@
 import * as THREE from '../three.js';
 import { geometryOf } from '../stage.js';
 import { loadPack, meshById } from '../core/data.js';
+import { col, css, prop } from '../core/theme.js';
 
-const SEL = new THREE.Color(0x3b82f6);
+const SEL = new THREE.Color(col('highlight', 0x3b82f6));
 
 function labelSprite(text, size = 26) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 64;
   const g = c.getContext('2d');
-  g.font = `600 ${size * 1.6}px system-ui, sans-serif`;
-  g.fillStyle = '#dbe2ea';
+  g.font = `500 ${size * 1.6}px ${prop('--font-outlier', 'ui-monospace, monospace')}`;
+  g.fillStyle = css('label', 0xdbe2ea);
   g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText(text, 6, 32);
   const t = new THREE.CanvasTexture(c);
@@ -80,7 +81,7 @@ export class PlatesView {
         jobs.push(meshById(it.mesh).then((md) => {
           if (token !== this.token) return;      // a newer show() replaced this one while meshes were arriving
           const { geo, edges } = geometryOf(md);
-          const part = this.m.parts[it.part] || { title: it.part, color: '#bbbbbb', kind: 'printed', role: '' };
+          const part = this.m.parts[it.part] || { title: it.part, color: css('part', 0xbbbbbb), kind: 'printed', role: '' };
           const mat = new THREE.MeshStandardMaterial({ color: part.color, roughness: 0.6, metalness: 0.04, flatShading: true, side: THREE.DoubleSide, clippingPlanes: [this.clip], emissive: SEL.clone(), emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
           const mesh = new THREE.Mesh(geo, mat);
           const m = it.m;
@@ -88,7 +89,7 @@ export class PlatesView {
           mesh.matrixAutoUpdate = false;
           mesh.matrix.set(m[0], m[3], m[6], m[9] + it.at[0] + ox, m[1], m[4], m[7], m[10] + it.at[1] + oy, m[2], m[5], m[8], m[11], 0, 0, 0, 1);
           mesh.matrixWorldNeedsUpdate = true;
-          const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x0a0c0e, transparent: true, opacity: 0.4, clippingPlanes: [this.clip] }));
+          const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: col('edge', 0x0a0c0e), transparent: true, opacity: 0.4, clippingPlanes: [this.clip] }));
           lines.matrixAutoUpdate = false;
           lines.matrix.copy(mesh.matrix);
           mesh.userData = { plate: pl.n, idx, item: it, part: it.part };
@@ -110,7 +111,7 @@ export class PlatesView {
   bedObject(ox, oy, pl, withLabel) {
     const [bw, bh] = this.bed;
     const g = new THREE.Group();
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ color: 0x24292f, transparent: true, opacity: 0.95, depthWrite: false }));
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ color: col('bed', 0x24292f), transparent: true, opacity: 0.95, depthWrite: false }));
     plane.position.set(ox + bw / 2, oy + bh / 2, -0.3);
     plane.userData.shared = false;
     g.add(plane);
@@ -119,11 +120,11 @@ export class PlatesView {
     for (let y = 0; y <= bh; y += 10) pts.push(ox, oy + y, -0.2, ox + bw, oy + y, -0.2);
     const gg = new THREE.BufferGeometry();
     gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    g.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x3d444c, transparent: true, opacity: 0.5 })));
+    g.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: col('bed-grid', 0x3d444c), transparent: true, opacity: 0.5 })));
     const tight = pl.margin != null && pl.margin < 3;
     const b = new THREE.BufferGeometry();
     b.setAttribute('position', new THREE.Float32BufferAttribute([ox, oy, 0, ox + bw, oy, 0, ox + bw, oy + bh, 0, ox, oy + bh, 0], 3));
-    g.add(new THREE.LineLoop(b, new THREE.LineBasicMaterial({ color: tight ? 0xf0b429 : 0x8d98a5 })));
+    g.add(new THREE.LineLoop(b, new THREE.LineBasicMaterial({ color: tight ? col('tight', 0xf0b429) : col('bed-edge', 0x8d98a5) })));
     if (withLabel) {
       const s = labelSprite(`Plate ${pl.n}${pl.hours != null ? '  ' + pl.hours + ' h' : ''}`);
       s.position.set(ox + 2, oy + bh + 12, 0);

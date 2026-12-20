@@ -210,14 +210,14 @@ export class AssemblyUI {
       for (const d of drills) { const k = `${fmt(d.dia, 1)}|${fmt(d.depth - d.surface, 1)}|${d.label}`; groups.set(k, [...(groups.get(k) || []), d]); }
       out.push(h('section', { class: 'card op' }, h('h3', {}, icon('drill'), 'Drilling'),
         ...[...groups.values()].map((g) => h('div', { class: 'op-row' }, h('span', { class: 'big' }, g.length + ' ×'),
-          h('div', {}, h('div', {}, g[0].label || `Ø${fmt(g[0].dia)} mm`), h('div', { class: 'muted small' }, `Ø${fmt(g[0].dia)} mm bit · ${fmt(g[0].depth - g[0].surface)} mm into the part`)))),
+          h('div', {}, h('div', {}, g[0].label || `Ø${fmt(g[0].dia)} mm`), h('div', { class: 'muted small' }, `Ø${fmt(g[0].dia)} mm bit, ${fmt(g[0].depth - g[0].surface)} mm into the part`)))),
         h('p', { class: 'muted small' }, 'Drill straight, with the part supported underneath. Clear the chips between holes.')));
     }
     for (const c of ops.filter((o) => o.type === 'callout')) out.push(h('section', { class: 'card op' }, h('h3', {}, icon('info'), 'Note'), c.text));
     if (byPart.size || st.groupTargets.size) {
       const list = h('ul', { class: 'parts' });
       for (const [pid, cnt] of byPart) {
-        const p = man.parts[pid] || { title: pid, color: '#888', kind: 'printed' };
+        const p = man.parts[pid] || { title: pid, color: 'var(--color-muted)', kind: 'printed' };
         list.append(h('li', {}, h('span', { class: 'sw' + (p.kind === 'hardware' ? ' hw' : ''), style: { background: p.color } }),
           h('span', { class: 'pn' }, (cnt > 1 ? cnt + ' × ' : '') + p.title), p.kind === 'hardware' ? h('span', { class: 'chip' }, 'buy') : null));
       }

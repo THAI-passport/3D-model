@@ -64,7 +64,7 @@ tools/viewer.sh                  static server launcher
 tools/viewer/
   AGENTS.md                      how to plug a new model in, write steps and extend the engine (read this before editing)
   index.html                     page shell + a 20-line loader: fetch dist/app.js.gz, unpack, import; ?dev loads js/ unbundled
-  css/viewer.css                 dark theme, layout for desktop / tablet / phone (section 9)
+  css/viewer.css                 the Blueprint theme (tools/viewer/DESIGN.md), layout for desktop / tablet / phone (section 9)
   bundle.sh                      esbuild -> dist/app.js, dist/app.js.gz, dist/BUILD.json (hash of the js sources)
   dist/                          the committed bundle (a test fails when it is older than js/)
   schema/viewer.schema.json      JSON Schema (2020-12) for viewer.json; editors pick it up through "$schema"
@@ -83,6 +83,7 @@ tools/viewer/
   js/ui/plates.js  js/ui/checks.js
   vendor/three/                  three.js r0.187 (MIT) + OrbitControls
   test/viewer.test.mjs           node tests (section 7)
+  test/frontend.test.mjs         front-end rules: no emoji, no browser pop-ups, tokens only, motion, focus (tools/viewer/AGENTS.md section 7)
 projects/<p>/viewer/
   viewer.json                    the project's spec (hand-written; scaffold with --init)
   export_parts.scad              includes the design, exposes every instance by (vp, vk), echoes VIEWERPARAM values
@@ -338,7 +339,7 @@ The template (`templates/new-project/viewer/README.md`) repeats this.
 ## 7. Tests
 
 ```bash
-VIEWER_DATA=projects/<p>/exports/viewer node --test tools/viewer/test/viewer.test.mjs     # node >= 20
+VIEWER_DATA=projects/<p>/exports/viewer node --test tools/viewer/test/viewer.test.mjs tools/viewer/test/frontend.test.mjs   # node >= 20
 ```
 
 40 tests, all on the real exported data (no mocks): pose/quaternion maths and easing; the expression grammar, including rejected
@@ -384,7 +385,13 @@ Cache API, but that and mode switching were not timed.
 | 700–1100 px (tablet) | the step list becomes a drawer opened from the Steps button (closes with Esc or a tap outside); details stay on the right |
 | < 700 px (phone) | details become a bottom sheet (≤ 38 % of the height), views move to a bottom tab bar, the toolbar turns horizontal |
 
-With reduced motion turned on, animations, transitions and camera glides are switched off. The "CAD only" badge is always in the header.
+With reduced motion turned on, animations, transitions and camera glides are switched off. The "CAD only" badge is in the header from 860 px up
+and in the footer of every step card.
+
+Look: a blueprint drafting sheet (Hallmark's Blueprint theme): prussian-blue ground, white line, square keylines instead of cards, Chakra
+Petch heads over IBM Plex Sans, IBM Plex Mono only for measurements and step numbers. The timeline is drawn as a dimension string, one
+tick per step. Amber marks work after printing, design findings and tight plate margins. The system and its rules are in
+`tools/viewer/DESIGN.md`; the 3D colours are CSS tokens too (`--3d-*`).
 
 ## 10. Known limits
 
