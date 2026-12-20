@@ -3,7 +3,7 @@
  "schema": 2,
  "title": "Fresnel 300 mm bezel + focal rail + tilt stand",
  "project": "fresnel-300mm-bezel",
- "package_titles": { "a2l_kit_first": "Print next (PETG): kit for the printed bezel, then the new quarters", "a2l_bezel": "a2l bezel (earlier two-plate set)" },
+ "package_titles": { "complete": "Complete edition: everything from scratch, bezel, then stand, then covers (7 plates)", "a2l_kit_first": "Print next (PETG): kit for the printed bezel, then the new quarters", "a2l_bezel": "a2l bezel (earlier two-plate set)" },
  "default_package": "a2l_kit_first",
  "printer": "bambu_a2l",
  "export_scad": "viewer/export_parts.scad",

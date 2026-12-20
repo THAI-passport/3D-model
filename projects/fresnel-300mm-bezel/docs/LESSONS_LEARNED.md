@@ -1,0 +1,47 @@
+# Fresnel bezel: lessons learned and what not to do (Dec 16 to 20, 2026)
+
+What went wrong or cost a reprint on this project, written so the next design (or the next person) does not repeat it. Each line is a
+mistake, what it cost, and the rule that replaced it. Repo-wide rules are in `AGENTS.md`; the short versions are in `LEARNED.md`.
+
+## Sizing and plates
+- **Do not size a part to fill the bed.** The v2 half rings were made as big as the A2L allows (282 mm square, 75 % of the bed). Each took
+  a plate of its own with the middle empty, the owner printed two half-ring plates, and then the bezel was redone anyway. The v3 quarters
+  (233 x 62 mm, 14 % of the bed) put all 8 ring pieces on ONE plate with springs and keys around them. Rule: AGENTS.md design rule 9;
+  `stlcheck --big` now flags any part over 40 % of the bed.
+- **Do not chase plate count, and do not hard-cap plate hours.** A 6 h cap (Dec 16) added plates and total hours ("you made it more costly");
+  the owner's metric is TOTAL hours, with 7 h per plate as a soft limit (Dec 20). Fewest plates, hours evened out; cut hours by cutting plastic.
+- **Do not trust the time model at a new flow.** At 12 mm3/s the volumetric model read ~30 % low until it was fitted to a real Studio slice
+  (`verify/studio_slices.txt`, Studio h = 1.418 x model + 0.18 h per plate). Re-fit after any change of flow, profile or printer.
+- **Do not repack a plate the owner has printed or saved.** Freeze it and pack only what is left (`docs/PRINT_PRIORITY.md`).
+- **Fill the lens cover's corners when the order allows.** Small parts that fit there ride along (v3_kit, Dec 19). In the complete
+  edition the covers print last, so the small parts the bezel and stand need earlier stay on their own plates.
+
+## Fit and joints
+- **Do not trust the nominal size of a bought part.** The lens was sold as 300 mm; the pocket fitted that, and the real lens (~296 mm,
+  inferred from the owner's 2 mm / 4 mm gaps) rattled. Measure the real part, or design a take-up (the v3 printed lens springs, with a soft
+  and a firm test spring to try first).
+- **Do not lock a ring at one point.** The v2 twist lock held where its one screw was and wobbled and pulled apart on the other half. Every
+  half (now every quarter) needs the same fastening: 4 ring screws at 31 / 121 / 211 / 301 deg, seam keys at every seam.
+- **Do not call a design tool-less if it needs the screw to stay shut.** In v3 there are no detent arms; the ring screws are what stop the
+  twist undoing, so "Ring screws" defaults to on.
+- **Do not assume the builder has hardware.** The owner had no M8 bolt and no screw for the stand knob. Ask what is on hand; prefer printed
+  fasteners (the v3 pivot puck with its printed thread, tie wedges).
+- **Do not print screw holes as teardrops.** A teardrop is right for a bore that only needs to print; a hole a screw passes through must be
+  round (owner, Dec 19). Stand it vertical in print, or bridge it.
+- **Do not leave square lips on an outside skin.** A 0.9 mm square end on the bracket snap bump was a "floating cantilever" in Studio that our
+  2 mm gate passed. The strict lip tier (0.6 mm) now fails it; give every step a 45 deg underside. One such warning on `a2l_kit_first` is
+  still open in `verify/studio_warnings.txt`.
+
+## Versions and data
+- **Do not keep two versions for a small difference.** The "4-screw hybrid" (snap clips and a bolt per bracket) was maintained beside the
+  twist lock for days; once both had the ring screws it added nothing. One part set with options (screws, safety pins, focal rail); a
+  separate version only when printed parts must differ (AGENTS.md design rule 7).
+- **Do not commit viewer data built with `--no-checks`.** The tests need the checks in the manifests and two of them failed.
+- **Do not overwrite the owner's own files.** His saved Studio projects and his own schemes (`a2l_kit_first`, made on his Mac) stay as they
+  are; new layouts are new packages.
+
+## What to do first on the next design
+1. Ask what is already printed, what hardware is on hand, and measure the bought parts.
+2. Sketch the plates before fixing part sizes: modular pieces that nest, every plate under 7 h, total hours as the goal.
+3. One part set; list the small differences as options.
+4. Print the riskiest fit first (here: the lens in its pocket), before the parts that only matter once it works.

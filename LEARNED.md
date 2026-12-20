@@ -3,6 +3,12 @@
 Short, reusable lessons from real work here (OpenSCAD parts for a Bambu Lab A2L, PETG). Each one cost time once.
 Read this with `AGENTS.md` before a new part. Add to it when something non-obvious works or fails, with the date.
 
+## What not to do (Dec 20)
+The Fresnel project's mistakes, each with what it cost and the rule that replaced it: `projects/fresnel-300mm-bezel/docs/LESSONS_LEARNED.md`.
+In short: do not size parts to fill the bed; do not hard-cap plate hours (total hours is the goal, 7 h per plate is soft); do not trust a
+bought part's nominal size or an uncalibrated time model; fasten every ring piece the same way; no teardrop holes for screws; no square lips;
+one part set with options, not two versions; never repack or overwrite what the owner printed or saved.
+
 ## Print time (Dec 17)
 - **Calibrate against a real Studio slice; never trust the volumetric model alone.** At 8 mm³/s the model was within 15 % (factor 1.05);
   at 12 mm³/s it read ~30 % low. A faster flow cap makes the fixed costs (acceleration, outer-wall speed, travel) weigh more, so a

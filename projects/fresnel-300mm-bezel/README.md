@@ -14,6 +14,24 @@ retired: once v3 put the 4 ring screws in both, it added nothing the twist lock 
 stay in `exports/minimal_screw_hybrid/`, but nothing rebuilds them. Prompt and requirements: `spec.md`.
 
 ## Print on the A2L
+### Complete edition (Dec 20): start here if nothing is printed yet
+**`exports/toolless_twist_lock/complete.3mf`**, 7 plates in print order, every plate under 7 h (calibrated model, not sliced here), ~37.2 h:
+1. Bezel: 4 front + 4 rear quarters, the target collar, 1 lens spring (**~6.4 h**).
+2. Bezel: tripod boss, 2 trunnions, focal-rail bracket, 2 rail wedges, 10 seam keys, 9 lens springs + the soft and firm test springs (**~6.0 h**).
+3. Stand: 2 posts, 1 tie half, 3 washers, 1 tie wedge (**~5.4 h**).
+4. Stand: 2 skids, 1 tie half (**~5.4 h**).
+5. Stand: 2 tie halves, 3 pucks, 3 knobs, 2 tie keys, 2 lock pins, 5 tie wedges (**~5.2 h**).
+6-7. One lens cover each (**~4.4 h** each; a 5 mm brim helps the corners on a part this size).
+
+Why this order: the lens goes into the bezel first and its fit is the biggest unknown, so you find out on day 1; the stand makes it usable;
+the covers are only for storage. Buy: the lens, 4 x M3 x 12 socket-head screws, a 400-410 mm 2020 rail (only for the focal rail option).
+Spares on board: 2 lens springs, 2 seam keys, 1 puck / washer / knob, 2 tie wedges. What went wrong before and must not be repeated:
+`docs/LESSONS_LEARNED.md`.
+
+### The owner's own set, for a builder whose stand is already printed
+**`a2l_kit_first.3mf`** (made on the owner's Mac, Dec 20): 2 plates, the kit for the printed v2 bezel and stand first, then the new quarters.
+Kept as it is, separate from the complete edition.
+
 ### v3 kit (Dec 19): new bezel in quarters + printed stand pivot, 2 plates + your second lens cover
 - **`exports/toolless_twist_lock/v3_kit.3mf`** (the twist lock). Replaces the printed v2 bezel halves, the v2
   trunnions, the M8 bolts and the v2 ties. 4 plates since Dec 20 (owner: plates under 7 h, a soft rule), calibrated model, not sliced here:
