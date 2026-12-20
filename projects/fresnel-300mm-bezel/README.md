@@ -16,12 +16,11 @@ stay in `exports/minimal_screw_hybrid/`, but nothing rebuilds them. Prompt and r
 ## Print on the A2L
 ### v3 kit (Dec 19): new bezel in quarters + printed stand pivot, 2 plates + your second lens cover
 - **`exports/toolless_twist_lock/v3_kit.3mf`** (the twist lock). Replaces the printed v2 bezel halves, the v2
-  trunnions, the M8 bolts and the v2 ties. 3 plates, calibrated model, not sliced here:
-  1. 4 front + 3 rear quarters, the second stand skid, 9 lens springs incl. the firm test spring (**~7.7 h**).
-  2. 1 rear quarter, 2 trunnions, 4 half ties, 3 knobs, 3 springs incl. the soft test spring (**~7.4 h**).
-  3. **The second lens cover**, with 3 pucks, 3 washers, 10 seam keys, 6 tie wedges, 2 lock pins and the tie key in its corners (**~7.1 h**;
-     the cover alone is 4.4 h). Print this one instead of the second cover from `cover_only` / `print_a2l`.
-  About **22.2 h**, ~580 g. Each plate runs past 6 h: start by about 12:15 to finish before 20:00.
+  trunnions, the M8 bolts and the v2 ties. 4 plates since Dec 20 (owner: plates under 7 h, a soft rule), calibrated model, not sliced here:
+  1-3. The 8 quarters, the second stand skid, 2 trunnions, 4 half ties, 3 knobs, 3 pucks and the springs, spread over 3 plates (**~5.6, 5.6, 5.1 h**).
+  4. **The second lens cover**, with 3 washers, 10 seam keys, 6 tie wedges, 2 lock pins and the tie key in its corners (**~6.1 h**; the cover
+     alone is 4.4 h). Print this one instead of the second cover from `cover_only` / `print_a2l`.
+  About **22.4 h** (the 3-plate layout was 22.2 h with plates of 7.7, 7.4 and 7.1 h), ~580 g.
 - Spares (Dec 19, owner: an extra spare is fine): 1 puck, 1 washer, 1 knob, 2 seam keys, 2 lens springs, 2 tie wedges, plus one soft and
   one firm test spring.
 - Buy only 4 x M3 x 12 socket-head screws (ring lock; holes are printed), and the 2020 rail if you want the focal rail. No M8.

@@ -17,8 +17,8 @@ tools/make_bambu_project.py can centre it on a bed), DIR/plates.txt (one plate n
   groups  parts (STL base names) that must land on the same plate, e.g. "stand_knob,tilt_trunnion;rail_wedge,focal_target_collar"
   max-hours  estimated print time per plate (volumetric model, see estimate()); profile = per-part walls/top-bottom/infill
              leave it out to minimise TOTAL hours: every plate costs --setup hours (heat-up, levelling, purge), so fewest plates wins
-  balance 1 (default, only without --max-hours): after the fewest-plates pack, lower a per-plate cap step by step while the
-          plate count stays the same, so the hours are spread evenly (the total does not change; no 11 h + 2 h pairs)
+  balance 1 (default): after the fewest-plates pack, lower a per-plate cap step by step while the plate count stays the same, so the
+          hours are spread evenly (the total does not change; no 11 h + 2 h pairs).  With --max-hours it balances below that cap.
   setup   slicer hours per plate on top of the parts (fitted by tools/time_calib.py; not multiplied by --calib)
   tidy    1 (default): after packing, re-arrange each plate as one compact group in the middle of the bed, parts square
           to the bed (0/90 deg) where they fit, else 45, else 15 deg steps, else the packed layout is kept.  0 = packed as is.
@@ -48,7 +48,7 @@ SEC_PER_LAYER = 2.0                 # travel / layer change per part per layer
 PLATE_SETUP_H = 0.25                # heat-up, levelling, purge per plate
 TIME_CALIB = 1.0                    # --calib: measured slicer hours / model hours (tools/time_calib.py); reported hours and --max-hours use it
 MAX_H = None                        # --max-hours: open a new plate rather than exceed this estimate
-BALANCE = True                      # --balance: without --max-hours, keep the fewest plates but even out their hours (same total)
+BALANCE = True                      # --balance: keep the fewest plates (under --max-hours if given) but even out their hours (same total)
 TIDY = True                         # --tidy: compact, centred, square-angled final layout per plate (see tidy())
 
 def estimate(tris, volume, height, base):
@@ -293,7 +293,8 @@ def pack(paths, bw, bh, margin, gap, step, maxz, tries=1, groups=(), seed=1):
             if n_target is not None and len(plates) <= n_target: break               # balancing: any ordering that keeps N plates will do
         return best
     best = search()
-    if MAX_H is None and BALANCE and len(best[1]) > 1:
+    cap = MAX_H                                                                          # --max-hours: balance below it, never above
+    if BALANCE and len(best[1]) > 1:
         # same plate count (= same total hours), but even out the hours: the lowest per-plate cap that still packs onto N plates
         n = len(best[1]); hrs = [pl.hours for pl in best[1]]
         lo, hi = max(sum(hrs) / n, max(q.hours for q in parts) + PLATE_SETUP_H), max(hrs)
@@ -304,7 +305,7 @@ def pack(paths, bw, bh, margin, gap, step, maxz, tries=1, groups=(), seed=1):
             except PackError: b = None
             if b is not None and len(b[1]) == n: best, hi = b, mid
             else: lo = mid
-        MAX_H = None
+        MAX_H = cap
     plates = best[1]
     if TIDY:
         infl = int(math.ceil((gap / 2.0 + 0.5) / RES)); plates = [tidy(pl, infl) for pl in plates]
