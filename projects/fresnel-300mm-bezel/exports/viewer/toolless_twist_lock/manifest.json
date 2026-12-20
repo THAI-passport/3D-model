@@ -340,8 +340,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7b82a0f7f3e8",
-   "vol": 49270.0,
+   "mesh": "h_b099d41e66f6",
+   "vol": 49265.8,
    "bbox": [
     0.125,
     0.125,
@@ -355,7 +355,7 @@
     82.761,
     8.575
    ],
-   "tris": 1360,
+   "tris": 1388,
    "source": "front:0"
   },
   {
@@ -364,8 +364,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_ba41d69d35d3",
-   "vol": 49270.0,
+   "mesh": "h_655dc3e9a600",
+   "vol": 49265.8,
    "bbox": [
     -165.398,
     0.125,
@@ -379,7 +379,7 @@
     82.761,
     8.575
    ],
-   "tris": 1360,
+   "tris": 1388,
    "source": "front:1"
   },
   {
@@ -388,8 +388,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_feff36821383",
-   "vol": 49270.0,
+   "mesh": "h_b970ddea855e",
+   "vol": 49265.8,
    "bbox": [
     -165.398,
     -165.398,
@@ -403,7 +403,7 @@
     -82.761,
     8.575
    ],
-   "tris": 1360,
+   "tris": 1388,
    "source": "front:2"
   },
   {
@@ -412,8 +412,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_032465938160",
-   "vol": 49270.0,
+   "mesh": "h_d485b0b509df",
+   "vol": 49265.8,
    "bbox": [
     0.125,
     -165.398,
@@ -427,7 +427,7 @@
     -82.761,
     8.575
    ],
-   "tris": 1360,
+   "tris": 1388,
    "source": "front:3"
   },
   {
@@ -436,7 +436,7 @@
    "label": "Key (front seam 0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_8d3bbeb7c606",
+   "mesh": "h_a6e58f24e0fd",
    "vol": 772.8,
    "bbox": [
     152.35,
@@ -460,7 +460,7 @@
    "label": "Key (front seam 90\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_56b5e982376d",
+   "mesh": "h_fe1ca1bb4f5e",
    "vol": 772.8,
    "bbox": [
     -13.0,
@@ -484,7 +484,7 @@
    "label": "Key (front seam 180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7b3efac2334f",
+   "mesh": "h_4bb5874b31c2",
    "vol": 772.8,
    "bbox": [
     -161.35,
@@ -508,7 +508,7 @@
    "label": "Key (front seam 270\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_bf270033c9b0",
+   "mesh": "h_efa07141e096",
    "vol": 772.8,
    "bbox": [
     -13.0,
@@ -532,8 +532,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7ff634f49823",
-   "vol": 25949.0,
+   "mesh": "h_2471107413b8",
+   "vol": 25948.9,
    "bbox": [
     -114.658,
     102.957,
@@ -547,7 +547,7 @@
     132.629,
     15.15
    ],
-   "tris": 1714,
+   "tris": 1576,
    "source": "rear:0"
   },
   {
@@ -556,8 +556,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_f992a58f3b20",
-   "vol": 25949.0,
+   "mesh": "h_4a752e34ebb6",
+   "vol": 25948.9,
    "bbox": [
     -162.3,
     -114.658,
@@ -571,7 +571,7 @@
     0.0,
     15.15
    ],
-   "tris": 1714,
+   "tris": 1572,
    "source": "rear:1"
   },
   {
@@ -580,8 +580,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_22b1b93d5d67",
-   "vol": 25949.0,
+   "mesh": "h_e30fb942b7f0",
+   "vol": 25948.9,
    "bbox": [
     -114.658,
     -162.3,
@@ -595,7 +595,7 @@
     -132.629,
     15.15
    ],
-   "tris": 1714,
+   "tris": 1572,
    "source": "rear:2"
   },
   {
@@ -604,8 +604,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_028015c8f9ed",
-   "vol": 25949.0,
+   "mesh": "h_5202af8b9975",
+   "vol": 25948.9,
    "bbox": [
     102.957,
     -114.658,
@@ -619,7 +619,7 @@
     0.0,
     15.15
    ],
-   "tris": 1714,
+   "tris": 1574,
    "source": "rear:3"
   },
   {
@@ -628,7 +628,7 @@
    "label": "Key (rear seam 45\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1ff23957c03f",
+   "mesh": "h_00c9bc026f7a",
    "vol": 772.8,
    "bbox": [
     98.535,
@@ -652,7 +652,7 @@
    "label": "Key (rear seam 135\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_cd98b99fb06b",
+   "mesh": "h_1cbbd4a30625",
    "vol": 772.8,
    "bbox": [
     -123.284,
@@ -676,7 +676,7 @@
    "label": "Key (rear seam 225\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_6bba5a8fb13b",
+   "mesh": "h_9b4976ca2ff4",
    "vol": 772.8,
    "bbox": [
     -123.284,
@@ -700,7 +700,7 @@
    "label": "Key (rear seam 315\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_3fa039fd62e7",
+   "mesh": "h_6f814349a41d",
    "vol": 772.8,
    "bbox": [
     98.535,
@@ -724,8 +724,8 @@
    "label": "Trunnion 0\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_20a7c8f17cea",
-   "vol": 73668.9,
+   "mesh": "h_c042942fce03",
+   "vol": 73666.6,
    "bbox": [
     133.606,
     -71.0,
@@ -739,7 +739,7 @@
     -16.0,
     13.575
    ],
-   "tris": 1702,
+   "tris": 1346,
    "source": "bracket:0"
   },
   {
@@ -748,8 +748,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_adabb60ad785",
-   "vol": 59638.1,
+   "mesh": "h_8908033cfd16",
+   "vol": 59635.6,
    "bbox": [
     -39.0,
     133.606,
@@ -763,7 +763,7 @@
     164.703,
     9.15
    ],
-   "tris": 1930,
+   "tris": 1606,
    "source": "bracket:1"
   },
   {
@@ -772,8 +772,8 @@
    "label": "Trunnion 180\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_de00b934dbc8",
-   "vol": 73668.9,
+   "mesh": "h_5e7eecb2a0f0",
+   "vol": 73666.6,
    "bbox": [
     -189.9,
     -39.0,
@@ -787,7 +787,7 @@
     16.0,
     13.575
    ],
-   "tris": 1702,
+   "tris": 1346,
    "source": "bracket:2"
   },
   {
@@ -796,8 +796,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_58ed04ba8d7e",
-   "vol": 76503.9,
+   "mesh": "h_bb48e501256c",
+   "vol": 76501.5,
    "bbox": [
     -71.0,
     -183.4,
@@ -811,7 +811,7 @@
     -158.503,
     13.575
    ],
-   "tris": 2006,
+   "tris": 1688,
    "source": "bracket:3"
   },
   {
@@ -820,7 +820,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_822bac8cdb94",
+   "mesh": "h_a598b7226ab9",
    "vol": 15803.9,
    "bbox": [
     -15.2,
@@ -835,7 +835,7 @@
     176.6,
     369.975
    ],
-   "tris": 368,
+   "tris": 390,
    "source": "collar:0"
   },
   {
@@ -844,7 +844,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_53239ad29506",
+   "mesh": "h_6ae41766f458",
    "vol": 163530.0,
    "bbox": [
     -10.0,
@@ -868,8 +868,8 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_17e4f5aadf3d",
-   "vol": 231568.3,
+   "mesh": "h_ec581ae42797",
+   "vol": 231568.7,
    "bbox": [
     -150.0,
     -150.0,
@@ -883,7 +883,7 @@
     0.0,
     12.566
    ],
-   "tris": 1960,
+   "tris": 1964,
    "source": "lens:0"
   },
   {
@@ -892,7 +892,7 @@
    "label": "Wedge (bracket)",
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_aa4efdfbd6c6",
+   "mesh": "h_7b799501ab39",
    "vol": 1892.8,
    "bbox": [
     10.0,
@@ -916,7 +916,7 @@
    "label": "Wedge (collar)",
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_3c96417319e1",
+   "mesh": "h_79515c24ea9a",
    "vol": 1892.8,
    "bbox": [
     10.0,
@@ -940,7 +940,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_2d417db0f057",
+   "mesh": "h_359fdee90759",
    "vol": 281.1,
    "bbox": [
     108.928,
@@ -955,7 +955,7 @@
     56.972,
     8.4
    ],
-   "tris": 1612,
+   "tris": 1496,
    "source": "spring:0"
   },
   {
@@ -964,7 +964,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_be8b5a1be17e",
+   "mesh": "h_7682dda3b4ee",
    "vol": 281.1,
    "bbox": [
     8.934,
@@ -979,7 +979,7 @@
     130.481,
     8.4
    ],
-   "tris": 1612,
+   "tris": 1496,
    "source": "spring:1"
   },
   {
@@ -988,7 +988,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_e5665658bee5",
+   "mesh": "h_80cc4d62e175",
    "vol": 281.1,
    "bbox": [
     -105.011,
@@ -1003,7 +1003,7 @@
     130.481,
     8.4
    ],
-   "tris": 1612,
+   "tris": 1496,
    "source": "spring:2"
   },
   {
@@ -1012,7 +1012,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_04f26445d1e9",
+   "mesh": "h_45492c83b144",
    "vol": 281.1,
    "bbox": [
     -152.035,
@@ -1027,7 +1027,7 @@
     56.972,
     8.4
    ],
-   "tris": 1612,
+   "tris": 1496,
    "source": "spring:3"
   },
   {
@@ -1036,7 +1036,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_68dd73330124",
+   "mesh": "h_043acb214daf",
    "vol": 281.1,
    "bbox": [
     -152.035,
@@ -1051,7 +1051,7 @@
     -56.972,
     8.4
    ],
-   "tris": 1612,
+   "tris": 1496,
    "source": "spring:4"
   },
   {
@@ -1060,7 +1060,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_d3512bf5f96c",
+   "mesh": "h_229f5ccdad13",
    "vol": 281.1,
    "bbox": [
     -105.011,
@@ -1075,7 +1075,7 @@
     -130.481,
     8.4
    ],
-   "tris": 1612,
+   "tris": 1496,
    "source": "spring:5"
   },
   {
@@ -1084,7 +1084,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_8557f7929be0",
+   "mesh": "h_5b06b083967f",
    "vol": 281.1,
    "bbox": [
     8.934,
@@ -1099,7 +1099,7 @@
     -130.481,
     8.4
    ],
-   "tris": 1612,
+   "tris": 1496,
    "source": "spring:6"
   },
   {
@@ -1108,7 +1108,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_674fd8e15e47",
+   "mesh": "h_c8a498e9c147",
    "vol": 281.1,
    "bbox": [
     108.928,
@@ -1123,7 +1123,7 @@
     -56.972,
     8.4
    ],
-   "tris": 1612,
+   "tris": 1496,
    "source": "spring:7"
   },
   {
@@ -1132,7 +1132,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_f872b78a4318",
+   "mesh": "h_5b1dccad0a5a",
    "vol": 154.3,
    "bbox": [
     131.697,
@@ -1156,7 +1156,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_50e6f6552444",
+   "mesh": "h_8a06ea5acf32",
    "vol": 154.3,
    "bbox": [
     -83.533,
@@ -1180,7 +1180,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_192ac256c320",
+   "mesh": "h_8bbc9921ef54",
    "vol": 154.3,
    "bbox": [
     -137.196,
@@ -1204,7 +1204,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_ff071438a5b9",
+   "mesh": "h_cc25a5fada8f",
    "vol": 154.3,
    "bbox": [
     78.034,
@@ -1228,8 +1228,8 @@
    "label": "Cover (front)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_3cc235dd76b7",
-   "vol": 100502.7,
+   "mesh": "h_3a7f095d78fe",
+   "vol": 100502.6,
    "bbox": [
     -150.5,
     -150.5,
@@ -1243,7 +1243,7 @@
     0.0,
     9.125
    ],
-   "tris": 3308,
+   "tris": 3900,
    "source": "cover_front:0"
   },
   {
@@ -1252,8 +1252,8 @@
    "label": "Cover (back)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_4834214b30c4",
-   "vol": 100502.8,
+   "mesh": "h_7ddc8f32a0db",
+   "vol": 100502.6,
    "bbox": [
     -150.5,
     -150.5,
@@ -1267,7 +1267,7 @@
     0.0,
     8.025
    ],
-   "tris": 3308,
+   "tris": 3900,
    "source": "cover_rear:0"
   },
   {
@@ -1276,7 +1276,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_5626cb603067",
+   "mesh": "h_1c687fa7fb58",
    "vol": 159.3,
    "bbox": [
     147.313,
@@ -1303,7 +1303,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_e242766c8014",
+   "mesh": "h_c88c77c0c109",
    "vol": 159.3,
    "bbox": [
     43.688,
@@ -1330,7 +1330,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_4a7c08697572",
+   "mesh": "h_e2b35d15747d",
    "vol": 159.3,
    "bbox": [
     -151.973,
@@ -1357,7 +1357,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_0e8a1c2144d4",
+   "mesh": "h_68f4efcec0d3",
    "vol": 159.3,
    "bbox": [
     -50.312,
@@ -1384,7 +1384,7 @@
    "label": "Puck (0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_05b0b7848a67",
+   "mesh": "h_a0c5ba934fb0",
    "vol": 4225.6,
    "bbox": [
     178.2,
@@ -1399,7 +1399,7 @@
     0.0,
     13.575
    ],
-   "tris": 63768,
+   "tris": 63636,
    "source": "puck:0"
   },
   {
@@ -1408,7 +1408,7 @@
    "label": "Puck (180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_af862de20f0e",
+   "mesh": "h_407120633bf7",
    "vol": 4225.6,
    "bbox": [
     -221.4,
@@ -1423,7 +1423,7 @@
     0.0,
     13.575
    ],
-   "tris": 63768,
+   "tris": 63636,
    "source": "puck:1"
   },
   {
@@ -1432,7 +1432,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_315501bfedfa",
+   "mesh": "h_66e61a5fd382",
    "vol": 2563.3,
    "bbox": [
     207.4,
@@ -1456,7 +1456,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_61c8c90a4cc2",
+   "mesh": "h_cdb89bd92c0d",
    "vol": 2563.3,
    "bbox": [
     -210.4,
@@ -1480,8 +1480,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_f95eda5bd314",
-   "vol": 19441.0,
+   "mesh": "h_082323a61eb7",
+   "vol": 19440.9,
    "bbox": [
     210.4,
     -23.0,
@@ -1495,7 +1495,7 @@
     0.0,
     13.575
    ],
-   "tris": 30244,
+   "tris": 29762,
    "source": "knob3:0"
   },
   {
@@ -1504,8 +1504,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_8b84e20cea28",
-   "vol": 19441.0,
+   "mesh": "h_62dbd52765c3",
+   "vol": 19440.9,
    "bbox": [
     -224.4,
     -23.0,
@@ -1519,7 +1519,7 @@
     0.0,
     13.575
    ],
-   "tris": 30244,
+   "tris": 29762,
    "source": "knob3:1"
   },
   {
@@ -1528,8 +1528,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_d4a618e1380c",
-   "vol": 197507.8,
+   "mesh": "h_daea463d3652",
+   "vol": 197505.4,
    "bbox": [
     190.4,
     -60.0,
@@ -1543,7 +1543,7 @@
     0.0,
     154.0
    ],
-   "tris": 588,
+   "tris": 596,
    "source": "post:0"
   },
   {
@@ -1552,8 +1552,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_5c153b76b73f",
-   "vol": 197507.8,
+   "mesh": "h_25d6e6dcac1c",
+   "vol": 197505.4,
    "bbox": [
     -207.4,
     -60.0,
@@ -1567,7 +1567,7 @@
     0.0,
     154.0
    ],
-   "tris": 588,
+   "tris": 596,
    "source": "post:1"
   },
   {
@@ -1576,7 +1576,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_a927da69bd6a",
+   "mesh": "h_d2478193d046",
    "vol": 166309.3,
    "bbox": [
     182.4,
@@ -1591,7 +1591,7 @@
     0.0,
     15.0
    ],
-   "tris": 140,
+   "tris": 154,
    "source": "skid:0"
   },
   {
@@ -1600,7 +1600,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_b10e9b42dc20",
+   "mesh": "h_d5d698fdac40",
    "vol": 166309.3,
    "bbox": [
     -218.4,
@@ -1615,7 +1615,7 @@
     0.0,
     15.0
    ],
-   "tris": 140,
+   "tris": 154,
    "source": "skid:1"
   },
   {
@@ -1624,7 +1624,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_377b443677d8",
+   "mesh": "h_a60c832a2503",
    "vol": 1764.2,
    "bbox": [
     182.4,
@@ -1648,7 +1648,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_57c5f137bff2",
+   "mesh": "h_89e5a106b5e6",
    "vol": 1764.2,
    "bbox": [
     -218.4,
@@ -1672,7 +1672,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_b052cd615e08",
+   "mesh": "h_c8522c77ced3",
    "vol": 57546.5,
    "bbox": [
     0.15,
@@ -1696,7 +1696,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_e5cd78a5c4d7",
+   "mesh": "h_e021d3a752fe",
    "vol": 57546.5,
    "bbox": [
     -186.4,
@@ -1720,7 +1720,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_cb2770eef5c2",
+   "mesh": "h_da6bd3069498",
    "vol": 57546.5,
    "bbox": [
     0.15,
@@ -1744,7 +1744,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_3f3e2df873ad",
+   "mesh": "h_6e3bbb7148a7",
    "vol": 57546.5,
    "bbox": [
     -186.4,
@@ -1768,7 +1768,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_27bf7faca6bd",
+   "mesh": "h_41fca4f6109e",
    "vol": 6300.0,
    "bbox": [
     -20.0,
@@ -1792,7 +1792,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_228982328a5b",
+   "mesh": "h_45f616d52263",
    "vol": 6300.0,
    "bbox": [
     -20.0,
@@ -1816,7 +1816,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_7a6440326bf0",
+   "mesh": "h_928cffae21ea",
    "vol": 360.0,
    "bbox": [
     186.4,
@@ -1840,7 +1840,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_98583da59fa9",
+   "mesh": "h_abb0e0854745",
    "vol": 360.0,
    "bbox": [
     -189.9,
@@ -1864,7 +1864,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_7f98fd2468c8",
+   "mesh": "h_a206495acaee",
    "vol": 360.0,
    "bbox": [
     186.4,
@@ -1888,7 +1888,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_a54fdb505397",
+   "mesh": "h_8128144518eb",
    "vol": 360.0,
    "bbox": [
     -189.9,
@@ -3557,14 +3557,14 @@
    "id": "contained_bezel",
    "kind": "containment",
    "text": "33 bezel instances are inside the design's own assembly module (assembly_group)",
-   "detail": "worst deviation 0.023%",
+   "detail": "worst deviation 0.013%",
    "pass": true
   },
   {
    "id": "overlap_bezel",
    "kind": "overlap",
    "text": "bezel: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 609208 mm3, union 609166 mm3, difference +0.007%",
+   "detail": "sum 609181 mm3, union 609140 mm3, difference +0.007%",
    "pass": true
   },
   {
@@ -3578,21 +3578,21 @@
    "id": "overlap_stand",
    "kind": "overlap",
    "text": "stand: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 975389 mm3, union 975391 mm3, difference -0.000%",
+   "detail": "sum 975384 mm3, union 975386 mm3, difference -0.000%",
    "pass": true
   },
   {
    "id": "contained_pivot",
    "kind": "containment",
    "text": "6 pivot instances are inside the design's own assembly module (pivot_all)",
-   "detail": "worst deviation 0.003%",
+   "detail": "worst deviation 0.002%",
    "pass": true
   },
   {
    "id": "overlap_pivot",
    "kind": "overlap",
    "text": "pivot: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 52460 mm3, union 52460 mm3, difference +0.000%",
+   "detail": "sum 52460 mm3, union 52460 mm3, difference -0.000%",
    "pass": true
   },
   {
