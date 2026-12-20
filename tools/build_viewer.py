@@ -561,6 +561,9 @@ def expand_disassembly(spec, mode_key):
         if refs and not present:
             continue                                   # everything it takes back does not exist in this mode
         st = {k: v for k, v in ds.items() if k != "modes"}
+        opts = {asm[r]["option"] for r in present if asm[r].get("option")}
+        if "option" not in st and len(opts) == 1 and all(asm[r].get("option") for r in present):
+            st["option"] = opts.pop()              # taking out what an option added plays only while that option is on
         moves = []
         total = sum(asm[r].get("dur", 3) for r in present) or 1
         done = 0.0
@@ -595,6 +598,12 @@ def validate_spec(spec, mode_key):
             pr.append(f"instance {i['id']}: unknown group {i['group']}")
     used = set()
     stepids = set()
+    opt_ids = [o.get("id") for o in spec.get("options", [])]
+    for oid in opt_ids:
+        if not oid or not re.match(r"^[a-z][a-z0-9_]*$", oid):
+            pr.append(f"option id {oid!r}: lower-case letters, digits and _")
+        elif opt_ids.count(oid) > 1:
+            pr.append(f"option id {oid} is used twice")
     stages = dict(spec.get("stages", {}))
     stages.update(spec.get("disassembly", {}).get("stages", {}))
 
@@ -625,6 +634,11 @@ def validate_spec(spec, mode_key):
                 pr.append(f"step {st['id']}: op group {op['group']} unknown")
         if st.get("stage") not in stages:
             pr.append(f"step {st['id']}: stage {st.get('stage')!r} is not in \"stages\"")
+        if "option" in st:
+            if st["option"].lstrip("!") not in opt_ids:
+                pr.append(f"step {st['id']}: option {st['option']!r} is not in \"options\"")
+            if st.get("optional"):
+                pr.append(f"step {st['id']}: has both \"option\" and \"optional\" (an option already makes it optional)")
 
     for st in spec["steps"]:
         if st["id"] in stepids:
@@ -728,8 +742,8 @@ def init_project(pd, conf):
                             text="TODO: one or two sentences a person can follow.",
                             camera={"focus": [f"{q}_0" for q in parts[:k + 1]], "az": 38, "el": 34},
                             moves=[{"to": [f"{p}_0"], "from": {"dp": [0, 0, 60]}, "t": [0, 1]}]) for k, p in enumerate(parts)],
-                derived_checks=[], containment_checks={})
-    order = ["$schema", "schema", "title", "project", "printer", "export_scad", "export_defs", "notes", "modes", "groups", "poses", "stages",
+                derived_checks=[], containment_checks={}, options=[])
+    order = ["$schema", "schema", "title", "project", "printer", "export_scad", "export_defs", "notes", "modes", "options", "groups", "poses", "stages",
              "parts", "instances", "cameras", "steps", "derived_checks", "containment_checks"]
     json.dump({k: spec[k] for k in order}, open(js, "w"), indent=2, ensure_ascii=False)
     body = "\n".join(f'if (p == "{p}") {{\n    // TODO: {p} in its ASSEMBLED position, e.g. translate([...]) rotate([...]) {p}_module();\n    render_part_stub("{p}");\n}}' for p in parts)
@@ -745,6 +759,11 @@ def write_assembly_md(path, spec, manifests):
          "The interactive version is `tools/viewer.sh " + spec["project"] + "`.", ""]
     for n in spec.get("notes", []):
         L.append(f"> {n}")
+    if spec.get("options"):
+        L.extend(["", "Build options (one set of printed parts; each option adds or leaves out steps marked with it):", ""])
+        for o in spec["options"]:
+            L.append(f"- **{o['label']}** ({'on' if o['default'] else 'off'} by default)" + (f": {o['help']}" if o.get("help") else "")
+                     + (f" Needs: {o['hardware']}." if o.get("hardware") else ""))
     def emit(man, steps, stages):
         prev, n = None, 0
         for st in steps:
@@ -755,6 +774,10 @@ def write_assembly_md(path, spec, manifests):
                 L.extend(["", f"### {sv.get('title', prev) if isinstance(sv, dict) else sv}" + (" (after printing)" if kind == "post_print" else ""), ""])
             n += 1
             tags = [t for t, on in (("optional", st.get("optional")), ("design finding", st.get("warn"))) if on]
+            if st.get("option"):
+                oid = st["option"].lstrip("!")
+                lab = next((o["label"] for o in spec.get("options", []) if o["id"] == oid), oid)
+                tags.insert(0, f"without option: {lab}" if st["option"].startswith("!") else f"option: {lab}")
             L.append(f"{n}. **{st['title']}**" + (f" _({', '.join(tags)})_" if tags else "") + f"  \n   {st.get('text', '')}")
             ids = [t for mv in st["moves"] for t in mv["to"] if not t.startswith("@")]
             byp = {}
@@ -977,7 +1000,7 @@ def main():
 
                 manifest = dict(schema=2, project=spec["project"], mode=mk, fastener_mode=fmode, label=mode["label"], short=mode["short"],
                                 params=params, parts=spec["parts"], stages=spec["stages"], groups=spec["groups"], poses=spec.get("poses", {}),
-                                controls=spec.get("controls", []), cameras=spec["cameras"], instances=list(recs.values()),
+                                controls=spec.get("controls", []), options=spec.get("options", []), cameras=spec["cameras"], instances=list(recs.values()),
                                 steps=[s for s in spec["steps"] if mk in s.get("modes", [mk])],
                                 checks=[{**{k: v for k, v in c.items() if k != "pass_"}, "pass": bool(c["pass_"])} for c in checks],
                                 notes=spec.get("notes", []), bed=bed, pack="assembly.vpk.gz",

@@ -2,7 +2,7 @@
 // Generic: stage titles, controls (sliders), post-print ops and tags all come from the manifest. No project names in here.
 import { $, $$, h, fmt, icon } from '../core/dom.js';
 import { toolbar, slider, dock, playButton, setPlaying, speedSelect, setDrawer, closePopover } from './shell.js';
-import { stepAt } from '../anim.js';
+import { stepAt, optionValues } from '../anim.js';
 import { num } from '../core/expr.js';
 
 // `stages` is manifest.stages (or manifest.disassembly.stages): {id: "Title" | {title, kind}}
@@ -36,7 +36,8 @@ export class AssemblyUI {
     const idx = new Map(a.tl.steps.map((s) => [s.id, s.index]));
     const head = h('div', { class: 'panel-head' },
       h('div', { class: 'row' }, h('h2', {}, this.dis ? man.disassembly.title || 'Disassembly' : 'Assembly'), h('span', { class: 'muted', id: 'stepCount' }, '')),
-      h('div', { class: 'prog' }, h('i', { id: 'stepProg' })));
+      h('div', { class: 'prog' }, h('i', { id: 'stepProg' })),
+      this.optionsBlock());
     const list = h('ol', { class: 'steps', 'aria-label': (this.dis ? 'Disassembly' : 'Assembly') + ' steps' });
     let prev = null, group = null, n = 0;
     for (const st of this.steps) {
@@ -53,10 +54,14 @@ export class AssemblyUI {
       if (on) n++;
       const tags = [];
       if (st.optional) tags.push(h('span', { class: 'chip opt' }, 'optional'));
+      const ol = this.optionLabel(st);
+      if (ol) tags.push(h('span', { class: 'chip opt' }, ol));
       if (st.warn) tags.push(h('span', { class: 'chip warn' }, 'design finding'));
       if ((st.ops || []).some((o) => o.type === 'drill')) tags.push(h('span', { class: 'chip post' }, 'drill'));
       if (!on && this.dis && st.undo && !st.optional) tags.push(h('span', { class: 'chip' }, 'not needed'));
-      const row = h('li', { class: 'step' + (on ? '' : ' off'), 'data-step': st.id, title: on ? '' : this.dis ? 'Skipped: nothing to take out here with the options you chose' : '' },
+      const why = !on && st.option ? `Turn ${st.option.startsWith('!') ? 'off' : 'on'} "${this.optionLabel(st, true)}" above to include this step`
+        : !on && this.dis ? 'Skipped: nothing to take out here with the options you chose' : '';
+      const row = h('li', { class: 'step' + (on ? '' : ' off'), 'data-step': st.id, title: why },
         h('button', { class: 'step-b', disabled: !on, onclick: () => this.go(idx.get(st.id)) },
           h('span', { class: 'n' }, on ? n : '–'),
           h('span', { class: 't' }, h('span', { class: 'tt' }, st.title), tags.length ? h('span', { class: 'tags' }, tags) : null)));
@@ -69,6 +74,41 @@ export class AssemblyUI {
       group.append(row);
     }
     left.replaceChildren(head, list);
+  }
+
+  /** the build options (manifest.options) as switches under the panel title; null when the design has none */
+  optionsBlock() {
+    const opts = this.man.options || [];
+    if (!opts.length) return null;
+    const vals = optionValues(this.man, this.ctx.S.options);
+    return h('div', { class: 'opts', role: 'group', 'aria-label': 'Build options' },
+      h('span', { class: 'opts-h' }, 'Build options'),
+      ...opts.map((o) => {
+        const sw = h('input', { type: 'checkbox', class: 'switch', id: 'opt-' + o.id, 'aria-describedby': o.help ? 'opth-' + o.id : null,
+          onchange: (e) => this.setBuildOption(o.id, e.target.checked) });
+        sw.checked = vals[o.id];
+        return h('label', { class: 'opt', for: 'opt-' + o.id, title: o.help || '' }, sw, h('span', { class: 'ol' }, o.label),
+          o.hardware ? h('span', { class: 'oh', id: 'opth-' + o.id }, o.hardware) : null);
+      }));
+  }
+
+  /** a step's option as a short tag ("Ring screws", or "without Ring screws"); bare = the label alone */
+  optionLabel(st, bare = false) {
+    if (!st.option) return null;
+    const id = st.option.replace(/^!/, '');
+    const lab = (this.man.options || []).find((o) => o.id === id)?.label || id;
+    return bare || !st.option.startsWith('!') ? lab : 'without ' + lab.toLowerCase();
+  }
+
+  setBuildOption(id, on) {
+    const S = this.ctx.S;
+    S.options = { ...S.options, [id]: on };
+    S.playing = false;
+    this.a.setOption('options', S.options);
+    this.buildLeft();
+    this.buildDock();
+    this.update(true);
+    $('#opt-' + id)?.focus();
   }
 
   go(i, where) {
@@ -188,7 +228,8 @@ export class AssemblyUI {
     for (const i of insts) byPart.set(i.part, (byPart.get(i.part) || 0) + 1);
     const out = [
       h('div', { class: 'card-top' }, h('span', { class: 'pill' + (kind ? ' k-' + kind : '') }, kind === 'post_print' ? icon('drill') : null, stageTitle(this.stages, st.stage)),
-        h('span', { class: 'muted' }, `Step ${st.index + 1} of ${a.tl.steps.length}`), raw.optional ? h('span', { class: 'chip opt' }, 'optional') : null),
+        h('span', { class: 'muted' }, `Step ${st.index + 1} of ${a.tl.steps.length}`), raw.optional ? h('span', { class: 'chip opt' }, 'optional') : null,
+        this.optionLabel(raw) ? h('span', { class: 'chip opt' }, this.optionLabel(raw)) : null),
       h('h1', { class: 'step-title' }, st.title),
       h('p', { class: 'step-text' }, st.text),
     ];

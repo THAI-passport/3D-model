@@ -22,7 +22,7 @@ export class AssemblyView {
     this.root.visible = false;
     stage.scene.add(this.root);
     this.seq = 'assembly';            // 'assembly' | 'disassembly' (manifest.disassembly, when the spec has one)
-    this.opts = { xray: false, ghost: true, explode: 0, edges: true, section: { on: false, axis: 'x', pos: 0 }, optional: {}, vars: {} };
+    this.opts = { xray: false, ghost: true, explode: 0, edges: true, section: { on: false, axis: 'x', pos: 0 }, optional: {}, options: {}, vars: {} };
     this.objs = new Map();
     this.groups = new Map();
     this.T = 0;
@@ -95,7 +95,7 @@ export class AssemblyView {
   // ---- timeline ----------------------------------------------------------------------------------------------------------------
   recompile() {
     const keepId = this.tl && this.tl.steps[stepAt(this.tl, this.T)]?.id;
-    const asm = compile(this.m, { optional: this.opts.optional });
+    const asm = compile(this.m, { optional: this.opts.optional, options: this.opts.options });
     this.asmTl = asm;
     // explode offsets always come from the assembly: a part's "from" offset is where it sits when pulled apart
     this.explodeOff = new Map();
@@ -111,7 +111,7 @@ export class AssemblyView {
     }
     // the disassembly starts from the state the assembly ends in (parts visible, groups posed), then plays its own steps
     this.tl = this.seq === 'disassembly' && this.m.disassembly
-      ? compile(this.m, { optional: this.opts.optional, steps: this.m.disassembly.steps, initial: endState(asm) })
+      ? compile(this.m, { optional: this.opts.optional, options: this.opts.options, steps: this.m.disassembly.steps, initial: endState(asm) })
       : asm;
     if (this.tl !== asm) {
       // holes drilled during the assembly are still in the parts when it is taken apart: replay them as finished
@@ -199,7 +199,7 @@ export class AssemblyView {
   // ---- options -----------------------------------------------------------------------------------------------------------------
   setOption(k, v) {
     this.opts[k] = v;
-    if (k === 'optional') this.recompile();
+    if (k === 'optional' || k === 'options') this.recompile();
     else { this.apply(); this.applyClip(); }
   }
 

@@ -3,7 +3,7 @@
  "project": "fresnel-300mm-bezel",
  "mode": "A",
  "fastener_mode": "toolless_twist_lock",
- "label": "Mode A \u00b7 tool-less twist lock",
+ "label": "Twist lock",
  "short": "twist lock",
  "params": {
   "twist_angle": 12.0,
@@ -59,7 +59,7 @@
    "kind": "printed",
    "color": "#8fb4d6",
    "stage": "bezel",
-   "role": "A quarter of the back ring (print 4 from one file), seams at 45\u00b0, 135\u00b0, 225\u00b0, 315\u00b0, so every seam sits over the middle of a piece of the other ring. Lug tunnels (Mode A) or snap hooks (Mode B), one dovetail rail, one ring-screw hole."
+   "role": "A quarter of the back ring (print 4 from one file), seams at 45\u00b0, 135\u00b0, 225\u00b0, 315\u00b0, so every seam sits over the middle of a piece of the other ring. Lug tunnels, one dovetail rail, one ring-screw hole."
   },
   "seam_key": {
    "title": "Seam key",
@@ -150,7 +150,7 @@
    "kind": "printed",
    "color": "#d9b640",
    "stage": "bezel",
-   "role": "Optional (Mode A): T-pin pushed down through a bracket ear into the rear ring so the bracket cannot slide back off its dovetail."
+   "role": "Optional: T-pin pushed down through a bracket ear into the rear ring so the bracket cannot slide back off its dovetail."
   },
   "lens_cover": {
    "title": "Lens cover",
@@ -209,20 +209,6 @@
    "color": "#555a60",
    "stage": "fit",
    "role": "M3 \u00d7 12 socket screw (bought): one per quarter, from the back face through the rear ring into a printed pilot in the front ring. In v3 they hold the twist lock shut (the rings have no detent arms)."
-  },
-  "m3_bolt": {
-   "title": "M3 \u00d7 12 bracket bolt (bought)",
-   "kind": "hardware",
-   "color": "#555a60",
-   "stage": "bezel",
-   "role": "Mode B: through each bracket ear into the captive nut. Head sits in the flush counterbore."
-  },
-  "m3_nut": {
-   "title": "M3 nut (bought)",
-   "kind": "hardware",
-   "color": "#c8ccd2",
-   "stage": "bezel",
-   "role": "Mode B: pressed into the rear-ring nut pocket before the rings are joined."
   }
  },
  "stages": {
@@ -315,6 +301,28 @@
    "hint": "Drag to set the stand angle yourself."
   }
  ],
+ "options": [
+  {
+   "id": "ring_screws",
+   "label": "Ring screws",
+   "default": true,
+   "help": "Four screws through both rings, two per half. In v3 they are what stops the twisted ring turning back (there are no detent arms), so leave them out only for a quick trial fit. The holes are printed either way.",
+   "hardware": "4 x M3 x 12 socket-head screws"
+  },
+  {
+   "id": "safety_pins",
+   "label": "Bracket safety pins",
+   "default": false,
+   "help": "Printed pins through the bracket ears that stop a bracket sliding back off its rail. The bracket stays on its tapered dovetail without them."
+  },
+  {
+   "id": "focal_rail",
+   "label": "Focal rail and target",
+   "default": true,
+   "help": "A 2020 rail with a sliding target collar that holds whatever you put at the focus, 370 mm behind the sun face, and tilts with the lens. Leave it off if you only need the lens in its stand.",
+   "hardware": "2020 aluminium extrusion, 400 to 410 mm"
+  }
+ ],
  "cameras": {
   "iso": {
    "az": 38,
@@ -340,7 +348,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_b099d41e66f6",
+   "mesh": "h_91252339867e",
    "vol": 49265.8,
    "bbox": [
     0.125,
@@ -355,7 +363,7 @@
     82.761,
     8.575
    ],
-   "tris": 1388,
+   "tris": 1372,
    "source": "front:0"
   },
   {
@@ -364,7 +372,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_655dc3e9a600",
+   "mesh": "h_b638121ae1e5",
    "vol": 49265.8,
    "bbox": [
     -165.398,
@@ -379,7 +387,7 @@
     82.761,
     8.575
    ],
-   "tris": 1388,
+   "tris": 1372,
    "source": "front:1"
   },
   {
@@ -388,7 +396,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_b970ddea855e",
+   "mesh": "h_df66e2679cdd",
    "vol": 49265.8,
    "bbox": [
     -165.398,
@@ -403,7 +411,7 @@
     -82.761,
     8.575
    ],
-   "tris": 1388,
+   "tris": 1372,
    "source": "front:2"
   },
   {
@@ -412,7 +420,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_d485b0b509df",
+   "mesh": "h_34176689ecc5",
    "vol": 49265.8,
    "bbox": [
     0.125,
@@ -427,7 +435,7 @@
     -82.761,
     8.575
    ],
-   "tris": 1388,
+   "tris": 1372,
    "source": "front:3"
   },
   {
@@ -436,7 +444,7 @@
    "label": "Key (front seam 0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_a6e58f24e0fd",
+   "mesh": "h_8d3bbeb7c606",
    "vol": 772.8,
    "bbox": [
     152.35,
@@ -460,7 +468,7 @@
    "label": "Key (front seam 90\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_fe1ca1bb4f5e",
+   "mesh": "h_56b5e982376d",
    "vol": 772.8,
    "bbox": [
     -13.0,
@@ -484,7 +492,7 @@
    "label": "Key (front seam 180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_4bb5874b31c2",
+   "mesh": "h_7b3efac2334f",
    "vol": 772.8,
    "bbox": [
     -161.35,
@@ -508,7 +516,7 @@
    "label": "Key (front seam 270\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_efa07141e096",
+   "mesh": "h_bf270033c9b0",
    "vol": 772.8,
    "bbox": [
     -13.0,
@@ -532,8 +540,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_2471107413b8",
-   "vol": 25948.9,
+   "mesh": "h_fa5e717b7dd9",
+   "vol": 25949.0,
    "bbox": [
     -114.658,
     102.957,
@@ -547,7 +555,7 @@
     132.629,
     15.15
    ],
-   "tris": 1576,
+   "tris": 1714,
    "source": "rear:0"
   },
   {
@@ -556,8 +564,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_4a752e34ebb6",
-   "vol": 25948.9,
+   "mesh": "h_594005f63ba5",
+   "vol": 25949.0,
    "bbox": [
     -162.3,
     -114.658,
@@ -571,7 +579,7 @@
     0.0,
     15.15
    ],
-   "tris": 1572,
+   "tris": 1714,
    "source": "rear:1"
   },
   {
@@ -580,8 +588,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_e30fb942b7f0",
-   "vol": 25948.9,
+   "mesh": "h_d677024729c3",
+   "vol": 25949.0,
    "bbox": [
     -114.658,
     -162.3,
@@ -595,7 +603,7 @@
     -132.629,
     15.15
    ],
-   "tris": 1572,
+   "tris": 1714,
    "source": "rear:2"
   },
   {
@@ -604,8 +612,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_5202af8b9975",
-   "vol": 25948.9,
+   "mesh": "h_2f61d214647e",
+   "vol": 25949.0,
    "bbox": [
     102.957,
     -114.658,
@@ -619,7 +627,7 @@
     0.0,
     15.15
    ],
-   "tris": 1574,
+   "tris": 1714,
    "source": "rear:3"
   },
   {
@@ -628,7 +636,7 @@
    "label": "Key (rear seam 45\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_00c9bc026f7a",
+   "mesh": "h_1ff23957c03f",
    "vol": 772.8,
    "bbox": [
     98.535,
@@ -652,7 +660,7 @@
    "label": "Key (rear seam 135\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1cbbd4a30625",
+   "mesh": "h_cd98b99fb06b",
    "vol": 772.8,
    "bbox": [
     -123.284,
@@ -676,7 +684,7 @@
    "label": "Key (rear seam 225\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_9b4976ca2ff4",
+   "mesh": "h_6bba5a8fb13b",
    "vol": 772.8,
    "bbox": [
     -123.284,
@@ -700,7 +708,7 @@
    "label": "Key (rear seam 315\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_6f814349a41d",
+   "mesh": "h_3fa039fd62e7",
    "vol": 772.8,
    "bbox": [
     98.535,
@@ -724,8 +732,8 @@
    "label": "Trunnion 0\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_c042942fce03",
-   "vol": 73666.6,
+   "mesh": "h_f6d463b0af56",
+   "vol": 73666.7,
    "bbox": [
     133.606,
     -71.0,
@@ -739,7 +747,7 @@
     -16.0,
     13.575
    ],
-   "tris": 1346,
+   "tris": 1704,
    "source": "bracket:0"
   },
   {
@@ -748,8 +756,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_8908033cfd16",
-   "vol": 59635.6,
+   "mesh": "h_c904548f6b46",
+   "vol": 59635.8,
    "bbox": [
     -39.0,
     133.606,
@@ -763,7 +771,7 @@
     164.703,
     9.15
    ],
-   "tris": 1606,
+   "tris": 1932,
    "source": "bracket:1"
   },
   {
@@ -772,8 +780,8 @@
    "label": "Trunnion 180\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_5e7eecb2a0f0",
-   "vol": 73666.6,
+   "mesh": "h_08615ea41525",
+   "vol": 73666.7,
    "bbox": [
     -189.9,
     -39.0,
@@ -787,7 +795,7 @@
     16.0,
     13.575
    ],
-   "tris": 1346,
+   "tris": 1704,
    "source": "bracket:2"
   },
   {
@@ -796,8 +804,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_bb48e501256c",
-   "vol": 76501.5,
+   "mesh": "h_52ea17610c1c",
+   "vol": 76501.6,
    "bbox": [
     -71.0,
     -183.4,
@@ -811,7 +819,7 @@
     -158.503,
     13.575
    ],
-   "tris": 1688,
+   "tris": 2016,
    "source": "bracket:3"
   },
   {
@@ -820,7 +828,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_a598b7226ab9",
+   "mesh": "h_d2f69b26394b",
    "vol": 15803.9,
    "bbox": [
     -15.2,
@@ -835,7 +843,7 @@
     176.6,
     369.975
    ],
-   "tris": 390,
+   "tris": 368,
    "source": "collar:0"
   },
   {
@@ -844,7 +852,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_6ae41766f458",
+   "mesh": "h_53239ad29506",
    "vol": 163530.0,
    "bbox": [
     -10.0,
@@ -868,8 +876,8 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_ec581ae42797",
-   "vol": 231568.7,
+   "mesh": "h_17e4f5aadf3d",
+   "vol": 231568.3,
    "bbox": [
     -150.0,
     -150.0,
@@ -883,7 +891,7 @@
     0.0,
     12.566
    ],
-   "tris": 1964,
+   "tris": 1960,
    "source": "lens:0"
   },
   {
@@ -892,7 +900,7 @@
    "label": "Wedge (bracket)",
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_7b799501ab39",
+   "mesh": "h_aa4efdfbd6c6",
    "vol": 1892.8,
    "bbox": [
     10.0,
@@ -916,7 +924,7 @@
    "label": "Wedge (collar)",
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_79515c24ea9a",
+   "mesh": "h_3c96417319e1",
    "vol": 1892.8,
    "bbox": [
     10.0,
@@ -940,7 +948,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_359fdee90759",
+   "mesh": "h_2d417db0f057",
    "vol": 281.1,
    "bbox": [
     108.928,
@@ -955,7 +963,7 @@
     56.972,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:0"
   },
   {
@@ -964,7 +972,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7682dda3b4ee",
+   "mesh": "h_be8b5a1be17e",
    "vol": 281.1,
    "bbox": [
     8.934,
@@ -979,7 +987,7 @@
     130.481,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:1"
   },
   {
@@ -988,7 +996,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_80cc4d62e175",
+   "mesh": "h_e5665658bee5",
    "vol": 281.1,
    "bbox": [
     -105.011,
@@ -1003,7 +1011,7 @@
     130.481,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:2"
   },
   {
@@ -1012,7 +1020,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_45492c83b144",
+   "mesh": "h_04f26445d1e9",
    "vol": 281.1,
    "bbox": [
     -152.035,
@@ -1027,7 +1035,7 @@
     56.972,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:3"
   },
   {
@@ -1036,7 +1044,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_043acb214daf",
+   "mesh": "h_68dd73330124",
    "vol": 281.1,
    "bbox": [
     -152.035,
@@ -1051,7 +1059,7 @@
     -56.972,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:4"
   },
   {
@@ -1060,7 +1068,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_229f5ccdad13",
+   "mesh": "h_d3512bf5f96c",
    "vol": 281.1,
    "bbox": [
     -105.011,
@@ -1075,7 +1083,7 @@
     -130.481,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:5"
   },
   {
@@ -1084,7 +1092,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_5b06b083967f",
+   "mesh": "h_8557f7929be0",
    "vol": 281.1,
    "bbox": [
     8.934,
@@ -1099,7 +1107,7 @@
     -130.481,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:6"
   },
   {
@@ -1108,7 +1116,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_c8a498e9c147",
+   "mesh": "h_674fd8e15e47",
    "vol": 281.1,
    "bbox": [
     108.928,
@@ -1123,7 +1131,7 @@
     -56.972,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:7"
   },
   {
@@ -1132,7 +1140,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_5b1dccad0a5a",
+   "mesh": "h_7da3ffea3734",
    "vol": 154.3,
    "bbox": [
     131.697,
@@ -1156,7 +1164,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_8a06ea5acf32",
+   "mesh": "h_4ad792d9e5e1",
    "vol": 154.3,
    "bbox": [
     -83.533,
@@ -1180,7 +1188,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_8bbc9921ef54",
+   "mesh": "h_288e08fafb65",
    "vol": 154.3,
    "bbox": [
     -137.196,
@@ -1204,7 +1212,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_cc25a5fada8f",
+   "mesh": "h_16675be7f29d",
    "vol": 154.3,
    "bbox": [
     78.034,
@@ -1228,8 +1236,8 @@
    "label": "Cover (front)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_3a7f095d78fe",
-   "vol": 100502.6,
+   "mesh": "h_575e3fbc1739",
+   "vol": 100502.7,
    "bbox": [
     -150.5,
     -150.5,
@@ -1243,7 +1251,7 @@
     0.0,
     9.125
    ],
-   "tris": 3900,
+   "tris": 3308,
    "source": "cover_front:0"
   },
   {
@@ -1252,8 +1260,8 @@
    "label": "Cover (back)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7ddc8f32a0db",
-   "vol": 100502.6,
+   "mesh": "h_42f04f8ab6b1",
+   "vol": 100502.8,
    "bbox": [
     -150.5,
     -150.5,
@@ -1267,7 +1275,7 @@
     0.0,
     8.025
    ],
-   "tris": 3900,
+   "tris": 3308,
    "source": "cover_rear:0"
   },
   {
@@ -1276,7 +1284,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_1c687fa7fb58",
+   "mesh": "h_5626cb603067",
    "vol": 159.3,
    "bbox": [
     147.313,
@@ -1292,10 +1300,7 @@
     21.7
    ],
    "tris": 28,
-   "source": "pin:0",
-   "modes": [
-    "A"
-   ]
+   "source": "pin:0"
   },
   {
    "id": "pin_1",
@@ -1303,7 +1308,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_c88c77c0c109",
+   "mesh": "h_e242766c8014",
    "vol": 159.3,
    "bbox": [
     43.688,
@@ -1319,10 +1324,7 @@
     21.7
    ],
    "tris": 28,
-   "source": "pin:1",
-   "modes": [
-    "A"
-   ]
+   "source": "pin:1"
   },
   {
    "id": "pin_2",
@@ -1330,7 +1332,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_e2b35d15747d",
+   "mesh": "h_4a7c08697572",
    "vol": 159.3,
    "bbox": [
     -151.973,
@@ -1346,10 +1348,7 @@
     21.7
    ],
    "tris": 28,
-   "source": "pin:2",
-   "modes": [
-    "A"
-   ]
+   "source": "pin:2"
   },
   {
    "id": "pin_3",
@@ -1357,7 +1356,7 @@
    "label": null,
    "group": "bezel",
    "pose": "DERIVED",
-   "mesh": "h_68f4efcec0d3",
+   "mesh": "h_0e8a1c2144d4",
    "vol": 159.3,
    "bbox": [
     -50.312,
@@ -1373,10 +1372,7 @@
     21.7
    ],
    "tris": 28,
-   "source": "pin:3",
-   "modes": [
-    "A"
-   ]
+   "source": "pin:3"
   },
   {
    "id": "puck_0",
@@ -1384,7 +1380,7 @@
    "label": "Puck (0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_a0c5ba934fb0",
+   "mesh": "h_40f9d41e23a8",
    "vol": 4225.6,
    "bbox": [
     178.2,
@@ -1399,7 +1395,7 @@
     0.0,
     13.575
    ],
-   "tris": 63636,
+   "tris": 63768,
    "source": "puck:0"
   },
   {
@@ -1408,7 +1404,7 @@
    "label": "Puck (180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_407120633bf7",
+   "mesh": "h_df25ab705d6d",
    "vol": 4225.6,
    "bbox": [
     -221.4,
@@ -1423,7 +1419,7 @@
     0.0,
     13.575
    ],
-   "tris": 63636,
+   "tris": 63768,
    "source": "puck:1"
   },
   {
@@ -1432,7 +1428,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_66e61a5fd382",
+   "mesh": "h_315501bfedfa",
    "vol": 2563.3,
    "bbox": [
     207.4,
@@ -1456,7 +1452,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_cdb89bd92c0d",
+   "mesh": "h_61c8c90a4cc2",
    "vol": 2563.3,
    "bbox": [
     -210.4,
@@ -1480,8 +1476,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_082323a61eb7",
-   "vol": 19440.9,
+   "mesh": "h_a89392ba2bd9",
+   "vol": 19441.0,
    "bbox": [
     210.4,
     -23.0,
@@ -1495,7 +1491,7 @@
     0.0,
     13.575
    ],
-   "tris": 29762,
+   "tris": 30244,
    "source": "knob3:0"
   },
   {
@@ -1504,8 +1500,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_62dbd52765c3",
-   "vol": 19440.9,
+   "mesh": "h_30e4d1d804cc",
+   "vol": 19441.0,
    "bbox": [
     -224.4,
     -23.0,
@@ -1519,7 +1515,7 @@
     0.0,
     13.575
    ],
-   "tris": 29762,
+   "tris": 30244,
    "source": "knob3:1"
   },
   {
@@ -1528,8 +1524,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_daea463d3652",
-   "vol": 197505.4,
+   "mesh": "h_b97b6805f9c1",
+   "vol": 197507.8,
    "bbox": [
     190.4,
     -60.0,
@@ -1543,7 +1539,7 @@
     0.0,
     154.0
    ],
-   "tris": 596,
+   "tris": 588,
    "source": "post:0"
   },
   {
@@ -1552,8 +1548,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_25d6e6dcac1c",
-   "vol": 197505.4,
+   "mesh": "h_703d7ec7d1cd",
+   "vol": 197507.8,
    "bbox": [
     -207.4,
     -60.0,
@@ -1567,7 +1563,7 @@
     0.0,
     154.0
    ],
-   "tris": 596,
+   "tris": 588,
    "source": "post:1"
   },
   {
@@ -1576,7 +1572,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_d2478193d046",
+   "mesh": "h_a927da69bd6a",
    "vol": 166309.3,
    "bbox": [
     182.4,
@@ -1591,7 +1587,7 @@
     0.0,
     15.0
    ],
-   "tris": 154,
+   "tris": 140,
    "source": "skid:0"
   },
   {
@@ -1600,7 +1596,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_d5d698fdac40",
+   "mesh": "h_b10e9b42dc20",
    "vol": 166309.3,
    "bbox": [
     -218.4,
@@ -1615,7 +1611,7 @@
     0.0,
     15.0
    ],
-   "tris": 154,
+   "tris": 140,
    "source": "skid:1"
   },
   {
@@ -1624,7 +1620,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_a60c832a2503",
+   "mesh": "h_377b443677d8",
    "vol": 1764.2,
    "bbox": [
     182.4,
@@ -1648,7 +1644,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_89e5a106b5e6",
+   "mesh": "h_57c5f137bff2",
    "vol": 1764.2,
    "bbox": [
     -218.4,
@@ -1672,7 +1668,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_c8522c77ced3",
+   "mesh": "h_b052cd615e08",
    "vol": 57546.5,
    "bbox": [
     0.15,
@@ -1696,7 +1692,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_e021d3a752fe",
+   "mesh": "h_e5cd78a5c4d7",
    "vol": 57546.5,
    "bbox": [
     -186.4,
@@ -1720,7 +1716,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_da6bd3069498",
+   "mesh": "h_cb2770eef5c2",
    "vol": 57546.5,
    "bbox": [
     0.15,
@@ -1744,7 +1740,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_6e3bbb7148a7",
+   "mesh": "h_3f3e2df873ad",
    "vol": 57546.5,
    "bbox": [
     -186.4,
@@ -1768,7 +1764,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_41fca4f6109e",
+   "mesh": "h_27bf7faca6bd",
    "vol": 6300.0,
    "bbox": [
     -20.0,
@@ -1792,7 +1788,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_45f616d52263",
+   "mesh": "h_228982328a5b",
    "vol": 6300.0,
    "bbox": [
     -20.0,
@@ -1816,7 +1812,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_928cffae21ea",
+   "mesh": "h_7a6440326bf0",
    "vol": 360.0,
    "bbox": [
     186.4,
@@ -1840,7 +1836,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_abb0e0854745",
+   "mesh": "h_98583da59fa9",
    "vol": 360.0,
    "bbox": [
     -189.9,
@@ -1864,7 +1860,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_a206495acaee",
+   "mesh": "h_7f98fd2468c8",
    "vol": 360.0,
    "bbox": [
     186.4,
@@ -1888,7 +1884,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_8128144518eb",
+   "mesh": "h_a54fdb505397",
    "vol": 360.0,
    "bbox": [
     -189.9,
@@ -2077,12 +2073,9 @@
   {
    "id": "rear_lower",
    "stage": "bezel",
-   "modes": [
-    "A"
-   ],
    "title": "Lower the four rear quarters, open",
    "dur": 4,
-   "text": "Mode A: set each rear quarter on with its lug windows over the lugs (12\u00b0 open) and lower it straight down. The seams land at 45\u00b0, 135\u00b0, 225\u00b0 and 315\u00b0.",
+   "text": "Set each rear quarter on with its lug windows over the lugs (12\u00b0 open) and lower it straight down. The seams land at 45\u00b0, 135\u00b0, 225\u00b0 and 315\u00b0.",
    "camera": {
     "focus": [
      "front_0",
@@ -2148,12 +2141,9 @@
   {
    "id": "keys_rear_a",
    "stage": "bezel",
-   "modes": [
-    "A"
-   ],
    "title": "Drop a seam key into each rear seam",
    "dur": 3,
-   "text": "Mode A: the keys join the four rear quarters so they turn as one ring. They go in from the back face.",
+   "text": "The keys join the four rear quarters so they turn as one ring. They go in from the back face.",
    "camera": {
     "focus": [
      "rear_0",
@@ -2215,12 +2205,9 @@
   {
    "id": "rear_lock",
    "stage": "bezel",
-   "modes": [
-    "A"
-   ],
    "title": "Twist the rear ring 12\u00b0 to lock",
    "dur": 3.5,
-   "text": "Mode A: turn the keyed rear ring 12\u00b0 back: every lug slides under its ledge. There are no detent arms in v3; the ring screws (next) stop it turning back.",
+   "text": "Turn the keyed rear ring 12\u00b0 back: every lug slides under its ledge. There are no detent arms in v3; the ring screws (next) stop it turning back.",
    "camera": {
     "focus": [
      "front_0",
@@ -2281,10 +2268,9 @@
   {
    "id": "screws",
    "stage": "bezel",
-   "optional": false,
    "title": "Drive the four M3 \u00d7 12 ring screws",
    "dur": 3.5,
-   "text": "From the back face through the printed hole in each rear quarter into the printed pilot in the front ring, snug, not cranked: they cut their own thread. One per quarter of each ring; in Mode A they also stop the twist undoing.",
+   "text": "From the back face through the printed hole in each rear quarter into the printed pilot in the front ring, snug, not cranked: they cut their own thread. One per quarter of each ring; they also stop the twisted ring turning back.",
    "camera": {
     "focus": [
      "front_0",
@@ -2324,7 +2310,8 @@
    ],
    "src": "README.md",
    "verified": "Every hole keeps \u2265 1.2 mm of ring round it; heads clear brackets, covers and rail; the tip stays in its pilot.",
-   "notVerified": "Thread hold in PETG (pull-out ~490 N each is an assumed figure)."
+   "notVerified": "Thread hold in PETG (pull-out ~490 N each is an assumed figure).",
+   "option": "ring_screws"
   },
   {
    "id": "brackets",
@@ -2383,13 +2370,9 @@
   {
    "id": "pins",
    "stage": "bezel",
-   "modes": [
-    "A"
-   ],
-   "optional": true,
-   "title": "Optional: safety pins through the bracket ears",
+   "title": "Push a safety pin through each bracket ear",
    "dur": 3,
-   "text": "Mode A only. A printed T-pin goes down through each bracket ear into the rear ring and stops the bracket sliding back.",
+   "text": "A printed T-pin goes down through each bracket ear into the rear ring and stops the bracket sliding back.",
    "camera": {
     "focus": [
      "front_0",
@@ -2434,7 +2417,8 @@
     "pin_3"
    ],
    "warn": "The 3 mm square stem overlaps the round 3.6 mm hole by 7.7 mm\u00b3 per pin (corners crush): a press fit by design, check on a print.",
-   "src": "docs/AUDIT_AND_BOM.md \u00a74"
+   "src": "docs/AUDIT_AND_BOM.md \u00a74",
+   "option": "safety_pins"
   },
   {
    "id": "rail",
@@ -2469,7 +2453,8 @@
      ]
     }
    ],
-   "src": "README.md"
+   "src": "README.md",
+   "option": "focal_rail"
   },
   {
    "id": "wedge_a",
@@ -2509,7 +2494,8 @@
    ],
    "verified": "Wedge touches the pocket walls without overlapping them (0 mm\u00b3).",
    "notVerified": "Clamping force; the CAD never places the wedge, so this pose is derived from the pocket.",
-   "src": "docs/AUDIT_AND_BOM.md \u00a74"
+   "src": "docs/AUDIT_AND_BOM.md \u00a74",
+   "option": "focal_rail"
   },
   {
    "id": "collar",
@@ -2544,7 +2530,8 @@
      ]
     }
    ],
-   "src": "README.md"
+   "src": "README.md",
+   "option": "focal_rail"
   },
   {
    "id": "wedge_b",
@@ -2583,7 +2570,8 @@
     "wedge_b"
    ],
    "verified": "0 mm\u00b3 overlap with collar and rail.",
-   "src": "docs/AUDIT_AND_BOM.md \u00a74"
+   "src": "docs/AUDIT_AND_BOM.md \u00a74",
+   "option": "focal_rail"
   },
   {
    "id": "set_aside",
@@ -3557,14 +3545,14 @@
    "id": "contained_bezel",
    "kind": "containment",
    "text": "33 bezel instances are inside the design's own assembly module (assembly_group)",
-   "detail": "worst deviation 0.013%",
+   "detail": "worst deviation 0.023%",
    "pass": true
   },
   {
    "id": "overlap_bezel",
    "kind": "overlap",
    "text": "bezel: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 609181 mm3, union 609140 mm3, difference +0.007%",
+   "detail": "sum 609182 mm3, union 609140 mm3, difference +0.007%",
    "pass": true
   },
   {
@@ -3578,21 +3566,21 @@
    "id": "overlap_stand",
    "kind": "overlap",
    "text": "stand: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 975384 mm3, union 975386 mm3, difference -0.000%",
+   "detail": "sum 975389 mm3, union 975391 mm3, difference -0.000%",
    "pass": true
   },
   {
    "id": "contained_pivot",
    "kind": "containment",
    "text": "6 pivot instances are inside the design's own assembly module (pivot_all)",
-   "detail": "worst deviation 0.002%",
+   "detail": "worst deviation 0.003%",
    "pass": true
   },
   {
    "id": "overlap_pivot",
    "kind": "overlap",
    "text": "pivot: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 52460 mm3, union 52460 mm3, difference -0.000%",
+   "detail": "sum 52460 mm3, union 52460 mm3, difference +0.000%",
    "pass": true
   },
   {
@@ -3622,7 +3610,8 @@
  ],
  "notes": [
   "CAD only. Nothing here has been printed or test-fitted.",
-  "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown."
+  "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown.",
+  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; screws, safety pins and the focal rail are build options of the one part set."
  ],
  "bed": [
   330.0,
@@ -4096,7 +4085,8 @@
     "stage": "bezeldown",
     "undo": "pins",
     "title": "Lift out the safety pins",
-    "text": "Mode A, only if you fitted them: each T-pin comes up out of its bracket ear.",
+    "text": "Only if you fitted them: each T-pin comes up out of its bracket ear.",
+    "option": "safety_pins",
     "camera": {
      "focus": [
       "front_0",
@@ -4208,6 +4198,7 @@
     "undo": "screws",
     "title": "Take out the four ring screws",
     "text": "They come out from the back face.",
+    "option": "ring_screws",
     "camera": {
      "focus": [
       "front_0",
@@ -4260,13 +4251,10 @@
     "undo": [
      "rear_lock",
      "keys_rear_a",
-     "rear_lower",
-     "keys_rear_b",
-     "rear_snap",
-     "nuts"
+     "rear_lower"
     ],
     "title": "Open the rear ring",
-    "text": "Mode A: turn the keyed rear ring 12\u00b0 to unlock it, lift the four rear keys out of the back face, then lift the quarters off. Mode B: lift the rear keys out, then the quarters off their snap hooks, then press the nuts out.",
+    "text": "Turn the keyed rear ring 12\u00b0 to unlock it, lift the four rear keys out of the back face, then lift the quarters off.",
     "camera": {
      "focus": [
       "front_0",

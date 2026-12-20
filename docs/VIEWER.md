@@ -141,7 +141,8 @@ checks every cross-reference (unknown instance, part, stage, pose, control, came
   "export_scad": "viewer/export_parts.scad",
   "export_defs": { "ring_screws": "true" },          // -D defines for every instance export
   "notes": ["…"],                                     // shown on the Checks page
-  "modes":  { "A": { "fastener_mode": "…", "label": "…", "short": "…" }, "B": { … } },
+  "modes":  { "A": { "fastener_mode": "…", "label": "…", "short": "…" } },   // variants: only when the printed parts differ (3.7)
+  "options": [ { "id", "label", "default", "help"?, "hardware"? } ],            // build options of one part set (3.7)
   "groups": { "bezel": {…}, "stand": {…} },           // sub-assemblies that move as one piece
   "poses":  { "<name>": { "title", "vars"?: { "tilt": "stand_tilt" }, "chain": [ … ] } },   // 3.3
   "controls": [ { "id", "label", "var", "unit", "min", "max", "default", "step", "show_in", "live_in", "seek", "hint" } ],
@@ -281,6 +282,28 @@ plays from the finished assembly's end state back to nothing. Any project can ad
 compared with `max`. `known` downgrades a deliberate overlap from FAIL to KNOWN and carries the explanation to the UI.
 
 ---
+
+### 3.7 One design, options for the small differences (Dec 20)
+
+A design has **one variant** unless its printed parts must differ. Everything a person may add or leave out *without printing different
+parts* is a build **option**: screws in holes that are printed anyway, an optional printed part, a bolt-on kit, optional work after
+printing. Options are switches above the step list; the URL keeps the ones changed from their default (`#…&o=ring_screws.0,safety_pins.1`).
+
+```jsonc
+"options": [
+  { "id": "ring_screws", "label": "Ring screws", "default": true,
+    "help": "One sentence: what it adds and why someone would leave it out.", "hardware": "4 x M3 x 12 socket-head screws" }
+],
+"steps": [ { "id": "screws", "option": "ring_screws", … },        // plays only while the option is on
+           { "id": "pins",   "option": "!ring_screws", … } ]      // "!id": only while it is off (an alternative to the option)
+```
+
+* A part whose first move is in a step that is left out never comes onto the model, so a later step that moves it (a "carry" step that
+  takes the rail kit off) skips it, and a step left with nothing to move is skipped.
+* A disassembly step that only undoes steps of one option inherits that option.
+* `optional: true` stays for a single step with its own switch in the list; a step has `option` or `optional`, never both.
+* Each option and its steps go into `ASSEMBLY.md` ("Build options" list, and an "option: …" tag on each step).
+* A variant (`modes`, `build.conf MODES`) is for a different set of printed parts. Before adding one, say why an option cannot do it.
 
 ## 4. Motion model (`anim.js`)
 

@@ -9,7 +9,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { V, Q, ease, poseId, poseApply, poseMul, poseLerp, evalKeys, compile, endState, evalState, stepAt, groupPose, expandOps, drillTip, opsAt } from '../js/anim.js';
+import { V, Q, ease, poseId, poseApply, poseMul, poseLerp, evalKeys, compile, endState, evalState, stepAt, groupPose, expandOps, drillTip, opsAt, optionValues, stepInOptions } from '../js/anim.js';
 import { compileExpr, num, fillText } from '../js/core/expr.js';
 import { parsePack, readPackStream, meshVolume } from '../js/core/pack.js';
 
@@ -90,6 +90,35 @@ test('ops: a drill approaches, cuts to depth and retracts', () => {
   near(four[1].at[0], 0, 1e-9); near(four[1].at[1], 100, 1e-9);
   assert.equal(four[3].text, 'hole 4');
   assert.throws(() => expandOps([{ type: 'weld' }], {}), /unknown op type/);
+});
+
+test('options: defaults, overrides, "!id" and parts that never come on', () => {
+  const man = {
+    options: [{ id: 'screws', label: 'Screws', default: true }, { id: 'pins', label: 'Pins', default: false }],
+    instances: [{ id: 'ring', center: [0, 0, 0] }, { id: 'screw', center: [0, 0, 10] }, { id: 'pin', center: [5, 0, 10] }],
+    groups: {}, params: {},
+    steps: [
+      { id: 'ring', moves: [{ to: ['ring'], from: { dp: [0, 0, 50] } }] },
+      { id: 'screw', option: 'screws', moves: [{ to: ['screw'], from: { dp: [0, 0, 50] } }] },
+      { id: 'tape', option: '!screws', moves: [{ to: ['ring'], from: { dp: [0, 0, 1] } }] },
+      { id: 'pin', option: 'pins', moves: [{ to: ['pin'], from: { dp: [0, 0, 50] } }] },
+      { id: 'carry', moves: [{ to: ['ring', 'screw', 'pin'], from: { dp: [0, 0, 0] }, hideAfter: true }] },
+      { id: 'pins_off', moves: [{ to: ['pin'], from: { dp: [0, 0, 0] } }] },
+    ],
+  };
+  assert.deepEqual(optionValues(man), { screws: true, pins: false });
+  assert.deepEqual(optionValues(man, { pins: true, nope: true }), { screws: true, pins: true });
+  assert.ok(stepInOptions({}, {}));
+  assert.ok(!stepInOptions({ option: '!screws' }, { screws: true }));
+  const ids = (tl) => tl.steps.map((x) => x.id).join(' ');
+  const def = compile(man);
+  assert.equal(ids(def), 'ring screw carry');                      // pins off: the pin never comes on, and the step that only moves it is skipped
+  assert.ok(def.absent.has('pin') && !def.tracks.has('pin'));
+  assert.ok(![...def.steps.find((x) => x.id === 'carry').targets].includes('pin'));
+  const alt = compile(man, { options: { screws: false, pins: true } });
+  assert.equal(ids(alt), 'ring tape pin carry pins_off');
+  assert.ok(alt.absent.has('screw'));
+  for (const tl of [def, alt]) for (let n = 0; n <= 20; n++) for (const st of Object.values(evalState(tl, (tl.total * n) / 20).inst)) assert.ok(finitePose(st.pose));
 });
 
 // ---- the bundle the page loads -----------------------------------------------------------------------------------------------------
@@ -250,8 +279,30 @@ if (!have) {
     test(`[${mk}] timeline: optional steps can be dropped without breaking anything`, () => {
       const opt = Object.fromEntries(man.steps.filter((s) => s.optional).map((s) => [s.id, false]));
       const tl = compile(man, { optional: opt });
-      assert.equal(tl.steps.length, man.steps.length - Object.keys(opt).length);
+      assert.equal(tl.steps.length, compile(man).steps.length - Object.keys(opt).length);   // build options at their defaults in both
       for (let n = 0; n <= 100; n++) for (const s of Object.values(evalState(tl, (tl.total * n) / 100).inst)) assert.ok(finitePose(s.pose));
+    });
+
+    test(`[${mk}] options: every combination of build options plays, and an option's parts appear only with it`, () => {
+      const opts = man.options || [];
+      assert.ok(opts.length <= 6, 'more than 6 options: test a sample instead of every combination');
+      for (const s of [...man.steps, ...(man.disassembly?.steps || [])]) if (s.option) assert.ok(opts.some((o) => o.id === s.option.replace(/^!/, '')), `${s.id}: unknown option ${s.option}`);
+      for (let mask = 0; mask < 2 ** opts.length; mask++) {
+        const values = Object.fromEntries(opts.map((o, k) => [o.id, !!(mask & (1 << k))]));
+        const tl = compile(man, { options: values });
+        for (const s of man.steps) if (s.option) assert.equal(tl.steps.some((x) => x.id === s.id), stepInOptions(s, values), `${s.id} with ${JSON.stringify(values)}`);
+        // a part that only an excluded step puts on is never shown
+        const onlyBy = new Map();
+        for (const s of man.steps) for (const mv of s.moves || []) for (const n of mv.to) if (!n.startsWith('@') && !onlyBy.has(n)) onlyBy.set(n, s);
+        for (const [n, s] of onlyBy) if (!stepInOptions(s, values)) for (let k = 0; k <= 10; k++) assert.ok(!evalState(tl, (tl.total * k) / 10).inst[n]?.visible, `${n} shows without its option`);
+        for (let k = 0; k <= 40; k++) for (const st of Object.values(evalState(tl, (tl.total * k) / 40).inst)) assert.ok(finitePose(st.pose));
+        if (man.disassembly) {
+          const dt = compile(man, { options: values, steps: man.disassembly.steps, initial: endState(tl) });
+          for (const s of man.disassembly.steps) if (s.option && !stepInOptions(s, values)) assert.ok(!dt.steps.some((x) => x.id === s.id), `${s.id} plays without its option`);
+          const end = evalState(dt, dt.total);
+          assert.ok(Object.values(end.inst).every((x) => !x.visible), 'something is left over after taking it apart');
+        }
+      }
     });
 
     if (man.disassembly) {

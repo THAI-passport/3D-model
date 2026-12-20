@@ -133,6 +133,14 @@ body[data-view=checks] #main { grid-template-columns: minmax(0, 1fr); }
 .panel-head .row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-xs); }
 .panel-head h2 { font-size: var(--text-lg); }
 .panel-head .muted { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+/* build options: one switch per manifest option, under the panel title */
+.opts { display: flex; flex-direction: column; gap: var(--space-3xs); margin-top: var(--space-sm); padding-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule-2); }
+.opts-h { font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); }
+.opt { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-xs); min-height: var(--ctl); cursor: pointer; }
+.opt .ol { font-weight: 500; }
+.opt .oh { grid-column: 2; font-size: var(--text-xs); color: var(--color-muted); margin-top: calc(-1 * var(--space-2xs)); }
+.opt input.switch { margin: 0; }
+.opt:hover .ol { text-decoration: underline var(--rule-hair); text-underline-offset: 3px; }
 .prog { height: var(--rule-heavy); background: var(--color-rule-2); margin-top: var(--space-sm); overflow: hidden; }
 .prog i { display: block; height: 100%; width: 0; background: var(--color-accent); }
 ol.steps, ol.stage-steps, ul.pkgs { list-style: none; margin: 0; padding: 0; }

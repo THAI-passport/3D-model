@@ -10,7 +10,7 @@ verification scripts, exported STLs and documentation. Current projects:
 
 | Project | What | Status |
 |---|---|---|
-| `projects/fresnel-300mm-bezel` | 300 mm / 360 mm-FL Fresnel bezel + focal rail + tilt stand for a Bambu Lab A2L; `fastener_mode` = tool-less twist-lock or 4-screw hybrid | v3 (quarters, printed pivot, `v3_kit.3mf`: 2 kit plates + the second lens cover) verified in CAD only; **never test-printed** |
+| `projects/fresnel-300mm-bezel` | 300 mm / 360 mm-FL Fresnel bezel + focal rail + tilt stand for a Bambu Lab A2L; one version (twist lock; ring screws, safety pins and the focal rail are build options) | v3 (quarters, printed pivot, `v3_kit.3mf`: 2 kit plates + the second lens cover) verified in CAD only; **never test-printed** |
 
 ## One-shot prompt → 3MF (read `docs/ONESHOT.md` and `docs/DESIGN_RULES_A2L.md`)
 A new request should come out as checked print files in one pass: spec with recorded defaults → SCAD built on `lib/printlib.scad` →
@@ -117,7 +117,11 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
    (flex in the print plane, never across layer lines); keep sliding clearances in named parameters (`snap_clearance`, `dovetail_clearance`).
 5. **Hard stops for anything that could pinch or crush**: the stop must be a face-to-face contact, not a fastener preload.
 6. Prefer **one STL printed N times** over N distinct STLs; check symmetry before claiming two halves are identical.
-7. Provide a `fastener_mode`-style switch when the user wants variants; both variants must pass the same verification.
+7. **One design, options for the small differences; a variant only for a real geometry change** (owner, Dec 20). Screws or no screws,
+   an optional printed part, a bolt-on kit or optional work after printing is an *option* of one part set: print the holes and pilots
+   either way and let the screw be optional. List options in `viewer/viewer.json` `"options"` (one switch each, a sensible default) and
+   tag their steps with `"option"`. A `MODE_VAR` variant (`build.conf MODES`, viewer `"modes"`) is only for printed parts that must
+   differ; every variant passes the same verification. Before adding a variant, say why an option cannot do it.
 8. Design for the user's printer: bed and height come from `printers/<PRINTER>.conf` (A2L: 330 x 320 x 325). Whole-plate layouts are
    tuned for default dimensions — keep a warning/echo when a parameter change invalidates them.
 

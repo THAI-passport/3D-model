@@ -54,6 +54,9 @@ docs/VIEWER.md section 3, and validate it in `validate_spec`.
   (tools and jigs that were hidden afterwards, drilling) simply have no disassembly step. Use `modes` only on authored steps; `undo` refs
   that do not exist in a mode, or whose parts are not on the model at the end (optional steps off), are skipped. Use `undo: [a, b]` to
   take two assembly steps out in one step.
+* **One design, options for small differences.** Screws or no screws, an optional printed part, a bolt-on kit, optional work after
+  printing: a build `option` (spec `"options"`, step `"option": "id"` or `"!id"`), never a second mode. A mode (variant) only when the
+  printed parts differ, and say why an option cannot do it (docs/VIEWER.md 3.7).
 * Sliders: a `controls` entry drives one pose variable (e.g. a tilt angle). `live_in` = steps where it acts in place; elsewhere it
   first jumps to the end of `seek`.
 

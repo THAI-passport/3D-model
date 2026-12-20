@@ -8,20 +8,38 @@
  "export_defs": {},
  "notes": [
   "CAD only. Nothing here has been printed or test-fitted.",
-  "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown."
+  "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown.",
+  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; screws, safety pins and the focal rail are build options of the one part set."
  ],
  "modes": {
   "A": {
    "fastener_mode": "toolless_twist_lock",
-   "label": "Mode A · tool-less twist lock",
+   "label": "Twist lock",
    "short": "twist lock"
-  },
-  "B": {
-   "fastener_mode": "minimal_screw_hybrid",
-   "label": "Mode B · 4-screw hybrid",
-   "short": "4 screws"
   }
  },
+ "options": [
+  {
+   "id": "ring_screws",
+   "label": "Ring screws",
+   "default": true,
+   "help": "Four screws through both rings, two per half. In v3 they are what stops the twisted ring turning back (there are no detent arms), so leave them out only for a quick trial fit. The holes are printed either way.",
+   "hardware": "4 x M3 x 12 socket-head screws"
+  },
+  {
+   "id": "safety_pins",
+   "label": "Bracket safety pins",
+   "default": false,
+   "help": "Printed pins through the bracket ears that stop a bracket sliding back off its rail. The bracket stays on its tapered dovetail without them."
+  },
+  {
+   "id": "focal_rail",
+   "label": "Focal rail and target",
+   "default": true,
+   "help": "A 2020 rail with a sliding target collar that holds whatever you put at the focus, 370 mm behind the sun face, and tilts with the lens. Leave it off if you only need the lens in its stand.",
+   "hardware": "2020 aluminium extrusion, 400 to 410 mm"
+  }
+ ],
  "groups": {
   "bezel": {
    "title": "Bezel (ring coordinates)",
@@ -125,7 +143,7 @@
    "kind": "printed",
    "color": "#8fb4d6",
    "stage": "bezel",
-   "role": "A quarter of the back ring (print 4 from one file), seams at 45°, 135°, 225°, 315°, so every seam sits over the middle of a piece of the other ring. Lug tunnels (Mode A) or snap hooks (Mode B), one dovetail rail, one ring-screw hole."
+   "role": "A quarter of the back ring (print 4 from one file), seams at 45°, 135°, 225°, 315°, so every seam sits over the middle of a piece of the other ring. Lug tunnels, one dovetail rail, one ring-screw hole."
   },
   "seam_key": {
    "title": "Seam key",
@@ -216,7 +234,7 @@
    "kind": "printed",
    "color": "#d9b640",
    "stage": "bezel",
-   "role": "Optional (Mode A): T-pin pushed down through a bracket ear into the rear ring so the bracket cannot slide back off its dovetail."
+   "role": "Optional: T-pin pushed down through a bracket ear into the rear ring so the bracket cannot slide back off its dovetail."
   },
   "lens_cover": {
    "title": "Lens cover",
@@ -275,20 +293,6 @@
    "color": "#555a60",
    "stage": "fit",
    "role": "M3 × 12 socket screw (bought): one per quarter, from the back face through the rear ring into a printed pilot in the front ring. In v3 they hold the twist lock shut (the rings have no detent arms)."
-  },
-  "m3_bolt": {
-   "title": "M3 × 12 bracket bolt (bought)",
-   "kind": "hardware",
-   "color": "#555a60",
-   "stage": "bezel",
-   "role": "Mode B: through each bracket ear into the captive nut. Head sits in the flush counterbore."
-  },
-  "m3_nut": {
-   "title": "M3 nut (bought)",
-   "kind": "hardware",
-   "color": "#c8ccd2",
-   "stage": "bezel",
-   "role": "Mode B: pressed into the rear-ring nut pocket before the rings are joined."
   }
  },
  "instances": [
@@ -624,10 +628,7 @@
    "vp": "pin",
    "vk": 0,
    "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "A"
-   ]
+   "pose": "DERIVED"
   },
   {
    "id": "pin_1",
@@ -635,10 +636,7 @@
    "vp": "pin",
    "vk": 1,
    "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "A"
-   ]
+   "pose": "DERIVED"
   },
   {
    "id": "pin_2",
@@ -646,10 +644,7 @@
    "vp": "pin",
    "vk": 2,
    "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "A"
-   ]
+   "pose": "DERIVED"
   },
   {
    "id": "pin_3",
@@ -657,98 +652,7 @@
    "vp": "pin",
    "vk": 3,
    "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "A"
-   ]
-  },
-  {
-   "id": "nut_0",
-   "part": "m3_nut",
-   "vp": "nut_m3",
-   "vk": 0,
-   "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "B"
-   ]
-  },
-  {
-   "id": "nut_1",
-   "part": "m3_nut",
-   "vp": "nut_m3",
-   "vk": 1,
-   "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "B"
-   ]
-  },
-  {
-   "id": "nut_2",
-   "part": "m3_nut",
-   "vp": "nut_m3",
-   "vk": 2,
-   "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "B"
-   ]
-  },
-  {
-   "id": "nut_3",
-   "part": "m3_nut",
-   "vp": "nut_m3",
-   "vk": 3,
-   "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "B"
-   ]
-  },
-  {
-   "id": "bolt_0",
-   "part": "m3_bolt",
-   "vp": "bolt_m3",
-   "vk": 0,
-   "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "B"
-   ]
-  },
-  {
-   "id": "bolt_1",
-   "part": "m3_bolt",
-   "vp": "bolt_m3",
-   "vk": 1,
-   "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "B"
-   ]
-  },
-  {
-   "id": "bolt_2",
-   "part": "m3_bolt",
-   "vp": "bolt_m3",
-   "vk": 2,
-   "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "B"
-   ]
-  },
-  {
-   "id": "bolt_3",
-   "part": "m3_bolt",
-   "vp": "bolt_m3",
-   "vk": 3,
-   "group": "bezel",
-   "pose": "DERIVED",
-   "modes": [
-    "B"
-   ]
+   "pose": "DERIVED"
   },
   {
    "id": "puck_0",
@@ -1115,98 +1019,11 @@
    "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
   },
   {
-   "id": "nuts",
-   "stage": "bezel",
-   "modes": [
-    "B"
-   ],
-   "title": "Press the M3 nuts into the rear quarters",
-   "dur": 3.5,
-   "text": "Mode B: the rear quarters hover open-side down above the bench; each bracket-bolt nut pocket opens on the mating face, so the nuts are pressed in from below.",
-   "camera": {
-    "focus": [
-     "rear_0",
-     "rear_1",
-     "rear_2",
-     "rear_3"
-    ],
-    "az": 38,
-    "el": 28,
-    "zoom": 1.0
-   },
-   "moves": [
-    {
-     "to": [
-      "rear_0",
-      "rear_1",
-      "rear_2",
-      "rear_3"
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "dp": [
-        0,
-        0,
-        70
-       ]
-      },
-      {
-       "t": 1,
-       "dp": [
-        0,
-        0,
-        70
-       ]
-      }
-     ]
-    },
-    {
-     "to": [
-      "nut_0",
-      "nut_1",
-      "nut_2",
-      "nut_3"
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "dp": [
-        0,
-        0,
-        42
-       ]
-      },
-      {
-       "t": 1,
-       "dp": [
-        0,
-        0,
-        70
-       ]
-      }
-     ],
-     "stagger": 0.1
-    }
-   ],
-   "derived": [
-    "nut_0",
-    "nut_1",
-    "nut_2",
-    "nut_3"
-   ],
-   "verified": "Nuts clear the rings (0 mm³ at hex orientation 30°).",
-   "src": "docs/AUDIT_AND_BOM.md §4"
-  },
-  {
    "id": "rear_lower",
    "stage": "bezel",
-   "modes": [
-    "A"
-   ],
    "title": "Lower the four rear quarters, open",
    "dur": 4,
-   "text": "Mode A: set each rear quarter on with its lug windows over the lugs (12° open) and lower it straight down. The seams land at 45°, 135°, 225° and 315°.",
+   "text": "Set each rear quarter on with its lug windows over the lugs (12° open) and lower it straight down. The seams land at 45°, 135°, 225° and 315°.",
    "camera": {
     "focus": [
      "front_0",
@@ -1272,12 +1089,9 @@
   {
    "id": "keys_rear_a",
    "stage": "bezel",
-   "modes": [
-    "A"
-   ],
    "title": "Drop a seam key into each rear seam",
    "dur": 3,
-   "text": "Mode A: the keys join the four rear quarters so they turn as one ring. They go in from the back face.",
+   "text": "The keys join the four rear quarters so they turn as one ring. They go in from the back face.",
    "camera": {
     "focus": [
      "rear_0",
@@ -1339,12 +1153,9 @@
   {
    "id": "rear_lock",
    "stage": "bezel",
-   "modes": [
-    "A"
-   ],
    "title": "Twist the rear ring 12° to lock",
    "dur": 3.5,
-   "text": "Mode A: turn the keyed rear ring 12° back: every lug slides under its ledge. There are no detent arms in v3; the ring screws (next) stop it turning back.",
+   "text": "Turn the keyed rear ring 12° back: every lug slides under its ledge. There are no detent arms in v3; the ring screws (next) stop it turning back.",
    "camera": {
     "focus": [
      "front_0",
@@ -1403,114 +1214,11 @@
    "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
   },
   {
-   "id": "rear_snap",
-   "stage": "bezel",
-   "modes": [
-    "B"
-   ],
-   "title": "Push the four rear quarters down until the hooks click",
-   "dur": 3.5,
-   "text": "Mode B: lower each rear quarter (nuts already in) straight onto the front ring; two hooks per quarter click into the skirt groove.",
-   "camera": {
-    "focus": [
-     "front_0",
-     "front_1",
-     "front_2",
-     "front_3",
-     "rear_0",
-     "rear_1",
-     "rear_2",
-     "rear_3"
-    ],
-    "az": 38,
-    "el": 40,
-    "zoom": 1.0
-   },
-   "moves": [
-    {
-     "to": [
-      "rear_0",
-      "rear_1",
-      "rear_2",
-      "rear_3",
-      "nut_0",
-      "nut_1",
-      "nut_2",
-      "nut_3"
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "dp": [
-        0,
-        0,
-        70
-       ]
-      },
-      {
-       "t": 1,
-       "dp": [
-        0,
-        0,
-        0
-       ]
-      }
-     ]
-    }
-   ],
-   "src": "docs/AUDIT_AND_BOM.md §4"
-  },
-  {
-   "id": "keys_rear_b",
-   "stage": "bezel",
-   "modes": [
-    "B"
-   ],
-   "title": "Drop a seam key into each rear seam",
-   "dur": 3,
-   "text": "Mode B: a key across each rear seam, from the back face, ties the four rear quarters into one ring.",
-   "camera": {
-    "focus": [
-     "rear_0",
-     "rear_1",
-     "rear_2",
-     "rear_3"
-    ],
-    "az": 20,
-    "el": 60,
-    "zoom": 1.0
-   },
-   "moves": [
-    {
-     "to": [
-      "key_r0",
-      "key_r1",
-      "key_r2",
-      "key_r3"
-     ],
-     "from": {
-      "dp": [
-       0,
-       0,
-       45
-      ]
-     },
-     "t": [
-      0,
-      1
-     ],
-     "stagger": 0.1
-    }
-   ],
-   "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
-  },
-  {
    "id": "screws",
    "stage": "bezel",
-   "optional": false,
    "title": "Drive the four M3 × 12 ring screws",
    "dur": 3.5,
-   "text": "From the back face through the printed hole in each rear quarter into the printed pilot in the front ring, snug, not cranked: they cut their own thread. One per quarter of each ring; in Mode A they also stop the twist undoing.",
+   "text": "From the back face through the printed hole in each rear quarter into the printed pilot in the front ring, snug, not cranked: they cut their own thread. One per quarter of each ring; they also stop the twisted ring turning back.",
    "camera": {
     "focus": [
      "front_0",
@@ -1550,7 +1258,8 @@
    ],
    "src": "README.md",
    "verified": "Every hole keeps ≥ 1.2 mm of ring round it; heads clear brackets, covers and rail; the tip stays in its pilot.",
-   "notVerified": "Thread hold in PETG (pull-out ~490 N each is an assumed figure)."
+   "notVerified": "Thread hold in PETG (pull-out ~490 N each is an assumed figure).",
+   "option": "ring_screws"
   },
   {
    "id": "brackets",
@@ -1609,13 +1318,9 @@
   {
    "id": "pins",
    "stage": "bezel",
-   "modes": [
-    "A"
-   ],
-   "optional": true,
-   "title": "Optional: safety pins through the bracket ears",
+   "title": "Push a safety pin through each bracket ear",
    "dur": 3,
-   "text": "Mode A only. A printed T-pin goes down through each bracket ear into the rear ring and stops the bracket sliding back.",
+   "text": "A printed T-pin goes down through each bracket ear into the rear ring and stops the bracket sliding back.",
    "camera": {
     "focus": [
      "front_0",
@@ -1660,62 +1365,8 @@
     "pin_3"
    ],
    "warn": "The 3 mm square stem overlaps the round 3.6 mm hole by 7.7 mm³ per pin (corners crush): a press fit by design, check on a print.",
-   "src": "docs/AUDIT_AND_BOM.md §4"
-  },
-  {
-   "id": "bolts",
-   "stage": "bezel",
-   "modes": [
-    "B"
-   ],
-   "title": "Drop an M3 × 12 through each bracket ear into its nut",
-   "dur": 3.5,
-   "text": "Mode B: the bolt enters from the top, head in the flush counterbore, into the nut pressed in earlier.",
-   "camera": {
-    "focus": [
-     "front_0",
-     "front_1",
-     "rear_0",
-     "rear_1",
-     "trunA",
-     "trunB",
-     "tripod",
-     "railbkt"
-    ],
-    "az": 38,
-    "el": 50,
-    "zoom": 1.0
-   },
-   "moves": [
-    {
-     "to": [
-      "bolt_0",
-      "bolt_1",
-      "bolt_2",
-      "bolt_3"
-     ],
-     "from": {
-      "dp": [
-       0,
-       0,
-       35
-      ]
-     },
-     "t": [
-      0,
-      1
-     ],
-     "stagger": 0.1
-    }
-   ],
-   "derived": [
-    "bolt_0",
-    "bolt_1",
-    "bolt_2",
-    "bolt_3"
-   ],
-   "warn": "As drawn the 12 mm shank ends about 1.5 mm inside the 2.6 mm nut (2 – 3 threads). A longer bolt would engage fully; thread engagement is not checked.",
-   "src": "docs/AUDIT_AND_BOM.md §4"
+   "src": "docs/AUDIT_AND_BOM.md §4",
+   "option": "safety_pins"
   },
   {
    "id": "rail",
@@ -1750,7 +1401,8 @@
      ]
     }
    ],
-   "src": "README.md"
+   "src": "README.md",
+   "option": "focal_rail"
   },
   {
    "id": "wedge_a",
@@ -1790,7 +1442,8 @@
    ],
    "verified": "Wedge touches the pocket walls without overlapping them (0 mm³).",
    "notVerified": "Clamping force; the CAD never places the wedge, so this pose is derived from the pocket.",
-   "src": "docs/AUDIT_AND_BOM.md §4"
+   "src": "docs/AUDIT_AND_BOM.md §4",
+   "option": "focal_rail"
   },
   {
    "id": "collar",
@@ -1825,7 +1478,8 @@
      ]
     }
    ],
-   "src": "README.md"
+   "src": "README.md",
+   "option": "focal_rail"
   },
   {
    "id": "wedge_b",
@@ -1864,7 +1518,8 @@
     "wedge_b"
    ],
    "verified": "0 mm³ overlap with collar and rail.",
-   "src": "docs/AUDIT_AND_BOM.md §4"
+   "src": "docs/AUDIT_AND_BOM.md §4",
+   "option": "focal_rail"
   },
   {
    "id": "set_aside",
@@ -3014,14 +2669,7 @@
     "stage": "bezeldown",
     "undo": "pins",
     "title": "Lift out the safety pins",
-    "text": "Mode A, only if you fitted them: each T-pin comes up out of its bracket ear."
-   },
-   {
-    "id": "d_bolts",
-    "stage": "bezeldown",
-    "undo": "bolts",
-    "title": "Take out the four bracket bolts",
-    "text": "Mode B: each M3 × 12 bolt comes up out of its bracket ear (the nut stays in the ring)."
+    "text": "Only if you fitted them: each T-pin comes up out of its bracket ear."
    },
    {
     "id": "d_brackets",
@@ -3043,13 +2691,10 @@
     "undo": [
      "rear_lock",
      "keys_rear_a",
-     "rear_lower",
-     "keys_rear_b",
-     "rear_snap",
-     "nuts"
+     "rear_lower"
     ],
     "title": "Open the rear ring",
-    "text": "Mode A: turn the keyed rear ring 12° to unlock it, lift the four rear keys out of the back face, then lift the quarters off. Mode B: lift the rear keys out, then the quarters off their snap hooks, then press the nuts out."
+    "text": "Turn the keyed rear ring 12° to unlock it, lift the four rear keys out of the back face, then lift the quarters off."
    },
    {
     "id": "d_lens",
@@ -3081,10 +2726,6 @@
   {
    "id": "wedge_bracket_vs_bracket_and_rail",
    "desc": "Rail wedge in the rail-bracket clamp pocket vs bracket + rail",
-   "modes": [
-    "A",
-    "B"
-   ],
    "a": "wedge_bracket:0",
    "b": "nbr_rail_bkt:0",
    "max": 1.0
@@ -3092,40 +2733,13 @@
   {
    "id": "wedge_collar_vs_collar_and_rail",
    "desc": "Rail wedge in the collar clamp pocket vs collar + rail",
-   "modes": [
-    "A",
-    "B"
-   ],
    "a": "wedge_collar:0",
    "b": "nbr_collar:0",
    "max": 1.0
   },
   {
-   "id": "nut_vs_rings",
-   "desc": "M3 nut in its rear-ring pocket vs both rings",
-   "modes": [
-    "B"
-   ],
-   "a": "nut_m3:0",
-   "b": "nbr_rings:0",
-   "max": 1.0
-  },
-  {
-   "id": "bolt_vs_bracket",
-   "desc": "M3 bracket bolt through the ear counterbore vs brackets + rings",
-   "modes": [
-    "B"
-   ],
-   "a": "bolt_m3:0",
-   "b": "nbr_bracket:0",
-   "max": 1.0
-  },
-  {
    "id": "pin_vs_bracket",
    "desc": "Safety pin vs bracket + rings",
-   "modes": [
-    "A"
-   ],
    "a": "pin:0",
    "b": "nbr_bracket:0",
    "max": 1.0,

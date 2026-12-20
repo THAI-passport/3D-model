@@ -268,6 +268,8 @@ export function opsAt(tl, T) {
 /**
  * @param manifest  {instances, steps, params, groups}
  * @param opts      {optional: {stepId: false}}   steps flagged "optional" are skipped when false
+ *                  {options: {optionId: bool}}    build options (manifest.options): a step with option "x" plays only while x is
+ *                                                 on, one with option "!x" only while it is off; a missing id takes its default
  *                  {steps}    the step list to play instead of manifest.steps (the disassembly sequence)
  *                  {initial}  endState() of the assembly: the sequence starts from that state instead of from an empty bench.
  *                             Instances hidden at that point are never shown (their moves are ignored) and a step whose moves
@@ -276,14 +278,36 @@ export function opsAt(tl, T) {
  * @returns {steps, total, tracks: Map(id -> motions[]), groupTracks: Map(group -> motions[]), absent: Set, idle: Set, initial}
  *          idle = visible from the start and never moved by this sequence (only with `initial`)
  */
+/** the build options with their current values: {id: bool}, defaults from manifest.options overridden by `chosen` */
+export function optionValues(manifest, chosen = {}) {
+  const out = {};
+  for (const o of manifest.options || []) out[o.id] = typeof chosen[o.id] === 'boolean' ? chosen[o.id] : !!o.default;
+  return out;
+}
+
+/** does step `st` play under these option values? (no `option` key: always) */
+export function stepInOptions(st, values) {
+  if (!st.option) return true;
+  const neg = st.option.startsWith('!');
+  const on = !!values[neg ? st.option.slice(1) : st.option];
+  return neg ? !on : on;
+}
+
 export function compile(manifest, opts = {}) {
   const optional = opts.optional || {};
+  const optv = optionValues(manifest, opts.options);
+  const keep = (st) => !(st.optional && optional[st.id] === false) && stepInOptions(st, optv);
+  // a part whose first move is in a step that is left out never gets onto the model, so later steps cannot move it either
+  // (the rail kit that a "carry" step takes off, when the rail option is off)
+  const firstMover = new Map();
+  for (const st of opts.steps || manifest.steps) for (const mv of st.moves || []) for (const n of mv.to) if (!n.startsWith('@') && !firstMover.has(n)) firstMover.set(n, st);
+  const dropped = new Set([...firstMover].filter(([, st]) => !keep(st)).map(([n]) => n));
   const ini = opts.initial || null;
   const inst = new Map(manifest.instances.map((i) => [i.id, i]));
   const steps = [], tracks = new Map(), groupTracks = new Map(), ops = [];
   let t = 0;
   for (const st of opts.steps || manifest.steps) {
-    if (st.optional && optional[st.id] === false) continue;
+    if (!keep(st)) continue;
     const dur = st.dur ?? 3;
     const s = { id: st.id, index: steps.length, stage: st.stage, title: st.title, text: st.text || '', dur, t0: t, t1: t + dur, raw: st, targets: new Set(), groupTargets: new Set() };
     const added = [];
@@ -294,6 +318,7 @@ export function compile(manifest, opts = {}) {
       const stg = Math.min(mv.stagger || 0, n > 1 ? 0.7 / (n - 1) : 0);
       for (let k = 0; k < n; k++) {
         const name = names[k];
+        if (dropped.has(name) && !ini) continue;
         const w0 = a + k * stg * (b - a), w1 = b - (n - 1 - k) * stg * (b - a);
         const motion = { step: s, t0: t + w0 * dur, t1: t + w1 * dur, hideAfter: !!mv.hideAfter };
         if (name.startsWith('@')) {
@@ -318,7 +343,7 @@ export function compile(manifest, opts = {}) {
       }
     }
     const sops = expandOps(st.ops, manifest.params || {});
-    if (ini && (st.moves || []).length && !s.targets.size && !s.groupTargets.size && !sops.length) continue;   // everything it moves is already gone
+    if ((st.moves || []).length && !s.targets.size && !s.groupTargets.size && !sops.length) continue;   // everything it moves is gone or never came
     for (const op of sops) {
       ops.push({ ...op, step: s, t0: t + op.t[0] * dur, t1: t + op.t[1] * dur });
       s.ops = (s.ops || 0) + 1;

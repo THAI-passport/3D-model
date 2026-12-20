@@ -10,6 +10,10 @@ tools/viewer.sh fresnel-300mm-bezel                              # http://127.0.
 
 **Everything is CAD only. Nothing has been printed or test-fitted.** Mode A = `toolless_twist_lock`, Mode B = `minimal_screw_hybrid`.
 
+**Dec 20: one version.** The viewer now shows only the twist lock (Mode A). Ring screws (on), bracket safety pins (off) and the focal rail
+(on) are build options of its one part set: switches above the step list, kept in the URL (`o=ring_screws.0,...`), and each step that
+belongs to an option is tagged with it. Mode B is retired (README). The Mode B rows and findings below are kept as history.
+
 ## 1. Data in the viewer
 
 | Item | Mode A | Mode B |

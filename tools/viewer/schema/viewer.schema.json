@@ -16,11 +16,24 @@
     "export_defs": { "type": "object", "additionalProperties": { "type": "string" }, "description": "-D defines for every export run." },
     "notes": { "type": "array", "items": { "type": "string" }, "description": "Shown on the Checks page." },
     "modes": {
-      "type": "object", "description": "Design variants, keyed by a capital letter (keyboard shortcut).",
+      "type": "object", "description": "Design variants (versions), keyed by a capital letter (keyboard shortcut). A variant is a different set of printed parts (another value of the design's MODE_VAR): use one only when the printed geometry must differ. Screws or no screws, an optional printed part or optional work after printing are \"options\" of one variant.",
       "propertyNames": { "pattern": "^[A-DF]$" },
       "additionalProperties": {
         "type": "object", "required": ["fastener_mode", "label"], "additionalProperties": false,
         "properties": { "fastener_mode": { "type": "string" }, "label": { "type": "string" }, "short": { "type": "string" } }
+      }
+    },
+    "options": {
+      "type": "array", "description": "Build options shared by every variant: what a person may add or leave out without printing different parts (screws in holes that are always printed, optional printed parts, a bolt-on kit). Switches above the step list; a step with \"option\": \"id\" plays only while that option is on, one with \"!id\" only while it is off. The URL keeps the choice.",
+      "items": {
+        "type": "object", "required": ["id", "label", "default"], "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "label": { "type": "string", "description": "Switch label in sentence case, a few words (\"Ring screws\")." },
+          "default": { "type": "boolean", "description": "On or off when the page opens." },
+          "help": { "type": "string", "description": "One sentence: what it adds and why someone would leave it out." },
+          "hardware": { "type": "string", "description": "Bought parts it needs, as text (\"4 x M3 x 12 socket-head screws\")." }
+        }
       }
     },
     "groups": {
@@ -159,7 +172,7 @@
       "type": "object", "required": ["id", "stage", "title", "text", "camera"],
       "properties": {
         "id": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" }, "stage": { "type": "string" }, "modes": { "type": "array", "items": { "type": "string" } },
-        "optional": { "type": "boolean" }, "title": { "type": "string" }, "text": { "type": "string" }, "dur": { "type": "number", "exclusiveMinimum": 0 },
+        "optional": { "type": "boolean" }, "option": { "type": "string", "pattern": "^!?[a-z][a-z0-9_]*$", "description": "The build option this step belongs to: it plays only while that option is on (\"!id\": only while it is off)." }, "title": { "type": "string" }, "text": { "type": "string" }, "dur": { "type": "number", "exclusiveMinimum": 0 },
         "camera": { "type": "object", "required": ["focus"], "properties": { "focus": { "type": "array", "items": { "type": "string" } }, "az": { "type": "number" }, "el": { "type": "number" }, "zoom": { "type": "number" }, "atEnd": { "type": "boolean" } } },
         "moves": { "type": "array", "items": { "$ref": "#/$defs/move" } },
         "ops": { "type": "array", "items": { "$ref": "#/$defs/op" } },
@@ -172,7 +185,7 @@
       "type": "object", "required": ["id", "stage", "title", "text"],
       "properties": {
         "id": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" }, "stage": { "type": "string" }, "modes": { "type": "array", "items": { "type": "string" } },
-        "optional": { "type": "boolean" }, "title": { "type": "string" }, "text": { "type": "string" }, "dur": { "type": "number", "exclusiveMinimum": 0 },
+        "optional": { "type": "boolean" }, "option": { "type": "string", "pattern": "^!?[a-z][a-z0-9_]*$", "description": "The build option this step belongs to: it plays only while that option is on (\"!id\": only while it is off)." }, "title": { "type": "string" }, "text": { "type": "string" }, "dur": { "type": "number", "exclusiveMinimum": 0 },
         "undo": { "description": "Assembly step id(s) this step takes back: their moves play in reverse (latest step first) and each part vanishes when its move ends. Steps that hide parts (hideAfter), drill ops and callouts cannot be undone: author those as plain \"moves\".",
           "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" }, "minItems": 1 } ] },
         "camera": { "type": "object", "description": "Default: the camera of the first assembly step undone.", "required": ["focus"], "properties": { "focus": { "type": "array", "items": { "type": "string" } }, "az": { "type": "number" }, "el": { "type": "number" }, "zoom": { "type": "number" }, "atEnd": { "type": "boolean" } } },

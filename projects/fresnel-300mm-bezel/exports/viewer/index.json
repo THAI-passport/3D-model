@@ -5,19 +5,11 @@
  "modes": {
   "A": {
    "fastener_mode": "toolless_twist_lock",
-   "label": "Mode A \u00b7 tool-less twist lock",
+   "label": "Twist lock",
    "short": "twist lock",
    "dir": "toolless_twist_lock",
    "manifest": "toolless_twist_lock/manifest.json",
    "plates": "toolless_twist_lock/plates.json"
-  },
-  "B": {
-   "fastener_mode": "minimal_screw_hybrid",
-   "label": "Mode B \u00b7 4-screw hybrid",
-   "short": "4 screws",
-   "dir": "minimal_screw_hybrid",
-   "manifest": "minimal_screw_hybrid/manifest.json",
-   "plates": "minimal_screw_hybrid/plates.json"
   }
  },
  "bed": [
@@ -28,8 +20,9 @@
  "printer": "bambu_a2l",
  "notes": [
   "CAD only. Nothing here has been printed or test-fitted.",
-  "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown."
+  "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown.",
+  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; screws, safety pins and the focal rail are build options of the one part set."
  ],
  "auto": false,
- "build": "1aeea3e3a21d"
+ "build": "96349dca8336"
 }

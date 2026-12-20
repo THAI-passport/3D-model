@@ -15,6 +15,7 @@ const S = {
   data: {},            // mode -> {man, plates, asm, plv}
   asmUI: null, plUI: null,
   playing: false, printing: false, speed: 1, selInst: null, pkg: null, plate: 'all',
+  options: {},         // build options the user changed from their defaults: {id: bool} (manifest.options)
   t0: performance.now(), marks: {},
 };
 const isAsm = (v) => v === 'assembly' || v === 'disassembly';      // the two sequences share one view and one UI
@@ -70,6 +71,12 @@ async function applyHash(first) {
   const mode = keys.includes(p.get('m')) ? p.get('m') : S.mode || keys[0];
   const view = ['assembly', 'disassembly', 'plates', 'checks'].includes(p.get('v')) ? p.get('v') : S.view || 'assembly';
   S.pkg = p.get('pk') || S.pkg;
+  // o=ring_screws.0,safety_pins.1 : build options that differ from the default
+  const o = {};
+  for (const part of (p.get('o') || '').split(',')) { const m = /^([a-z][a-z0-9_]*)\.([01])$/.exec(part); if (m) o[m[1]] = m[2] === '1'; }
+  const optsChanged = JSON.stringify(o) !== JSON.stringify(S.options);
+  S.options = o;
+  if (optsChanged && cur()?.asm?.tl) cur().asm.setOption('options', S.options);
   S.plate = p.get('pl') ? (p.get('pl') === 'all' ? 'all' : +p.get('pl') || 'all') : S.plate;
   await setMode(mode, view, { step: p.get('s'), first });
 }
@@ -89,6 +96,7 @@ async function loadMode(k) {
     d.man = man; d.plates = plates; d.dir = dir;
     if (man) {
       d.asm = new AssemblyView(S.stage, man, dir);
+      d.asm.opts.options = S.options;
       const lp = d.asm.load((n, tot) => { if (S.mode === k) progress(n / tot, `Loading parts ${n} / ${tot}`); });
       d.first = lp.first; d.all = lp.all;
       d.all.then(() => { if (S.mode === k) progress(null); mark('all_' + k); }).catch((e) => meshError(e, k));
@@ -124,6 +132,7 @@ async function setMode(k, view = S.view || 'assembly', { step = null, first = fa
     step = step || keepStep;
     if (d.asm) {
       d.asm.opts = { ...d.asm.opts, ...(prev?.asm ? { xray: prev.asm.opts.xray, ghost: prev.asm.opts.ghost, edges: prev.asm.opts.edges, vars: prev.asm.opts.vars } : {}) };
+      if (d.asm.opts.options !== S.options && d.asm.tl) d.asm.setOption('options', S.options); else d.asm.opts.options = S.options;
       await (d.first || Promise.resolve());
       mark('first_step');
     }
@@ -213,6 +222,11 @@ function writeHash() {
   const a = cur()?.asm;
   if (isAsm(S.view) && a?.step) p.set('s', a.step.id);
   if (S.view === 'plates') { p.set('pk', S.pkg); p.set('pl', S.plate); }
+  const man = cur()?.man;
+  if (man?.options?.length) {
+    const changed = man.options.filter((o) => typeof S.options[o.id] === 'boolean' && S.options[o.id] !== !!o.default);
+    if (changed.length) p.set('o', changed.map((o) => `${o.id}.${S.options[o.id] ? 1 : 0}`).join(','));
+  }
   S.lastHash = p.toString();
   if (location.hash.slice(1) !== S.lastHash) history.replaceState(null, '', '#' + S.lastHash);
 }
