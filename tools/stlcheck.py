@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Validate printable STLs: watertight, volume, size, bed fit, edge margin, overhang/bridge report.
-usage: stlcheck.py [--bed WxH] [--max-z Z] [--margin M] [--time "layer line flow calib"] [--profile "name:walls:tb:infill% ..."] file.stl ...
+usage: stlcheck.py [--bed WxH] [--max-z Z] [--margin M] [--big F] [--big-ok "name ..."] [--time "layer line flow calib"]
+                   [--profile "name:walls:tb:infill% ..."] file.stl ...
 Exit 1 on an open mesh, a part larger than the bed or taller than MAX_Z.  Margins below M only warn.
 Margin assumes the slicer centres the part's bounding box on the bed.
+--big F warns when one part's footprint (bounding box) covers more than F of the bed area: a part sized to fill the bed takes a plate
+       (or two) by itself and leaves the rest of the plate empty.  Split it into modules that nest on one plate (AGENTS.md design
+       rule 9).  --big-ok lists parts that must stay one piece (build.conf BIG_PARTS_OK, "name reason; name reason").  plate_*.stl are skipped.  Only warns.
 ovh  = area (mm2) of downward faces steeper than 45 deg from vertical, not on the bed (needs support unless it bridges)
 brg  = area of flat downward faces above the bed (bridges / roofs; fine when short)
 --time adds the estimated print hours and grams per part (tools/pack_parts.py model; build.sh passes the printer profile's
@@ -33,7 +37,7 @@ def info(p):
     return dict(tris=len(v),vol=round(vol,1),bbox=(lo.round(2).tolist(),hi.round(2).tolist()),size=(hi-lo).round(2).tolist(),
                 open_edges=bad,ovh=round(float(ovh)),brg=round(float(brg)))
 if __name__=='__main__':
-    args=sys.argv[1:]; bed=None; maxz=None; mm=0.0; rc=0; tm=None; prof=''
+    args=sys.argv[1:]; bed=None; maxz=None; mm=0.0; rc=0; tm=None; prof=''; big=None; bigok=set(); nbig=0
     while args and args[0].startswith('--'):
         k=args.pop(0); val=args.pop(0)
         if k=='--bed': bed=[float(x) for x in val.lower().split('x')]
@@ -41,6 +45,8 @@ if __name__=='__main__':
         elif k=='--margin': mm=float(val)
         elif k=='--time': tm=[float(x) for x in val.split()]
         elif k=='--profile': prof=val
+        elif k=='--big': big=float(val) if val else None
+        elif k=='--big-ok': bigok=set(val.split())
     if tm:
         import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import pack_parts as pp
         pp.LAYER,pp.LINE_W,pp.FLOW,pp.TIME_CALIB=tm
@@ -54,11 +60,15 @@ if __name__=='__main__':
             m=min((bed[0]-sz[0])/2,(bed[1]-sz[1])/2); marg=' margin=%5.1f'%m
             if m<0: flag.append('EXCEEDS BED'); rc=1
             elif m<mm: flag.append('WARN margin<%g'%mm)
+            share=sz[0]*sz[1]/(bed[0]*bed[1]); base_=p.split('/')[-1].rsplit('.',1)[0]
+            if big and share>big and base_ not in bigok and not base_.startswith('plate'):   # plate_N.stl are whole plates
+                flag.append('WARN big part: covers %d%% of the bed, split it into modules that nest (AGENTS.md rule 9)'%round(share*100)); nbig+=1
         if maxz and sz[2]>maxz: flag.append('TOO TALL'); rc=1
         est=''
         if tm and not i['open_edges']:
             v=load(p); v=v-[0,0,v[:,:,2].min()]; base=p.split('/')[-1].rsplit('.',1)[0]
             h,g=pp.estimate(v,abs(float(i['vol'])),float(sz[2]),base); tot[0]+=h; tot[1]+=g; est=' ~%.2f h ~%.0f g'%(h,g)
         print('%-30s vol=%9.1f mm3 size=%s%s ovh=%d brg=%d%s  %s'%(p.split('/')[-1],float(i['vol']),[float(x) for x in sz],marg,i['ovh'],i['brg'],est,' '.join(flag) or 'ok'))
+    if nbig: print('%d part(s) cover more than %d%% of the bed on their own: modular parts that share a plate print in fewer, shorter plates'%(nbig,round(big*100)))
     if tm: print('(time: layer %g, line %g, flow %g mm3/s, calib x%g; one of each part, no plate setup)'%tuple(tm))
     sys.exit(rc)

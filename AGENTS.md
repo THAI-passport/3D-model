@@ -124,6 +124,14 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
    differ; every variant passes the same verification. Before adding a variant, say why an option cannot do it.
 8. Design for the user's printer: bed and height come from `printers/<PRINTER>.conf` (A2L: 330 x 320 x 325). Whole-plate layouts are
    tuned for default dimensions — keep a warning/echo when a parameter change invalidates them.
+9. **Modular parts that nest, not parts sized to fill the bed** (owner, Dec 20, from the Fresnel bezel). The v2 half rings were made as
+   big as the A2L bed allows: each covered ~75 % of it, so the two halves took a plate each with the rest of the plate empty, and the
+   owner printed two half-ring plates. The v3 quarters (233 x 62 mm, 14 % of the bed each) put all 8 ring pieces on ONE plate with small
+   parts in the gaps (`a2l_bezel.3mf`: 2 plates, 6.2 h and 5.8 h). So: split a large part into identical modules (rule 6) joined by keys, dovetails
+   or screws, sized so several share a plate and nest (arcs stack, bars lie side by side); aim for every plate under `PLATE_SOFT_H`
+   (7 h on the A2L). The bed size is a limit, never a target. `stlcheck --big` (build.conf via `BIG_PART_SHARE`, 0.40) warns on any part
+   whose footprint covers more than 40 % of the bed; a part that must stay one piece goes in `BIG_PARTS_OK` with its reason (a lens
+   cover with no seam over the lens). Before you design a big part, sketch the plate: how many fit, what fills the gaps, hours per plate.
 
 ## Print rules the gates enforce (numbers in `docs/DESIGN_RULES_A2L.md`)
 - Support scan in every build: no island, no cantilever > 2 mm; bridges > 10 mm are reported. A part that cannot comply goes in
@@ -131,7 +139,7 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
 - Strict lip tier (Dec 20): a step on a part's outside skin over `LIP_STRICT` (0.6 mm) fails too (Studio calls a 0.9 mm one a "floating
   cantilever"). Give it a 45 deg underside (`overhang_step`, `support_chamfer`), or list that one lip in `LIP_EXCEPTIONS` (`mode/part@z reason`).
 - When the owner reports a Studio warning, log it in `verify/studio_warnings.txt` (`tools/studio_warnings.py` fails while one is `open`).
-- **Total print hours for all parts is THE objective (owner, Dec 17).** Per plate, 6 h is a soft limit (`PLATE_SOFT_H`): plates may run a bit
+- **Total print hours for all parts is THE objective (owner, Dec 17).** Per plate, 7 h is a soft limit (`PLATE_SOFT_H`, owner Dec 20; was 6): plates may run a bit
   over and are reported, never split just to stay under it (each extra plate costs `PLATE_SETUP_H`, ~11 min, for nothing). The packer has no
   per-plate cap (`PLATE_TARGET_H` empty): fewest plates per section, then the hours evened out between those plates (`--balance`, same total;
   a plate must still end before 20:00, so avoid 10 h + 2 h pairs). Beyond plate count, hours come from plastic: at a flow cap (8-12 mm3/s)

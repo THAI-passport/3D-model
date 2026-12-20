@@ -21,6 +21,11 @@ Read this with `AGENTS.md` before a new part. Add to it when something non-obvio
   matters when nothing may print after 20:00.
 
 ## Plate packing
+- **Design modular, then pack (owner, Dec 20).** Making a part as big as the bed allows looks efficient and is not: the Fresnel v2 half
+  rings (282 mm square footprint, 75 % of the A2L bed) each took a plate of their own, the gaps inside the ring could hold only small
+  parts, and the owner had to print two half-ring plates. Cut into quarters (233 x 62 mm, identical, keyed at the seams) all 8 ring pieces
+  fit ONE plate with springs and keys around them (`a2l_bezel.3mf`: 6.2 h + 5.8 h). Arcs and bars stack; a bed-sized disc or ring cannot
+  share. Ask "how many of these fit one plate?" before fixing a part's size. `stlcheck --big` now flags parts over 40 % of the bed.
 - First-fit + "hug the walls" scoring packs tightly but looks messy (parts in corners, odd angles, empty middle). Do a **tidy pass**
   per plate after the plate contents are fixed: largest part first in a corner, every next part where the group's bounding box grows
   least, square angles (0/90) first, then 45, then 15 deg, else keep the packed layout. Then **centre the group** on the bed. The first

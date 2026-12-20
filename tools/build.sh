@@ -19,6 +19,7 @@ for m in $MODES; do
   done
   wait
   echo "== $m"; python3 "$HERE/stlcheck.py" --bed "$BED" ${MAX_Z:+--max-z $MAX_Z} --margin "${MIN_MARGIN:-0}" \
+      ${BIG_PART_SHARE:+--big "$BIG_PART_SHARE"} --big-ok "$(echo "${BIG_PARTS_OK:-}" | awk -F';' '{for (i = 1; i <= NF; i++) {split($i, w, " "); printf "%s ", w[1]}}')" \
       ${PRINT_LAYER:+--time "$PRINT_LAYER ${PRINT_LINE:-0.42} ${PRINT_FLOW:-8} ${TIME_CALIB:-1}"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} \
       $(for p in $PARTS; do echo "$PROJ/exports/$m/$p.stl"; done)
   # supports gate: a part that needs supports is a design bug (AGENTS.md).  Two tiers (docs/DESIGN_RULES_A2L.md "Overhang lips"):

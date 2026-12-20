@@ -20,8 +20,12 @@ values. Replace them with measured ones after the first test print (see *Calibra
 - The model is calibrated against the owner's real Studio slice at 12 mm³/s (`projects/fresnel-300mm-bezel/verify/studio_slices.txt`,
   Dec 17): Studio hours = **1.418 x model + 0.18 h per plate**, every one of the 6 plates within 8 %. Treat a plate estimate as ±10 %.
   (The older 8 mm³/s slice is kept in the file as a record.) Add each new Studio slice as a new block; the last block is the calibration.
-- **Objective (owner, Dec 17): least TOTAL print time for all parts.** 6 h per plate is a soft limit: a plate may run a bit over (it is
-  reported, not split). No printing after 20:00 still holds, so long plates start in the morning.
+- **Objective (owner, Dec 17): least TOTAL print time for all parts.** 7 h per plate is a soft limit (owner, Dec 20; was 6): a plate may
+  run a bit over (it is reported, not split).
+- **Modular parts beat bed-sized parts (owner, Dec 20).** A part sized to fill the 330 x 320 bed takes a plate by itself and wastes the
+  rest. Split it into identical modules that nest several to a plate (the Fresnel v2 half rings, 282 x 282 mm, 75 % of the bed, one
+  plate each; the v3 quarters, 233 x 62 mm, 14 % each, all 8 on one plate, 6.2 h). `stlcheck --big 0.40` warns on any part over
+  40 % of the bed (`BIG_PART_SHARE`, `BIG_PARTS_OK`); AGENTS.md design rule 9. No printing after 20:00 still holds, so long plates start in the morning.
 - Packing therefore = **fewest plates** (each one costs ~0.18 h of heat-up, levelling and purge) with the hours **evened out** between
   them (same total), and each plate **laid out square and centred** (`tools/pack_parts.py`, no `PLATE_TARGET_H`).
 - After plate count, hours are plastic: at the flow cap time ≈ volume / flow, so less volume is the only other lever.

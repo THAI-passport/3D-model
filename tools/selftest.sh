@@ -66,5 +66,12 @@ printf '2026-12-20 | a.3mf: part 1 | test warning | open | \n' > "$T/sw_open.txt
 if python3 -I "$HERE/studio_warnings.py" "$T/sw_ok.txt" > /dev/null && ! python3 -I "$HERE/studio_warnings.py" "$T/sw_open.txt" > /dev/null; then
   say "6) studio_warnings: open line fails, fixed line passes" ok; else say "6) studio_warnings: open line fails, fixed line passes" FAIL; fail=1; fi
 
+# 7) big-part warning (AGENTS.md design rule 9): a 280 mm square fills the A2L bed, a 200 x 60 quarter-ring-sized part does not
+printf 'cube([200, 60, 3]);\n' > "$T/small.scad"; "$T/tools/scad.sh" -o "$T/small.stl" "$T/small.scad" > /dev/null 2>&1
+big=$(python3 -I "$HERE/stlcheck.py" --bed 330x320 --big 0.4 "$P/exports/default/wide.stl" "$T/small.stl")
+okd=$(python3 -I "$HERE/stlcheck.py" --bed 330x320 --big 0.4 --big-ok wide "$P/exports/default/wide.stl")
+if echo "$big" | grep -q "^wide.stl .*WARN big part" && ! echo "$big" | grep -q "^small.stl .*WARN big part" && ! echo "$okd" | grep -q "WARN big part"; then
+  say "7) big part: 280 mm square warned, 200x60 not, BIG_PARTS_OK" ok; else say "7) big part: 280 mm square warned, 200x60 not, BIG_PARTS_OK" FAIL; echo "$big"; fail=1; fi
+
 [ $fail -eq 0 ] && echo "SELFTEST PASSED" || echo "SELFTEST FAILED"
 exit $fail
