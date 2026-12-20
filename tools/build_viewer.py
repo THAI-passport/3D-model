@@ -318,7 +318,12 @@ def build_plates(exp_dir, bed, spec, log):
                                height=round(float(hi_all[2]), 1) if entries else 0, items=entries))
         out.append(dict(id=pk, title=titles.get(pk, pk.replace("_", " ")), file=f"{pk}.3mf", plates=plates, hours=round(total_h, 1)))
         log(f"  plates: {pk}: {len(plates)} plate(s), {sum(len(p['items']) for p in plates)} objects, {total_h:.1f} h")
-    return dict(bed=bed, packages=out), problems, records
+    doc = dict(bed=bed, packages=out)
+    dp = spec.get("default_package")
+    if dp:
+        if any(o["id"] == dp for o in out): doc["default"] = dp   # the plate set the page opens on (the viewer already reads plates.default)
+        else: problems.append(f"default_package {dp!r} is not a plate set of this mode")
+    return doc, problems, records
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
