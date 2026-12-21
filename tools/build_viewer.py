@@ -21,7 +21,7 @@ assembly; instances of one group do not overlap each other (sum of volumes = uni
 neighbours unless viewer.json lists the known reason; each interference check has a positive control; every step target exists and
 every instance is used; every plated object sits inside the bed after removing the plate offset.
 """
-import argparse, concurrent.futures as cf, gzip, hashlib, io, json, math, os, re, shutil, struct, subprocess, sys, tempfile, time, zipfile
+import argparse, concurrent.futures as cf, glob, gzip, hashlib, io, json, math, os, re, shutil, struct, subprocess, sys, tempfile, time, zipfile
 import xml.etree.ElementTree as ET
 import numpy as np
 
@@ -821,6 +821,30 @@ def write_assembly_md(path, spec, manifests):
     open(path, "w").write("\n".join(L).rstrip() + "\n")
 
 
+
+def checks_key(ex, spec, mk, fmode, recs, vols):
+    """what the CAD checks depend on: the design and export files, the check definitions and every exported part (source + volume).
+    Step text, cameras and other viewer.json edits do not change it, so they do not cost a 30-minute check run."""
+    h = hashlib.sha1()
+    h.update(open(ex.scad, "rb").read())
+    for p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(ex.scad)), "src", "*.scad"))):
+        h.update(os.path.basename(p).encode() + b"\0" + open(p, "rb").read())
+    defs = dict(cc=spec.get("containment_checks", {}), dc=[c for c in spec.get("derived_checks", []) if mk in c.get("modes", [mk])], mode=fmode,
+                parts=sorted((i, recs[i].get("source"), round(vols.get(i, 0), 1)) for i in recs))
+    h.update(json.dumps(defs, sort_keys=True, default=str).encode())
+    return h.hexdigest()[:16]
+
+
+def read_prev_checks(path, key):
+    """the last run's checks when its key matches, as run_checks returns them; otherwise None"""
+    try:
+        m = json.load(open(path))
+    except (OSError, ValueError):
+        return None
+    if m.get("checks_key") != key or not m.get("checks"):
+        return None
+    return [{**{k: v for k, v in c.items() if k != "pass"}, "pass_": bool(c.get("pass"))} for c in m["checks"]]
+
 def run_checks(ex, spec, mk, mode_var, fmode, recs, vols, failures, warnings, log):
     """containment (each instance inside the design's own assembly), pairwise overlap (sum of volumes == union) and derived-pose
     checks with positive controls. Appends to failures/warnings; returns the check list for the manifest."""
@@ -908,6 +932,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--plates-only", action="store_true", help="skip the assembly export (plates need no spec)")
     ap.add_argument("--no-checks", action="store_true")
+    ap.add_argument("--recheck", action="store_true", help="run the CAD checks even when the last run's results still apply")
     ap.add_argument("--bundle", default="", help="also copy viewer + data into this NEW folder (a static site)")
     ap.add_argument("--init", action="store_true", help="write starter viewer/viewer.json + viewer/export_parts.scad and stop")
     a = ap.parse_args()
@@ -1009,11 +1034,19 @@ def main():
                     failures += [f"[{mk}] expression: {p}" for p in check_expressions(spec, params)]
 
                 checks = []
-                if not a.no_checks:
+                ckey = checks_key(ex, spec, mk, fmode, recs, vols)
+                prev = read_prev_checks(os.path.join(mdir, "manifest.json"), ckey) if not a.recheck else None
+                if prev is not None:
+                    checks = prev
+                    for c in checks:
+                        if not c["pass_"]:
+                            failures.append(f"[{mk}] check {c['id']} (kept from the last run): {c['text']}: {c.get('detail', '')}")
+                    log(f"  checks: {len(checks)} kept from the last run (same design, check list and part meshes; --recheck runs them again)")
+                elif not a.no_checks:
                     checks = run_checks(ex, spec, mk, mode_var, fmode, recs, vols, failures, warnings, log)
 
                 manifest = dict(schema=2, project=spec["project"], mode=mk, fastener_mode=fmode, label=mode["label"], short=mode["short"],
-                                params=params, parts=spec["parts"], stages=spec["stages"], groups=spec["groups"], poses=spec.get("poses", {}),
+                                checks_key=ckey if checks else None, params=params, parts=spec["parts"], stages=spec["stages"], groups=spec["groups"], poses=spec.get("poses", {}),
                                 controls=spec.get("controls", []), options=spec.get("options", []), cameras=spec["cameras"], instances=list(recs.values()),
                                 steps=[s for s in spec["steps"] if mk in s.get("modes", [mk])],
                                 checks=[{**{k: v for k, v in c.items() if k != "pass_"}, "pass": bool(c["pass_"])} for c in checks],

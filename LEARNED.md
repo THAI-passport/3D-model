@@ -241,3 +241,16 @@ Viewer-specific rules are in `tools/viewer/AGENTS.md` section 3 ("Lessons from t
   so none noticed. The new Studio slice gate failed check 5 with "G-code conflicts detected", which looked like a wipe-tower problem
   and was really the floating slab. Rule: a control that breaks a shared fixture restores it (and rebuilds) right after; a new, stricter
   gate that fails an old test is a finding about the test before it is a bug in the gate.
+
+## Viewer and site (Dec 21)
+- **`File` has its own `bytes()` method in current Chrome.** A test like `file.bytes ? file.bytes : ...` took every picked file for a
+  stored record and every open failed. Test the type (`instanceof Uint8Array`), never a property's presence, on browser objects.
+- **`[data-x]` selectors match `<body data-x>` too.** Relabelling tabs with `$$('[data-view=assembly]')` wrote "Model" over the page
+  title because `body` carries `data-view`. Scope DOM queries to the element type (`button[data-view]`).
+- **JSON inside a `<script type="application/ld+json">` must escape `<`** (replace it with the JSON escape for U+003C), or a title
+  holding `</script>` ends the block. Same for any JSON written into HTML.
+- **The owner prints PETG** (`printers/bambu_a2l.conf`, `Generic PETG @BBL A2L`). The `a2l_pla` set exists only because PLA was on the
+  printer once (Dec 20); never treat it as the default or change it without being asked.
+- **Long CAD check runs get cut off.** The viewer's 9 checks take about 30 minutes; a session can end first. `tools/build_viewer.py` now
+  keys the checks on the design files, the check list and every exported part, and reuses the last results when nothing changed
+  (`--recheck` forces a run). Change geometry and the checks run again by themselves.

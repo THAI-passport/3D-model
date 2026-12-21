@@ -1,7 +1,7 @@
 # tools/viewer/AGENTS.md: working on the web viewer, and making a model show up in it
 
 Read this before you touch `tools/viewer/`, `tools/build_viewer.py` or any `projects/<p>/viewer/`. The user-facing reference is
-`docs/VIEWER.md`; the shape of a spec is `tools/viewer/schema/viewer.schema.json` (editors complete it from the `$schema` line).
+`docs/VIEWER.md`; the viewer's public home is vywr.app (served at `/viewer/` by `site/`, design plan `docs/VYWR_SITE_DESIGN_PLAN.md`); the shape of a spec is `tools/viewer/schema/viewer.schema.json` (editors complete it from the `$schema` line).
 
 ## 1. The contract in one paragraph
 

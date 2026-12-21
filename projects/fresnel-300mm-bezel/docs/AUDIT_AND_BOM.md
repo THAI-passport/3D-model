@@ -211,8 +211,9 @@ hook (its flat underside is the catch). The brackets the owner already printed a
 for `tilt_trunnion_v3` / `front_quarter` in `v3_kit.3mf` and `p2s/p2s_bezel.3mf`, which were repacked. Not verified: a Studio re-slice.
 
 ## 10. Focal rail off by default (Dec 21, owner: "focus rail and part associate with it can just be off")
-- Default build: no 90° rail bracket, no target collar, no rail wedges, no 2020 rail to buy. The viewer option "Focal rail and target"
-  now starts off; its steps (rail bracket, rail, wedges, collar) play only when it is switched on. The SCAD's `show_focal_rail` is false.
+- Default build: no 90° rail bracket, no target collar, no rail wedges, no 2020 rail to buy. The SCAD's `show_focal_rail` is false.
+  Later on Dec 21 the rail and the safety pins were taken out of the viewer altogether (`viewer.json` keeps only the ring-screw option);
+  the rail parts stay printable as `rail_addon.3mf`, with no viewer instructions.
 - Material: PETG (the printer file's filament, `Generic PETG @BBL A2L`). Times are for PETG.
 - `complete.3mf`: 7 plates, ~35.2 h (was ~37.2 h), every plate under 7 h. The 4 rail parts are `rail_addon.3mf` (1 plate, ~2.2 h).
 - Not changed: the owner's own Studio files (`a2l_kit_first`, `a2l_bezel`, `print_a2l*`). `a2l_kit_first` plate 1 still carries the rail

@@ -4,7 +4,7 @@ A request in words becomes a checked, slicer-ready 3MF in five stages: **spec â†
 package**. Details: `docs/PIPELINE.md`.
 
 ```
-projects/fresnel-300mm-bezel   300 mm Fresnel bezel + focal rail + tilt stand for a Bambu Lab A2L
+projects/fresnel-300mm-bezel   300 mm Fresnel bezel + tilt stand for a Bambu Lab A2L (PETG; focal rail is an optional add-on)
 printers/                      printer profiles (bed, height, materials, print-time setup); bambu_a2l.conf
 lib/printlib.scad              shared print helpers: fits, metric hardware, teardrops, bridged counterbores, nut traps, foot chamfer
 tools/                         pipeline.sh, new_project.sh, build.sh, scad.sh, scadlint.py, stlcheck.py, overhang_scan.py,
@@ -13,6 +13,10 @@ templates/new-project/         starting point (spec.md, build.conf, a working ex
 docs/                          PIPELINE.md, ONESHOT.md (how to prompt), DESIGN_RULES_A2L.md (the numbers), PLATE_PACKING.md, BAMBU_3MF.md
 AGENTS.md                      rules and workflow for AI agents (CLAUDE.md points to it)
 ```
+
+The web viewer (`tools/viewer/`) and its site (`site/`) will live at **vywr.app** (not deployed yet). Site design plan:
+`docs/VYWR_SITE_DESIGN_PLAN.md`.
+
 
 Quick start
 ```bash

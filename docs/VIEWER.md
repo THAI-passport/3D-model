@@ -1,5 +1,7 @@
 # Web viewer: parts on plates and parts being assembled
 
+Public home: **vywr.app** (owner, Dec 21; not deployed). The site around it is `site/` (`docs/ASTRO_SITE.md`), its design plan `docs/VYWR_SITE_DESIGN_PLAN.md`.
+
 A static web app (three.js vendored, no npm install; one esbuild bundle committed under `tools/viewer/dist/`) that shows a project in three views:
 
 | View | Key | What it shows |
