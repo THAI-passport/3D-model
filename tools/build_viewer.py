@@ -29,6 +29,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import stlcheck  # noqa: E402  (load() / info(): STL reader and volume)
+try:
+    import manifold3d as _mf   # in-process booleans for the CAD checks (pip install manifold3d); OpenSCAD runs them otherwise
+except ImportError:
+    _mf = None
 
 SCAD_SH = os.path.join(HERE, "scad.sh")
 PACK_MAGIC = b"VPK1"
@@ -43,7 +47,14 @@ def weld(tris, nd=3):
     """(n,3,3) triangles -> (verts (m,3) float32, faces (k,3) int) with identical vertices merged and degenerate faces dropped."""
     v = np.asarray(tris, dtype=np.float64).reshape(-1, 3)
     q = np.round(v, nd)
-    uniq, inv = np.unique(q, axis=0, return_inverse=True)
+    iq = np.rint(q * 10 ** nd).astype(np.int64)
+    iq -= iq.min(0) if len(iq) else 0
+    if len(iq) and (iq.max(0) < 1 << 21).all():
+        # one int64 key per vertex (21 bits per axis = 2 m at 1 um), same sorted order as np.unique(axis=0) on the rows but ~10x faster
+        _, first, inv = np.unique((iq[:, 0] << 42) | (iq[:, 1] << 21) | iq[:, 2], return_index=True, return_inverse=True)
+        uniq = q[first] + 0.0      # -0.0 -> 0.0: which copy came first must not change the mesh id
+    else:
+        uniq, inv = np.unique(q + 0.0, axis=0, return_inverse=True)
     f = inv.reshape(-1, 3)
     keep = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])
     return uniq.astype(np.float32), f[keep].astype(np.uint32)
@@ -276,11 +287,17 @@ def build_plates(exp_dir, bed, spec, log):
         if want is None and not os.path.exists(os.path.join(exp_dir, n + ".layout.png")):
             continue
         pkgs.append(n)
-    seen, records = {}, []
+    seen, records, welded = {}, [], {}
     titles = spec.get("package_titles", {})
     out = []
-    for pk in pkgs:
-        t3 = parse_3mf(os.path.join(exp_dir, pk + ".3mf"))
+    # the 3MFs are parsed in parallel (regex over XML: one core each); the same object mesh in several packages is welded once
+    paths = [os.path.join(exp_dir, pk + ".3mf") for pk in pkgs]
+    try:
+        with cf.ProcessPoolExecutor(max_workers=min(len(pkgs), os.cpu_count() or 4) or 1) as pool:
+            parsed = list(pool.map(parse_3mf, paths))
+    except (cf.process.BrokenProcessPool, OSError):     # no worker processes here (imported from stdin, sandbox): one at a time
+        parsed = [parse_3mf(p) for p in paths]
+    for pk, t3 in zip(pkgs, parsed):
         offs = plate_offsets(len(t3["plates"]), bed)
         item_by_obj = {}
         for oid, m in t3["items"]:
@@ -293,8 +310,11 @@ def build_plates(exp_dir, bed, spec, log):
             for oid in pl["ids"]:
                 ob = t3["objects"][oid]
                 m = item_by_obj[oid].pop(0)
-                verts, faces = weld(ob["verts"][ob["faces"]])
-                mid = mesh_id("p_", verts, faces)
+                wk = hashlib.sha1(ob["verts"].tobytes() + ob["faces"].tobytes()).digest()
+                if wk not in welded:
+                    verts, faces = weld(ob["verts"][ob["faces"]])
+                    welded[wk] = (verts, faces, mesh_id("p_", verts, faces), round(volume_of(verts, faces), 1))
+                verts, faces, mid, ovol = welded[wk]
                 if mid not in seen:
                     rec, seen[mid] = pack_record(mid, verts, faces)
                     records.append(rec)
@@ -309,7 +329,7 @@ def build_plates(exp_dir, bed, spec, log):
                 entries.append(dict(part=part, name=ob["name"], mesh=mid,
                                     m=[round(x, 5) for x in m], at=[round(-ox, 3), round(-oy, 3)],
                                     walls=ob["walls"], top=ob["top"], infill=ob["infill"],
-                                    vol=round(volume_of(verts, faces), 1), bbox=[round(float(x), 2) for x in (*lo, *hi)]))
+                                    vol=ovol, bbox=[round(float(x), 2) for x in (*lo, *hi)]))
             hm = re.search(r"\(~([\d.]+)\s*h\)", pl["name"])
             hours = float(hm.group(1)) if hm else None
             total_h += hours or 0.0
@@ -822,17 +842,57 @@ def write_assembly_md(path, spec, manifests):
 
 
 
+INCLUDE_RE = re.compile(r'(?:\binclude|\buse)\s*<([^>]+)>|\bimport\s*\(\s*(?:file\s*=\s*)?"([^"]+)"')
+# bump when the check logic changes in a way the code hash below would miss (it hashes the check functions' own source)
+CHECKS_VERSION = 2
+
+
+def scad_closure(path, seen=None):
+    """every file an OpenSCAD file pulls in: itself, include<> / use<> (recursively) and import("...") meshes"""
+    seen = {} if seen is None else seen
+    path = os.path.normpath(path)
+    if path in seen or not os.path.isfile(path):
+        return seen
+    data = open(path, "rb").read()
+    seen[path] = data
+    if path.endswith(".scad"):
+        for inc, imp in INCLUDE_RE.findall(re.sub(r"//[^\n]*", "", data.decode("utf8", "replace"))):
+            scad_closure(os.path.join(os.path.dirname(path), inc or imp), seen)
+    return seen
+
+
 def checks_key(ex, spec, mk, fmode, recs, vols):
-    """what the CAD checks depend on: the design and export files, the check definitions and every exported part (source + volume).
-    Step text, cameras and other viewer.json edits do not change it, so they do not cost a 30-minute check run."""
+    """what the CAD checks depend on, so an unchanged design reuses the last results and anything else runs them again:
+    every file the export .scad pulls in (the design, lib/printlib.scad, imported meshes), the project's own src/*.scad, the check
+    definitions, every exported part's exact mesh, the check code itself and the OpenSCAD version. Step text, cameras and other
+    viewer.json edits do not change it. (Dec 21: the first key hashed only src/*.scad and part volumes to 0.1 mm3, so a change in
+    lib/ or in this file's check code reused stale results.)"""
+    import inspect
     h = hashlib.sha1()
-    h.update(open(ex.scad, "rb").read())
+    files = scad_closure(ex.scad)
     for p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(ex.scad)), "src", "*.scad"))):
-        h.update(os.path.basename(p).encode() + b"\0" + open(p, "rb").read())
+        scad_closure(p, files)
+    for p in sorted(files):
+        h.update(os.path.relpath(p, REPO).encode() + b"\0" + files[p] + b"\0")
+    code = "".join(inspect.getsource(f) for f in (run_checks, MeshBool, Exporter.check, Exporter.run, weld))
     defs = dict(cc=spec.get("containment_checks", {}), dc=[c for c in spec.get("derived_checks", []) if mk in c.get("modes", [mk])], mode=fmode,
-                parts=sorted((i, recs[i].get("source"), round(vols.get(i, 0), 1)) for i in recs))
+                defs=spec.get("export_defs", {}), parts=sorted((i, recs[i].get("source"), recs[i].get("mesh")) for i in recs),
+                version=CHECKS_VERSION, code=hashlib.sha1(code.encode()).hexdigest(), scad=scad_version(),
+                manifold=getattr(_mf, "__version__", "") if _mf else "none")
     h.update(json.dumps(defs, sort_keys=True, default=str).encode())
     return h.hexdigest()[:16]
+
+
+_SCAD_VERSION = None
+
+
+def scad_version():
+    global _SCAD_VERSION
+    if _SCAD_VERSION is None:
+        r = subprocess.run([SCAD_SH, "--version"], capture_output=True, text=True)
+        _SCAD_VERSION = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-1:] or [""]
+        _SCAD_VERSION = _SCAD_VERSION[0]
+    return _SCAD_VERSION
 
 
 def read_prev_checks(path, key):
@@ -845,49 +905,116 @@ def read_prev_checks(path, key):
         return None
     return [{**{k: v for k, v in c.items() if k != "pass"}, "pass_": bool(c.get("pass"))} for c in m["checks"]]
 
-def run_checks(ex, spec, mk, mode_var, fmode, recs, vols, failures, warnings, log):
+
+class MeshBool:
+    """intersection volumes in this process with Manifold, the boolean library OpenSCAD's --backend=manifold uses, on the meshes the
+    export already wrote: ~15 ms a check instead of a ~1.3 s OpenSCAD run that re-evaluates the whole design (Dec 21: same volume as
+    OpenSCAD to 0.1 mm3 on the Fresnel parts). Each mesh is loaded once. get() raises when a mesh is not a closed 2-manifold; the
+    caller then falls back to OpenSCAD for that check."""
+
+    def __init__(self, tris=None):
+        self.cache, self.tris = {}, tris or {}
+
+    def get(self, stl):
+        if stl not in self.cache:
+            t = np.asarray(self.tris[stl] if stl in self.tris else stlcheck.load(stl), dtype=np.float64).reshape(-1, 3)
+            v, inv = np.unique(t, axis=0, return_inverse=True)
+            f = inv.reshape(-1, 3)
+            f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+            self.cache[stl] = _mf.Manifold(_mf.Mesh64(vert_properties=v, tri_verts=f.astype(np.uint64)))
+        return self.cache[stl]
+
+    def isect(self, a, b, shift=None):
+        if a is None or b is None:          # OpenSCAD wrote no file: an empty solid
+            return 0.0
+        ma = self.get(a)
+        if shift:
+            ma = ma.translate(list(map(float, shift)))
+        return max(0.0, float((ma ^ self.get(b)).volume()))
+
+
+def run_checks(ex, spec, mk, mode_var, fmode, recs, vols, failures, warnings, log, stls=None, tri_cache=None):
     """containment (each instance inside the design's own assembly), pairwise overlap (sum of volumes == union) and derived-pose
-    checks with positive controls. Appends to failures/warnings; returns the check list for the manifest."""
+    checks with positive controls. Appends to failures/warnings; returns the check list for the manifest.
+    stls: instance id -> its exported STL; with manifold3d installed the booleans run in this process on those meshes (falls back to
+    one OpenSCAD run per check when a mesh will not load)."""
+    stls = stls or {}
+    mb = MeshBool(tri_cache) if _mf is not None else None
+    how = "in-process (Manifold)" if mb else "OpenSCAD"
+
+    def isect(a_src, a_stl, b_src, b_stl, defs=None, shift=None):
+        if mb is not None:
+            try:
+                return mb.isect(a_stl, b_stl, shift)
+            except Exception as e:   # noqa: BLE001  (ManifoldError, unreadable file)
+                warnings.append(f"[{mk}] in-process check {a_src} x {b_src} fell back to OpenSCAD: {e}")
+        return ex.check(mode_var, fmode, a_src, b_src, defs, shift)[0]
+
     checks = []
-    futs = {}
+    unions = {g: ex.pool.submit(ex.instance, mode_var, fmode, cc["b"], 0, dict(cc.get("defs", {})))
+              for g, cc in spec.get("containment_checks", {}).items()}
     for gname, cc in spec.get("containment_checks", {}).items():
-        for iid in cc["instances"]:
-            if iid in recs:
-                futs[(gname, iid)] = ex.pool.submit(ex.check, mode_var, fmode, recs[iid]["source"], cc["b"] + ":0", cc.get("defs"))
-        futs[(gname, "_union")] = ex.pool.submit(ex.instance, mode_var, fmode, cc["b"], 0, dict(cc.get("defs", {})))
-    for gname, cc in spec.get("containment_checks", {}).items():
+        ok, lg, ustl = unions[gname].result()
+        ustl = ustl if os.path.exists(ustl) else None
+        inst = [i for i in cc["instances"] if i in recs]
+        if mb is None:
+            futs = {i: ex.pool.submit(ex.check, mode_var, fmode, recs[i]["source"], cc["b"] + ":0", cc.get("defs")) for i in inst}
+            got = {i: futs[i].result()[0] for i in inst}
+        else:
+            got = {i: isect(recs[i]["source"], stls.get(i), cc["b"] + ":0", ustl, cc.get("defs")) for i in inst}
         worst, bad = 0.0, []
-        for iid in cc["instances"]:
-            if iid not in recs:
-                continue
-            v, _lg = futs[(gname, iid)].result()
-            frac = v / vols[iid] if vols[iid] else 0
+        for iid in inst:
+            frac = got[iid] / vols[iid] if vols[iid] else 0
             worst = max(worst, abs(1 - frac))
             if abs(1 - frac) > 0.002:
                 bad.append(f"{iid} {frac * 100:.2f}%")
-        ok, lg, stl = futs[(gname, "_union")].result()
-        uvol = abs(stlcheck.info(stl)["vol"]) if os.path.exists(stl) else 0
+        # positive control: the biggest instance moved 5 mm must come out as NOT contained, or the check proves nothing
+        ctl, ctl_txt = True, ""
+        if inst and ustl:
+            big = max(inst, key=lambda i: vols[i])
+            cv = isect(recs[big]["source"], stls.get(big), cc["b"] + ":0", ustl, cc.get("defs"), [5, 0, 0])
+            cf_ = cv / vols[big] if vols[big] else 1
+            ctl = abs(1 - cf_) > 0.002
+            ctl_txt = f"; control ({big} moved 5 mm): {cf_ * 100:.1f}% inside{'' if ctl else ' NOT DETECTED: check proves nothing'}"
+        uvol = 0
+        if ustl:
+            try:
+                uvol = float(mb.get(ustl).volume()) if mb is not None else None
+            except Exception:  # noqa: BLE001
+                uvol = None
+            uvol = abs(stlcheck.info(ustl, strict_check=False)["vol"]) if uvol is None else uvol
         ssum = sum(vols[i] for i in cc["instances"] if i in vols)
         d = (ssum - uvol) / uvol if uvol else 1
-        checks.append(dict(id=f"contained_{gname}", kind="containment", pass_=not bad, text=f"{len(cc['instances'])} {gname} instances are inside the design's own assembly module ({cc['b']})",
-                           detail=f"worst deviation {worst * 100:.3f}%" + (f"; outside: {', '.join(bad)}" if bad else "")))
+        checks.append(dict(id=f"contained_{gname}", kind="containment", pass_=not bad and ctl, text=f"{len(cc['instances'])} {gname} instances are inside the design's own assembly module ({cc['b']})",
+                           detail=f"worst deviation {worst * 100:.3f}%" + (f"; outside: {', '.join(bad)}" if bad else "") + ctl_txt))
         # sum of parts vs union: only overlaps (press fits, self-tapping screws) make the sum larger than the union
         okd = bool(abs(d) < 0.005)
         checks.append(dict(id=f"overlap_{gname}", kind="overlap", pass_=okd, text=f"{gname}: sum of part volumes equals union volume (no part overlaps another)",
                            detail=f"sum {ssum:.0f} mm3, union {uvol:.0f} mm3, difference {d * 100:+.3f}%"))
         if bad:
             failures.append(f"[{mk}] containment {gname}: {', '.join(bad)}")
+        if not ctl:
+            failures.append(f"[{mk}] containment {gname}: positive control not detected")
         if not okd:
             failures.append(f"[{mk}] overlap {gname}: sum {ssum:.0f} vs union {uvol:.0f} mm3 ({d * 100:+.3f}%)")
     dc = [c for c in spec.get("derived_checks", []) if mk in c.get("modes", [mk])]
-    pending = []
+    # meshes for derived-check sources that are not exported instances (neighbour solids "nbr_*:0" ...), each exported once
+    by_src = {r["source"]: stls.get(i) for i, r in recs.items()}
+    if mb is not None:
+        need = {s for c in dc for s in (c["a"], c["b"]) if s not in by_src}
+        futs = {s: ex.pool.submit(ex.instance, mode_var, fmode, s.split(":")[0], int(s.split(":")[1] or 0)) for s in need}
+        for s, f in futs.items():
+            _ok, _lg, stl = f.result()
+            by_src[s] = stl if os.path.exists(stl) else None
+    shifts = ([2, 0, 0], [-2, 0, 0], [0, 2, 0], [0, -2, 0], [0, 0, -3], [0, 0, 3])
     for c in dc:
-        f1 = ex.pool.submit(ex.check, mode_var, fmode, c["a"], c["b"])
-        ctrl = [] if c.get("inside") else [ex.pool.submit(ex.check, mode_var, fmode, c["a"], c["b"], None, sh)
-                                         for sh in ([2, 0, 0], [-2, 0, 0], [0, 2, 0], [0, -2, 0], [0, 0, -3], [0, 0, 3])]
-        pending.append((c, f1, ctrl))
-    for c, f1, ctrl in pending:
-        v, _lg = f1.result()
+        A, B = by_src.get(c["a"]), by_src.get(c["b"])
+        if mb is not None:
+            v = isect(c["a"], A, c["b"], B)
+            ctrl = [] if c.get("inside") else [isect(c["a"], A, c["b"], B, None, sh) for sh in shifts]
+        else:
+            v = ex.check(mode_var, fmode, c["a"], c["b"])[0]
+            ctrl = [] if c.get("inside") else [ex.check(mode_var, fmode, c["a"], c["b"], None, sh)[0] for sh in shifts]
         if c.get("inside"):
             avol = vols.get(next((i for i, r in recs.items() if r["source"] == c["a"]), ""), 0)
             okc = bool(avol > 0 and abs(v / avol - 1) < 0.005)
@@ -895,7 +1022,7 @@ def run_checks(ex, spec, mk, mode_var, fmode, recs, vols, failures, warnings, lo
             if not okc:
                 failures.append(f"[{mk}] derived check {c['id']}: {v:.1f} of {avol:.1f} mm3 inside")
             continue
-        pos = max(r.result()[0] for r in ctrl)
+        pos = max(ctrl)
         control_ok = bool(pos > 1.0)
         okc = bool(v <= c.get("max", 1.0))
         known = c.get("known")
@@ -907,6 +1034,7 @@ def run_checks(ex, spec, mk, mode_var, fmode, recs, vols, failures, warnings, lo
             failures.append(f"[{mk}] derived check {c['id']}: overlap {v:.1f} mm3 > {c.get('max', 1.0):g}")
         if not okc and known:
             warnings.append(f"[{mk}] known: {c['id']} overlaps {v:.1f} mm3 ({known})")
+    log(f"  checks run {how}")
     for c in checks:
         log(f"  {'PASS' if c['pass_'] else 'FAIL'}  {c['text']}: {c['detail']}")
     return checks
@@ -1000,7 +1128,7 @@ def main():
                 insts = [i for i in spec["instances"] if mk in i.get("modes", [mk])]
                 log(f"  exporting {len(insts)} instances with {a.jobs} jobs ...")
                 futs = {i["id"]: ex.pool.submit(ex.instance, mode_var, fmode, i["vp"], i["vk"]) for i in insts}
-                recs, vols, meshrec = {}, {}, {}
+                recs, vols, meshrec, stls, tri_cache = {}, {}, {}, {}, {}
                 for i in insts:
                     ok, lg, stl = futs[i["id"]].result()
                     if not ok or not os.path.exists(stl):
@@ -1008,7 +1136,8 @@ def main():
                         continue
                     tris = stlcheck.load(stl)
                     verts, faces = weld(tris)
-                    inf = stlcheck.info(stl)
+                    inf = stlcheck.info(stl, tris, strict_check=False)
+                    tri_cache[stl] = tris
                     if inf["open_edges"]:
                         failures.append(f"[{mk}] {i['id']}: mesh not watertight ({inf['open_edges']} open edges)")
                     vol = volume_of(verts, faces)
@@ -1017,6 +1146,7 @@ def main():
                         meshrec[mid] = pack_record(mid, verts, faces)
                     bb = meshrec[mid][1]
                     vols[i["id"]] = vol
+                    stls[i["id"]] = stl
                     recs[i["id"]] = dict(id=i["id"], part=i["part"], label=i.get("label"), group=i["group"], pose=i["pose"], mesh=mid,
                                          vol=round(vol, 1), bbox=bb, center=[round((bb[k] + bb[k + 3]) / 2, 3) for k in range(3)],
                                          tris=int(len(faces)), source=f"{i['vp']}:{i['vk']}")
@@ -1043,7 +1173,7 @@ def main():
                             failures.append(f"[{mk}] check {c['id']} (kept from the last run): {c['text']}: {c.get('detail', '')}")
                     log(f"  checks: {len(checks)} kept from the last run (same design, check list and part meshes; --recheck runs them again)")
                 elif not a.no_checks:
-                    checks = run_checks(ex, spec, mk, mode_var, fmode, recs, vols, failures, warnings, log)
+                    checks = run_checks(ex, spec, mk, mode_var, fmode, recs, vols, failures, warnings, log, stls, tri_cache)
 
                 manifest = dict(schema=2, project=spec["project"], mode=mk, fastener_mode=fmode, label=mode["label"], short=mode["short"],
                                 checks_key=ckey if checks else None, params=params, parts=spec["parts"], stages=spec["stages"], groups=spec["groups"], poses=spec.get("poses", {}),

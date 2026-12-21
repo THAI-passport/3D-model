@@ -14,7 +14,7 @@ docs/                          PIPELINE.md, ONESHOT.md (how to prompt), DESIGN_R
 AGENTS.md                      rules and workflow for AI agents (CLAUDE.md points to it)
 ```
 
-The web viewer (`tools/viewer/`) and its site (`site/`) will live at **vywr.app** (not deployed yet). Site design plan:
+The web viewer (`tools/viewer/`) and its site (`site/`) will live at **vywr.app** (domain bought, not deployed yet; logo and tagline in `docs/BRAND.md`). Site design plan:
 `docs/VYWR_SITE_DESIGN_PLAN.md`.
 
 

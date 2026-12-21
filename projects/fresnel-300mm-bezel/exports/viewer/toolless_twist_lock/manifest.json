@@ -5,6 +5,7 @@
  "fastener_mode": "toolless_twist_lock",
  "label": "Twist lock",
  "short": "twist lock",
+ "checks_key": "161d1056e9c97358",
  "params": {
   "twist_angle": 12.0,
   "asm_total_thick": 17.15,
@@ -1204,7 +1205,7 @@
    "label": "Puck (0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_f85ba3cbb691",
+   "mesh": "h_06f7a202d542",
    "vol": 4225.5,
    "bbox": [
     178.2,
@@ -1228,7 +1229,7 @@
    "label": "Puck (180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_95003804bc22",
+   "mesh": "h_1df34be7cc1b",
    "vol": 4225.5,
    "bbox": [
     -221.4,
@@ -1300,7 +1301,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_082323a61eb7",
+   "mesh": "h_1fb13265aa05",
    "vol": 19440.9,
    "bbox": [
     210.4,
@@ -1324,7 +1325,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_62dbd52765c3",
+   "mesh": "h_c2647eaf3bb4",
    "vol": 19440.9,
    "bbox": [
     -224.4,
@@ -3156,7 +3157,7 @@
    "id": "contained_bezel",
    "kind": "containment",
    "text": "31 bezel instances are inside the design's own assembly module (assembly_group)",
-   "detail": "worst deviation 0.013%",
+   "detail": "worst deviation 0.001%; control (tripod moved 5 mm): 91.3% inside",
    "pass": true
   },
   {
@@ -3170,7 +3171,7 @@
    "id": "contained_stand",
    "kind": "containment",
    "text": "16 stand instances are inside the design's own assembly module (stand_all)",
-   "detail": "worst deviation 0.010%",
+   "detail": "worst deviation 0.010%; control (post_0 moved 5 mm): 71.2% inside",
    "pass": true
   },
   {
@@ -3184,7 +3185,7 @@
    "id": "contained_pivot",
    "kind": "containment",
    "text": "6 pivot instances are inside the design's own assembly module (pivot_all)",
-   "detail": "worst deviation 0.001%",
+   "detail": "worst deviation 0.002%; control (knob_1 moved 5 mm): 77.3% inside",
    "pass": true
   },
   {

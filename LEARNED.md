@@ -251,6 +251,21 @@ Viewer-specific rules are in `tools/viewer/AGENTS.md` section 3 ("Lessons from t
   holding `</script>` ends the block. Same for any JSON written into HTML.
 - **The owner prints PETG** (`printers/bambu_a2l.conf`, `Generic PETG @BBL A2L`). The `a2l_pla` set exists only because PLA was on the
   printer once (Dec 20); never treat it as the default or change it without being asked.
-- **Long CAD check runs get cut off.** The viewer's 9 checks take about 30 minutes; a session can end first. `tools/build_viewer.py` now
-  keys the checks on the design files, the check list and every exported part, and reuses the last results when nothing changed
-  (`--recheck` forces a run). Change geometry and the checks run again by themselves.
+- **"The checks take 30 minutes" was never measured.** It was written as the reason to cache the viewer checks; timed on Dec 21 the
+  whole `build_viewer.py --recheck` took 55 s (18 s reading plates, 37 s of OpenSCAD intersections). Time a step before writing down how
+  long it takes, and before building machinery around that number. The cache stays, but its key had gaps: it skipped `lib/printlib.scad`
+  and other included files, the check code itself and the OpenSCAD version, and keyed parts on volume rounded to 0.1 mm3 (a change that
+  keeps the volume kept stale results). The key now covers the include/use/import closure of every design file, the source of the
+  check functions, a `CHECKS_VERSION`, the OpenSCAD and Manifold versions, and each part's mesh id. A cache key lists everything the result
+  depends on, code included; when unsure, key on the bytes, not on a summary of them.
+- **Booleans in-process instead of one OpenSCAD call each (Dec 21).** The containment and overlap checks now intersect the meshes with
+  the `manifold3d` Python package (the library OpenSCAD's `--backend=manifold` uses): 15 ms instead of 1.3 s a pair, same volume to 0.1 mm3
+  (49265.86 vs 49265.9). Each check moves its biggest part 5 mm as a positive control that must fail, and falls back to OpenSCAD with a
+  warning if Manifold is missing or refuses a mesh. `--recheck` 55 s -> 24 s; plates 18 s -> 6 s (parallel 3MF reads, one weld per mesh).
+- **Python dict loops over every edge were the slow part of `stlcheck`.** `open_edges` counted half-edges in a dict, about 1 s for a large
+  plate; `np.unique` on packed edge keys gives the same count (checked equal on 160 meshes, with doubled, dropped and flipped controls).
+- **A content-hash cache needs deterministic files (Dec 21).** The Studio slice gate caches on the 3MF's SHA-256, but
+  `make_bambu_project.py` wrote random UUIDs (`uuid4`) and zip entries stamped with the current time, so every package run made new bytes,
+  every slice ran again (12 to 26 s per file, ~10 min for the Fresnel set) and the cache never hit. UUIDs are now `uuid5` of the content and
+  zip entries carry a fixed 1980 date: two runs give identical bytes and the second slice is "[cached]". When something is cached on a hash,
+  check that two runs of the producer give the same hash.

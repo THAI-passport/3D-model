@@ -23,21 +23,29 @@ def load(p):
         d=np.frombuffer(b[84:84+50*n],dtype=np.dtype([('n','<3f4'),('v','<9f4'),('a','<u2')]))
         v=d['v'].reshape(-1,3,3).astype(float)
     return v
-def info(p):
-    v=load(p)
+def open_edges(f):
+    """directed edges (a,b) whose count differs from the count of (b,a): 0 for a closed, consistently oriented mesh.
+    Vectorised (Dec 21): the dict loop it replaces took ~0.25 s per 100k triangles and was most of build_viewer's check time."""
+    f=np.asarray(f,dtype=np.int64)
+    if not len(f): return 0
+    a=np.concatenate([f[:,0],f[:,1],f[:,2]]); b=np.concatenate([f[:,1],f[:,2],f[:,0]]); n=int(max(a.max(),b.max()))+1
+    keys,cnt=np.unique(a*n+b,return_counts=True)
+    rev=(keys%n)*n+keys//n; i=np.searchsorted(keys,rev); i[i>=len(keys)]=0
+    rc=np.where(keys[i]==rev,cnt[i],0)
+    return int((rc!=cnt).sum())
+def info(p,v=None,strict_check=True):
+    """v: the triangles if already loaded (skips a second read); strict_check=False skips the float32 manifold check"""
+    v=load(p) if v is None else v
     vol=np.einsum('ij,ij->i',v[:,0],np.cross(v[:,1],v[:,2])).sum()/6
     lo=v.reshape(-1,3).min(0); hi=v.reshape(-1,3).max(0)
     q=np.round(v.reshape(-1,3),4); u,inv=np.unique(q,axis=0,return_inverse=True)
-    f=inv.reshape(-1,3); e=np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]])
-    d={}
-    for a,b in e: d[(a,b)]=d.get((a,b),0)+1
-    bad=sum(1 for (a,b),c in d.items() if d.get((b,a),0)!=c)
+    bad=open_edges(inv.reshape(-1,3))
     cr=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]); ar=np.linalg.norm(cr,axis=1)/2
     nz=np.divide(cr[:,2],2*ar,out=np.zeros_like(ar),where=ar>0)
     above=v[:,:,2].min(1)>lo[2]+0.05
     ovh=ar[above&(nz<-0.7072)&(nz>-0.999)].sum(); brg=ar[above&(nz<=-0.999)].sum()
     return dict(tris=len(v),vol=round(vol,1),bbox=(lo.round(2).tolist(),hi.round(2).tolist()),size=(hi-lo).round(2).tolist(),
-                open_edges=bad,ovh=round(float(ovh)),brg=round(float(brg)),manifold=strict(v))
+                open_edges=bad,ovh=round(float(ovh)),brg=round(float(brg)),manifold=strict(v) if strict_check else None)
 def strict(v):
     """(reasons the mesh is not a closed oriented 2-manifold once welded at float32 the way Studio stores it, with the triangles that
     collapse there dropped as tools/make3mf.py drops them; number of such collapsed triangles)"""

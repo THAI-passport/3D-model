@@ -36,6 +36,9 @@ const nav = [
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/vywr-icon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/vywr-icon-180.png" />
   <meta name="referrer" content="no-referrer" />
 
   <meta property="og:site_name" content="vywr.app" />
@@ -43,6 +46,7 @@ const nav = [
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonical} />
+  <meta property="og:image" content="https://vywr.app/brand/vywr-logo-on-blue.png" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content={fullTitle} />
   <meta name="twitter:description" content={description} />
@@ -55,7 +59,8 @@ const nav = [
 <body class="site-body">
   <header class="s-header">
     <a class="s-brand" href="/">
-      <span class="s-brand-name">vywr.app</span>
+      <img class="s-brand-mark" src="/brand/vywr-mark.svg" width="28" height="28" alt="" />
+      <span class="s-brand-name">vywr</span>
       <span class="badge-cad">CAD only</span>
     </a>
     <nav class="s-nav" aria-label="Primary">
@@ -76,7 +81,7 @@ const nav = [
   <footer class="s-footer">
     <div class="s-wrap s-footer-row">
       <div>
-        <strong>vywr.app</strong> — Open-source prompt-to-3D-model pipeline and local-first browser viewer. Files you open stay on your device.
+        <strong>vywr.app</strong>: see how it goes together before you print it. Open source; files you open stay on your device.
       </div>
       <div class="s-footer-links">
         <a href="/pipeline">Prompt-to-3D pipeline</a>

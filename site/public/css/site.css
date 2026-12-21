@@ -62,3 +62,4 @@ a.btn { text-decoration: none; }
   .s-nav { overflow-x: auto; scrollbar-width: none; }
   .s-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.s-brand-mark { display: block; width: 28px; height: 28px; }

@@ -56,7 +56,7 @@ OpenSCAD snapshot with Manifold is fastest (`brew install --cask openscad@snapsh
 only when the binary supports it, so plain OpenSCAD 2021 (CGAL) also works, just slower. Python 3 with numpy;
 `trimesh` + `manifold3d` for mesh boolean checks (`verify/stand_check.py`); opencv + matplotlib for the plate packer.
 
-## Stage times (Dec 21, MacBook, Fresnel project, every mode and package)
+## Stage times (Dec 21, MacBook, Fresnel project, every mode and package; last rows measured after the Dec 21 speed-ups)
 | stage | time | note |
 |---|---|---|
 | spec | 0.1 s | `scadlint.py` |
@@ -65,4 +65,7 @@ only when the binary supports it, so plain OpenSCAD 2021 (CGAL) also works, just
 | package, cold | 116 s | 25 3MFs (4 owner-saved ones kept); each packed section is cached afterwards |
 | package, `a2l_redo2` alone | 24 s cold, 7.5 s cached | was 107 s before the lower-bound early stop, about 7 min before the threaded packer |
 | viewer | 65 s | `build_viewer.py` + node tests |
+| viewer checks, `build_viewer.py --recheck` | 24 s (was 55 s) | booleans in-process with Manifold (Dec 21 later); plates read 6 s (was 18 s) |
+| package + viewer, every 3MF changed | 9 min 57 s | 44 Studio slices, 12 to 26 s each; this is the cost of any change that touches every file |
+| package + viewer, nothing changed | 2 min 52 s | every Studio slice `[cached]`: the 3MFs are now byte-identical run to run (uuid5, fixed zip dates) |
 `PACK_FRESH=1` ignores the section cache; the cache key includes the packer's own source, so a packer change repacks everything once.

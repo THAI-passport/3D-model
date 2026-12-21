@@ -15,7 +15,7 @@ usage: make_bambu_project.py out.3mf [--bed 330x320] [--settings project_setting
   negative y per row). Plate i (0-based) origin = (col*bed_w*1.2, -row*bed_h*1.2); its bed centre is origin + (bed_w/2, bed_h/2).
 * No thumbnails are embedded (Studio regenerates them). Tested by Bambu Studio 2.9 CLI log (plate count, origins); see docs.
 """
-import sys, os, json, math, uuid, zipfile
+import sys, os, json, math, uuid, zipfile, hashlib
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make3mf import load_objs, load
@@ -99,7 +99,9 @@ def build(stls, out, bw=330.0, bh=320.0, settings=None, names=None, profile=None
                            '<metadata name="BambuStudio:3mfVersion"> 1 </metadata><resources><object id="%d" type="model"><mesh><vertices>%s</vertices><triangles>%s</triangles></mesh></object></resources><build/></model>'
                            % (part_id, vs, ts))
             rels.append('<Relationship Target="/%s" Id="rel-%d" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>' % (path, obj_id))
-            u = str(uuid.uuid4())
+            # deterministic ids (Dec 21): the same parts give a byte-identical file, so tools/studio_slice.py's cache (keyed on the
+            # file hash) hits on a re-run; uuid4 and zip timestamps made every package run re-slice every 3MF (~25 s each)
+            u = str(uuid.uuid5(uuid.NAMESPACE_URL, "3dmodel/%s/%d/%s" % (os.path.basename(out), obj_id, hashlib.sha1(files[path].encode()).hexdigest())))
             main_objs.append('<object id="%d" p:uuid="%s" type="model"><components><component p:path="/%s" objectid="%d"/></components></object>' % (obj_id, u, path, part_id))
             dx = ox + bw / 2 - cx; dy = oy + bh / 2 - cy       # plate coords -> Studio world (plate grid, bed-centred)
             items.append('<item objectid="%d" p:uuid="%s" transform="%.9g %.9g 0 %.9g %.9g 0 0 0 1 %.6f %.6f %.6f" printable="1"/>'
@@ -115,7 +117,7 @@ def build(stls, out, bw=330.0, bh=320.0, settings=None, names=None, profile=None
         report.append((pname, len(bodies), lo[0], bw - hi[0], lo[1], bh - hi[1], top))
     model = ('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" %s><metadata name="Application">BambuStudio-02.00.00.00</metadata>'
              '<metadata name="Title">%s</metadata><resources>%s</resources><build p:uuid="%s">%s</build></model>'
-             % (NS_MODEL, esc(os.path.splitext(os.path.basename(out))[0]), "".join(main_objs), str(uuid.uuid4()), "".join(items)))
+             % (NS_MODEL, esc(os.path.splitext(os.path.basename(out))[0]), "".join(main_objs), str(uuid.uuid5(uuid.NAMESPACE_URL, "3dmodel/build/" + hashlib.sha1("".join(main_objs + items).encode()).hexdigest())), "".join(items)))
     cfg = '<?xml version="1.0" encoding="UTF-8"?>\n<config>%s%s<assemble>%s</assemble></config>' % ("".join(cfg_obj), "".join(cfg_plates), "".join(cfg_asm))
     ct = ('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
           '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
@@ -125,11 +127,12 @@ def build(stls, out, bw=330.0, bh=320.0, settings=None, names=None, profile=None
                 '<Relationship Id="rel-1" Target="/3D/3dmodel.model" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
     modrels = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s</Relationships>' % "".join(rels)
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('[Content_Types].xml', ct); z.writestr('_rels/.rels', rootrels)
-        z.writestr('3D/3dmodel.model', model); z.writestr('3D/_rels/3dmodel.model.rels', modrels)
-        for p, c in files.items(): z.writestr(p, c)
-        z.writestr('Metadata/model_settings.config', cfg)
-        z.writestr('Metadata/project_settings.config', open(settings).read())
+        put = lambda n, c: z.writestr(zipfile.ZipInfo(n, (1980, 1, 1, 0, 0, 0)), c, zipfile.ZIP_DEFLATED)   # fixed date: same bytes every run
+        put('[Content_Types].xml', ct); put('_rels/.rels', rootrels)
+        put('3D/3dmodel.model', model); put('3D/_rels/3dmodel.model.rels', modrels)
+        for p, c in files.items(): put(p, c)
+        put('Metadata/model_settings.config', cfg)
+        put('Metadata/project_settings.config', open(settings).read())
     if st.get('dropped'): print('  dropped %d degenerate triangle(s) (tools/check3mf.py checks the result)' % st['dropped'])
     return report
 

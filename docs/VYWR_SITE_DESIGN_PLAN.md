@@ -1,8 +1,8 @@
 # vywr.app: site design plan (Dec 21)
 
-Domain: **vywr.app** (owner, Dec 21). Recorded here, in `site/astro.config.mjs` (`site`), `site/wrangler.jsonc`, `AGENTS.md`,
-`docs/ASTRO_SITE.md`, `docs/VIEWER.md` and `tools/viewer/AGENTS.md`. Nothing is bought, registered or deployed from this repo: DNS,
-the Cloudflare account and the deploy are the owner's steps (`docs/ASTRO_SITE.md` section 6).
+Domain: **vywr.app**, bought by the owner on Dec 21 and held in his Cloudflare account. Recorded here, in `site/astro.config.mjs`
+(`site`), `site/wrangler.jsonc`, `AGENTS.md`, `docs/ASTRO_SITE.md`, `docs/VIEWER.md` and `tools/viewer/AGENTS.md`. Nothing is deployed
+yet; the deploy (`docs/ASTRO_SITE.md` section 6) is done only when the owner asks for it. Logo and tagline: `docs/BRAND.md`.
 
 This is the plan for what the site looks like and says. The build already exists (Astro 5 in `site/`, the viewer engine in
 `tools/viewer/`, `docs/VIEWER_SITE.md`); this page decides the design on top of it. Design rules that already bind every page:
@@ -20,7 +20,10 @@ The first row is the product. Every other page exists to send people there or to
 
 ## 2. Positioning
 - Name: **vywr** (say "viewer"). Lower case everywhere, including the wordmark; `.app` only in the address and the footer.
-- One line: **"Open a 3D build package and see every part, step and print plate, in your browser."**
+- Logo: an exploded box, the lid lifted off its body on dashed explosion lines, in the Blueprint line style; files and rules in `docs/BRAND.md`.
+- Tagline (Dec 21): **"See how it goes together before you print it."** It names the moment vywr is for (before the printer runs)
+  and what you get (how the parts fit), in eight plain words, with no product jargon. Was: "Open a 3D build package and see every part,
+  step and print plate, in your browser." That sentence is now the lead under the tagline, with the file types spelled out.
 - Proof line under it: "Nothing is uploaded. CAD only until someone records a print." The honesty badge is part of the brand, not a
   disclaimer: every number on the site says where it comes from.
 - What it is not: not a slicer, not a model marketplace, not a cloud service. Saying so on the page stops the wrong expectations.

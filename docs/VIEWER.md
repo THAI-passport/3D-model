@@ -371,7 +371,11 @@ Pure functions, no three.js, so they run in node and in the tests.
 | derived overlaps | a `DERIVED` part overlaps a neighbour by more than `max`, or its positive control is empty |
 | plates | an object leaves the bed (`BED` from the printer profile) or goes below it; the smallest edge margin per plate is reported and drawn amber below the printer's `MIN_MARGIN` |
 
-`--no-checks` skips the (slow) OpenSCAD intersection gates when you only edit step text.
+The intersections run in-process with the `manifold3d` Python package (the library behind OpenSCAD's `--backend=manifold`), about 15 ms
+a pair; each containment check also moves its biggest part 5 mm and must then fail (positive control). Without `manifold3d`, or if it
+refuses a mesh, that check falls back to an OpenSCAD intersection with a warning. Results are reused while nothing they depend on changed:
+the include/use/import closure of every design file, the check code, `CHECKS_VERSION`, the OpenSCAD and Manifold versions, and each part's
+mesh. `--recheck` forces a run (24 s for the Fresnel project); `--no-checks` skips them when you only edit step text.
 
 ---
 
