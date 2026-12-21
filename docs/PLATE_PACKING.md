@@ -19,11 +19,15 @@ AUTOPACK="print_a2l_brim|3|3|2|@BEZEL @STAND --brim=5"                # an item 
 python3 tools/test_pack_parts.py                                      # self-test with positive controls
 ```
 Options: `--tries N` packs N orderings (largest first, then random perturbations, seed 1) and keeps the fewest plates, then the largest
-minimum bed margin. `--groups` makes each group one unit: all of it lands on one plate or it goes to the next plate (a name that is not in
+minimum bed margin. It stops as soon as an ordering reaches the lower bound (total footprint area / usable bed area, and with
+`--max-hours` total hours / cap): no ordering can use fewer plates, and the tidy pass re-lays out each plate anyway (Dec 21: the
+a2l_redo2 sections packed 6 orderings x 60 s each for the same one-plate result; now 7-11 s, identical 3MF). `--groups` makes each group one unit: all of it lands on one plate or it goes to the next plate (a name that is not in
 the item list is ignored). `--brim B` adds B to the margin (the brim must stay on the bed) and raises the gap to B + 1 (each part's brim
 stays clear of its neighbours; two neighbouring brims may meet, Studio merges them). `--max-z` rejects parts taller than the printer.
 Silhouettes and rotated masks are cached on disk by STL hash in `$PACK_CACHE` (default `~/.cache/3dmodel-pack/`), so a rerun skips the
-rasterising. Each plate gets a name from its biggest parts ("2x stand upright, 2x stand skid +12 small"), written to `plates.txt` and
+rasterising. `pipeline.sh package` also keeps every packed section in `$PACK_CACHE/sections/<key>` (key: bed, margin, gap, step, options,
+part counts, the content of each part STL and of `pack_parts.py` + `stlcheck.py`), so an unchanged section is never packed twice, and packs the
+uncached sections of one AUTOPACK line in parallel processes (reports printed in section order). `PACK_FRESH=1` ignores the section cache. Each plate gets a name from its biggest parts ("2x stand upright, 2x stand skid +12 small"), written to `plates.txt` and
 used by `make_bambu_project.py --names` as the plate name in Studio, and a print-time and filament estimate per part (below).
 **Dec 17 (owner): least total time.** No `--max-hours`: each section goes on the fewest plates; then `--balance` lowers a cap step by
 step while the plate count stays the same, so the hours are even (same total); then `tidy` re-places each plate's parts largest first as
@@ -80,4 +84,5 @@ bed adhesion / warping of the half rings, any physical print. Grams are an estim
 - Greedy first-fit with restarts: better than one ordering, still not optimal. The time cap fills plates in order, so the last plate is often short (2.7 h).
 - One brim width for every part. A brim only on the big parts (what you want for the half rings) is set in Studio.
 - No headless slice: Bambu Studio's CLI crashed headless before, and downloading OrcaSlicer was not possible here, so the time/grams gate uses the model above, not a slice.
-- Full package run: ~8-10 min for 10 packages x 4 tries on a cold cache.
+- Full package run: ~8-10 min for 10 packages x 4 tries on a cold cache (Dec 17, before the thread pool, the early stop and the section
+  cache; current numbers in `docs/PIPELINE.md` "Stage times").

@@ -225,9 +225,12 @@ def main():
         detail = "node not found (tools/node.sh): the package was written but NOT validated"
         if node:
             r = subprocess.run([node, os.path.join(HERE, "buildpack", "validate.mjs"), dst], capture_output=True, text=True)
-            status = "VALID" if r.returncode == 0 else "INVALID"
-            detail = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()[:300]
-            if r.returncode:
+            # VALID needs exit 0 AND the validator's own "VALID <file>" line: an exit 0 with no output is how the validator failed
+            # silently before Dec 21 (its main-script check missed a symlinked temp dir), so silence counts as INVALID
+            said_valid = any(l.startswith("VALID ") for l in r.stdout.splitlines())
+            status = "VALID" if r.returncode == 0 and said_valid else "INVALID"
+            detail = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else (r.stderr.strip()[:300] or "validator printed nothing")
+            if status != "VALID":
                 print(r.stdout[-3000:])
         open(os.path.join(out, name + ".buildpack.status"), "w").write(f"{status}{' STALE' if stale else ''}\n{detail}\n")
         flag = "" if status == "VALID" else f"  <<< {status}"

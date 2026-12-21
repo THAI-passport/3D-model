@@ -4,7 +4,8 @@
 #   spec     check spec.md (the prompt + requirements) and the printer profile exist; print the brief
 #   build    export every part in every mode with OpenSCAD and validate the STLs (tools/build.sh)
 #   verify   run the project's own checks: verify/run_all.sh if present
-#   package  write the 3MF print files (build.conf AUTOPACK = nested multi-plate, PACKAGES = single parts) into exports/<mode>/, and beside
+#   package  write the 3MF print files (build.conf AUTOPACK = nested multi-plate, PACKAGES = single parts) into exports/<mode>/, check each
+#            written file (tools/check3mf.py: closed, oriented meshes, no collapsed triangles, part count and volume = the STLs), and beside
 #            each one an open build package <name>.buildpack.zip (docs/BUILDPACK_SPEC.md; tools/export_buildpack.py; BUILDPACK=0 skips it)
 #   viewer   opt-in: build the web viewer data (tools/build_viewer.py) from the packaged 3MFs + viewer/viewer.json, then run its node tests; docs/VIEWER.md
 #   (the spec stage also lints the .scad against build.conf: tools/scadlint.py)
@@ -22,6 +23,9 @@ if [ -n "${USE_PRINTER:-}" ]; then
   ppv="PRINT_PROFILE_${PRINTER}"; [ -z "${!ppv:-}" ] || PRINT_PROFILE="${!ppv}"   # per-printer/filament walls+infill (build.conf), e.g. PLA 25 % gyroid
 fi
 [ -n "${PRINTER:-}" ] && source "$HERE/../printers/$PRINTER.conf"
+# A 3MF that Bambu Studio saved (it has plate thumbnails, Metadata/plate_1.png; our writers never write them) is the owner's project:
+# the package stage never overwrites it (Dec 21: a full package run had replaced four of them). OVERWRITE_SAVED=1 to replace anyway.
+owner_saved() { [ -z "${OVERWRITE_SAVED:-}" ] && [ -f "$1" ] && python3 -c 'import sys,zipfile; sys.exit(0 if "Metadata/plate_1.png" in zipfile.ZipFile(sys.argv[1]).namelist() else 1)' "$1" 2>/dev/null; }
 for st in $STAGES; do
   echo "######## $st"
   case "$st" in
@@ -38,17 +42,22 @@ for st in $STAGES; do
       for m in ${PACK_MODES:-$MODES}; do
         OUT="$PROJ/exports/$m${OUTSUB:+/$OUTSUB}"; mkdir -p "$OUT"; bpnames=""
         for pk in $([ -n "${PACK_ONLY:-}" ] || echo ${PACKAGES:-}); do
-          name="${pk%%=*}"; IFS=',' read -r -a parts <<< "${pk#*=}"; bpnames+=" $name"
+          name="${pk%%=*}"; IFS=',' read -r -a parts <<< "${pk#*=}"
+          if owner_saved "$OUT/$name.3mf"; then echo "== $m/$name: kept, saved from Bambu Studio by the owner (OVERWRITE_SAVED=1 replaces it)"; continue; fi
+          bpnames+=" $name"
           files=(); for p in "${parts[@]}"; do files+=("$PROJ/exports/$m/$p.stl"); done
           if [ ${#files[@]} -eq 1 ]; then python3 "$HERE/make3mf.py" "${files[0]}" "$OUT/$name.3mf" ${BED/x/ } --center
           else python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} "${files[@]}"; fi
+          python3 "$HERE/check3mf.py" "$OUT/$name.3mf" --stl "${files[@]}"      # the written file, as a slicer reads it
         done
         # auto-packed multi-plate files (see build.conf AUTOPACK)
-        packcache="$(mktemp -d)"
+        secstore="${PACK_CACHE:-$HOME/.cache/3dmodel-pack}/sections"
+        packer_hash="$(cat "$HERE/pack_parts.py" "$HERE/stlcheck.py" | shasum | cut -c1-40)"
         extra_var="EXTRA_$m"; extra="${!extra_var:-}"
         while IFS='|' read -r name margin gap step items; do
           [ -n "$name" ] || continue
           [ -z "${PACK_ONLY:-}" ] || [[ " $PACK_ONLY " == *" $name "* ]] || continue
+          if owner_saved "$OUT/$name.3mf"; then echo "== $m/$name: kept, saved from Bambu Studio by the owner (OVERWRITE_SAVED=1 replaces it)"; continue; fi
           # @NAME -> $NAME_ITEMS from build.conf (@EXTRA -> EXTRA_<mode>).  ">>" starts a new section: each section is packed on
           # its own plates and the plates follow in that order (print the first section first; e.g. bezel >> stand >> cover).
           exp=""; lineopts=(); for tok in $items; do
@@ -57,31 +66,58 @@ for st in $STAGES; do
             elif [[ "$tok" == @* ]]; then gv="${tok#@}_ITEMS"; [ -n "${!gv+x}" ] || { echo "AUTOPACK $name: no $gv in build.conf"; exit 1; }; exp+=" ${!gv}"
             else exp+=" $tok"; fi
           done
-          tmp="$(mktemp -d)"; sec=0; plates=(); : > "$tmp/names.txt"
+          tmp="$(mktemp -d)"; sec=0; plates=(); : > "$tmp/names.txt"; pids=(); jobkeys=(); seckeys=()
           echo "== $m/$name"
+          # Sections are independent: every section that is not cached is packed in its own process, all at once; the reports are
+          # printed afterwards in section order.  Cache (Dec 21): a finished section is kept in $PACK_CACHE/sections/<key>, the key
+          # being the bed, margin, gap, step, options, part counts, the CONTENT of every part STL and of the packer itself, so an
+          # unchanged section is never packed twice (PACK_FRESH=1 ignores the cache).
           while IFS= read -r section; do
             [ -n "${section// /}" ] || continue
-            sec=$((sec + 1)); mkdir -p "$tmp/s$sec"
+            sec=$((sec + 1))
             # tokens --opt=value are pack_parts options (--brim=5 --tries=6); PACK_OPTS / PACK_GROUPS apply to every line;
             # the print-time model comes from the printer profile (PRINT_* / TIME_CALIB / PLATE_SETUP_H); PLATE_TARGET_H, if set, is a hard
             # per-plate cap; empty = fewest plates (least total time) with the hours evened out (pack_parts --balance)
-            args=(); opts=()
+            args=(); opts=(); hashes=""
             [ -n "${PRINT_LAYER:-}" ] && opts+=(--layer "$PRINT_LAYER" --line "${PRINT_LINE:-0.42}" --flow "${PRINT_FLOW:-8}" --calib "${TIME_CALIB:-1}")
             [ -n "${PLATE_SETUP_H:-}" ] && opts+=(--setup "$PLATE_SETUP_H")
             [ -n "${PLATE_TARGET_H:-}" ] && opts+=(--max-hours "$PLATE_TARGET_H")
             opts+=(${PACK_OPTS:-}); [ -n "${PACK_GROUPS:-}" ] && opts+=(--groups "$PACK_GROUPS")
             [ -n "${PRINT_PROFILE:-}" ] && opts+=(--profile "$PRINT_PROFILE")
             opts+=(${lineopts[@]+"${lineopts[@]}"})
-            for it in $section; do args+=("$PROJ/exports/$m/${it%%:*}.stl${it#"${it%%:*}"}"); done
-            [ $sec -gt 1 ] && echo "   -- then"
-            # the same section with the same options (e.g. bezel_only = the first section of print_a2l) is packed once per run
-            key="$(printf '%s\n' "$m" "$BED" "$margin" "$gap" "$step" "${opts[@]}" "${args[@]}" | shasum | cut -c1-16)"
-            if [ -d "$packcache/$key" ]; then cp "$packcache/$key"/* "$tmp/s$sec"/; echo "   (same section as an earlier package: reused)"; cat "$tmp/s$sec/plates.txt" | sed 's/^/   /'
-            else python3 "$HERE/pack_parts.py" --out "$tmp/s$sec" --bed "$BED" --max-z "${MAX_Z:-1000}" --margin "$margin" --gap "$gap" --step "$step" "${opts[@]}" "${args[@]}" \
-                   && mkdir -p "$packcache/$key" && cp "$tmp/s$sec"/* "$packcache/$key"/
-            fi
-            cat "$tmp/s$sec/plates.txt" >> "$tmp/names.txt"; plates+=("$tmp/s$sec"/plate_*.stl)
+            for it in $section; do
+              f="$PROJ/exports/$m/${it%%:*}.stl"; args+=("$f${it#"${it%%:*}"}")
+              [ -f "$f" ] || { echo "AUTOPACK $name: no $f (run the build stage)"; exit 1; }
+              hashes+=" $(basename "$f")${it#"${it%%:*}"}=$(shasum < "$f" | cut -c1-40)"
+            done
+            key="$(printf '%s\n' "$BED" "${MAX_Z:-1000}" "$margin" "$gap" "$step" "${opts[@]}" "$hashes" "$packer_hash" | shasum | cut -c1-20)"
+            seckeys+=("$key")
+            if [ -z "${PACK_FRESH:-}" ] && [ -f "$secstore/$key/done" ]; then continue; fi
+            [[ " ${jobkeys[*]:-} " == *" $key "* ]] && continue                     # the same section twice in this line: pack it once
+            mkdir -p "$tmp/job_$key"; jobkeys+=("$key")
+            python3 "$HERE/pack_parts.py" --out "$tmp/job_$key" --bed "$BED" --max-z "${MAX_Z:-1000}" --margin "$margin" --gap "$gap" --step "$step" \
+              "${opts[@]}" "${args[@]}" > "$tmp/job_$key/report.txt" 2>&1 &
+            pids+=($!)
           done <<< "${exp//>>/$'\n'}"
+          k=0; packfail=0
+          for pid in ${pids[@]+"${pids[@]}"}; do
+            jk="${jobkeys[$k]}"; k=$((k + 1))
+            if wait "$pid"; then
+              mkdir -p "$secstore"; rm -rf "$secstore/$jk.$$"; cp -R "$tmp/job_$jk" "$secstore/$jk.$$" && : > "$secstore/$jk.$$/done"
+              rm -rf "$secstore/$jk"; mv "$secstore/$jk.$$" "$secstore/$jk"
+            else packfail=1; cat "$tmp/job_$jk/report.txt"; fi
+          done
+          [ $packfail -eq 0 ] || { echo "AUTOPACK $name: the packer failed (above)"; exit 1; }
+          sec=0
+          for key in "${seckeys[@]}"; do
+            sec=$((sec + 1)); mkdir -p "$tmp/s$sec"; cp "$secstore/$key"/* "$tmp/s$sec"/
+            [ $sec -gt 1 ] && echo "   -- then"
+            if [[ " ${jobkeys[*]:-} " == *" $key "* ]] && [[ " ${reported:-} " != *" $key "* ]]; then     # packed in this run: its report
+              cat "$tmp/s$sec/report.txt"; reported+=" $key "
+            else echo "   (packed before with the same parts and options: cached in ${secstore/#$HOME/~}/$key)"; sed 's/^/   /' "$tmp/s$sec/plates.txt"; fi
+            cat "$tmp/s$sec/plates.txt" >> "$tmp/names.txt"; plates+=("$tmp/s$sec"/plate_*.stl)
+          done
+          reported=""
           python3 - "$OUT/$name.layout.png" "$tmp"/s*/layout.png <<'PY'
 import sys, cv2, numpy as np
 ims = [cv2.imread(p) for p in sys.argv[2:]]; w = max(i.shape[1] for i in ims)
@@ -89,6 +125,7 @@ cv2.imwrite(sys.argv[1], np.vstack([cv2.copyMakeBorder(i, 0, 6, 0, w - i.shape[1
 PY
           bpnames+=" $name"
           python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" --names "$tmp/names.txt" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} "${plates[@]}"
+          python3 "$HERE/check3mf.py" "$OUT/$name.3mf" --stl "${plates[@]}"
           awk -v n="$m/$name" -v soft="${PLATE_SOFT_H:-0}" -v cap="${PLATE_TARGET_H:-}" '{ if (match($0, /~[0-9.]+ h/)) { x = substr($0, RSTART + 1, RLENGTH - 3); h += x; k++; if (x > mx) mx = x; if (soft > 0 && x > soft) o++ } }
                END { printf "   %s: %d plates, ~%.1f h in all, longest %.1f h (calibrated model)%s%s\n", n, k, h, mx,
                      (cap != "" ? ", cap " cap " h" : ", no per-plate cap: fewest plates"), (o ? sprintf("; %d plate(s) over the %g h soft limit", o, soft) : "") }' "$tmp/names.txt"
@@ -101,7 +138,6 @@ PY
           [ -z "$sp" ] || echo "   spares included:${sp%;}"
           rm -rf "$tmp"
         done <<< "${AUTOPACK:-}"
-        rm -rf "$packcache"
         # one open build package per print file (only for the project's own printer: a USE_PRINTER run has no matching viewer data)
         if [ "${BUILDPACK:-1}" != 0 ] && [ -z "$OUTSUB" ] && [ -n "${bpnames// /}" ]; then
           python3 "$HERE/export_buildpack.py" "$PROJ" --mode "$m" --names "$bpnames"

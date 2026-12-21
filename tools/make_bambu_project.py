@@ -18,7 +18,7 @@ usage: make_bambu_project.py out.3mf [--bed 330x320] [--settings project_setting
 import sys, os, json, math, uuid, zipfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make3mf import load_objs
+from make3mf import load_objs, load
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NS_MODEL = 'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p"'
@@ -52,28 +52,46 @@ def body_names(stl, centres):
     pts = np.array([[float(r[1]), float(r[2])] for r in rows])
     return [rows[int(np.argmin(((pts - c) ** 2).sum(1)))][0] for c in centres]
 
+def plate_bodies(stl, st):
+    """bodies of one plate as [(vertices, triangles, part name, cos, sin, tx, ty, tz)]: plate point = R * vertex + t.
+    With plate_NN.place.json beside the STL (pack_parts.py), every part comes from its own STL with its float32 vertices
+    untouched and the packer's rotation + offset as the transform. The plate STL is float32 at plate coordinates, where slivers
+    finer than float32 collapse into doubled edges (complete.3mf, Dec 21), so it is never the source of the mesh then.
+    Without it (an STL laid out by OpenSCAD) the STL's own bodies are used, each translated to its XY centre."""
+    side = os.path.splitext(stl)[0] + '.place.json'
+    out = []
+    if os.path.exists(side):
+        for q in json.load(open(side))['parts']:
+            a = math.radians(q['ang']); c, s = math.cos(a), math.sin(a); px, py, pz = q['pivot']
+            for vv, tt in load_objs(os.path.join(os.path.dirname(stl), q['src']), st):
+                out.append((vv, tt, q['base'], c, s, q['t'][0] - (c * px - s * py), q['t'][1] - (s * px + c * py), -pz))
+        return out
+    bodies = load_objs(stl, st)
+    cents = [((vv[:, :2].min(0) + vv[:, :2].max(0)) / 2) for vv, _ in bodies]
+    for (vv, tt), base in zip(bodies, body_names(stl, cents)):
+        out.append((vv, tt, base, 1.0, 0.0, 0.0, 0.0, 0.0))
+    return out
+
 def build(stls, out, bw=330.0, bh=320.0, settings=None, names=None, profile=None):
     prof = parse_profile(profile)
     settings = settings or os.path.join(HERE, 'bambu_templates', 'project_settings_a2l.json')
-    n = len(stls); nid = 0
+    n = len(stls); nid = 0; st = {}
     main_objs, items, files, rels, cfg_obj, cfg_plates, cfg_asm, report = [], [], {}, [], [], [], [], []
     for pi, stl in enumerate(stls):
-        bodies = load_objs(stl)
-        allv = np.concatenate([b[0] for b in bodies])
-        cx = (allv[:, 0].min() + allv[:, 0].max()) / 2; cy = (allv[:, 1].min() + allv[:, 1].max()) / 2
-        zmin = allv[:, 2].min()
+        bodies = plate_bodies(stl, st)                      # [(local vertices, triangles, part name, cos, sin, tx, ty, tz)]
+        pv = load(stl).reshape(-1, 3)                       # the plate STL: only its bounding box is used here
+        cx = (pv[:, 0].min() + pv[:, 0].max()) / 2; cy = (pv[:, 1].min() + pv[:, 1].max()) / 2
+        zmin = pv[:, 2].min()
         ox, oy = plate_origin(pi, n, bw, bh)
         pname = names[pi] if names else os.path.splitext(os.path.basename(stl))[0]
         inst, lo, hi = [], np.array([1e9, 1e9]), np.array([-1e9, -1e9])
-        cents = [((vv[:, :2].min(0) + vv[:, :2].max(0)) / 2) for vv, _ in bodies]
-        bnames = body_names(stl, cents)
-        for bi, (vv, tt) in enumerate(bodies, 1):
-            bcx = (vv[:, 0].min() + vv[:, 0].max()) / 2; bcy = (vv[:, 1].min() + vv[:, 1].max()) / 2
-            local = vv - np.array([bcx, bcy, zmin])          # body-local mesh: XY-centred, z from 0
+        top = -1e9
+        for bi, (vv, tt, base, c, sn, tx, ty, tz) in enumerate(bodies, 1):
+            wv = np.column_stack([c * vv[:, 0] - sn * vv[:, 1] + tx, sn * vv[:, 0] + c * vv[:, 1] + ty, vv[:, 2] + tz])  # plate coords
+            top = max(top, wv[:, 2].max() - zmin)
             part_id = nid + 1; obj_id = nid + 2; nid += 2
-            base = bnames[bi - 1]
             bname = ("%s %d" % (base, bi)) if base else "%s_%02d" % (pname, bi)
-            vs = "".join('<vertex x="%.5f" y="%.5f" z="%.5f"/>' % tuple(p) for p in local)
+            vs = "".join('<vertex x="%.9g" y="%.9g" z="%.9g"/>' % tuple(p) for p in vv)   # the part's STL floats, untouched
             ts = "".join('<triangle v1="%d" v2="%d" v3="%d"/>' % tuple(t) for t in tt)
             path = '3D/Objects/object-%d.model' % obj_id
             files[path] = ('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06" '
@@ -83,18 +101,18 @@ def build(stls, out, bw=330.0, bh=320.0, settings=None, names=None, profile=None
             rels.append('<Relationship Target="/%s" Id="rel-%d" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>' % (path, obj_id))
             u = str(uuid.uuid4())
             main_objs.append('<object id="%d" p:uuid="%s" type="model"><components><component p:path="/%s" objectid="%d"/></components></object>' % (obj_id, u, path, part_id))
-            wx = ox + bw / 2 + (bcx - cx); wy = oy + bh / 2 + (bcy - cy)
-            items.append('<item objectid="%d" p:uuid="%s" transform="1 0 0 0 1 0 0 0 1 %.4f %.4f 0" printable="1"/>' % (obj_id, u + "2", wx, wy))
+            dx = ox + bw / 2 - cx; dy = oy + bh / 2 - cy       # plate coords -> Studio world (plate grid, bed-centred)
+            items.append('<item objectid="%d" p:uuid="%s" transform="%.9g %.9g 0 %.9g %.9g 0 0 0 1 %.6f %.6f %.6f" printable="1"/>'
+                         % (obj_id, u + "2", c, sn, -sn, c, tx + dx, ty + dy, tz - zmin))
             cfg_obj.append('<object id="%d"><metadata key="name" value="%s"/><metadata key="extruder" value="1"/>%s'
                            '<part id="%d" subtype="normal_part"><metadata key="name" value="%s"/><metadata key="extruder" value="1"/>'
                            '<mesh_stat edges_fixed="0" degenerate_facets="0" facets_removed="0" facets_reversed="0" backwards_edges="0"/></part></object>'
                            % (obj_id, esc(bname), object_settings(base, prof) if base else '', part_id, esc(bname)))
             inst.append('<model_instance><metadata key="object_id" value="%d"/><metadata key="instance_id" value="0"/></model_instance>' % obj_id)
             cfg_asm.append('<assemble_item object_id="%d" instance_id="0" offset="0 0 0"/>' % obj_id)
-            ext = (vv[:, :2].max(0) - vv[:, :2].min(0)) / 2
-            lo = np.minimum(lo, [wx - ox - ext[0], wy - oy - ext[1]]); hi = np.maximum(hi, [wx - ox + ext[0], wy - oy + ext[1]])
+            lo = np.minimum(lo, wv[:, :2].min(0) + [dx - ox, dy - oy]); hi = np.maximum(hi, wv[:, :2].max(0) + [dx - ox, dy - oy])
         cfg_plates.append('<plate><metadata key="plater_id" value="%d"/><metadata key="plater_name" value="%s"/>%s<metadata key="filament_maps" value="1"/></plate>' % (pi + 1, esc(pname), "".join(inst)))
-        report.append((pname, len(bodies), lo[0], bw - hi[0], lo[1], bh - hi[1], allv[:, 2].max() - zmin))
+        report.append((pname, len(bodies), lo[0], bw - hi[0], lo[1], bh - hi[1], top))
     model = ('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" %s><metadata name="Application">BambuStudio-02.00.00.00</metadata>'
              '<metadata name="Title">%s</metadata><resources>%s</resources><build p:uuid="%s">%s</build></model>'
              % (NS_MODEL, esc(os.path.splitext(os.path.basename(out))[0]), "".join(main_objs), str(uuid.uuid4()), "".join(items)))
@@ -112,6 +130,7 @@ def build(stls, out, bw=330.0, bh=320.0, settings=None, names=None, profile=None
         for p, c in files.items(): z.writestr(p, c)
         z.writestr('Metadata/model_settings.config', cfg)
         z.writestr('Metadata/project_settings.config', open(settings).read())
+    if st.get('dropped'): print('  dropped %d degenerate triangle(s) (tools/check3mf.py checks the result)' % st['dropped'])
     return report
 
 if __name__ == '__main__':

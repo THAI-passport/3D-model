@@ -1,9 +1,16 @@
 // cli.mjs - the command line of validate.mjs (node only).   node tools/buildpack/validate.mjs <package.zip> [--json]
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { inflateRaw } from './inflate-node.mjs';
 import { newBudget } from './limits.mjs';
 import { openZip, readEntry } from './zip.mjs';
 import { validatePackage, fingerprint } from './validate.mjs';
+
+/** true when moduleUrl is the script node was started with; real paths, so a symlinked directory (macOS /var -> /private/var) matches */
+export function isMain(moduleUrl, argv1) {
+  const real = (p) => { try { return realpathSync(p); } catch { return p; } };
+  return real(fileURLToPath(moduleUrl)) === real(argv1);
+}
 
 export async function main([file, flag]) {
   if (!file) { console.error('usage: node validate.mjs <package.zip> [--json]'); process.exit(2); }

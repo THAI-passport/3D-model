@@ -168,4 +168,35 @@ Viewer-specific rules are in `tools/viewer/AGENTS.md` section 3 ("Lessons from t
   full-plate `matchTemplate` calls, 90 % of the run. The angles of one placement now run on a thread pool (OpenCV releases the GIL) and the
   plate image is converted once per placement: 137 s -> 25 s on plate 1, identical layout. For a plate of parts that sit square to the bed
   use `rot_step` 90 in AUTOPACK (a 1 degree step only helps nested arcs).
-
+- **Gate the written file (Dec 21).** `tools/check3mf.py` reads every mesh object of a finished 3MF (both writers' layouts) and fails on a
+  triangle that names a vertex twice, a directed edge used twice or with no opposite, negative signed volume, and (`--stl`) a part count or
+  total volume that differs from the STLs. The package stage runs it on every 3MF; `tools/test_check3mf.py` (selftest 4c) proves it fails on
+  a doubled triangle, a collapsed sliver, a flipped face, a missing face, all faces reversed and a dropped part. On the existing files it
+  fails 19 of the Fresnel 3MFs written before commit 66e4d14 and passes `a2l_redo2.3mf`: the same split Studio showed. A flipped whole mesh
+  keeps every edge paired, so only the volume sign catches it. The writers log how many triangles the weld dropped instead of refusing.
+- **Measure what the packer is for before making it faster.** The 6 orderings x 360 angles decide only which parts share a plate: the tidy
+  pass re-lays out every plate from scratch. Both a2l_redo2 sections fit one plate with ordering #1, so the other 5 orderings (50 s of 60 s
+  per section) bought nothing. Stopping at the plate-count lower bound took the package from 107 s to 24 s with a byte-identical 3MF
+  (UUIDs aside). Running the two sections in parallel processes gained almost nothing (each already fills the cores with its thread pool);
+  the persistent section cache makes an unchanged rerun 7.5 s. Compare layouts by hashing the 3MF parts with `p:uuid` stripped.
+- **A validator that exits 0 without printing is not a pass.** `tools/buildpack/validate.mjs` decided "am I the main script" by comparing
+  `import.meta.url` with `argv[1]`; on macOS `$TMPDIR` is `/var/...`, a symlink to `/private/var/...`, and node reports the real path, so the
+  CLI never ran and every package "validated", corrupted or not (selftest check 8). It now compares real paths (`cli.mjs isMain`), and
+  `export_buildpack.py` and the selftest also require the validator's own `VALID <file>` line.
+- **The first fix for the non-manifold edge was luck, not a fix (Dec 21, same day).** Dropping collapsed triangles after the 1e-4 mm weld
+  made `a2l_redo2.3mf` pass, but `complete.3mf`, packed from the same `pivot_puck.stl`, still had 16-20 doubled edges per puck. Two causes:
+  (1) welding to a tolerance joins distinct vertices of slivers finer than it and can leave doubled edges, not just collapsed triangles;
+  (2) the packer wrote each plate as a float32 STL at plate coordinates (up to ~165 mm from the centre) and the 3MF was rebuilt from that
+  file, so whether a sliver survived depended on where the packer happened to put the part. Fixes: `pack_parts.py` writes
+  `plate_NN.place.json` (part, rotation, offset) and a copy of each part's STL; `make_bambu_project.py` writes every part from its own STL
+  and puts the placement in the 3MF item transform, the way Studio stores a rotated part; vertices are welded at float32 in the part's
+  own coordinates (what Studio stores) and only triangles that collapse there are dropped (lens_cover: 40, from OpenSCAD's double-precision
+  ASCII STL). Checks added so it cannot slip by again: `check3mf.py` re-runs every test after welding by float32 position (as Studio's
+  repair matches edges), `stlcheck.py` fails an STL that is not a 2-manifold at float32 (the old watertight test only compared edge counts
+  and passed two cubes sharing an edge), and `test_check3mf.py` packs a bar with a 2e-6 mm sliver and must keep it. Lesson: when a fix
+  makes one file pass, run the new gate on **every** file the pipeline writes before calling it fixed, and never rebuild topology from
+  coordinates that were rounded on the way.
+- **A full package run overwrote the owner's four Studio-saved projects** (`a2l_bezel`, `a2l_kit_first`, `print_a2l`, `print_a2l_next`,
+  commit 9686562) with fresh packs; caught by comparing part counts against HEAD before committing, and restored. The package stage now
+  keeps any 3MF that carries Studio's plate thumbnails (`Metadata/plate_1.png`, which our writers never write) and says so;
+  `OVERWRITE_SAVED=1` replaces it. Before committing regenerated exports, diff part counts and placements against HEAD.

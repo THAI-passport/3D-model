@@ -2,7 +2,9 @@
 """Validate printable STLs: watertight, volume, size, bed fit, edge margin, overhang/bridge report.
 usage: stlcheck.py [--bed WxH] [--max-z Z] [--margin M] [--big F] [--big-ok "name ..."] [--time "layer line flow calib"]
                    [--profile "name:walls:tb:infill% ..."] file.stl ...
-Exit 1 on an open mesh, a part larger than the bed or taller than MAX_Z.  Margins below M only warn.
+Exit 1 on an open mesh, a mesh that is not a closed oriented 2-manifold once welded at float32 as Studio stores it (NOT MANIFOLD:
+a doubled edge or a flipped face; triangles that collapse at float32 are dropped first, as the 3MF writers drop them, and noted;
+the open-edge count welds at 1e-4 mm and only compares counts, so it missed the doubled edges Studio flagged on pivot_puck, Dec 21), a part larger than the bed or taller than MAX_Z.  Margins below M only warn.
 Margin assumes the slicer centres the part's bounding box on the bed.
 --big F warns when one part's footprint (bounding box) covers more than F of the bed area: a part sized to fill the bed takes a plate
        (or two) by itself and leaves the rest of the plate empty.  Split it into modules that nest on one plate (AGENTS.md design
@@ -35,7 +37,14 @@ def info(p):
     above=v[:,:,2].min(1)>lo[2]+0.05
     ovh=ar[above&(nz<-0.7072)&(nz>-0.999)].sum(); brg=ar[above&(nz<=-0.999)].sum()
     return dict(tris=len(v),vol=round(vol,1),bbox=(lo.round(2).tolist(),hi.round(2).tolist()),size=(hi-lo).round(2).tolist(),
-                open_edges=bad,ovh=round(float(ovh)),brg=round(float(brg)))
+                open_edges=bad,ovh=round(float(ovh)),brg=round(float(brg)),manifold=strict(v))
+def strict(v):
+    """(reasons the mesh is not a closed oriented 2-manifold once welded at float32 the way Studio stores it, with the triangles that
+    collapse there dropped as tools/make3mf.py drops them; number of such collapsed triangles)"""
+    import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from check3mf import mesh_checks
+    u,inv=np.unique(v.reshape(-1,3).astype(np.float32),axis=0,return_inverse=True); f=inv.reshape(-1,3)
+    rep=(f[:,0]==f[:,1])|(f[:,1]==f[:,2])|(f[:,0]==f[:,2])
+    return mesh_checks(u.astype(float),f[~rep])[0],int(rep.sum())
 if __name__=='__main__':
     args=sys.argv[1:]; bed=None; maxz=None; mm=0.0; rc=0; tm=None; prof=''; big=None; bigok=set(); nbig=0
     while args and args[0].startswith('--'):
@@ -56,6 +65,8 @@ if __name__=='__main__':
     for p in args:
         i=info(p); sz=i['size']; flag=[]; marg=''
         if i['open_edges']: flag.append('NOT WATERTIGHT'); rc=1
+        if i['manifold'][0] and not i['open_edges']: flag.append('NOT MANIFOLD at float32 (%s)'%'; '.join(i['manifold'][0])); rc=1
+        elif i['manifold'][1]: flag.append('note: %d sub-float32 sliver triangle(s), dropped by the 3MF writers'%i['manifold'][1])
         if bed:
             m=min((bed[0]-sz[0])/2,(bed[1]-sz[1])/2); marg=' margin=%5.1f'%m
             if m<0: flag.append('EXCEEDS BED'); rc=1

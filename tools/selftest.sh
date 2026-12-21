@@ -4,7 +4,8 @@
 # 1) a fresh project from templates/new-project runs the WHOLE pipeline (lint, build + support scan, package) in a temp copy
 # 2) POSITIVE CONTROL: scadlint must reject a build.conf part that has no render_part branch
 # 3) POSITIVE CONTROL: the build gate must fail a part that needs supports (a floating slab added to the template)
-# 4) support-scan self-test (tools/test_overhang_scan.py, incl. the strict lip tier) and plate-packer self-test (tools/test_pack_parts.py)
+# 4) support-scan self-test (tools/test_overhang_scan.py, incl. the strict lip tier), plate-packer self-test (tools/test_pack_parts.py),
+#    3MF mesh gate self-test with positive controls (tools/test_check3mf.py) and the gate running in the package stage
 # 5) printer swap: USE_PRINTER=bambu_p2s writes to exports/<mode>/p2s/ with a 256 x 256 printable_area in the 3MF; with USE_PRINTER
 #    unset the default paths are written and p2s/ is left alone; POSITIVE CONTROL: a part wider than the P2S bed stops the packer
 #    with a clear "does not fit" message
@@ -39,6 +40,8 @@ else grep -q "part_a needs supports" "$T/run2.log" && say "3) control: build gat
 
 python3 -I "$HERE/test_overhang_scan.py" > "$T/ovh.log" 2>&1 && say "4a) support-scan self-test" ok || { say "4a) support-scan self-test" FAIL; cat "$T/ovh.log"; fail=1; }
 python3 -I "$HERE/test_pack_parts.py" > "$T/pack.log" 2>&1 && say "4b) plate-packer self-test" ok || { say "4b) plate-packer self-test" FAIL; cat "$T/pack.log"; fail=1; }
+python3 -I "$HERE/test_check3mf.py" > "$T/c3.log" 2>&1 && say "4c) 3MF mesh gate self-test (controls fail)" ok || { say "4c) 3MF mesh gate self-test (controls fail)" FAIL; cat "$T/c3.log"; fail=1; }
+grep -q "^3MF ok print.3mf" "$T/run1.log" && say "4d) package stage runs the 3MF gate" ok || { say "4d) package stage runs the 3MF gate" FAIL; fail=1; }
 
 # 5) printer swap (Dec 20).  The template has two small parts; an AUTOPACK line is added so both package paths run.
 printf '\nAUTOPACK="nest|3.5|3|2|part_a part_b"\n' >> "$P/build.conf"
@@ -92,6 +95,8 @@ PY
   BUILDPACK_NO_NODE=1 python3 "$T/tools/export_buildpack.py" "$P" --mode default --names print --out "$T/nonode" > /dev/null 2>&1; r3=$?
   printf 'BUILDPACK_RELEASE="print"\n' >> "$P/build.conf"
   BUILDPACK_NO_NODE=1 python3 "$T/tools/export_buildpack.py" "$P" --mode default --names print --out "$T/nonode" > /dev/null 2>&1; r4=$?
+  v2=$("$NODE_BIN" "$T/tools/buildpack/validate.mjs" "$T/corrupt.zip" 2>&1)   # the control must fail for the right reason, not by silence
+  echo "$v1" | grep -q '^VALID ' || r1=9; echo "$v2" | grep -qE '^ERROR (ZIP_CRC|ZIP_DEFLATE|PKG_HASH) model.json' || r2=0
   if [ $r1 -eq 0 ] && grep -q '^VALID' "$P/exports/default/print.buildpack.status" && [ $r2 -ne 0 ] && [ $r3 -eq 0 ] \
      && grep -q '^UNVALIDATED' "$T/nonode/print.buildpack.status" && [ $r4 -ne 0 ]; then say "8) build package: validates, controls fail" ok
   else say "8) build package: validates, controls fail" "FAIL (valid=$r1 corrupt=$r2 nonode=$r3 release=$r4)"; echo "$v1" | tail -5; fail=1; fi

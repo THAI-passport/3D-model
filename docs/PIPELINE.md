@@ -5,8 +5,8 @@
 | 1 | Spec | prompt → `spec.md` | `tools/new_project.sh <name> "<prompt>" <printer>`; `pipeline.sh <p> spec` runs `scadlint.py` | every requirement checkable; unknowns listed as open questions or recorded defaults; scadlint ok (every `PARTS` name has a `render_part` branch, mode variable exists, no absolute paths, includes resolve) |
 | 2 | Design | spec → `src/<name>.scad` | OpenSCAD + `lib/printlib.scad`, rules in `AGENTS.md` and `docs/DESIGN_RULES_A2L.md` | all dimensions are parameters; `assert()`s for hard requirements; every part in print orientation, no supports |
 | 3 | Mesh | SCAD → `exports/<mode>/*.stl` | `tools/pipeline.sh <p> build` (`build.sh` + `scad.sh`) | compiles in every mode |
-| 4 | Validate | STL → report | `stlcheck.py` + `overhang_scan.py` (in build) + `verify/run_all.sh` (`pipeline.sh <p> verify`) | watertight, fits bed and height of `printers/<id>.conf`; **support scan: no island, no cantilever > 2 mm** (else listed in `SUPPORT_EXCEPTIONS`); interference = 0 with a positive control; project checks (motion sweeps, stability, strength hand-calcs) PASS |
-| 5 | Package | STL → `exports/<mode>/*.3mf` | `pipeline.sh <p> package` (`make3mf.py`, `make_bambu_project.py`) | `AUTOPACK` entries = many parts nested per plate (`pack_parts.py`) into one multi-plate Bambu Studio project, every plate ≤ `PLATE_TARGET_H` (calibrated model hours); `PACKAGES` entries = single/hand-listed parts. Beside every print file: `<name>.buildpack.zip`, an open build package (plates + parts + assembly + claims, `docs/BUILDPACK_SPEC.md`), validated, git-ignored unless listed in `BUILDPACK_RELEASE` |
+| 4 | Validate | STL → report | `stlcheck.py` + `overhang_scan.py` (in build) + `verify/run_all.sh` (`pipeline.sh <p> verify`) | watertight and a closed 2-manifold at float32 (`stlcheck.py`), fits bed and height of `printers/<id>.conf`; **support scan: no island, no cantilever > 2 mm** (else listed in `SUPPORT_EXCEPTIONS`); interference = 0 with a positive control; project checks (motion sweeps, stability, strength hand-calcs) PASS |
+| 5 | Package | STL → `exports/<mode>/*.3mf` | `pipeline.sh <p> package` (`make3mf.py`, `make_bambu_project.py`) | `AUTOPACK` entries = many parts nested per plate (`pack_parts.py`) into one multi-plate Bambu Studio project, every plate ≤ `PLATE_TARGET_H` (calibrated model hours); `PACKAGES` entries = single/hand-listed parts. Every written 3MF passes `tools/check3mf.py` (each mesh a closed oriented 2-manifold, also after a float32 position weld as Studio stores it; part count and volume = the STLs). Packed parts are written from their own STL, placed by the 3MF transform from `plate_NN.place.json`; packed sections are cached in `~/.cache/3dmodel-pack/sections` (`PACK_FRESH=1` repacks). A 3MF saved from Bambu Studio (it has `Metadata/plate_1.png`) is the owner's project and is kept, not rewritten (`OVERWRITE_SAVED=1` to replace it). Beside every print file: `<name>.buildpack.zip`, an open build package (plates + parts + assembly + claims, `docs/BUILDPACK_SPEC.md`), validated, git-ignored unless listed in `BUILDPACK_RELEASE` |
 
 Then slice (Bambu Studio), print, and write what was and wasn't verified in the project's `docs/`. After slicing, add the Studio times
 to `verify/studio_slices.txt` (one `settings:` line per slice, with `printer=<id>`) and run `tools/time_calib.py` on it: it fits each printer's
@@ -55,3 +55,14 @@ Put the STL in `exports/<mode>/`, list it in `PACKAGES` or an `AUTOPACK` group (
 OpenSCAD snapshot with Manifold is fastest (`brew install --cask openscad@snapshot`); `scad.sh` adds `--backend=manifold`
 only when the binary supports it, so plain OpenSCAD 2021 (CGAL) also works, just slower. Python 3 with numpy;
 `trimesh` + `manifold3d` for mesh boolean checks (`verify/stand_check.py`); opencv + matplotlib for the plate packer.
+
+## Stage times (Dec 21, MacBook, Fresnel project, every mode and package)
+| stage | time | note |
+|---|---|---|
+| spec | 0.1 s | `scadlint.py` |
+| build | 42 s | every part x every mode, then `stlcheck.py` and the support scan |
+| verify | 120 s | interference renders; most of it OpenSCAD |
+| package, cold | 116 s | 25 3MFs (4 owner-saved ones kept); each packed section is cached afterwards |
+| package, `a2l_redo2` alone | 24 s cold, 7.5 s cached | was 107 s before the lower-bound early stop, about 7 min before the threaded packer |
+| viewer | 65 s | `build_viewer.py` + node tests |
+`PACK_FRESH=1` ignores the section cache; the cache key includes the packer's own source, so a packer change repacks everything once.

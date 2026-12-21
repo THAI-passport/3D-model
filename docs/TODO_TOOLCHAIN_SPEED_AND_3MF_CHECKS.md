@@ -1,5 +1,24 @@
 # TODO (owner, Dec 21): make packaging fast and make the 3MF gates check what Studio checks (Opus)
 
+> **Status, Dec 21 (Opus): done except the items marked "open" below.**
+> - 1: `tools/check3mf.py` runs on every 3MF the package stage writes (`--stl` compares part count and volume with the STLs it came from);
+>   `tools/test_check3mf.py` = 13 cases, 11 of them positive controls (selftest 4c), and selftest 4d checks the package stage ran it. Decision:
+>   the writers **log** the triangles the weld dropped ("dropped 54 degenerate triangle(s)" on a2l_redo2) and the gate checks the result,
+>   rather than refusing to write. On the existing files the gate fails 19 Fresnel 3MFs written before 66e4d14 and passes `a2l_redo2.3mf`.
+> - 2: early stop at the plate-count lower bound: a2l_redo2 package **107 s -> 24 s** cold, **7.5 s** with the new persistent section cache,
+>   byte-identical 3MF (zip parts hashed with `p:uuid` stripped). Sections of a line are packed in parallel processes (little gain: each
+>   packer already fills the cores). Open: per-section `rot_step`, symmetric-angle skip, coarse-to-fine (not needed for the target; they
+>   would change layouts), a progress line per placement.
+> - 1b (Dec 21, later): the timing run showed `complete.3mf` still failed the gate (pivot pucks: 16-20 doubled edges each) because the 3MF
+>   was rebuilt from the float32 plate STL; fixed properly: parts are written from their own STL with the placement as the 3MF transform
+>   (`plate_NN.place.json`), weld at float32 in part coordinates, `check3mf.py` also checks after a float32 position weld, `stlcheck.py`
+>   fails a non-manifold STL in the build stage, controls in `test_check3mf.py` (17 cases). Every 3MF of the package stage passes. See LEARNED.md.
+>   Not verified: opening the new files in Bambu Studio (rotation now sits in the item transform; the CLI segfaults headless here).
+> - 3: stage times in `docs/PIPELINE.md` "Stage times".
+> - 4: check 8 fixed: `validate.mjs` compared `import.meta.url` with `argv[1]`, which differ under macOS's `/var` -> `/private/var`
+>   symlink, so the CLI never ran and exited 0 silently; it now compares real paths, and `export_buildpack.py` + the selftest require
+>   the validator's own `VALID` line. Open: the older 3MFs keep the defect until the owner wants one reprinted.
+
 Written by Claude (Sonnet) after the owner asked why packaging takes so long and after Studio flagged "1 non-manifold edge, reversed faces"
 on `pivot_puck` and the lens springs of a file that had passed every gate. Opus may push back on any point.
 

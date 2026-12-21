@@ -7,13 +7,15 @@ usage: pack_parts.py --out DIR [--bed 330x320] [--margin 5] [--gap 3] [--step 10
                     [--profile "name:walls:top_bottom:infill% ..."] part.stl[:count] ...
 
 Writes DIR/plate_01.stl, plate_02.stl, ... (each = the parts arranged on that plate, centred on the origin so that
-tools/make_bambu_project.py can centre it on a bed), DIR/plates.txt (one plate name per line), DIR/layout.png
+tools/make_bambu_project.py can centre it on a bed), DIR/plate_NN.place.json + DIR/part_<sha1>.stl (each part's own mesh and its
+rotation + offset: the 3MF is written from these, the plate STL is a float32 preview), DIR/plates.txt (one plate name per line), DIR/layout.png
 (top view of every plate) and prints a report.
   margin  minimum distance part <-> bed edge (mm)           gap  minimum distance part <-> part (mm)
   step    rotation search step in degrees (smaller = tighter nesting, slower)
   brim    brim width you will use in the slicer: margin += brim (the brim must stay on the bed), gap >= brim + 1
           (each part keeps its own brim clear of its neighbours; two neighbouring brims may meet, Studio merges them and they snap apart)
-  tries   number of part orderings tried (1 = largest first only); keeps fewest plates, then largest min margin
+  tries   number of part orderings tried (1 = largest first only); keeps fewest plates, then largest min margin; stops early
+          once an ordering reaches the lower bound (footprint area / usable bed, hours / --max-hours)
   groups  parts (STL base names) that must land on the same plate, e.g. "stand_knob,tilt_trunnion;rail_wedge,focal_target_collar"
   max-hours  estimated print time per plate (volumetric model, see estimate()); profile = per-part walls/top-bottom/infill
              leave it out to minimise TOTAL hours: every plate costs --setup hours (heat-up, levelling, purge), so fewest plates wins
@@ -28,7 +30,7 @@ collision-free position is found with an FFT cross-correlation and the one huggi
 (so small parts end up inside the concavity of rings / holes of frames).  Silhouettes are inflated by gap/2 so the
 result is conservative; a final exact re-check rasterises the placed meshes at 0.5 mm and fails on any overlap.
 """
-import sys, os, math, struct, hashlib, pickle, random
+import sys, os, math, struct, hashlib, pickle, random, json, shutil
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stlcheck import load
@@ -49,6 +51,7 @@ PLATE_SETUP_H = 0.25                # heat-up, levelling, purge per plate
 TIME_CALIB = 1.0                    # --calib: measured slicer hours / model hours (tools/time_calib.py); reported hours and --max-hours use it
 MAX_H = None                        # --max-hours: open a new plate rather than exceed this estimate
 BALANCE = True                      # --balance: keep the fewest plates (under --max-hours if given) but even out their hours (same total)
+STOPPED = [None]                    # (orderings tried, lower bound) when the search stopped early at the plate-count lower bound
 TIDY = True                         # --tidy: compact, centred, square-angled final layout per plate (see tidy())
 
 def estimate(tris, volume, height, base):
@@ -83,7 +86,7 @@ def raster(tris_xy, w, h, res):
 
 class Part:
     def __init__(self, path, idx):
-        self.base = os.path.splitext(os.path.basename(path))[0]
+        self.base = os.path.splitext(os.path.basename(path))[0]; self.path = path
         self.name = self.base + ('#%d' % idx if idx else '')
         raw = open(path, 'rb').read(); self.key = hashlib.sha1(raw).hexdigest()
         self.tris = load(path).astype(np.float64)                      # (n,3,3)
@@ -92,7 +95,7 @@ class Part:
         xy = self.tris[:, :, :2].reshape(-1, 2)
         self.pivot = (xy.min(0) + xy.max(0)) / 2
         self.tris[:, :, :2] -= self.pivot
-        self.tris[:, :, 2] -= self.tris[:, :, 2].min()
+        self.zmin = float(self.tris[:, :, 2].min()); self.tris[:, :, 2] -= self.zmin
         self.height = self.tris[:, :, 2].max()
         lo, hi = self.tris[:, :, :2].reshape(-1, 2).min(0), self.tris[:, :, :2].reshape(-1, 2).max(0)
         self.size = hi - lo
@@ -295,6 +298,13 @@ def pack(paths, bw, bh, margin, gap, step, maxz, tries=1, groups=(), seed=1):
         else: units.append([q])
     for g in grouped.values(): units.append(sorted(g, key=lambda q: -q.area))
     area = lambda u: sum(q.area for q in u)
+    # the fewest plates any ordering could reach: footprint area over the usable bed (and, with --max-hours, hours over the cap).
+    # An ordering that reaches it cannot be beaten on plate count, and the tidy pass re-lays out every plate, so the remaining
+    # orderings (which could only win on the packed min margin) are skipped: a2l_redo2 packed 6 orderings x 60 s per section for
+    # the same 1-plate result (Dec 21)
+    usable = max(1.0, (bw - 2 * margin) * (bh - 2 * margin))
+    n_lb = max(1, math.ceil(sum(q.area for q in parts) / usable - 1e-9))
+    if MAX_H: n_lb = max(n_lb, math.ceil(sum(q.hours for q in parts) / max(1e-9, MAX_H - PLATE_SETUP_H) - 1e-9))
     def search(n_target=None):
         rng = random.Random(seed); best = None
         for t in range(max(1, tries)):
@@ -308,6 +318,8 @@ def pack(paths, bw, bh, margin, gap, step, maxz, tries=1, groups=(), seed=1):
             score = (len(plates), -min(approx_margin(p, margin) for p in plates))
             if best is None or score < best[0]: best = (score, plates, t)
             if n_target is not None and len(plates) <= n_target: break               # balancing: any ordering that keeps N plates will do
+            if n_target is None and len(plates) <= n_lb:                              # at the lower bound: no ordering can do better
+                STOPPED[0] = (t + 1, n_lb); break
         return best
     best = search()
     cap = MAX_H                                                                          # --max-hours: balance below it, never above
@@ -366,6 +378,16 @@ def verify_and_export(plates, out, bw, bh, margin, gap):
             for (p, _, _), m in zip(pl.items, meshes):
                 c = (m[:, :, :2].reshape(-1, 2).min(0) + m[:, :, :2].reshape(-1, 2).max(0)) / 2 - cen
                 f.write('%s %.3f %.3f\n' % (p.base, c[0], c[1]))
+        # placement of each part (Dec 21): the plate STL is float32 at plate coordinates, where slivers finer than float32 collapse
+        # (pivot_puck, lens_cover: doubled edges in complete.3mf). make_bambu_project.py writes each part from its own STL, untouched,
+        # with this rotation + offset as the 3MF transform: plate point = R(ang) * (p - pivot) + t, z = p_z - zmin
+        place = []
+        for p, a, v in pl.items:
+            src = 'part_%s.stl' % p.key
+            if not os.path.exists(os.path.join(out, src)): shutil.copyfile(p.path, os.path.join(out, src))
+            place.append(dict(name=p.name, base=p.base, src=src, ang=float(a), pivot=[float(p.pivot[0]), float(p.pivot[1]), p.zmin],
+                              t=[float(v[0] - cen[0]), float(v[1] - cen[1])]))
+        with open(os.path.join(out, 'plate_%02d.place.json' % i), 'w') as f: json.dump(dict(parts=place), f, indent=1)
         # preview.  Labels (Dec 20, they used to overlap and run off the plate): a part whose name fits inside its own silhouette gets
         # the name, centred on it, font sized to the part; any other part gets a small number tag, one number per part kind, and a
         # legend under the plate ("3  pivot_knob x2").
@@ -437,8 +459,10 @@ if __name__ == '__main__':
         pls, t = pack(items, bw, bh, margin, gap, float(opt['step']), float(opt['max-z']), int(opt['tries']), groups)
         rep = verify_and_export(pls, opt['out'], bw, bh, margin, gap)
     except PackError as e: sys.exit('pack_parts: ' + str(e))
-    print('%d plates (bed %gx%g, margin>=%g incl. brim %g, gap>=%g, best of %s orderings: #%d; time model: layer %g mm, flow %g mm3/s%s)'
-          % (len(rep), bw, bh, margin, brim, gap, opt['tries'], t + 1, LAYER, FLOW, (', line %g, calib x%g + %g h/plate' % (LINE_W, TIME_CALIB, PLATE_SETUP_H)) + (', max %g h/plate' % MAX_H if MAX_H else '')))
+    tried = ('best of %s orderings: #%d' % (opt['tries'], t + 1)) if not STOPPED[0] else \
+            ('ordering #%d of %s reached the lower bound of %d plate(s), the rest skipped' % (STOPPED[0][0], opt['tries'], STOPPED[0][1]))
+    print('%d plates (bed %gx%g, margin>=%g incl. brim %g, gap>=%g, %s; time model: layer %g mm, flow %g mm3/s%s)'
+          % (len(rep), bw, bh, margin, brim, gap, tried, LAYER, FLOW, (', line %g, calib x%g + %g h/plate' % (LINE_W, TIME_CALIB, PLATE_SETUP_H)) + (', max %g h/plate' % MAX_H if MAX_H else '')))
     for i, names, mg, mind, h, nm, g, hrs in rep:
         print('  plate %d "%s": %2d parts, margin %.1f, min gap %s, height %.1f, ~%.0f g, ~%.1f h : %s' % (i, nm, len(names), mg, ('%.1f' % mind if mind < 1e8 else 'n/a'), h, g, hrs, ' '.join(names)))
     big = sorted({p.base for pl in pls for p, _, _ in pl.items if min(p.size) >= 250})

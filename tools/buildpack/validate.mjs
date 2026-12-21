@@ -215,6 +215,11 @@ export async function fingerprint(manifestBytes) {
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // CLI (node only): `node validate.mjs x.zip` runs cli.mjs. The specifier is built at run time so a browser bundle never pulls in
-// cli.mjs or its node:fs / node:zlib imports.
-const isMain = typeof process !== 'undefined' && Array.isArray(process.argv) && process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
-if (isMain) { const cli = ['.', 'cli.mjs'].join('/'); import(cli).then((m) => m.main(process.argv.slice(2))); }
+// cli.mjs or its node:fs / node:zlib imports. "Am I the main script" compares REAL paths (cli.mjs isMain): on macOS $TMPDIR is
+// /var/..., a symlink to /private/var/..., and import.meta.url is the real path, so comparing the URL to argv[1] as typed silently
+// skipped the CLI and exited 0 with no output (tools/selftest.sh check 8 accepted a corrupted package that way until Dec 21).
+const argv1 = typeof process !== 'undefined' && Array.isArray(process.argv) ? process.argv[1] : '';
+if (argv1 && /validate\.mjs$/.test(argv1)) {
+  const cli = ['.', 'cli.mjs'].join('/');
+  import(cli).then((m) => { if (m.isMain(import.meta.url, argv1)) m.main(process.argv.slice(2)); });
+}
