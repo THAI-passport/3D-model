@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+public/viewer/
+public/projects/
+public/downloads/
+public/fonts/
+public/css/viewer.css

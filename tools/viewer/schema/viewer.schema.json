@@ -85,7 +85,8 @@
         "type": "object", "required": ["title", "kind", "color"], "additionalProperties": false,
         "properties": {
           "title": { "type": "string" }, "kind": { "enum": ["printed", "hardware"] }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-          "stage": { "type": "string" }, "role": { "type": "string" }, "ghost": { "type": "boolean", "description": "Always drawn translucent (e.g. the lens)." }
+          "stage": { "type": "string" }, "role": { "type": "string" }, "ghost": { "type": "boolean", "description": "Always drawn translucent (e.g. the lens)." },
+          "plate_only": { "type": "boolean", "description": "Part exists only to title/colour objects on print plates (e.g. legacy parts, test prints, optional add-ons), not in the assembly." }
         }
       }
     },

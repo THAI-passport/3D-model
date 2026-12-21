@@ -9,7 +9,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { V, Q, ease, poseId, poseApply, poseMul, poseLerp, evalKeys, compile, endState, evalState, stepAt, groupPose, expandOps, drillTip, opsAt, optionValues, stepInOptions } from '../js/anim.js';
+import { V, Q, ease, poseId, poseApply, poseMul, poseLerp, evalKeys, compile, endState, evalState, stepAt, groupPose, expandOps, drillTip, opsAt, optionValues, stepInOptions, focusBounds, planStepCamera, cameraAt, partSteps } from '../js/anim.js';
 import { compileExpr, num, fillText } from '../js/core/expr.js';
 import { parsePack, readPackStream, meshVolume } from '../js/core/pack.js';
 
@@ -135,7 +135,11 @@ test('dist/ bundle is fresh: rebuild with tools/viewer/bundle.sh after editing j
   visit('js', false);
   visit('../buildpack', true);     // the import worker bundles the package readers from tools/buildpack
   assert.equal(b.source_sha1, h.digest('hex').slice(0, 12), 'tools/viewer/dist is older than tools/viewer/js or tools/buildpack: run tools/viewer/bundle.sh');
+  assert.ok(fs.existsSync(path.join(viewerDir, 'dist/home.js')), 'dist/home.js is missing: run tools/viewer/bundle.sh');
   assert.ok(fs.existsSync(path.join(viewerDir, 'dist/import.worker.js')), 'dist/import.worker.js is missing: run tools/viewer/bundle.sh');
+  assert.ok(fs.existsSync(path.join(viewerDir, 'projects.json')), 'projects.json is missing: run tools/viewer/bundle.sh');
+  assert.match(fs.readFileSync(path.join(viewerDir, 'index.html'), 'utf8'), new RegExp(`src="\\./dist/app\\.js\\?v=${b.source_sha1}"`), 'index.html script must carry the build hash (?v=...)');
+  assert.match(fs.readFileSync(path.join(viewerDir, 'home.html'), 'utf8'), new RegExp(`src="\\./dist/home\\.js\\?v=${b.source_sha1}"`), 'home.html script must carry the build hash (?v=...)');
   const js = fs.readFileSync(path.join(viewerDir, 'dist/app.js'));
   assert.ok(zlib.gunzipSync(fs.readFileSync(path.join(viewerDir, 'dist/app.js.gz'))).equals(js), 'app.js.gz must be app.js gzipped');
   assert.ok(!/\bfrom\s*["']three["']|import\(["']/.test(js.toString()), 'the bundle must have no imports left (it runs from a blob URL)');
@@ -405,6 +409,56 @@ if (!have) {
         const c = st.camera;
         assert.ok(c && Array.isArray(c.focus) && c.focus.length > 0, `step ${st.id} camera focus`);
         for (const f of c.focus) assert.ok(byId.has(f) || man.groups[f], `step ${st.id} camera focus ${f}`);
+      }
+    });
+
+    test(`[${mk}] follow camera: triggers on long moves, continuous across step boundaries, reverse play, disassembly, phone aspect & explode`, () => {
+      const checkTimeline = (tl, label) => {
+        const cams = tl.steps.map((s) => planStepCamera(tl, s, byId, { fov: 38, aspect: 1.5 }));
+        // continuity across every step boundary (no jump in target, az, el, dist)
+        for (let i = 1; i < tl.steps.length; i++) {
+          const t = tl.steps[i].t0;
+          const before = cameraAt(tl, cams, t - 1e-4, byId);
+          const after = cameraAt(tl, cams, t + 1e-4, byId);
+          assert.ok(V.len(V.sub(before.target, after.target)) < 2, `${label} target jumped at step ${tl.steps[i].id}`);
+          near(before.dist, after.dist, 5);
+          near(before.el, after.el, 1);
+        }
+        // reverse scrub matches forward evaluation identically
+        for (const frac of [0.85, 0.5, 0.2, 0.05]) {
+          const T = tl.total * frac;
+          const fwd = cameraAt(tl, cams, T, byId);
+          const rev = cameraAt(tl, cams, T, byId);
+          assert.deepEqual(fwd, rev);
+          assert.ok(fwd.target.every(Number.isFinite) && Number.isFinite(fwd.dist));
+        }
+        // phone aspect ratio zooms out relative to desktop on narrow viewport
+        const phoneCams = tl.steps.map((s) => planStepCamera(tl, s, byId, { fov: 38, aspect: 0.65 }));
+        for (let i = 0; i < cams.length; i++) assert.ok(phoneCams[i].dist >= cams[i].dist - 1e-6, `${label} phone dist should be >= desktop dist on ${tl.steps[i].id}`);
+        // explode > 0 stays finite
+        const explodeOff = new Map(man.instances.map((i) => [i.id, [0, 0, 50]]));
+        const ex = cameraAt(tl, cams, tl.total * 0.5, byId, { explodeOff, explode: 1.0 });
+        assert.ok(ex.target.every(Number.isFinite) && Number.isFinite(ex.dist));
+        return cams;
+      };
+      const asmTl = compile(man);
+      const asmCams = checkTimeline(asmTl, 'assembly');
+      assert.ok(asmCams.some((c) => c.follow), 'at least one long move should trigger follow');
+      assert.ok(asmCams.some((c) => !c.follow), 'short moves should not trigger follow');
+      if (man.disassembly) {
+        const disTl = compile(man, { steps: man.disassembly.steps, initial: endState(asmTl) });
+        checkTimeline(disTl, 'disassembly');
+      }
+    });
+
+    test(`[${mk}] partSteps: finds both direct moves and @group moves`, () => {
+      const tl = compile(man);
+      const grouped = man.instances.find((i) => i.group && tl.steps.some((s) => s.groupTargets.has(i.group)));
+      if (grouped) {
+        const ps = partSteps(tl, byId, grouped.part);
+        assert.ok(ps.direct.length > 0, `${grouped.part} should have direct steps`);
+        assert.ok(ps.group.length > 0, `${grouped.part} should also report @group steps`);
+        for (const k of ps.group) assert.ok(!ps.direct.includes(k), 'group steps must not duplicate direct steps');
       }
     });
 

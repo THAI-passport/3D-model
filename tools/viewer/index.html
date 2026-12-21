@@ -13,10 +13,13 @@
      (that header can also carry frame-ancestors, which a meta tag cannot). Editing the sources: open dev.html (not deployed). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<script type="module" src="./dist/app.js"></script>
+<script type="module" src="./dist/app.js?v=ac02c756fdfe"></script>
 </head>
 <body data-view="assembly">
 <header id="top">
+  <a id="btnHome" class="icon-b" href="home.html" aria-label="All models and files" data-tip="All models and files">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M6 10v10h12V10"/></svg>
+  </a>
   <button id="btnSteps" class="icon-b only-narrow" aria-label="Steps and plates" data-tip="Steps and plates" aria-expanded="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
   </button>

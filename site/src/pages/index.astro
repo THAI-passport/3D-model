@@ -1,0 +1,98 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getProjects } from '../lib/projects.mjs';
+
+const projects = getProjects();
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'vywr.app',
+  applicationCategory: 'DesignApplication',
+  operatingSystem: 'Any (Web Browser)',
+  url: 'https://vywr.app',
+  description: 'Open-source prompt-to-3D-printable-model pipeline (OpenSCAD to verified 3MF) and local-first 3D assembly and print-plate viewer.',
+  codeRepository: 'https://github.com/THAI-passport/3D-model',
+};
+---
+<BaseLayout
+  title="Prompt to 3D-printable models & local 3D assembly viewer"
+  description="Turn natural-language specs into verified parametric OpenSCAD parts, multi-plate 3MF print files, and interactive 3D assembly instructions — inspected locally in your browser."
+  canonicalPath="/"
+  jsonLd={jsonLd}
+>
+  <section class="s-hero">
+    <div class="s-wrap">
+      <h1>From prompt to verified 3D-printable parts, inspected in your browser</h1>
+      <p class="s-lead">
+        An open-source OpenSCAD pipeline that turns mechanical specs into watertight STLs, overhang-checked multi-plate 3MFs, and self-contained <code>.buildpack.zip</code> packages you can step through in 3D without uploading a single byte.
+      </p>
+      <div class="s-actions">
+        <a class="btn primary" href="/viewer/">Open 3D viewer / drop a file</a>
+        <a class="btn" href="/pipeline">How Prompt-to-3D works</a>
+        <a class="btn" href="https://github.com/THAI-passport/3D-model" rel="noopener noreferrer">View open-source repo on GitHub</a>
+      </div>
+      <div class="s-notice" role="note">
+        <strong>CAD only:</strong> clearances, overhang scans, interference checks and print-time models are computed from CAD and slicer profiles. Nothing shown here has been physically print-tested unless an author explicitly records a print test.
+      </div>
+    </div>
+  </section>
+
+  <section class="s-sec">
+    <div class="s-wrap">
+      <div class="s-sec-head">
+        <h2>Featured open-source models</h2>
+        <span class="muted small mono">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</span>
+      </div>
+      <div class="s-grid-2">
+        {projects.map((p) => (
+          <article class="s-card accent">
+            <div class="s-sec-head">
+              <h3><a href={`/projects/${p.id}`}>{p.title}</a></h3>
+              <span class="chip warn">CAD only</span>
+            </div>
+            <p class="muted small">
+              Printer profile: {p.printer ? p.printer.replace(/_/g, ' ').toUpperCase() : 'Generic'}, {p.modes_label || '1 version'}
+            </p>
+            <div class="s-stats">
+              <div><b>{p.assembly_steps}</b><span>assembly steps</span></div>
+              <div><b>{p.disassembly_steps}</b><span>disassembly steps</span></div>
+              <div><b>{p.packages}</b><span>plate sets</span></div>
+            </div>
+            <div class="s-card-actions">
+              <a class="btn primary small" href={`/viewer/?project=${encodeURIComponent(p.id)}#v=assembly`}>Whole device + instructions</a>
+              <a class="btn small" href={`/viewer/?project=${encodeURIComponent(p.id)}#v=plates`}>Print plates only</a>
+              <a class="btn small" href={`/projects/${p.id}`}>Specs &amp; details</a>
+              {p.buildpack && <a class="btn small" href={p.buildpack} download>Download .zip</a>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="s-sec alt">
+    <div class="s-wrap">
+      <div class="s-sec-head">
+        <h2>Why a gated prompt-to-3D pipeline?</h2>
+        <span class="muted small mono">OpenSCAD + Manifold</span>
+      </div>
+      <div class="s-grid-3">
+        <article class="s-card">
+          <span class="s-num">01</span>
+          <h3>Parametric CAD, not black-box meshes</h3>
+          <p class="muted small">Every model is a single parametric OpenSCAD source file built on shared FDM primitives (teardrops, bridged counterbores, snap-strain limits, print-plane flexures).</p>
+        </article>
+        <article class="s-card">
+          <span class="s-num">02</span>
+          <h3>Automated FDM verification gates</h3>
+          <p class="muted small">Every export passes manifold watertight checks, layer-by-layer island/cantilever/lip overhang scans, boolean interference sweeps with positive controls, and multi-plate nesting.</p>
+        </article>
+        <article class="s-card">
+          <span class="s-num">03</span>
+          <h3>Local-first 3D viewer &amp; open package</h3>
+          <p class="muted small">Open any <code>.buildpack.zip</code>, Bambu/standard <code>.3mf</code>, or <code>.stl</code> directly in the browser. Parsing runs inside a strict Web Worker with zero uploads.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

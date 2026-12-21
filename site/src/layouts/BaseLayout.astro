@@ -1,0 +1,90 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  ogType?: 'website' | 'article';
+  jsonLd?: Record<string, unknown>;
+}
+
+const {
+  title,
+  description,
+  canonicalPath = Astro.url.pathname,
+  ogType = 'website',
+  jsonLd,
+} = Astro.props;
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://vywr.app';
+const canonical = new URL(canonicalPath, siteUrl).toString();
+const fullTitle = title.includes('vywr.app') ? title : `${title} | vywr.app`;
+const current = Astro.url.pathname;
+const nav = [
+  { href: '/', label: 'Home' },
+  { href: '/pipeline', label: 'Prompt to 3D' },
+  { href: '/spec', label: 'Buildpack spec' },
+  { href: '/viewer/', label: '3D Viewer' },
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#062f61" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <meta name="referrer" content="no-referrer" />
+
+  <meta property="og:site_name" content="vywr.app" />
+  <meta property="og:type" content={ogType} />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content={fullTitle} />
+  <meta name="twitter:description" content={description} />
+
+  <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/viewer.css" />
+  <link rel="stylesheet" href="/css/site.css" />
+  {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+</head>
+<body class="site-body">
+  <header class="s-header">
+    <a class="s-brand" href="/">
+      <span class="s-brand-name">vywr.app</span>
+      <span class="badge-cad">CAD only</span>
+    </a>
+    <nav class="s-nav" aria-label="Primary">
+      {nav.map((item) => (
+        <a href={item.href} aria-current={current === item.href || (item.href !== '/' && current.startsWith(item.href)) ? 'page' : undefined}>
+          {item.label}
+        </a>
+      ))}
+    </nav>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="/viewer/">Open viewer</a>
+  </header>
+
+  <main class="s-main">
+    <slot />
+  </main>
+
+  <footer class="s-footer">
+    <div class="s-wrap s-footer-row">
+      <div>
+        <strong>vywr.app</strong> — Open-source prompt-to-3D-model pipeline and local-first browser viewer. Files you open stay on your device.
+      </div>
+      <div class="s-footer-links">
+        <a href="/pipeline">Prompt-to-3D pipeline</a>
+        <a href="/spec">Buildpack 0.1.0</a>
+        <a href="/viewer/">3D Viewer</a>
+        <a href="https://github.com/THAI-passport/3D-model" rel="noopener noreferrer">GitHub repo</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: 'Open-source Prompt to 3D-printable Model Pipeline (OpenSCAD to 3MF)',
+  url: 'https://vywr.app/pipeline',
+  description: 'How the open-source pipeline converts a mechanical prompt into verified parametric OpenSCAD parts, multi-plate 3MFs, and interactive 3D build packages.',
+};
+---
+<BaseLayout
+  title="Prompt to 3D-printable model pipeline"
+  description="How our open-source OpenSCAD pipeline turns a text prompt into checked STLs, overhang-verified multi-plate 3MF files, and interactive 3D assembly instructions."
+  canonicalPath="/pipeline"
+  ogType="article"
+  jsonLd={jsonLd}
+>
+  <section class="s-hero">
+    <div class="s-wrap">
+      <h1>Prompt to verified 3MF in four gated stages</h1>
+      <p class="s-lead">
+        AI-generated 3D meshes rarely print cleanly. This open-source repository treats 3D printing like software engineering: parametric OpenSCAD source code, deterministic geometry gates, positive controls, and calibrated plate packing.
+      </p>
+      <div class="s-actions">
+        <a class="btn primary" href="https://github.com/THAI-passport/3D-model" rel="noopener noreferrer">Clone the repo on GitHub</a>
+        <a class="btn" href="/viewer/">Try the 3D viewer</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="s-sec">
+    <div class="s-wrap">
+      <div class="s-sec-head">
+        <h2>Pipeline stages</h2>
+        <span class="muted small mono">tools/pipeline.sh</span>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr><th>Stage</th><th>What it builds</th><th>Automated gate</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">spec</td>
+              <td><code>spec.md</code> (requirements, open questions, chosen defaults) + printer profile</td>
+              <td>Static SCAD lint (<code>scadlint.py</code>) checks selector branches, paths and includes</td>
+            </tr>
+            <tr>
+              <td class="mono">build</td>
+              <td>Parametric OpenSCAD + Manifold exports every part in print orientation on z = 0</td>
+              <td>Watertight check (<code>open_edges = 0</code>), bed fit, strict 0.6 mm lip &amp; 2 mm cantilever overhang scan</td>
+            </tr>
+            <tr>
+              <td class="mono">verify</td>
+              <td>Boolean interference sweeps, kinematic clearance checks, snap-strain calculations</td>
+              <td>Every clearance check requires a positive control that fails when deliberately broken</td>
+            </tr>
+            <tr>
+              <td class="mono">package</td>
+              <td>Nested multi-plate Bambu Studio <code>.3mf</code> + open <code>.buildpack.zip</code></td>
+              <td>Volume conservation (no plate overlaps), calibrated print-time model, JSON Schema validation</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre class="s-code"><code># Start a new parametric project from the template
+tools/new_project.sh my-enclosure "Weatherproof sensor box for Bambu A2L" bambu_a2l
+
+# Run spec -> build -> verify -> package
+tools/pipeline.sh projects/my-enclosure
+
+# Build interactive 3D viewer data and run all 66 verification tests
+tools/pipeline.sh projects/my-enclosure viewer</code></pre>
+    </div>
+  </section>
+</BaseLayout>

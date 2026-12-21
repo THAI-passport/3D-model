@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="Open Build Package format (0.1.0)"
+  description="Specification overview for .buildpack.zip: an open, versioned ZIP container holding 3MF part meshes, multi-plate slicer layouts, assembly/disassembly instructions and CAD verification records."
+  canonicalPath="/spec"
+  ogType="article"
+>
+  <section class="s-hero">
+    <div class="s-wrap">
+      <h1>Open Build Package format (0.1.0)</h1>
+      <p class="s-lead">
+        One open, non-proprietary <code>.buildpack.zip</code> archive carries both views of a printable design: the whole device with animated assembly/disassembly instructions, and the exact multi-plate 3MF files you send to your slicer.
+      </p>
+      <div class="s-actions">
+        <a class="btn primary" href="/viewer/">Open a .buildpack.zip in the viewer</a>
+        <a class="btn" href="https://github.com/THAI-passport/3D-model/blob/main/docs/BUILDPACK_SPEC.md" rel="noopener noreferrer">Read full spec on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="s-sec">
+    <div class="s-wrap">
+      <div class="s-sec-head">
+        <h2>Four orthogonal capabilities</h2>
+        <span class="muted small mono">ZIP + UTF-8 JSON + 3MF</span>
+      </div>
+      <div class="s-grid-2">
+        <article class="s-card">
+          <h3><code>model</code> + <code>print</code></h3>
+          <p class="muted small"><code>parts/parts.3mf</code> holds one canonical mesh per part; <code>plates/*.3mf</code> + <code>plates.json</code> hold slicer-ready bed layouts. A plates-only package or bare <code>.3mf</code> works with zero assembly metadata.</p>
+        </article>
+        <article class="s-card">
+          <h3><code>assembly</code> + <code>evidence</code></h3>
+          <p class="muted small"><code>assembly.json</code> defines steps, keyframes, post-print drilling ops, build options and disassembly reversals. <code>buildpack.json</code> records self-reported CAD checks and SHA-256 integrity fingerprints.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="s-sec alt">
+    <div class="s-wrap">
+      <div class="s-sec-head">
+        <h2>Security baseline for untrusted files</h2>
+        <span class="muted small mono">Local-only Web Worker</span>
+      </div>
+      <p class="muted">
+        Every user-opened <code>.buildpack.zip</code>, <code>.3mf</code>, or <code>.stl</code> is parsed inside an isolated browser Web Worker with streaming decompression caps, triangle limits, JSON depth limits, and cancel/timeout termination. No server receives your files, and the site enforces a strict <code>script-src 'self'</code> Content Security Policy.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

@@ -11,6 +11,7 @@ import { renderChecks } from './ui/checks.js';
 import { overlay, progress, toast, setDrawer, closePopover, setPlaying, dock, toolbar } from './ui/shell.js';
 import { initTooltips, tip } from './ui/tooltip.js';
 import { ImportUI } from './ui/import.js';
+import { listFiles, getBytes } from './core/files.js';
 
 const S = {
   stage: null, index: null, base: '', mode: null, view: null,
@@ -35,6 +36,21 @@ async function boot() {
   S.impUI.mount();
   initTooltips();
   overlay('Loading…');
+  const fileId = new URLSearchParams(location.search).get('file');
+  if (fileId) {
+    bindChrome();
+    try {
+      const files = await listFiles();
+      const meta = files.find((f) => f.id === fileId);
+      if (!meta) throw new Error('Saved file not found in this browser.');
+      const bytes = await getBytes(fileId);
+      await S.impUI.open({ name: meta.name, bytes }, { fileId });
+      return;
+    } catch (e) {
+      overlay(`Could not open saved file: ${e.message}`, { error: true, retry: () => { location.href = 'home.html'; } });
+      return;
+    }
+  }
   const found = await findData();
   if (!found) {
     overlay(null);

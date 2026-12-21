@@ -51,8 +51,10 @@ test('no browser pop-ups: alert(), confirm() and prompt() are banned (use an in-
 
 test('every colour in the stylesheet goes through a :root token', () => {
   const bad = [];
-  for (const m of cssOutsideRoot.matchAll(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/g)) bad.push(`css/viewer.css:${lineOf(cssOutsideRoot, m.index)} ${m[0]}`);
-  for (const m of cssOutsideRoot.matchAll(/:\s*(white|black|red|blue|green|gray|grey|orange|yellow|purple)\b/g)) bad.push(`css/viewer.css:${lineOf(cssOutsideRoot, m.index)} ${m[1]}`);
+  for (const [name, code] of [['css/viewer.css', cssOutsideRoot], ['css/home.css', stripComments(read('css/home.css'))]]) {
+    for (const m of code.matchAll(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/g)) bad.push(`${name}:${lineOf(code, m.index)} ${m[0]}`);
+    for (const m of code.matchAll(/:\s*(white|black|red|blue|green|gray|grey|orange|yellow|purple)\b/g)) bad.push(`${name}:${lineOf(code, m.index)} ${m[1]}`);
+  }
   assert.deepEqual(bad, []);
 });
 
@@ -164,20 +166,22 @@ test('no HTML or code from strings: innerHTML, outerHTML, insertAdjacentHTML, do
   assert.deepEqual(bad, []);
 });
 
-test('index.html is a strict page: CSP meta, no inline script, no unsafe-* or blob: for scripts, no import map', () => {
-  const html = read('index.html');
-  const csp = (html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i) || [])[1];
-  assert.ok(csp, 'CSP meta missing');
-  const dir = Object.fromEntries(csp.split(';').map((s) => s.trim().split(/\s+/)).filter((a) => a[0]).map((a) => [a[0], a.slice(1)]));
-  assert.deepEqual(dir['default-src'], ["'none'"]);
-  assert.deepEqual(dir['script-src'], ["'self'"]);
-  for (const k of ['object-src', 'base-uri', 'form-action']) assert.deepEqual(dir[k], ["'none'"], k);
-  assert.ok(!/unsafe-|blob:|data:/.test((dir['script-src'] || []).join(' ') + (dir['worker-src'] || []).join(' ')));
-  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-    assert.match(m[1], /\bsrc="\.\/dist\//, 'every script is a file from dist/');
-    assert.equal(m[2].trim(), '', 'no inline script');
+test('index.html and home.html are strict pages: CSP meta, no inline script, no unsafe-* or blob: for scripts, no import map', () => {
+  for (const page of ['index.html', 'home.html']) {
+    const html = read(page);
+    const csp = (html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i) || [])[1];
+    assert.ok(csp, `${page}: CSP meta missing`);
+    const dir = Object.fromEntries(csp.split(';').map((s) => s.trim().split(/\s+/)).filter((a) => a[0]).map((a) => [a[0], a.slice(1)]));
+    assert.deepEqual(dir['default-src'], ["'none'"], page);
+    assert.deepEqual(dir['script-src'], ["'self'"], page);
+    for (const k of ['object-src', 'base-uri', 'form-action']) assert.deepEqual(dir[k], ["'none'"], `${page} ${k}`);
+    assert.ok(!/unsafe-|blob:|data:/.test((dir['script-src'] || []).join(' ') + (dir['worker-src'] || []).join(' ')), page);
+    for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+      assert.match(m[1], /\bsrc="\.\/dist\//, `${page}: every script is a file from dist/`);
+      assert.equal(m[2].trim(), '', `${page}: no inline script`);
+    }
+    assert.ok(!/importmap/.test(html), `${page}: the import map lives in dev.html only`);
+    assert.ok(!/\son[a-z]+\s*=/i.test(html), `${page}: no inline event handlers`);
+    assert.ok(!/\sstyle\s*=/i.test(html), `${page}: no inline style attributes`);
   }
-  assert.ok(!/importmap/.test(html), 'the import map lives in dev.html only');
-  assert.ok(!/\son[a-z]+\s*=/i.test(html), 'no inline event handlers');
-  assert.ok(!/\sstyle\s*=/i.test(html), 'no inline style attributes');
 });

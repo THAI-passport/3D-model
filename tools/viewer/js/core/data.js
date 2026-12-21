@@ -138,7 +138,19 @@ export async function findData() {
   const cands = [];
   if (qs.get('data')) { const u = allowedDataUrl(qs.get('data')); if (u) cands.push(u); else console.warn('?data= ignored: only this site\'s own data can be opened by link'); }
   if (qs.get('project')) cands.push(`../../projects/${qs.get('project')}/exports/viewer`);
-  cands.push('./data');
+  if (!cands.length) {
+    // plain index.html: read the static projects.json manifest first (zero 404s on the dev server and static host),
+    // falling back to ./data only for standalone single-project bundles (--bundle out/)
+    try {
+      const r = await fetch('./projects.json', { cache: 'no-cache' });
+      if (r.ok) {
+        const j = await r.json();
+        if (j.bundled && j.base) cands.push(j.base);
+        else if (Array.isArray(j.projects) && j.projects.length) cands.push(j.projects[0].base);
+      }
+    } catch { /* fall back below */ }
+    if (!cands.length) cands.push('./data');
+  }
   for (const c of cands) {
     const base = c.replace(/\/$/, '');
     const idx = await getJson(base + '/index.json');

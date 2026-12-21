@@ -10,70 +10,23 @@ tools/viewer.sh fresnel-300mm-bezel                              # http://127.0.
 
 **Everything is CAD only. Nothing has been printed or test-fitted.** Mode A = `toolless_twist_lock`, Mode B = `minimal_screw_hybrid`.
 
-**Dec 20: one version.** The viewer now shows only the twist lock (Mode A). Ring screws (on), bracket safety pins (off) and the focal rail
-(on) are build options of its one part set: switches above the step list, kept in the URL (`o=ring_screws.0,...`), and each step that
-belongs to an option is tagged with it. Mode B is retired (README). The Mode B rows and findings below are kept as history.
+**Dec 21: focal rail and safety pins removed from the viewer instructions.** The viewer shows only the twist lock (Mode A) with **one** build option: **Ring screws** (on by default; switchable above the step list, kept in the URL as `o=ring_screws.0`). The focal rail and bracket safety pins are no longer part of this device's instructions, instances or checks (`rail_addon.3mf` remains as an optional print-only plate set with no assembly instructions; the SCAD options remain). Mode B is retired (README).
 
 ## 1. Data in the viewer
 
-| Item | Mode A | Mode B |
-|---|---|---|
-| Instances (rigid meshes) | 65 | 69 |
-| Triangles | 233,528 | 235,992 |
-| Assembly steps | 29 | 29 |
-| Disassembly steps | 15 | 15 |
-| Print package `v3_kit` (Dec 19) | 3 plates incl. the second lens cover, 22.2 h (calibrated model), 56 objects | 3 plates, 22.1 h |
+| Item | Mode A (`toolless_twist_lock`) |
+|---|---|
+| Assembly steps | 24 |
+| Disassembly steps | 14 |
+| Build options | 1 (`ring_screws`, default on) |
+| Default print package | `a2l_redo2` (2 plates, ~13.3 h calibrated model) |
 
-v3 rings have their four ring-screw holes printed, so the viewer and the plates now show the same rings. The Plates view still lists
-the older v2 packages; their v2 part names (`front_segment`, `stand_knob`, ...) and the two test springs (`lens_spring_v3_soft` / `_firm`)
-have no `parts` entry and show with their raw names (a build warning, cosmetic).
-Build, Dec 19: every gate passes in both modes (bezel 33, stand 16 and pivot 6 instances inside the design's own assembly; no overlaps;
-rail wedges 0 mm³ with controls 728 mm³), node tests 41/41. With the threaded pivot the build takes about 85 min on 4 cores with
-OpenSCAD 2021 (CGAL); the pivot containment checks are most of it.
+v3 rings have their four ring-screw holes printed, so the viewer and the plates show the same rings. Older v2 parts, the two test springs (`lens_spring_v3_soft` / `_firm`), the optional `rail_addon` parts and the drill jig have titles in `viewer.json` (`plate_only` parts) so every plate list reads cleanly with zero build warnings.
 
-## 2. Steps (v3, Dec 19: 33 in the spec, 29 in Mode A, 29 in Mode B)
+## 2. Steps (v3, Dec 21: 24 assembly steps, 14 disassembly steps)
 
 The viewer shows the **v3** bezel (`bezel_gen_default = 3`): quarters, seam keys, retained lens springs, printed ring screw holes, the printed
-stand pivot (puck, keyed washer, knob) and tie wedges. The v2 halves the owner printed are no longer drawn; the v2 step list is in git history.
-
-| # | id | Modes | Optional | What happens |
-|---|---|---|---|---|
-| 1 | `front` | A B |  | Lay the four front quarters |
-| 2 | `keys_front` | A B |  | Drop a seam key into each front seam |
-| 3 | `springs` | A B | yes | Stand the eight lens springs in their slots |
-| 4 | `lens` | A B |  | Press the lens down between the springs |
-| 5 | `nuts` | B |  | Press the M3 nuts into the rear quarters |
-| 6 | `rear_lower` | A |  | Lower the four rear quarters, open |
-| 7 | `keys_rear_a` | A |  | Drop a seam key into each rear seam |
-| 8 | `rear_lock` | A |  | Twist the rear ring 12° to lock |
-| 9 | `rear_snap` | B |  | Push the four rear quarters down until the hooks click |
-| 10 | `keys_rear_b` | B |  | Drop a seam key into each rear seam |
-| 11 | `screws` | A B |  | Drive the four M3 × 12 ring screws |
-| 12 | `brackets` | A B |  | Slide the four brackets onto the dovetails |
-| 13 | `pins` | A | yes | Optional: safety pins through the bracket ears |
-| 14 | `bolts` | B |  | Drop an M3 × 12 through each bracket ear into its nut |
-| 15 | `rail` | A B |  | Insert the 2020 rail into the rail bracket |
-| 16 | `wedge_a` | A B |  | Drive the first wedge, tip down, into the bracket clamp |
-| 17 | `collar` | A B |  | Slide the target collar onto the rail |
-| 18 | `wedge_b` | A B |  | Drive the second wedge into the collar |
-| 19 | `set_aside` | A B |  | Set the finished bezel aside |
-| 20 | `pucks` | A B |  | Plug a pivot puck into each trunnion |
-| 21 | `skids` | A B |  | Set the two skids on the table |
-| 22 | `mount` | A B |  | Lift the bezel upright above the skids |
-| 23 | `hang` | A B |  | Hang a post on each stud, then washer and knob |
-| 24 | `lower` | A B |  | Lower the bezel and posts into the skids |
-| 25 | `lockpins` | A B |  | Push in the two lock pins |
-| 26 | `ties` | A B |  | Join the tie halves with a key and drop them into the skids |
-| 27 | `wedges` | A B |  | Push a wedge down behind each tie end |
-| 28 | `tilt` | A B |  | Set the angle, then tighten both knobs |
-| 29 | `unmount` | A B |  | Carry mode: take the bezel and rail kit out |
-| 30 | `flip` | A B |  | Turn the bezel over, sun side up |
-| 31 | `cover_f` | A B |  | Press the front cover on until both latches click |
-| 32 | `flip_back` | A B |  | Turn it back over |
-| 33 | `cover_r` | A B |  | Press the same cover on the back, turned over |
-
-The "2020 rail" is what the CAD draws. **Open question to the owner (still unanswered): is the owner's rail a 2020 profile or a
-16 mm rod?** If it is a rod, the `rail` step and the rail instance change.
+stand pivot (puck, keyed washer, knob) and tie wedges. The v2 halves the owner printed and the optional focal rail kit are not drawn in the assembly. The complete step-by-step text is generated into `exports/viewer/ASSEMBLY.md` on every build.
 
 ## 3. Where each position comes from
 

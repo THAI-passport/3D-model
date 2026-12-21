@@ -17,6 +17,25 @@ export class Visibility {
     this.past = [];                 // earlier maps (as arrays), oldest first
     this.future = [];
     this.rev = 0;                   // bumps on every change of the map (cache key for anything derived from it)
+    this.scopeAll = false;          // false = this piece only, true = all copies of the selected part
+    this.scopePart = null;          // part id for which scopeAll applies; resets to false when the selected part changes
+  }
+
+  /** track which part is selected: changing to a different part resets scope to "this piece" (never sticks across parts) */
+  selectPart(partId) {
+    const next = partId || null;
+    if (next !== this.scopePart) { this.scopePart = next; this.scopeAll = false; }
+    return this.scopeAll;
+  }
+
+  /** explicitly choose "this piece" (false) or "all copies" (true) for the currently selected part */
+  setScope(all) { this.scopeAll = !!all; return this.scopeAll; }
+
+  /** instance ids that Fade / Hide / Isolate act on under the current scope */
+  targetIds(insts, id) {
+    if (!id) return [];
+    const copies = copiesOf(insts, id);
+    return this.scopeAll && copies.length > 1 ? copies : [id];
   }
 
   get(id) { return this.map.get(id) || 'show'; }

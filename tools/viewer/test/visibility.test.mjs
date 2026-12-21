@@ -42,6 +42,28 @@ test('visibility: all copies is one undo step', () => {
   assert.equal(v.size, 0);
 });
 
+test('visibility: scope switch resets when selecting a different part, sticks on same part', () => {
+  const insts = [{ id: 'p0', part: 'puck' }, { id: 'p1', part: 'puck' }, { id: 'w0', part: 'wedge' }];
+  const v = new Visibility();
+  assert.equal(v.scopeAll, false);
+  v.selectPart('puck');
+  v.setScope(true);
+  assert.deepEqual(v.targetIds(insts, 'p0'), ['p0', 'p1']);
+  // selecting another copy of the SAME part keeps scopeAll = true
+  v.selectPart('puck');
+  assert.equal(v.scopeAll, true);
+  assert.deepEqual(v.targetIds(insts, 'p1'), ['p0', 'p1']);
+  // selecting a DIFFERENT part resets scopeAll to false
+  v.selectPart('wedge');
+  assert.equal(v.scopeAll, false);
+  assert.deepEqual(v.targetIds(insts, 'w0'), ['w0']);
+  // clearing selection resets scopePart so coming back starts fresh
+  v.selectPart(null);
+  v.selectPart('puck');
+  assert.equal(v.scopeAll, false);
+  assert.deepEqual(v.targetIds(insts, 'p0'), ['p0']);
+});
+
 test('visibility: undo and redo order, a new action clears redo', () => {
   const v = new Visibility();
   v.set(['a'], 'hide'); v.set(['b'], 'fade'); v.set(['a'], 'fade');

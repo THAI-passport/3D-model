@@ -4,7 +4,7 @@ import * as THREE from '../three.js';
 import { geometryOf } from '../stage.js';
 import { loadPack, meshById, hasMesh } from '../core/data.js';
 import { col, css } from '../core/theme.js';
-import { compile, endState, evalState, camAt, poseId, V, Q, poseApply, poseMul, stepAt, opsAt } from '../anim.js';
+import { compile, endState, evalState, planStepCamera, cameraAt, poseId, V, Q, poseApply, poseMul, stepAt, opsAt } from '../anim.js';
 import { Visibility, look, groupOpState } from '../core/visibility.js';
 
 const HIGHLIGHT = new THREE.Color(col('highlight', 0x3b82f6));
@@ -26,7 +26,7 @@ export class AssemblyView {
     this.root.visible = false;
     stage.scene.add(this.root);
     this.seq = 'assembly';            // 'assembly' | 'disassembly' (manifest.disassembly, when the spec has one)
-    this.opts = { xray: false, ghost: true, explode: 0, edges: true, section: { on: false, axis: 'x', pos: 0 }, optional: {}, options: {}, vars: {} };
+    this.opts = { xray: false, ghost: false, explode: 0, edges: true, section: { on: false, axis: 'x', pos: 0 }, optional: {}, options: {}, vars: {} };
     this.objs = new Map();
     this.groups = new Map();
     this.T = 0;
@@ -149,54 +149,13 @@ export class AssemblyView {
     this.recompile();
   }
 
-  refreshCams() { this._endT = null; this.cams = this.tl.steps.map((s) => this.stepCamera(s)); }
+  refreshCams() { this.cams = this.tl.steps.map((s) => this.stepCamera(s)); }
 
   get total() { return this.tl.total; }
 
-  /** world bounds {lo, hi, n} of the focus instances in one evaluated state (n = how many were visible) */
-  focusBounds(st, focus) {
-    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-    let n = 0;
-    for (const id of focus) {
-      const inst = this.instById.get(id), s = st.inst[id];
-      if (!inst || !s || !s.visible) continue;
-      const g = st.group[inst.group] || poseId();
-      const pose = poseMul(g, s.pose), b = inst.bbox;
-      for (let k = 0; k < 8; k++) {
-        const w = poseApply(pose, [k & 1 ? b[3] : b[0], k & 2 ? b[4] : b[1], k & 4 ? b[5] : b[2]]);
-        for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], w[a]); hi[a] = Math.max(hi[a], w[a]); }
-      }
-      n++;
-    }
-    return { lo, hi, n };
-  }
-
-  /**
-   * camera that frames what the step is about. Normally one fixed view over the start and end poses. When the focus parts travel a long way
-   * during the step (the bezel lifted out of the stand, carried off, turned over) a fixed view either leaves them behind or zooms out until
-   * they are tiny, so such a step FOLLOWS them: the view is sized for one pose and its target tracks the parts (applyCamera). A step can force
-   * it with camera.follow = true or switch it off with false.
-   */
   stepCamera(step) {
-    const spec = step.raw.camera || {};
-    const states = [evalState(this.tl, step.t1 - 1e-6, this.opts), evalState(this.tl, step.t0 + 1e-6, this.opts)];
-    const focus = spec.focus && spec.focus.length ? spec.focus : this.m.instances.map((i) => i.id);
-    const per = states.map((st) => this.focusBounds(st, focus)).filter((b) => b.n);
-    // union over both poses: a part that moves is covered where it starts AND where it ends
-    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-    for (const b of per) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], b.lo[a]); hi[a] = Math.max(hi[a], b.hi[a]); }
-    if (!per.length) return { target: [0, 0, 100], az: 38, el: 35, dist: 1200 };
-    const target = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
     const cam = this.stage.camera;
-    const half = Math.min(Math.tan((cam.fov * Math.PI) / 360), Math.tan((cam.fov * Math.PI) / 360) * (cam.aspect || 1));
-    const fov = 2 * Math.atan(half);
-    const distFor = (r) => Math.max(220, ((Math.max(60, r) / Math.sin(fov / 2)) * 1.05) / (spec.zoom || 1));
-    const radius = V.len(V.sub(hi, lo)) / 2;
-    const rOne = Math.max(...per.map((b) => V.len(V.sub(b.hi, b.lo)) / 2));
-    const centres = per.map((b) => V.scale(V.add(b.lo, b.hi), 0.5));
-    const travel = centres.length > 1 ? V.len(V.sub(centres[0], centres[1])) : 0;
-    const follow = spec.follow != null ? !!spec.follow : travel > Math.max(120, rOne * 0.6);
-    return { target, az: spec.az ?? 38, el: spec.el ?? 35, dist: distFor(follow ? rOne * 1.15 : radius), follow, focus };
+    return planStepCamera(this.tl, step, this.instById, { fov: cam.fov, aspect: cam.aspect || 1, opts: this.opts });
   }
 
   get stepIndex() { return stepAt(this.tl, this.T); }
@@ -208,32 +167,11 @@ export class AssemblyView {
     if (camera && this.autoCam) this.applyCamera();
   }
 
-  /** where the view ends a step: the step's own target, or for a following step wherever its parts have got to by its end */
-  endTarget(j) {
-    const cam = this.cams[Math.max(0, j)];
-    if (!cam.follow) return cam.target;
-    this._endT = this._endT || new Map();
-    if (!this._endT.has(j)) {
-      const b = this.focusBounds(evalState(this.tl, this.tl.steps[j].t1 - 1e-6, this.opts), cam.focus);
-      this._endT.set(j, b.n ? V.scale(V.add(b.lo, b.hi), 0.5) : cam.target);
-    }
-    return this._endT.get(j);
-  }
-
   applyCamera(glide = 0) {
-    const c = camAt(this.tl, this.cams, this.T);
+    const c = cameraAt(this.tl, this.cams, this.T, this.instById, {
+      state: this.state, opts: this.opts, explodeOff: this.explodeOff, explode: this.opts.explode,
+    });
     if (!c) return;
-    const i = this.stepIndex, cam = this.cams[i];
-    const prevFollows = i > 0 && this.cams[i - 1].follow;
-    if ((cam?.follow || prevFollows) && this.state) {
-      // a step whose focus parts travel far FOLLOWS them: the view keeps the step's size and angle and its target tracks where the parts are
-      // NOW. Eased in over the step's opening glide (and out again after one), so the camera never jumps at a step boundary.
-      let goal = cam.target;
-      if (cam.follow) { const b = this.focusBounds(this.state, cam.focus); if (b.n) goal = V.scale(V.add(b.lo, b.hi), 0.5); }
-      const st = this.tl.steps[i], g = Math.min(2.4, st.dur * 0.7), k = g > 0 ? Math.min(1, Math.max(0, (this.T - st.t0) / g)) : 1, e = k * k * (3 - 2 * k);
-      const prev = i === 0 ? goal : this.endTarget(i - 1);
-      c.target = [0, 1, 2].map((a) => prev[a] + (goal[a] - prev[a]) * e);
-    }
     this.stage.setView(c, glide);
   }
 
@@ -346,7 +284,7 @@ export class AssemblyView {
   userState(id) { return this.vis.get(id); }
 
   setVis(ids, state) { const ok = this.vis.set(ids, state); if (ok) this.visChanged(); return ok; }
-  isolate(id) { const ok = this.vis.isolate(this.m.instances.map((i) => i.id), [id]); if (ok) this.visChanged(); return ok; }
+  isolate(ids) { const keep = Array.isArray(ids) ? ids : [ids]; const ok = this.vis.isolate(this.m.instances.map((i) => i.id), keep); if (ok) this.visChanged(); return ok; }
   resetVis() { const ok = this.vis.reset(); if (ok) this.visChanged(); return ok; }
   undoVis() { const ok = this.vis.undo(); if (ok) this.visChanged(); return ok; }
   redoVis() { const ok = this.vis.redo(); if (ok) this.visChanged(); return ok; }

@@ -66,6 +66,7 @@ p { margin: 0 0 var(--space-xs); text-wrap: pretty; }
 kbd { font: 500 var(--text-xs) var(--font-outlier); border: var(--rule-hair) solid var(--color-rule-2); border-bottom: var(--rule-heavy) solid var(--color-rule-2); padding: 0 var(--space-2xs); color: var(--color-ink-2); }
 code { font: 500 var(--text-sm) var(--font-outlier); background: var(--color-paper-3); padding: 0 var(--space-2xs); }
 .muted { color: var(--color-muted); } .small { font-size: var(--text-sm); } .mono { font-family: var(--font-outlier); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; stroke-linejoin: miter; flex: none; }
 .ic .fill { fill: currentColor; stroke: none; }
 svg:not(.ic) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; stroke-linejoin: miter; }
@@ -182,8 +183,9 @@ ol.steps { padding: var(--space-2xs) var(--space-xs) var(--space-md); }
 button.chip.link { background: transparent; cursor: pointer; font-family: inherit; min-width: var(--space-lg); justify-content: center; font-variant-numeric: tabular-nums; }
 button.chip.link:hover { background: var(--color-hover); color: var(--color-ink); border-color: var(--color-ink-2); }
 button.chip.link:focus-visible { outline: var(--rule-heavy) solid var(--color-ink); outline-offset: 2px; }
-.parts .also { margin-left: var(--space-xs); }
-dd.jumps { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.also-wrap { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); padding-left: 20px; }
+.parts .also { margin-right: var(--space-3xs); }
+dd.jumps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); }
 .chip.opt { border-style: dashed; color: var(--color-muted); }
 .chip.warn, .chip.post { border-color: var(--color-note); color: var(--color-note); }
 input.switch { appearance: none; flex: none; width: 34px; height: 20px; margin: 0 var(--space-xs) 0 0; border: var(--rule-hair) solid var(--color-rule); background: transparent;

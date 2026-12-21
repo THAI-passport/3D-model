@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getProjects } from '../../lib/projects.mjs';
+
+export function getStaticPaths() {
+  return getProjects().map((project) => ({
+    params: { id: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const printerLabel = project.printer ? project.printer.replace(/_/g, ' ').toUpperCase() : 'Generic FDM';
+---
+<BaseLayout
+  title={project.title}
+  description={`Interactive 3D assembly (${project.assembly_steps} steps), disassembly (${project.disassembly_steps} steps) and print plates for ${project.title}. CAD only.`}
+  canonicalPath={`/projects/${project.id}`}
+  ogType="article"
+>
+  <section class="s-hero">
+    <div class="s-wrap">
+      <h1>{project.title}</h1>
+      <p class="s-lead">
+        Parametric OpenSCAD design for {printerLabel} ({project.modes_label}). Inspect the complete assembly and disassembly in 3D, or jump straight to the packed print plates and CAD checks.
+      </p>
+      <div class="s-actions">
+        <a class="btn primary" href={`/viewer/?project=${encodeURIComponent(project.id)}#v=assembly`}>Whole device + instructions</a>
+        <a class="btn" href={`/viewer/?project=${encodeURIComponent(project.id)}#v=plates`}>Print plates only</a>
+        <a class="btn" href={`/viewer/?project=${encodeURIComponent(project.id)}#v=checks`}>CAD checks</a>
+        {project.buildpack && <a class="btn" href={project.buildpack} download>Download .buildpack.zip</a>}
+      </div>
+      <div class="s-notice" role="note">
+        <strong>CAD only:</strong> every dimension, clearance and print-time estimate comes from CAD and slicer models. Nothing has been physically print-tested unless explicitly recorded in the Checks tab.
+      </div>
+    </div>
+  </section>
+
+  <section class="s-sec">
+    <div class="s-wrap">
+      <div class="s-sec-head">
+        <h2>Project summary</h2>
+        <span class="muted small mono">{project.id}</span>
+      </div>
+      <div class="s-stats">
+        <div><b>{project.assembly_steps}</b><span>assembly steps</span></div>
+        <div><b>{project.disassembly_steps}</b><span>disassembly steps</span></div>
+        <div><b>{project.packages}</b><span>print plate sets</span></div>
+      </div>
+      {project.default_package && (
+        <p class="muted small">Default print package: <code>{project.default_package}</code></p>
+      )}
+    </div>
+  </section>
+</BaseLayout>

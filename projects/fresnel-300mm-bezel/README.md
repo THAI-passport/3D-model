@@ -2,13 +2,13 @@
 
 300 mm / 360 mm-FL circular Fresnel lens bezel, split into 180° halves (v3: 90° quarters), with a floating non-pinching lens pocket, an optional
 2020 focal rail, and a tabletop stand that tilts -30..+60° and locks with two knobs. The lens itself is bought, not printed.
-**One version since Dec 20: the twist lock.** Its build options (one set of printed parts, chosen in the viewer's switches):
-- **Ring screws** (on by default): 4 x M3 x 12 through both rings. In v3 they are what stops the twisted ring turning back, so leave them out
+**One version since Dec 20: the twist lock.** Build options:
+- **Ring screws** (on by default; switchable in the viewer): 4 x M3 x 12 through both rings. In v3 they are what stops the twisted ring turning back, so leave them out
   only for a trial fit. The holes are printed either way.
-- **Bracket safety pins** (off by default): printed T-pins through the bracket ears; the tapered dovetail holds the brackets without them.
-- **Focal rail and target** (off by default since Dec 21, owner): the 90° rail bracket, a 2020 rail (400 to 410 mm, bought), a sliding
+- **Bracket safety pins** (SCAD option, off by default; not in the viewer instructions): printed T-pins through the bracket ears; the tapered dovetail holds the brackets without them.
+- **Focal rail and target** (optional print-only kit, off by default since Dec 21, owner): the 90° rail bracket, a 2020 rail (400 to 410 mm, bought), a sliding
   target collar and 2 clamp wedges, to hold something at the focus, 370 mm behind the sun face, tilting with the lens. Without it the 90°
-  dovetail stays empty. Its 4 printed parts are in `rail_addon.3mf` (one plate), not in the complete edition.
+  dovetail stays empty. Its 4 printed parts are in `rail_addon.3mf` (one plate, optional, no assembly instructions in the viewer), not in the complete edition.
 
 The old 4-screw hybrid (`fastener_mode = "minimal_screw_hybrid"`: snap clips instead of the twist, plus a bolt and nut per bracket) is
 retired: once v3 put the 4 ring screws in both, it added nothing the twist lock lacks. The SCAD switch still builds it and its last files

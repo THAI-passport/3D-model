@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#062f61">
+<meta name="description" content="Open-format 3D assembly instructions, print plates and CAD verification viewer. Runs locally in your browser.">
+<title>Assembly viewer: models and build packages</title>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/viewer.css">
+<link rel="stylesheet" href="css/home.css">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script type="module" src="./dist/home.js?v=ac02c756fdfe"></script>
+</head>
+<body class="home-body">
+<header id="top">
+  <div class="brand">
+    <div class="brand-t">
+      <span id="title">Assembly viewer</span>
+      <span id="subtitle">3D instructions, print plates and CAD checks</span>
+    </div>
+    <span class="badge-cad" title="Every number here comes from CAD models. Nothing has been printed or test-fitted unless explicitly recorded.">CAD only</span>
+  </div>
+  <div class="spacer"></div>
+  <button id="btnOpenHome" class="btn primary small" type="button">Open a file</button>
+  <button id="btnHomeHelp" class="icon-b" type="button" aria-label="About build packages" data-tip="About build packages">?</button>
+</header>
+
+<main id="homeMain">
+  <section class="h-hero" aria-labelledby="heroTitle">
+    <div class="h-wrap h-hero-grid">
+      <div class="h-intro">
+        <h1 id="heroTitle">Inspect 3D assemblies and print plates on this device</h1>
+        <p class="h-lead">Step through animated assembly and disassembly instructions, inspect multi-plate 3MF layouts layer by layer, and review CAD interference and bed-fit gates. Open any build package, 3MF or STL directly in the browser.</p>
+        <div class="h-notice" role="note">
+          <strong>CAD only:</strong> dimensions, clearances and print-time models come from CAD and slicers. Nothing shown here has been physically printed or fit-tested unless an author records a print test in the package evidence.
+        </div>
+      </div>
+      <div class="h-drop" id="homeDrop" tabindex="0" role="region" aria-label="Open a local model file">
+        <div class="h-drop-inner">
+          <svg class="h-drop-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3zM12 17v-6M9 14l3-3 3 3"/></svg>
+          <h2>Open a file</h2>
+          <p class="muted small">Drop a <code>.buildpack.zip</code>, <code>.zip</code>, <code>.3mf</code> or <code>.stl</code> here, or choose one from disk.</p>
+          <div class="h-drop-actions">
+            <button id="btnPickFile" class="btn primary" type="button">Choose file</button>
+          </div>
+          <p class="muted small">Files stay on this device: nothing is uploaded, and every byte is parsed inside an isolated browser worker.</p>
+        </div>
+        <div id="homeImportStatus" class="h-status" hidden aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="h-sec" aria-labelledby="projectsHeading">
+    <div class="h-wrap">
+      <div class="h-sec-head">
+        <h2 id="projectsHeading">Projects in this repository</h2>
+        <span id="projectsCount" class="muted small mono"></span>
+      </div>
+      <div id="projectsList" class="h-grid" aria-live="polite">
+        <p class="muted">Loading project list…</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="h-sec" aria-labelledby="myFilesHeading">
+    <div class="h-wrap">
+      <div class="h-sec-head">
+        <h2 id="myFilesHeading">My files</h2>
+        <span id="filesUsage" class="muted small mono"></span>
+      </div>
+      <div id="myFilesList" aria-live="polite">
+        <p class="muted">Loading saved files…</p>
+      </div>
+      <div class="h-files-foot">
+        <button id="btnPersist" class="btn small" type="button">Keep files when space is low</button>
+        <span class="muted small">Stored locally in this browser. Keep your original files.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="h-sec h-spec" aria-labelledby="howHeading">
+    <div class="h-wrap">
+      <div class="h-sec-head">
+        <h2 id="howHeading">How a build package is made</h2>
+        <span class="muted small mono">format 0.1.0</span>
+      </div>
+      <div class="h-steps">
+        <article class="h-card">
+          <span class="h-num mono">01</span>
+          <h3>One file, two views</h3>
+          <p class="muted small">A <code>.buildpack.zip</code> bundles the part meshes (<code>parts/parts.3mf</code>), the assembly and disassembly steps (<code>assembly.json</code>), and the slicer plates (<code>plates/*.3mf</code> + <code>plates.json</code>). Choose whole-device instructions or print plates from the same file.</p>
+        </article>
+        <article class="h-card">
+          <span class="h-num mono">02</span>
+          <h3>Works for plates-only and bare files</h3>
+          <p class="muted small">Capabilities (<code>model</code>, <code>print</code>, <code>assembly</code>, <code>evidence</code>) are independent. A bare <code>.3mf</code> opens straight into print plates; a bare <code>.stl</code> opens in Model view; a full package unlocks every tab.</p>
+        </article>
+        <article class="h-card">
+          <span class="h-num mono">03</span>
+          <h3>Validated and local-first</h3>
+          <p class="muted small">Open standards (ZIP, UTF-8 JSON, 3MF) with strict byte and triangle limits enforced inside a Web Worker. No server receives your files, and no project name is hardcoded into the viewer engine.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toasts" aria-live="polite"></div>
+
+<dialog id="homeHelp" class="panel" aria-labelledby="homeHelpTitle">
+  <div class="dhead">
+    <h2 id="homeHelpTitle">About the assembly viewer</h2>
+    <button id="btnCloseHomeHelp" class="icon-b" type="button" aria-label="Close">×</button>
+  </div>
+  <div class="dbody">
+    <p>This site is a static, offline-capable 3D viewer for printable mechanical designs. Every project and every file you open runs in the same generic three.js engine.</p>
+    <p class="muted small">Supported files: <code>.buildpack.zip</code> (open build package), <code>.zip</code> containing 3MF/STL files, Bambu Studio / standard <code>.3mf</code>, and binary or ASCII <code>.stl</code>.</p>
+    <p class="muted small">Everything shown is CAD only unless an author explicitly records a physical print test. Never rely on unverified clearances or print-time estimates without slicing for your own machine.</p>
+    <div class="dfoot">
+      <form method="dialog"><button class="btn primary">Got it</button></form>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

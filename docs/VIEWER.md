@@ -318,14 +318,13 @@ A viewer-only state: the owner can hide a part, or fade it to see what is behind
 changes the model, the steps, the timeline or the camera.
 
 * **State** lives in `js/core/visibility.js` (pure, node-tested): a map instance id to `show | fade | hide`, undo / redo capped at 50,
-  scope "this part" or "all copies" (copies share a `part` id). The assembly view applies it; `ui/visibility.js` draws the controls.
+  scope "this piece" or "all copies" (`selectPart`, `setScope`, `targetIds`: resets to "this piece" whenever a different part is selected, sticks while on the same part). The assembly view applies it; `ui/visibility.js` draws the controls and announces scope changes via an `aria-live` region.
 * **Precedence** for how an instance is drawn, strongest first: not yet added by the timeline, hidden, faded, x-ray, part ghost or
-  hardware tint, next-step preview, normal. The section cut is orthogonal: it clips whatever is drawn.
+  hardware tint, next-step preview (off by default; toggle with `G`), normal. The section cut is orthogonal: it clips whatever is drawn.
 * **Lasts**: through every step, play, scrub, explode, section and between assembly and disassembly; a part hidden before its step
   arrives stays hidden when the step runs, and the step card says so ("Hidden in this step", with a Show it button). It is kept per
   project and mode in `sessionStorage`, so a reload keeps it and closing the tab clears it; switching mode resets it with a toast.
-* **Link**: the hash carries `hide=id,id` and `fade=id,id`. The hash wins over `sessionStorage`, which wins over the default; unknown
-  ids are ignored. "Copy link" in the rail also adds `xr`, `gh`, `ed` (x-ray, next-step preview, outlines) and `cam=az,el,dist,x,y,z`.
+* **Address bar & links**: hidden and faded parts are **not** written into the address bar while browsing, so copying the URL never shares a half-hidden model by accident. Clicking **Copy link** in the rail explicitly puts `hide=id,id`, `fade=id,id`, `xr`, `gh`, `ed` (x-ray, next-step preview, outlines) and `cam=az,el,dist,x,y,z` into the link. When opening a shared link, the hash wins over `sessionStorage`; unknown ids are ignored.
 * **Picking**: a hidden part is not picked at all; a faded one is picked only with `Alt`-click or from the parts list, so it never gets
   in the way. The selection survives a hide ("Hidden" state on the bar).
 * **Drilling and callouts** follow the group rule: when an op is about a group, hiding any member of that group hides the op's marker.
@@ -348,11 +347,10 @@ Pure functions, no three.js, so they run in node and in the tests.
    skipped, untouched parts are `idle` (shown at their initial pose), groups start from their initial pose.
 3. **`evalState(tl, T)`** returns for every instance `{visible, phase: future|placed|gone|absent, pose, active}`, every group's pose and
    every op's state (bit tip position, depth reached, label).
-4. **Camera:** each step frames its `focus` instances at the start and end of the step; between steps the azimuth takes the short way
+4. **Camera:** pure functions `focusBounds`, `planStepCamera` and `cameraAt` in `anim.js` (node-tested). Each step frames its `focus` instances at start, mid and end of the step; between steps the azimuth takes the short way
    round. Orbiting by hand turns Auto camera off. **Following (Dec 21):** when the focus parts travel far inside one step (the bezel lifted
    out of the stand, carried off, turned over) one fixed view either leaves them behind or zooms out until they are tiny, so such a step
-   follows them: the view is sized for ONE pose and its target tracks the parts, eased in over the step's opening glide and eased out
-   again in the next step. It switches on by itself when the focus centre moves more than max(120 mm, 0.6 x the focus radius); a step can
+   follows them: the view is sized for ONE pose (using the narrower of horizontal and vertical FOV for phone aspect ratios) and its target tracks the parts, eased in from the previous step's `endTarget` over the opening glide so step boundaries never jump. It switches on by itself when the focus centre moves more than max(120 mm, 0.6 x the focus radius); a step can
    force it with `camera.follow: true` or switch it off with `false`. List the parts that MOVE in `focus`, not the ones left behind.
 5. **Rendering is on demand**: a frame is drawn only while something moves (playback, orbit damping, a slider), so an idle page uses no GPU.
 

@@ -1,0 +1,17 @@
+{
+ "generated_from": "projects/*/exports/viewer/index.json by tools/viewer/bundle.sh",
+ "projects": [
+  {
+   "id": "fresnel-300mm-bezel",
+   "title": "Fresnel 300 mm bezel + tilt stand",
+   "printer": "bambu_a2l",
+   "base": "../../projects/fresnel-300mm-bezel/exports/viewer",
+   "modes_label": "1 version",
+   "assembly_steps": 24,
+   "disassembly_steps": 14,
+   "packages": 17,
+   "default_package": "a2l_redo2",
+   "buildpack": "../../projects/fresnel-300mm-bezel/exports/toolless_twist_lock/a2l_redo2.buildpack.zip"
+  }
+ ]
+}

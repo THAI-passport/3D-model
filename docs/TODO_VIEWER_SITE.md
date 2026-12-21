@@ -64,3 +64,9 @@ fix it, and add the tests. Specific doubts:
 A landing page exists and the Fresnel viewer is one project page of it; the framework choice and why is in `docs/`; the engine tests and
 `tools/pipeline.sh projects/fresnel-300mm-bezel viewer` stay green; `tools/viewer/AGENTS.md` says how to add a project; nothing deployed
 and no licence chosen (still open).
+
+## Status (Dec 21, completed)
+- **Framework choice & architecture:** recorded in `docs/VIEWER_SITE.md` (no framework: static HTML + Blueprint CSS tokens + esbuild ES modules; zero `npm install`, strict `script-src 'self'` CSP, ~15 KB `dist/home.js`).
+- **Landing page:** `tools/viewer/home.html` + `css/home.css` + `js/home.js` (`dist/home.js`), backed by generated `tools/viewer/projects.json` (zero hardcoded project names, explicit Whole device / Print plates / Checks / Download `.zip` actions, Open a file dropzone + Worker validation, IndexedDB My files, honest CAD-only notice).
+- **Review items 1–8:** follow camera extracted to pure `planStepCamera`/`cameraAt` in `js/anim.js` with node tests; jump links extracted to `partSteps` with `@group` support and disassembly labels; scope switch moved into `core/visibility.js` with unit tests and screen-reader announcements; `plate_only` added to `viewer.schema.json` and focal-rail docs aligned; address bar policy confirmed in `docs/VIEWER.md` 3.8; `opts.ghost` defaulted to `false`; zero 404s via `projects.json`; `?v=<sha>` cache busting stamped by `bundle.sh`.
+- Nothing deployed and no licence chosen.

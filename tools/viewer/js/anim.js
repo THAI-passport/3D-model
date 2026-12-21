@@ -448,3 +448,99 @@ export function camPos(c) {
   const az = rad(c.az), el = rad(c.el);
   return [c.target[0] + c.dist * Math.sin(az) * Math.cos(el), c.target[1] - c.dist * Math.cos(az) * Math.cos(el), c.target[2] + c.dist * Math.sin(el)];
 }
+
+/** world bounds {lo, hi, n, center, radius} of the focus instances in one evaluated state (optional explode offset) */
+export function focusBounds(st, instById, focus, explodeOff = null, explode = 0) {
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  let n = 0;
+  for (const id of focus) {
+    const inst = instById.get(id), s = st.inst[id];
+    if (!inst || !s || !s.visible) continue;
+    const g = st.group[inst.group] || poseId();
+    const off = explode && explodeOff ? explodeOff.get(id) : null;
+    const p = off ? { p: V.add(s.pose.p, V.scale(off, explode)), q: s.pose.q } : s.pose;
+    const pose = poseMul(g, p), b = inst.bbox;
+    for (let k = 0; k < 8; k++) {
+      const w = poseApply(pose, [k & 1 ? b[3] : b[0], k & 2 ? b[4] : b[1], k & 4 ? b[5] : b[2]]);
+      for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], w[a]); hi[a] = Math.max(hi[a], w[a]); }
+    }
+    n++;
+  }
+  const center = n ? [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2] : [0, 0, 0];
+  const radius = n ? V.len(V.sub(hi, lo)) / 2 : 0;
+  return { lo, hi, n, center, radius };
+}
+
+/**
+ * Pure step camera planner (node-tested). Samples start, mid and end poses of the step so both long translations and lift/flip arcs
+ * are measured. When the focus centre travels farther than max(120 mm, 0.6 x single-pose radius), the step switches to `follow: true`:
+ * the view is sized for one pose and tracks the focus live in `cameraAt()`. Never reads user hide/fade state.
+ */
+export function planStepCamera(tl, step, instById, { fov = 38, aspect = 1.5, opts = {}, allIds = null } = {}) {
+  const spec = step.raw.camera || {};
+  const times = [step.t0 + 1e-6, (step.t0 + step.t1) / 2, step.t1 - 1e-6];
+  const states = times.map((T) => evalState(tl, T, opts));
+  const focus = spec.focus && spec.focus.length ? spec.focus : (allIds || [...instById.keys()]);
+  const per = states.map((st) => focusBounds(st, instById, focus)).filter((b) => b.n);
+  if (!per.length) return { target: [0, 0, 100], endTarget: [0, 0, 100], az: spec.az ?? 38, el: spec.el ?? 35, dist: 1200, follow: false, focus, travel: 0, rOne: 0 };
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (const b of per) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], b.lo[a]); hi[a] = Math.max(hi[a], b.hi[a]); }
+  const target = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+  const tanHalf = Math.tan(rad(fov) / 2);
+  const half = Math.min(tanHalf, tanHalf * (aspect || 1));
+  const effFov = 2 * Math.atan(half);
+  const distFor = (r) => Math.max(220, ((Math.max(60, r) / Math.sin(effFov / 2)) * 1.05) / (spec.zoom || 1));
+  const radius = V.len(V.sub(hi, lo)) / 2;
+  const rOne = Math.max(...per.map((b) => b.radius));
+  let travel = 0;
+  for (let i = 0; i < per.length; i++) for (let j = i + 1; j < per.length; j++) travel = Math.max(travel, V.len(V.sub(per[i].center, per[j].center)));
+  const follow = spec.follow != null ? !!spec.follow : travel > Math.max(120, rOne * 0.6);
+  const endB = focusBounds(states[states.length - 1], instById, focus);
+  const endTarget = follow && endB.n ? endB.center : target;
+  return { target, endTarget, az: spec.az ?? 38, el: spec.el ?? 35, dist: distFor(follow ? rOne * 1.15 : radius), follow, focus, travel, rOne };
+}
+
+/**
+ * Pure camera pose at time T, including live focus tracking for `follow` steps and seamless hand-off across step boundaries.
+ * Eases in from the previous step's `endTarget` over the opening glide, so forward play, reverse scrub and disassembly never jump.
+ */
+export function cameraAt(tl, cams, T, instById, { state = null, opts = {}, explodeOff = null, explode = 0 } = {}) {
+  const c = camAt(tl, cams, T);
+  if (!c) return null;
+  const i = stepAt(tl, T), cam = cams[i];
+  const prevFollows = i > 0 && cams[i - 1].follow;
+  if (cam?.follow || prevFollows) {
+    const st = state || evalState(tl, T, opts);
+    let goal = cam.target;
+    if (cam.follow) {
+      const b = focusBounds(st, instById, cam.focus, explodeOff, explode);
+      if (b.n) goal = b.center;
+    }
+    const step = tl.steps[i], g = Math.min(2.4, step.dur * 0.7);
+    const e = ease.inOut(g > 0 ? clamp01((T - step.t0) / g) : 1);
+    const prev = i === 0 ? goal : (cams[i - 1].endTarget || cams[i - 1].target);
+    c.target = V.lerp(prev, goal, e);
+  }
+  return c;
+}
+
+/**
+ * Steps (0-based indices) that move a part:
+ * - `direct`: steps where any instance of `partId` is in `step.targets` (placed, fastened or removed directly)
+ * - `group`:  steps (not in `direct`) where a visible instance of `partId` moves as part of a `@group`
+ */
+export function partSteps(tl, instById, partId) {
+  const direct = [], group = [];
+  const partInsts = [...instById.values()].filter((i) => i.part === partId);
+  if (!partInsts.length) return { direct, group };
+  for (let k = 0; k < tl.steps.length; k++) {
+    const st = tl.steps[k];
+    if ([...st.targets].some((id) => instById.get(id)?.part === partId)) { direct.push(k); continue; }
+    if (!st.groupTargets.size) continue;
+    const inMovedGroup = partInsts.filter((i) => i.group && st.groupTargets.has(i.group));
+    if (!inMovedGroup.length) continue;
+    const state = evalState(tl, st.t0 + 1e-6);
+    if (inMovedGroup.some((i) => state.inst[i.id]?.visible)) group.push(k);
+  }
+  return { direct, group };
+}

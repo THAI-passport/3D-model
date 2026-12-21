@@ -9,12 +9,15 @@ ESB=(${ESBUILD:-npx --yes esbuild@0.25.12})
 mkdir -p dist
 "${ESB[@]}" js/main.js --bundle --format=esm --minify --target=es2020,safari16 --legal-comments=none \
   --alias:three=./vendor/three/three.module.js --outfile=dist/app.js --log-level=warning
+# the landing page controller (home.html)
+"${ESB[@]}" js/home.js --bundle --format=esm --minify --target=es2020,safari16 --legal-comments=none \
+  --outfile=dist/home.js --log-level=warning
 # the import worker: every byte of a file the person opens is parsed here (js/workers/import.worker.js, tools/buildpack)
 "${ESB[@]}" js/workers/import.worker.js --bundle --format=esm --minify --target=es2020,safari16 --legal-comments=none \
   --outfile=dist/import.worker.js --log-level=warning
 gzip -9 -n -c dist/app.js > dist/app.js.gz
 python3 - <<'PY'
-import hashlib, json, os
+import hashlib, json, os, re
 h = hashlib.sha1()
 for top in ("js", "../buildpack"):
     for root, _, files in sorted(os.walk(top)):
@@ -24,10 +27,61 @@ for top in ("js", "../buildpack"):
                 h.update(p.encode() + b"\0" + open(p, "rb").read() + b"\0")
 src = h.hexdigest()[:12]
 json.dump({"source_sha1": src, "bytes": os.path.getsize("dist/app.js"), "gzip_bytes": os.path.getsize("dist/app.js.gz"),
+           "home_bytes": os.path.getsize("dist/home.js"),
            "worker_bytes": os.path.getsize("dist/import.worker.js"),
            "rebuild": "tools/viewer/bundle.sh"}, open("dist/BUILD.json", "w"), indent=1)
+# cache-busting query hash on the bundled script tags in index.html and home.html
+for html_path, js_name in (("index.html", "app.js"), ("home.html", "home.js")):
+    if os.path.exists(html_path):
+        txt = open(html_path).read()
+        nxt = re.sub(r'(\./dist/' + re.escape(js_name) + r')(\?v=[0-9a-f]+)?', r'\1?v=' + src, txt)
+        if nxt != txt:
+            open(html_path, "w").write(nxt)
+# projects.json: every built project under projects/*/exports/viewer/index.json (drives home.html and avoids 404 probing)
+projs = []
+pdir = "../../projects"
+if os.path.isdir(pdir):
+    for name in sorted(os.listdir(pdir)):
+        vdir = os.path.join(pdir, name, "exports", "viewer")
+        idx_p = os.path.join(vdir, "index.json")
+        if not os.path.isfile(idx_p):
+            continue
+        idx = json.load(open(idx_p))
+        modes = idx.get("modes", {})
+        first_mode = next(iter(modes.values()), {})
+        man_steps = dis_steps = pkgs = 0
+        def_pkg = None
+        bp_rel = None
+        if first_mode.get("manifest"):
+            mp = os.path.join(vdir, first_mode["manifest"])
+            if os.path.isfile(mp):
+                man = json.load(open(mp))
+                man_steps = len(man.get("steps", []))
+                dis_steps = len((man.get("disassembly") or {}).get("steps", []))
+        if first_mode.get("plates"):
+            pp = os.path.join(vdir, first_mode["plates"])
+            if os.path.isfile(pp):
+                pl = json.load(open(pp))
+                pkgs = len(pl.get("packages", []))
+                def_pkg = pl.get("default")
+                if def_pkg:
+                    cand = os.path.join(pdir, name, "exports", first_mode.get("dir", ""), def_pkg + ".buildpack.zip")
+                    if os.path.isfile(cand):
+                        bp_rel = f"../../projects/{name}/exports/{first_mode.get('dir', '')}/{def_pkg}.buildpack.zip"
+        projs.append({
+            "id": name,
+            "title": idx.get("title") or name,
+            "printer": idx.get("printer") or "",
+            "base": f"../../projects/{name}/exports/viewer",
+            "modes_label": f"{len(modes)} version" if len(modes) == 1 else f"{len(modes)} versions",
+            "assembly_steps": man_steps,
+            "disassembly_steps": dis_steps,
+            "packages": pkgs,
+            "default_package": def_pkg,
+            "buildpack": bp_rel,
+        })
+json.dump({"generated_from": "projects/*/exports/viewer/index.json by tools/viewer/bundle.sh", "projects": projs}, open("projects.json", "w"), indent=1)
 # the printer picker's list for opened files: generated from printers/*.conf (filament variants, named "(...)", left out)
-import re
 pr = []
 for f in sorted(os.listdir("../../printers")):
     if not f.endswith(".conf"):
@@ -41,5 +95,5 @@ for f in sorted(os.listdir("../../printers")):
     pr.append({"id": f[:-5], "name": name, "bed": [w, d] + ([float(z)] if z else []), "bed_shape": "rectangular", "origin": "corner",
                "margin_mm": float(g("MIN_MARGIN")) if (g("MIN_MARGIN") or "").strip() else None})
 json.dump({"generated_from": "printers/*.conf by tools/viewer/bundle.sh", "printers": pr}, open("printers.json", "w"), indent=1)
-print(f"dist/app.js {os.path.getsize('dist/app.js')} B, app.js.gz {os.path.getsize('dist/app.js.gz')} B, sources {src}")
+print(f"dist/app.js {os.path.getsize('dist/app.js')} B, dist/home.js {os.path.getsize('dist/home.js')} B, app.js.gz {os.path.getsize('dist/app.js.gz')} B, sources {src}, projects {len(projs)}")
 PY

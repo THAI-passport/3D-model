@@ -16,17 +16,17 @@ export class VisUI {
     this.ctx = ctx;
     this.a = asm;
     this.ui = ui;
-    this.all = false;                // scope: false = this copy only, true = every copy of the part
     this.menu = null;
   }
 
   get S() { return this.ctx.S; }
   get man() { return this.ui.man; }
+  get all() { return this.a.vis.scopeAll; }
   name(id) { const i = this.a.instById.get(id), p = this.man.parts[i?.part]; return i?.label || p?.title || i?.part || id; }
   partName(pid) { return this.man.parts[pid]?.title || pid; }
   sel() { return this.S.selInst && this.a.instById.has(this.S.selInst) ? this.S.selInst : null; }
   copies(id) { return this.a.copies(id); }
-  scope(id) { return this.all && this.copies(id).length > 1 ? this.copies(id) : [id]; }
+  scope(id) { return this.a.vis.targetIds(this.a.m.instances, id); }
 
   // ---- actions (every one is one undo step) --------------------------------------------------------------------------------------
   /** set the selected part to a state; choosing the state it already has puts it back to shown */
@@ -46,15 +46,23 @@ export class VisUI {
   isolate() {
     const id = this.sel();
     if (!id) return;
-    if (!this.a.isolate(id)) return;
+    const ids = this.scope(id);
+    if (!this.a.isolate(ids)) return;
     const c = this.a.vis.counts();
-    this.say(c.hidden || c.faded ? `Showing only ${this.name(id)}` : 'All parts shown again');
+    const nm = ids.length > 1 ? `all ${ids.length} copies of ${this.partName(this.a.instById.get(id).part)}` : this.name(id);
+    this.say(c.hidden || c.faded ? `Showing only ${nm}` : 'All parts shown again');
   }
   focus() { const id = this.sel(); if (id) this.a.focus(id); this.sync(); }
   showAll() { if (this.a.resetVis()) this.say('All parts shown'); }
   undo() { if (this.a.undoVis()) this.say('Undone'); }
   redo() { if (this.a.redoVis()) this.say('Redone'); }
-  setScope(all) { this.all = all; this.sync(); this.refreshMenu(); }
+  setScope(all) {
+    this.a.vis.setScope(all);
+    this.sync();
+    this.refreshMenu();
+    const id = this.sel(), n = id ? this.copies(id).length : 0;
+    if (this.live) this.live.textContent = all && n > 1 ? `Scope changed: fade and hide now apply to all ${n} copies.` : 'Scope changed: fade and hide now apply to this piece only.';
+  }
 
   say(text) {
     const tipEl = $('#tip');
@@ -70,7 +78,8 @@ export class VisUI {
     this.hud = hud;
     this.chip = h('div', { class: 'vchip', role: 'group', 'aria-label': 'Hidden parts', hidden: true });
     this.bar = h('div', { id: 'selbar', role: 'toolbar', 'aria-label': 'Selected part', hidden: true });
-    hud.replaceChildren(this.chip, this.bar);
+    this.live = h('div', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
+    hud.replaceChildren(this.chip, this.bar, this.live);
     this.sync();
   }
   unmount() { this.hud?.replaceChildren(); this.menu?.remove(); }
@@ -82,10 +91,11 @@ export class VisUI {
 
   /** the Show | Fade | Hide switch for the current part (also the first row of the More sheet) */
   seg(id) {
-    const st = this.a.userState(id);
+    const st = this.a.userState(id), ids = this.scope(id), all = ids.length > 1;
+    const noun = all ? `all ${ids.length} copies` : 'this piece';
     return h('div', { class: 'vseg', role: 'group', 'aria-label': 'On screen' },
       ...['show', 'fade', 'hide'].map((s) => h('button', { type: 'button', 'aria-pressed': String(st === s), class: 'vsb', 'data-vs': s,
-        ...(s === 'show' ? {} : tip(s === 'fade' ? 'Fade this part' : 'Hide this part', s === 'fade' ? 'T' : 'H')),
+        ...(s === 'show' ? tip(`Show ${noun}`) : tip(s === 'fade' ? `Fade ${noun}` : `Hide ${noun}`, s === 'fade' ? 'T' : 'H')),
         onclick: () => (s === 'show' ? this.run(this.scope(id), 'show') : this.setSel(s)) }, icon(STATE_ICON[s]), h('span', {}, s === 'show' ? 'Show' : s === 'fade' ? 'Fade' : 'Hide'))));
   }
 
@@ -111,7 +121,7 @@ export class VisUI {
     if (!this.bar) return;
     const a = this.a, id = this.sel(), c = a.vis.counts();
     const partNow = id ? a.instById.get(id)?.part : null;
-    if (partNow !== this.scopePart) { this.scopePart = partNow; this.all = false; }   // a new part starts as "this piece"; the choice sticks only while you stay on the same part
+    a.vis.selectPart(partNow);   // a new part starts as "this piece"; the choice sticks only while you stay on the same part
     // chip: "2 hidden, 1 faded" + Show all + Undo (words are hidden on a phone, the count stays)
     const parts = [c.hidden ? `${c.hidden} hidden` : null, c.faded ? `${c.faded} faded` : null].filter(Boolean);
     this.chip.hidden = !parts.length;
@@ -218,14 +228,16 @@ export class VisUI {
     this.a.select(id);
     this.ui.update(true);
     const st = this.a.userState(id), host = $('#stageWrap').getBoundingClientRect();
+    const n = this.copies(id).length, multi = this.all && n > 1;
+    const suffix = multi ? ` (all ${n})` : '';
     const item = (label, fn, key) => h('button', { role: 'menuitem', type: 'button', class: 'mi', onclick: () => { this.closeMenu(); fn(); } }, h('span', {}, label), key ? h('kbd', {}, key) : null);
     const m = h('div', { class: 'popover ctxmenu', role: 'menu', 'aria-label': this.name(id) },
       h('div', { class: 'mh' }, this.name(id)),
-      item(st === 'hide' ? 'Show' : 'Hide', () => this.setSel('hide'), 'H'),
-      item(st === 'fade' ? 'Show' : 'Fade', () => this.setSel('fade'), 'T'),
-      item('Show only this part', () => this.isolate(), 'I'),
+      item((st === 'hide' ? 'Show' : 'Hide') + suffix, () => this.setSel('hide'), 'H'),
+      item((st === 'fade' ? 'Show' : 'Fade') + suffix, () => this.setSel('fade'), 'T'),
+      item((multi ? `Show only all ${n} copies` : 'Show only this part'), () => this.isolate(), 'I'),
       item('Focus on this part', () => this.focus(), 'Z'),
-      this.copies(id).length > 1 ? item(this.all ? 'Fade/hide this piece only' : `Fade/hide all ${this.copies(id).length} copies together`, () => this.setScope(!this.all)) : null,
+      n > 1 ? item(this.all ? 'Scope: switch to this piece only' : `Scope: switch to all ${n} copies`, () => this.setScope(!this.all)) : null,
       item('Show all parts', () => this.showAll(), 'Shift H'));
     m.style.left = Math.min(x - host.left, host.width - 230) + 'px';
     m.style.top = Math.min(y - host.top, host.height - 240) + 'px';
