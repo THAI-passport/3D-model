@@ -33,6 +33,9 @@ Spares on board: 2 lens springs, 2 seam keys, 1 puck / washer / knob, 2 tie wedg
 ### Reprint, 2 plates (Dec 21, owner's pick): `a2l_redo2.3mf`
 Same reprint as below on **2 plates, ~13.3 h** (calibrated model, not sliced): plate 1 = 2 trunnions, 3 pucks, 2 tie keys, 4 half ties (~6.7 h); plate 2 = all 8 quarters, 10 seam keys, 10 springs + the soft and firm test springs (~6.6 h, 6.0 mm bed margin, no room for a brim).
 It is the viewer's default package; `a2l_redo.3mf` below is the 3-plate version (short first plate). Not printed.
+Which copy (checked Dec 21): plate 2 is the same layout and parts in every version; copies from before 15:28 carry 48 zero-area
+triangles on the springs (Studio: "non-manifold edge"), harmless but re-download. Plate 1 changed at 18:00 (trunnion jaw fix, `verify/studio_warnings.txt`):
+print plate 1 only from a copy made after that. Current file: Studio CLI slice clean, 2 plates, 151 g + 158 g.
 
 ### Reprint after the failed plate (Dec 21): `a2l_redo.3mf`
 The first plate of `a2l_kit_first` (11.4 h) failed on the bed. Kept: 2 pivot washers, the 6 tie wedges, and 2 good pivot knobs. This set (3 plates, **~13.5 h**, calibrated model, not sliced) reprints only what is lost, focal rail off:

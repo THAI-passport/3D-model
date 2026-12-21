@@ -61,7 +61,7 @@ npm run preview      # serves site/dist/ locally at http://127.0.0.1:4321
 - **New 3D project:** run `python3 tools/build_viewer.py projects/<name>` and `tools/viewer/bundle.sh`. The next `npm run build` in `site/` automatically generates `/projects/<name>/`, adds it to `/` and `sitemap-0.xml`, and makes `/viewer/?project=<name>` work.
 - **New marketing / docs page:** add `site/src/pages/<slug>.astro` (or `.md` using `BaseLayout.astro`). Follow `tools/viewer/DESIGN.md` rules: Blueprint CSS tokens only, no emoji, no inline `<style>` or `<script>`, sentence case, honest "CAD only" framing.
 
-## 6. Deploying to Cloudflare Workers Static Assets (owner action — not deployed)
+## 6. Deploying to Cloudflare Workers Static Assets (deployed Dec 21)
 
 1. Verify `site/wrangler.jsonc` (`name`, `compatibility_date`, `assets.directory`).
 2. Build and deploy:
@@ -70,8 +70,12 @@ npm run preview      # serves site/dist/ locally at http://127.0.0.1:4321
    npm run build
    npx wrangler deploy
    ```
-3. Attach custom domain `vywr.app` (and `www.vywr.app` redirect if desired) in the Cloudflare Workers dashboard.
-4. Verify response headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Cache-Control`) on `https://vywr.app/` and `https://vywr.app/viewer/`.
+3. The custom domain `vywr.app` is in `wrangler.jsonc` (`routes`, `custom_domain: true`), so `wrangler deploy` attaches it; no dashboard step.
+   A `www.vywr.app` redirect is not set up.
+4. Verify response headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Cache-Control`) on `https://vywr.app/` and `https://vywr.app/viewer/` (checked Dec 21: CSP, nosniff and a 404 page served).
+5. The browser console shows Cloudflare Web Analytics (`static.cloudflareinsights.com/beacon.min.js`) blocked by the CSP: Cloudflare
+   injects it when Web Analytics is on for the zone. The block is right (the site promises nothing leaves the device); turn Web Analytics
+   off for the zone to stop the injection, never widen `script-src` for it.
 
 ## 7. Open items for future passes
 - Add a generated Blueprint OpenGraph social preview image (`public/og-default.png`) and per-project preview renders for richer link previews on GitHub/X/Reddit/Hacker News.

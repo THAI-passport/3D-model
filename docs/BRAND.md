@@ -1,6 +1,6 @@
 # vywr brand: logo, tagline, files (Dec 21)
 
-Name **vywr** (say "viewer"), lower case. Domain **vywr.app** (owner's, on his Cloudflare account; not deployed yet).
+Name **vywr** (say "viewer"), lower case. Domain **vywr.app** (owner's, on his Cloudflare account; live since Dec 21).
 
 ## Tagline
 **See how it goes together before you print it.**

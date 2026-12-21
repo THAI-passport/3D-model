@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "vywr-app",
   "compatibility_date": "2026-12-21",
+  "routes": [
+    { "pattern": "vywr.app", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"

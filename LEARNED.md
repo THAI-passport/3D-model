@@ -269,3 +269,9 @@ Viewer-specific rules are in `tools/viewer/AGENTS.md` section 3 ("Lessons from t
   every slice ran again (12 to 26 s per file, ~10 min for the Fresnel set) and the cache never hit. UUIDs are now `uuid5` of the content and
   zip entries carry a fixed 1980 date: two runs give identical bytes and the second slice is "[cached]". When something is cached on a hash,
   check that two runs of the producer give the same hash.
+
+## Cloudflare injects a script the CSP then blocks (Dec 21)
+Deploying `site/` to vywr.app: the live viewer logged a CSP violation for `static.cloudflareinsights.com/beacon.min.js`. Nothing in the
+build loads it; Cloudflare injects it at the edge when Web Analytics is on for the zone. The strict `script-src 'self'` is doing its job:
+check the console on the live site after every deploy, and turn the injected feature off rather than widening the CSP. Also: put the custom
+domain in `wrangler.jsonc` (`routes` with `custom_domain: true`) so the deploy is one command with no dashboard step.
