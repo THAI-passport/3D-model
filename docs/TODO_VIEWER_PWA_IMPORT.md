@@ -1,120 +1,185 @@
-# TODO (Opus): make the viewer an installable app (PWA) that opens your own files
+# TODO (Opus): an open build package (parts, plates AND assembly instructions) and an installable viewer that opens it anywhere
 
-Owner, Dec 21: "if I create a PWA and bring my own file, would it be possible?" Answer given: yes, in levels. The viewer is already a
-static page (ES modules, `fetch`, Cache API, no server code), but today it has **no web manifest, no service worker and no file
-import**: it only loads the data folder that `tools/build_viewer.py` wrote. This brief makes it (1) an installable, offline app and
-(2) able to open a file the owner brings: a Studio-saved `.3mf`, an `.stl`, or a viewer data bundle.
+Owner, Dec 21. Asked whether the viewer could become an installable app (PWA) that opens files you bring, then, after the first brief:
+the viewer must not need an HTML page per model; not every file will have assembly or plates, and a bare `.3mf` / `.stl` / zip should
+still open on the user's own device; the user may have to pick their own printer; **anything this repo generates must come out as the
+printable files plus the viewer spec and everything else needed, in one zip that opens anywhere**; the package must **include assembly
+instructions** and must be **modular, standalone and non-proprietary from day one ("perfect right out of the gate")** while working
+very well with the data this repo produces. The owner invited push-back; the decisions below already include mine.
 
-Read first: `docs/VIEWER.md` (architecture, `VPK1` mesh packs, coordinates, `viewer.json`), `tools/viewer/AGENTS.md` (plugging a model
-in; section 7 front-end rules), `tools/viewer/DESIGN.md`, `docs/BAMBU_3MF.md` (what a Studio 3MF contains and the plate grid),
-`docs/TODO_VIEWER_HIDE_PARTS.md` (hide / fade / parts list / selection card: imported models must get all of it, so build on the same
-visibility module). **Nothing in `tools/viewer/` may name a project, a part or a dimension.** Any change under `js/` needs
-`tools/viewer/bundle.sh` and the new `dist/` committed. CAD only: an imported file is never "verified" by the viewer.
+Read first: `docs/VIEWER.md` (architecture, `VPK1`, coordinates, `viewer.json` reference), `tools/viewer/schema/viewer.schema.json`,
+`tools/viewer/AGENTS.md` (section 7 front-end rules), `tools/viewer/DESIGN.md`, `docs/BAMBU_3MF.md`, `docs/TODO_VIEWER_HIDE_PARTS.md`
+(hide / fade / parts list: imported and packaged models get all of it), `docs/TODO_VIEWER_PERF_UI.md` (budgets). **Nothing in
+`tools/viewer/` or in the format spec may name this project, a part or a dimension.** Any change under `js/` needs
+`tools/viewer/bundle.sh` and `dist/` committed. CAD only: no package or import is ever "print-tested".
 
-## 0. What is there today (checked Dec 21)
-- Data lookup order in `js/core/data.js`: `?data=<url>`, then `./data` next to the page, then `../../projects/<p>/exports/viewer`.
-  `getJson` tries `.gz` then plain; `readPackStream` sniffs gzip by magic bytes, so a pack can be renamed (the hosted demo uses
-  `assembly.pack.txt` because the artifact host serves no `.gz`; the `pack` key in `manifest.json` / `plates.json` names the file).
-- Finished downloads go into the Cache API under `viewer-<build id>` (`cachedFetch`), pruned on a new build.
-- `python3 tools/build_viewer.py projects/<p> --bundle out/` already makes a folder that any static host can serve.
-- Nothing reads a user's file: no `<input type=file>`, no drop target, no `serviceWorker`, no `manifest.webmanifest`, no icons.
+## 0. Decisions (read before the details)
+1. **The format comes first, the app second.** Define an open, versioned **build package** (working name; Opus may rename), with a
+   written spec, JSON Schemas, a validator, tiny example packages and conformance tests, *before* the PWA work. The viewer is then
+   just one reader of it; anyone (a person, a script, another LLM) can write or read one without this repo.
+2. **Data, never per-model HTML.** The viewer stays one generic engine. An LLM (or a person) writes the **spec** (JSON); schema and
+   cross-reference checks catch mistakes at build time. Do not generate a bespoke HTML page per project.
+3. **Open standards for everything canonical.** Container = ZIP. Text = UTF-8 JSON (RFC 8259) validated by JSON Schema 2020-12.
+   Printable geometry = 3MF (the 3MF Consortium's open specification; Bambu Studio and every slicer read it). Part meshes = 3MF or
+   binary STL (readers must support both; writers prefer 3MF: units and colours are explicit); glTF 2.0 (Khronos, ISO/IEC 12113)
+   may be accepted as input. Our own `VPK1` mesh pack is **not canonical**: it stays an optional derived accelerator, declared in the
+   package and ignorable. A reader that knows only the standards must be able to show everything.
+4. **Layers (profiles), each useful alone.** A package declares which it has; the viewer shows a view only when its data exists.
+   `model` (named meshes) < `print` (+ 3MF plates, printer, bed) < `assembly` (+ instances, poses, steps) < `evidence` (+ checks,
+   provenance, what is and is not verified). A bare 3MF is `print`; a bare STL is `model`.
+5. **Assembly instructions are in the package** (section 2.3), not an add-on, and the engine's current `viewer.json` is the starting
+   point of that part of the format, generalised and cleaned of repo specifics.
+6. **No print hours or grams for foreign files.** Our time model is calibrated per printer and flow. Packages made by this repo carry
+   their numbers, flagged `calibrated: true` with the model and `+-10 %`; imports show only volume, size and plate fit.
+7. **Licence is the owner's call.** The repo has no LICENSE file today (three.js is MIT, the fonts are OFL). Propose (spec text
+   CC0 or CC-BY-4.0, code MIT or Apache-2.0), put the proposal in your first report, and **do not add a LICENSE without the
+   owner's yes**. Until then write "licence: to be decided" in the spec header and keep every dependency permissive.
 
-## 1. Levels (each one ships and is committed on its own; do them in this order)
+## 1. Where things live (modular, standalone)
+```
+docs/BUILDPACK_SPEC.md             the format, human-readable, versioned (spec 1.0), no repo names; normative words MUST / SHOULD
+tools/buildpack/                   STANDALONE: imports nothing from tools/viewer or the repo's projects
+  schema/*.schema.json             buildpack, parts, instances, steps, printer, evidence (one $id each, semver in the path)
+  examples/                        3 tiny packages: a model-only STL; a print-only 3MF; a full toy assembly (3 parts, a screw, a drill op, an option, a disassembly)
+  validate.py / validate.mjs       the same checks twice (schema + cross references + safe-expression parse), CLI: buildpack validate x.zip
+  conformance/                     good and bad fixtures with the expected error codes; both validators must agree on all of them
+  write.py                         tiny writer used by the repo exporter and by the examples
+tools/viewer/js/core/buildpack.js  the browser READER (pure, node-testable), uses the schema, lazy-loaded
+tools/build_viewer.py              the REPO exporter: turns viewer.json + the project's 3MFs + gates into a package (the only repo-specific code)
+```
+Rules: `tools/buildpack/` and the spec never mention a project; the viewer depends on the reader, never the other way; the exporter is
+the only place that knows `viewer.json`, `export_parts.scad`, `build.conf`, `printers/*.conf`.
 
-### P1. Installable and offline (small)
-1. `manifest.webmanifest`: `name`, `short_name`, `display: standalone`, `theme_color` / `background_color` from the sheet token (read
-   from `viewer.css`; a manifest cannot use CSS variables, so a test keeps them equal), `start_url` and `scope` **relative** so it works
-   under a sub-path (`/3D-model/tools/viewer/`, an artifact URL), icons 192 / 512 / maskable (draw them in the Blueprint style, SVG
-   source kept in `tools/viewer/icons/`), `<link rel=manifest>`, `apple-touch-icon`, `apple-mobile-web-app-capable`, `theme-color`.
-2. `sw.js` (hand-written, no Workbox, no npm): precache the app shell (index, `dist/app.js` + `.gz`, css, fonts, vendor, icons) under a
-   versioned cache name taken from `dist/BUILD.json`; runtime-cache the data folder cache-first, keyed by the data build id (reuse the
-   existing `viewer-<id>` cache name so the page and the worker share one cache, do not store everything twice); network-first for
-   `index.json`. It must also work when the data uses the renamed `.pack.txt` files and when the host serves no `.gz`.
-3. **Updates without a browser pop-up**: when a new worker is waiting, show a toast or a `<dialog>` "A new version is ready. Reload"
-   (never `confirm`); `skipWaiting` only after the owner taps it. Show the build id in the help dialog.
-4. **Offline states**: an `offline` indicator in the header (a keyline chip, not colour alone); opening a view whose data is not
-   cached says what is missing and how to fix it (go online once, or "Keep for offline" on the project). A "Keep for offline" action
-   that fetches every pack of the current project with a progress line.
-5. **Install button**: Chromium `beforeinstallprompt` becomes a quiet "Install app" entry in the menu; on iPhone, where there is no
-   prompt, the help dialog shows the two-step "Share, Add to Home Screen" text. Hide both once installed (`display-mode: standalone`).
-6. Gate: tests that the precache list equals the files on disk, the manifest parses and its icons exist, URLs are relative, the cache
-   name changes when the bundle changes. Manual: DevTools Application panel, offline reload works, update flow works (report what you
-   saw; no real iPhone is probably available, say so).
+## 2. The format
+### 2.1 Container and index
+A `.zip` (stored or deflated), extension `.buildpack.zip` (and `.zip`). Root file `buildpack.json`:
+`format` + `version` (semver; readers MUST ignore unknown fields, MAY warn; a major bump is a break), `title`, `generator`
+(name, version, source commit if any), `created`, `layers` (`["model","print","assembly","evidence"]`), `licence` per file group,
+`files` (path, media type, sha-256), `claims` (section 2.5), `printer` (2.4), `notes`. Paths relative, `/` separated, no `..`, no
+absolute paths, no personal names. Extension keys start `x-`. Unzipping into any folder must give a usable tree.
 
-### P2. Open a viewer data bundle you bring (small to medium)
-The cheapest "bring your own file", and the phone workflow: build on the Mac, send one file, open it offline.
-1. `tools/build_viewer.py ... --bundle out/ --zip` (new flag) writes `out.viewer.zip` (stored, not deflated: the packs are already
-   gzip; a tiny hand-written zip writer in Python is fine). Document it in `docs/VIEWER.md`.
-2. In the app: an **Open file** button (and drag and drop on desktop) accepting `.zip`; read the zip in the browser (central
-   directory parser plus `DecompressionStream('deflate-raw')` for deflated entries; no library), then serve the entries to `data.js`
-   through an in-memory or IndexedDB-backed `base` so the rest of the app runs unchanged. Add an `idb://<id>` data root next to the
-   existing candidates, so `getJson` and the pack loader need only a small seam, not a fork.
-3. A **My files** list (IndexedDB): name, date, size, project title from `index.json`, Open / Rename / Remove, "Storage used",
-   and a request for persistent storage. Handle quota errors with a message that says what to remove. Survives reload and works offline.
-4. PWA integration: `file_handlers` for `.zip` is too broad; use a dedicated extension (`.viewer.zip` is still `.zip`, so add `.vzip`
-   as an alias the builder can also write) with `file_handlers` + `launch_handler` (Chromium desktop and Android), and `share_target`
-   (Android: POST multipart, the worker stores the file and redirects to the open dialog). iPhone has neither: it uses the picker.
-   Say this in the help dialog, plainly.
-5. Safety (all imports, later too): cap the entry count, the uncompressed size per entry and in total, refuse path traversal in names,
-   never `innerHTML` a name from a file (the `h()` helper uses text nodes), never evaluate anything but the existing safe `expr.js`.
+### 2.2 Geometry
+`parts/` holds one mesh per **part** (many instances reuse it): `parts.3mf` (one object per part, name = part id) or one STL per part.
+`plates/` holds the print 3MFs exactly as the slicer should open them (a Bambu multi-plate 3MF stays byte-identical to what the repo
+packaged; see `docs/BAMBU_3MF.md`). **Plate meshes are read from the plate 3MF, not stored again** (no duplicate of the 14 MB of plate
+packs); the repo's round-trip gate proves the viewer's reading of the 3MF equals what `build_viewer.py` computes today.
+Optional `accel/` (`VPK1` packs, crease edges) for fast first paint; a reader MAY ignore it.
 
-### P3. Open a `.3mf` or `.stl` you saved yourself (medium): a generic model inspector
-No Python, no OpenSCAD, no `viewer.json`: whatever the owner saved in Bambu Studio shows up as plates and parts.
-1. **3MF reader** (pure module, no DOM, node-testable, lazy-loaded as its own chunk so the main bundle budget in
-   `docs/TODO_VIEWER_PERF_UI.md` does not grow): zip -> `3D/3dmodel.model` XML (`DOMParser` in the browser; a tiny XML reader in node
-   for tests) -> objects, build items, `components` with `p:path` to `3D/Objects/object-N.model` (the Bambu production layout), per-item
-   `transform` (12 numbers, row-vector convention `v' = v·M + t`, as in `docs/VIEWER.md` 2.2) -> `Metadata/model_settings.config` for
-   object names, plate membership and extruder -> `Metadata/project_settings.config` for `printable_area` (the bed) -> plate grid from
-   `docs/BAMBU_3MF.md` (`cols = ceil(sqrt(N))`, pitch 1.2 x bed, y negative per row) to get plate-local coordinates. A 3MF without plate
-   metadata (PrusaSlicer, Cura, a plain export) becomes one plate with the bed from the model's bounding box, and says so.
-2. **STL reader**: binary and ASCII, units assumed mm, one object per file (or per connected body, optional), flat normals.
-3. **Mesh path**: build the same in-memory mesh the `VPK1` reader produces (positions, indices, crease edges) so `stage.js` is
-   unchanged; compute crease edges in a **Web Worker**, dedupe identical meshes by hash, show progress, keep the page responsive on a
-   phone for a 4 MB 3MF (the owner's `a2l_kit_first.3mf` is 3.5 MB, 60 objects; use it as the acceptance file).
-4. **View**: reuse `PlatesView` for plates (layer-by-layer simulation needs no extra data), plus a **parts list** and the hide / fade /
-   isolate / section / explode (by object centre) tools from the hide-parts brief. No Assembly tab and no step list for an import: say
-   "No assembly steps in this file" with a link to P4, never an empty animation.
-5. An **Imported file** card replaces the Checks page: what was read (objects, triangles, plates, bed, bytes), what was assumed
-   (units, one plate, bed from bbox), warnings (object outside the bed, non-manifold or empty mesh, an object named `Text` or other
-   non-part, objects overlapping on a plate, a part over the bed) and the line "Not checked by this viewer: fit, strength,
-   printability. CAD only." Do not run support or overhang gates in the browser in this phase.
-6. **Gate, with a positive control:** importing the repo's own packaged 3MF must reproduce what `build_viewer.py` stored in
-   `plates.json` for the same file (same objects per plate, same plate-local positions within 0.01 mm). Break one transform on purpose
-   and see the comparison fail. Add synthetic-file tests (a 2-object 3MF built in the test, a truncated zip, a zip bomb, a 3MF with a
-   `components` cycle, an STL with NaN) that must produce an error message, never a hang or a blank screen.
+### 2.3 Assembly instructions: what a build needs beyond final positions
+Final poses alone answer "where does each part end up". A build also needs the following. Each row says what the engine's
+`viewer.json` schema 2 already has, so the repo loses nothing; the spec generalises the names and drops repo coupling.
 
-### P4. Assembly from your own file, with a spec (large, optional)
-A bare 3MF has no build order, so an assembly animation needs a `viewer.json`. Two routes; do the first, describe the second:
-1. **Spec next to the file:** open a 3MF (or STL set) **and** a `viewer.json` together. Map instances to meshes by object name
-   (convention: `instances[].id` or `vp` equals the object's name; document it). Validate structurally in the browser (every cross
-   reference exists; reuse the builder's rules ported to a small JS checker with a test that both agree on good and bad specs).
-   Everything imported this way is tagged **"unchecked in the browser"**: the overlap, containment and derived-pose gates run in
-   Python and OpenSCAD at build time and cannot run here, so never show PASS for them.
-2. **Generate the spec** with Claude from a file and a sentence ("the screw goes through the ring, then the knob"): out of scope for the
-   page, but write the one-page recipe in `tools/viewer/AGENTS.md` (`--init` already scaffolds a starter spec).
+| Need | Why final positions are not enough | Today in `viewer.json` | In the package |
+|---|---|---|---|
+| Parts vs instances, quantities | one mesh, many placements; a bill of materials | `parts`, `instances` | `parts[]` (id, title, `kind: printed / hardware`, colour, quantity derived) and `instances[]` |
+| Bought parts | no print file; the spec of what to buy | `kind: hardware`, `hardware` text on options | `hardware: { spec: "M3 x 12 socket head", standard?, qty }`; drawn translucent, tagged "not printed" |
+| Final pose | where it ends up | `instances[].pose` + chains | pose as position (mm) + quaternion `[x,y,z,w]` or a chain of transforms |
+| Pose provenance | how far to trust a position | `CAD / DERIVED / HARDWARE` | `provenance: designed / measured / derived / illustrative / hardware` and who derived it |
+| Order and grouping | the sequence is design knowledge | `steps`, `stages`, `groups` | same: `stages[]`, `steps[]`, `groups` (sub-assemblies that move as one) |
+| The motion, not the end | where a part comes from, which way it turns (a twist lock, a hinge) | `moves[].from`, `to`, `stagger`, `t`, `hideAfter` | same, plus an optional easing name |
+| Parametric state | a tilt, a clearance, an angle that steps read | `controls`, `poses` with `vars`, expressions (`expr.js`) | `parameters[]` and a documented **safe expression grammar** (formal grammar, no calls but a fixed list, test vectors) |
+| Work that is not a rigid move | drilling, trimming, inserting, a callout | `ops` (`drill`, `callout`, ...) | `operations[]` with a registry of types; unknown types are shown as text, never executed |
+| After-print work | stand apart from assembly | `stages.kind: post_print`, `optional` | `phase: assembly / post_print` |
+| Variants and options | one design, a screw or no screw | `options`, step `option`, `modes` | `options[]` (id, label, default, hardware) and `when` on steps/instances |
+| Reversal | taking it apart | `disassembly`, step `undo` | `disassembly[]` with `undo: <step id>` reversed automatically |
+| Words for a person | the instruction itself | `title`, `text`, `warn`, `src` | `title`, `text`, `warning`, `source`, optional `lang` (room for translations) |
+| What is needed per step | tools, hardware, time | not present | **new, optional:** `needs: { tools[], hardware[], minutes? }` |
+| Where to look | each step frames its parts | `camera.focus/az/el/zoom` | `camera` as a hint, not a requirement |
+| Honesty per step | what was checked | `verified`, `notVerified`, `derived` | `evidence` per step: `verified[]`, `not_verified[]` |
 
+Not carried over, because they are repo-specific: `vp` / `vk` (indices into one SCAD file), `export_scad`, `export_defs`. The package refers to
+a mesh by `mesh: "<part id>"`; the exporter does the mapping. The repo's `viewer.json` stays the authoring source for this project and
+**is also copied into the package** under `source/` for anyone who wants to regenerate it.
+
+### 2.4 Printer and bed
+`printer: { id?, name, bed: [w, d, h] mm, origin: "corner" | "centre", nozzle?, source: "slicer-file" | "chosen" | "unknown" }`.
+Repo packages fill it from `printers/<id>.conf`. A Bambu 3MF names its printer and `printable_area`, so it is detected
+(`source: slicer-file`). Everything else is **asked**: a printer picker with a short list (generated from data, not hard-coded in JS)
+plus width / depth / height and origin; the choice is remembered, shown in the header, and changeable. Never assume a bed
+silently; without one, show "bed unknown" and no margin warnings.
+
+### 2.5 Evidence and claims
+`claims.verified[]` and `claims.not_verified[]` are **required strings** (an empty list is allowed, a missing key is a validation
+error), so a package cannot imply a fit or print test by silence. `claims.printed_and_tested` is `false` unless a named person set it.
+`checks[]` carries the gates' results (`pass / known / fail`, numbers with units, the reason for a `known`). The viewer shows
+**unchecked** whenever a package has no evidence layer, and **never** PASS for checks it did not run.
+
+## 3. Producers
+- **This repo (mandatory, owner's rule):** `tools/pipeline.sh projects/<p> package` writes, for every package in `AUTOPACK` and
+  `PACKAGES`, `<name>.buildpack.zip` beside the 3MF: the plate 3MF(s), `parts`, the compiled assembly (from the current viewer data),
+  `source/viewer.json`, `ASSEMBLY.md`, the printer block, claims and checks. Because the viewer build takes ~17 min with its gates, the
+  package stage **reuses the current viewer data and records its build id and the design hash**; if they do not match the design it
+  still writes the package but marks it `stale: true` and the pipeline prints a loud warning (a release needs the `viewer` stage).
+- A project with no `viewer.json` still gets a `print` + `model` package from its 3MF and part list (the one-shot flow scaffolds a starter
+  spec with `build_viewer.py --init` so assembly can be added later). Capabilities, not all-or-nothing.
+- **Repo policy:** `exports/` are committed forever; do not commit a zip per package by reflex. Commit the zip for packages the owner
+  releases (a flag or a list in `build.conf`), generate the rest on demand, and say the size cost in the commit message.
+- **Third parties and LLMs:** `docs/BUILDPACK_SPEC.md` plus `examples/` plus `validate` are enough to author one. Add a one-page recipe
+  to `tools/viewer/AGENTS.md`: "from a 3MF and a sentence, write the spec" (this replaces the earlier idea of an auto-generated
+  assembly). **Fallback for a bare file:** an auto "illustrative" assembly (parts fly in from outside, ordered by a stated rule)
+  is allowed only if every instance and step is tagged `illustrative` and the page says the order is not design knowledge.
+
+## 4. Consumers: the viewer as an installable app (phases; each ships and is committed alone)
+### P0. The format
+Spec, schemas, examples, validators (Python and JS agree on every conformance fixture, positive and negative), the repo exporter,
+the `package` stage change, `docs/VIEWER.md` and `AGENTS.md` updates. Positive controls: a package with a dangling reference, a bad
+hash, a path with `..`, a missing `claims.not_verified`, an unknown major version, an expression with a call outside the list must each
+fail with its own error code. Round trip: package -> reader -> the same plates, parts and steps the viewer shows today from the data folder.
+### P1. Installable and offline
+`manifest.webmanifest` (relative `start_url` and `scope`; colours equal to the sheet tokens, kept in step by a test; icons 192 / 512 /
+maskable drawn in the Blueprint style, SVG source in `tools/viewer/icons/`), `apple-touch-icon`; hand-written `sw.js` (no Workbox, no
+npm): precache the app shell under a name from `dist/BUILD.json`, cache data cache-first keyed by data build id (share the existing
+`viewer-<id>` cache), network-first for `index.json`, works with renamed `.pack.txt` packs and hosts that serve no `.gz`. Updates
+without a browser pop-up: a toast or `<dialog>` "A new version is ready. Reload"; `skipWaiting` only after the tap. Offline chip in the
+header, "Keep for offline" with a progress line, an Install entry (Chromium `beforeinstallprompt`; on iPhone the help dialog says
+"Share, Add to Home Screen"). Tests: precache list equals the files, URLs relative, manifest parses, cache name changes with the bundle.
+### P2. Open a package you bring
+**Open file** button and drag and drop (`.zip`); a small zip reader in the browser (central directory + `DecompressionStream
+('deflate-raw')`, no library); a data root `idb://<id>` next to the existing `?data=` / `./data` / `../../projects` candidates, so
+`data.js` needs a seam, not a fork. **My files** (IndexedDB): name, date, size, layers, Open / Rename / Remove, storage used, persistent
+storage request, quota errors that say what to remove. PWA: `file_handlers` + `launch_handler` (Chromium desktop, Android) and
+`share_target` (Android); iPhone has neither and uses the picker; say so plainly in the help. Verify `sha-256` of every file read;
+show `stale` and `licence` in the package card.
+### P3. Open a bare `.3mf`, `.stl` or `.zip` of them
+A 3MF reader (pure module, node-testable, own lazy chunk): zip -> `3D/3dmodel.model` -> objects, build items, `components` with
+`p:path`, per-item transform (`v' = v·M + t`), `Metadata/model_settings.config` (names, plates), `project_settings.config`
+(`printable_area`, printer), plate grid from `docs/BAMBU_3MF.md`; non-Bambu 3MFs and STLs become one plate and ask for the printer
+(2.4). Binary and ASCII STL, mm. Crease edges and hashing in a **Web Worker**; keep a phone responsive on the owner's 3.5 MB, 60-object
+`a2l_kit_first.3mf` (the acceptance file; the importer must flag its stray `Text` object). Views: Plates (with the layer simulation) and
+a Model view (parts list, hide / fade / isolate / section / explode by object centre). No Assembly tab: say "No assembly steps in this
+file" and link to how to add them (section 3). An **Imported file** card replaces Checks: what was read, what was assumed, warnings
+(object outside the bed, empty or non-manifold mesh, an object that is not a part, overlaps on a plate), and "Not checked by this viewer:
+fit, strength, printability. CAD only."
+**Gate with a positive control:** importing the repo's own packaged 3MF reproduces what the exporter stored for it (same objects per
+plate, same plate-local positions within 0.01 mm); break one transform and see it fail. Synthetic tests: truncated zip, zip bomb,
+`components` cycle, STL with NaN, 3MF with no plates, wrong extension. Each must give a message, never a hang or a blank page.
+### P4. Assembly for files that have none
+Open a bare 3MF **and** a spec file together (`spec.json` per section 2.3, mesh by object name; the validator and the viewer's structural
+check must agree). Everything built this way is tagged **unchecked in the browser**: overlap, containment and derived-pose gates need
+OpenSCAD and Python and are never shown as PASS here. The illustrative fallback in section 3 lives here.
 ### P5. Polish
-Open-with from the OS, drag from Files on phone, remembering the last opened file, a "Save as viewer bundle" export of an imported
-model, share link caveat (a link cannot carry a local file; say so).
+Open-with from the OS, remember the last file, "Save as package" for an imported model (adds the layers it has), an optional
+single-file `viewer.html` export with a package inlined (**not verified**: a double-clicked local page cannot `fetch`; this works only if
+data is inlined, and how phones open a local HTML file is untested), share link caveat (a link cannot carry a local file).
 
-## 2. Constraints that apply to everything
-- **Local only.** An opened file never leaves the device: no upload, no analytics, no third-party host. Say so in the open dialog.
-- **Front-end rules** (`AGENTS.md` section 7): no emoji, no `alert/confirm/prompt`, tokens only, keyboard first, 44 px touch targets,
-  loading / empty / error / full states for every new region (open dialog, My files, import card). Errors say what broke and what to
-  do next to where it happened ("This file is not a 3MF. Export the project from Bambu Studio with File, Export, 3MF").
-- **Budgets:** the first-load size and time targets in `docs/TODO_VIEWER_PERF_UI.md` must not regress; importer code is lazy-loaded.
-- **Hosting:** a service worker and a manifest need HTTPS or `localhost`, and a scope that covers the app. `tools/viewer.sh` (localhost)
-  is enough for development. **Find out** whether the private claude.ai artifact page (the hosted demo) allows a manifest and a service
-  worker, and report the answer; do not assume. Publishing the viewer on a public host (for example GitHub Pages) is the owner's
-  decision: write the steps in `docs/VIEWER.md`, do not turn it on.
-- **Privacy:** no project-specific names, paths or emails in the app, the manifest, the worker or the icons.
-- Plates and Assembly of the built-in projects must behave exactly as today (the 37 viewer tests stay green).
+## 5. Constraints on everything
+- **Local only.** A file the user opens never leaves the device: no upload, no analytics, no third-party host. Say it in the open dialog.
+- **Untrusted input:** cap entry count, per-entry and total uncompressed size, refuse `..` and absolute paths, check hashes, never
+  `innerHTML` a name from a file (the `h()` helper uses text nodes), evaluate nothing but the safe expression grammar, show unknown
+  operation types as text.
+- **Front-end rules** (AGENTS.md section 7): no emoji, no `alert / confirm / prompt`, tokens only, keyboard first, 44 px targets,
+  loading / empty / error / full states for every new region. Errors say what broke and what to do, next to where it happened.
+- **Budgets:** first-load size and time in `docs/TODO_VIEWER_PERF_UI.md` must not regress; the reader and importers are lazy chunks.
+- **Hosting:** a manifest and service worker need HTTPS or `localhost` and a covering scope; `tools/viewer.sh` is enough to develop.
+  **Find out** whether the private claude.ai artifact page allows them and report; do not assume. A public host (for example GitHub
+  Pages) is the owner's decision: write the steps in `docs/VIEWER.md`, do not turn it on.
+- The built-in projects behave exactly as today; the 37 viewer tests stay green.
 
-## 3. Done means
-- P1 and P2 at least, P3 if you can, each in its own commit pushed to `main` (no PR), each with tests, `tools/viewer/bundle.sh` run
-  and `dist/` committed, `tools/pipeline.sh projects/fresnel-300mm-bezel viewer` green, `tools/selftest.sh` if `tools/build_viewer.py`
-  changed.
-- `docs/VIEWER.md` gets a "Install and open your own files" section; `tools/viewer/DESIGN.md` gets the new components (open dialog,
-  My files list, offline chip, update toast); `AGENTS.md` open-brief line updated with what is done.
-- The report says what was **verified** (tests, the round-trip gate, the DevTools offline run at 390 / 820 / 1440 px) and what was
-  **not** (no real iPhone, no real Android share, no hosted-origin test if you had none).
+## 6. Done means
+- P0 first, then P1 and P2 at least; P3 if you can. Each phase is its own commit pushed to `main` (no PR), with tests,
+  `tools/viewer/bundle.sh` and `dist/` committed, `tools/pipeline.sh projects/fresnel-300mm-bezel viewer` green, `tools/selftest.sh`
+  when anything under `tools/` changed (add a package gate to it: a template project must produce a package that validates).
+- `docs/BUILDPACK_SPEC.md` is complete enough that someone with no knowledge of this repo can write a valid package from it and the
+  examples alone; say in the report that you tested that claim (for example with a fresh subagent that only sees the spec).
+- Report **verified** (validators agree on all fixtures, the round trip, DevTools offline run at 390 / 820 / 1440 px) and **not
+  verified** (no real iPhone or Android share, no hosted-origin test if you had none, no print test of anything).
