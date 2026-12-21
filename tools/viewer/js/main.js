@@ -303,7 +303,8 @@ function writeHash() {
     const changed = man.options.filter((o) => typeof S.options[o.id] === 'boolean' && S.options[o.id] !== !!o.default);
     if (changed.length) p.set('o', changed.map((o) => `${o.id}.${S.options[o.id] ? 1 : 0}`).join(','));
   }
-  if (isAsm(S.view) && a) for (const [k, v] of new URLSearchParams(a.vis.serialize())) p.set(k, v);
+  // what the person hid or faded is NOT written into the address bar: it lives in the tab's session storage (it survives a reload) and goes
+  // into a link only through Copy link, so an ordinary URL never opens with parts missing
   S.lastHash = p.toString();
   if (location.hash.slice(1) !== S.lastHash) history.replaceState(null, '', '#' + S.lastHash);
 }
@@ -462,6 +463,8 @@ async function copyLink() {
   if (!a || !isAsm(S.view)) { writeHash(); }
   else {
     const p = new URLSearchParams(S.lastHash || '');
+    for (const k of ['hide', 'fade']) p.delete(k);
+    for (const [k, v] of new URLSearchParams(a.vis.serialize())) p.set(k, v);
     p.set('xr', a.opts.xray ? '1' : '0'); p.set('gh', a.opts.ghost ? '1' : '0'); p.set('ed', a.opts.edges ? '1' : '0');
     const v = S.stage.view();
     p.set('cam', [v.az, v.el, v.dist, ...v.target].map((x) => +x.toFixed(1)).join(','));

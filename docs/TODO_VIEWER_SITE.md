@@ -22,18 +22,43 @@ packages. Decide whether the landing page should let a person choose **what to s
 Print plates only / both), and whether a plates-only package (no assembly) should be a first-class case in the format. Open question
 for the spec, not decided: should one package hold SEVERAL plate sets (kit_first, redo, redo2) or one set each?
 
-## Known problems found Dec 21 (Claude fixed the viewer ones; the rest is yours)
-- Fixed by Claude (viewer): fade/hide scope is now an explicit "This piece | All N" switch that resets when the selected part changes
-  (before, a sticky "All 4 copies" toggle made every quarter go at once); Redo next to Undo in both bars; the faint "next step" parts
-  (the lens at step 3) now have a caption in the step card saying they are the next step's parts.
-- Yours: the package says "STALE viewer data" and the viewer **checks fail** (containment and overlap) since the focal rail went off by
-  default (`show_focal_rail = false`): the check export's assembly no longer contains the rail parts the instance list names. Make the
-  check build use `show_focal_rail=true` (e.g. through `export_defs`), rebuild with the full `tools/build_viewer.py` (about 17 min),
-  re-export the package, and only then commit the viewer data.
-- Yours: `lens_spring_v3_firm` / `lens_spring_v3_soft` have no `viewer.json` part entry (raw names in the plate list).
-- Yours: the URL hash keeps `hide=` ids across reloads and shares them in links; decide if a shared link should carry hidden parts.
-- Yours: the dev server caches `dist/app.js`; a changed bundle needs a cache-busting name or hash in the page.
-- Yours: the page logs two 404s for a default `data/index.json` lookup when `?v=` is given.
+## Fixed since the first version of this brief (Claude, Dec 21; do not redo)
+- Fade / hide scope is an explicit "This piece | All N" switch that resets when the selected part changes; Redo sits next to Undo; the
+  faint next-step parts have a caption.
+- A part's card has a "Used in step" row and the parts list has "also in step" buttons that jump to the steps that use it.
+- Steps whose focus parts travel far make the camera follow them (`camera.follow`, docs/VIEWER.md section 4): the bezel carry and flips.
+- The focal rail and bracket safety pins are gone from this device's viewer spec, steps and checks (the SCAD options and the `rail_addon`
+  print file remain). The full build passes every check with no warning, and `a2l_redo2.buildpack.zip` is VALID and no longer STALE.
+- Plate objects of old or optional parts (v2 springs, halves, rail kit, test springs, Studio "Text") have titles in `viewer.json` parts.
+- What the person hid or faded is no longer written into the address bar; it lives in session storage (survives a reload) and goes into a
+  link only through Copy link.
+
+## Yours: review and improve what Claude built Dec 21
+Claude built these quickly and tested them only by clicking through the Fresnel model in the browser. Read the code, find what is weak,
+fix it, and add the tests. Specific doubts:
+1. **Following camera** (`js/views/assembly.js`: `focusBounds`, `stepCamera`, `endTarget`, `applyCamera`). The trigger is a guess
+   (focus centre moves more than max(120 mm, 0.6 x radius)). It has no node test because `stepCamera` reads `stage.camera`: make the
+   framing a pure function in `anim.js` and test it (a long move follows; a short one does not; no jump at step boundaries; reverse play;
+   the disassembly timeline; a step whose focus is hidden). Check the follow view on a phone aspect ratio and with Explode on. Per-frame cost
+   (it re-measures the focus bounds every frame while following) is probably fine; measure.
+2. **Jump links** (`js/ui/assembly.js`: `usedIn`, `stepJumps`). A part moved only through `@group` gets no link. Decide whether the
+   link list should come from `targets` or from the part's visible lifetime. In the Disassembly tab the numbers are the disassembly's own
+   step numbers; check that reads clearly. Touch size is 44 px on touch devices but the right-panel row may now wrap badly: look at 360 px.
+3. **Scope switch** (`js/ui/visibility.js`: `scopeSeg`, `setScope`, `scopePart`). The reset-on-select rule is UI-only logic: move it into
+   `core/visibility.js` so it can be tested. Check keyboard use (H, F, Shift+H) follows the same scope, that the context menu and the bar
+   agree, and that a screen reader hears which scope is active.
+4. **Focal rail removal.** The viewer spec no longer mentions the rail, but `rail_addon` is still a print package and is listed in
+   AUTOPACK, the project README and `docs/VIEWER_ASSEMBLY.md`. Decide what the docs say now (an optional kit, no instructions) and make
+   them agree. Also decide whether `viewer.json` needs a first-class "plate-only part" flag: the parts for the old v2 and rail-kit
+   objects I added only exist so plate objects have titles, and the schema offers no way to say so.
+5. **Address bar policy.** Hidden / faded parts left the hash (Copy link still adds them). Confirm that is what you want, or change it;
+   state the rule in docs/VIEWER.md section 3.8.
+6. **Next-step preview** (`opts.ghost`, default on): should the faint "next step" parts be on by default for a first-time visitor? Claude
+   only added a caption. Decide, and say why.
+7. **Dev-server 404s.** With a plain `/tools/viewer/index.html` the page probes `./data/index.json(.gz)` first (two 404s in the console)
+   and then falls back to listing `projects/`. Fix this when the landing page takes over routing (a project list file would do).
+8. **Cache busting.** A rebuilt `dist/app.js` is cached by the browser; the page should load it with the build hash in the URL.
+9. Anything else you find when you play all 24 assembly and 16 disassembly steps on a phone-sized window.
 
 ## Done when
 A landing page exists and the Fresnel viewer is one project page of it; the framework choice and why is in `docs/`; the engine tests and

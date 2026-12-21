@@ -173,6 +173,96 @@
    "color": "#555a60",
    "stage": "fit",
    "role": "M3 \u00d7 12 socket screw (bought): one per quarter, from the back face through the rear ring into a printed pilot in the front ring. In v3 they hold the twist lock shut (the rings have no detent arms)."
+  },
+  "lens_spring_v3_soft": {
+   "title": "Lens spring, soft test",
+   "kind": "printed",
+   "color": "#e0c040",
+   "role": "Test spring with a softer wave: print one to compare feel with the standard spring on your lens. Not part of the standard build."
+  },
+  "lens_spring_v3_firm": {
+   "title": "Lens spring, firm test",
+   "kind": "printed",
+   "color": "#e0c040",
+   "role": "Test spring with a firmer wave: print one to compare feel with the standard spring on your lens. Not part of the standard build."
+  },
+  "focal_rail_bracket": {
+   "title": "Rail bracket (focal rail kit)",
+   "kind": "printed",
+   "color": "#c08040",
+   "role": "Part of the optional focal rail kit (print file rail_addon). Not in the assembly steps."
+  },
+  "focal_target_collar": {
+   "title": "Target collar (focal rail kit)",
+   "kind": "printed",
+   "color": "#c08040",
+   "role": "Part of the optional focal rail kit (print file rail_addon). Not in the assembly steps."
+  },
+  "rail_wedge": {
+   "title": "Rail wedge (focal rail kit)",
+   "kind": "printed",
+   "color": "#d9b640",
+   "role": "Part of the optional focal rail kit (print file rail_addon). Not in the assembly steps."
+  },
+  "safety_pin": {
+   "title": "Bracket safety pin",
+   "kind": "printed",
+   "color": "#d9b640",
+   "role": "Optional printed T-pin through a bracket ear. Not in the assembly steps."
+  },
+  "stand_half_tie": {
+   "title": "Tie half (v2, printed earlier)",
+   "kind": "printed",
+   "color": "#aab0b6",
+   "role": "Older tie half from the first print set. The v3 tie half replaces it."
+  },
+  "stand_knob": {
+   "title": "Stand knob (v2, printed earlier)",
+   "kind": "printed",
+   "color": "#c0605a",
+   "role": "Older tilt knob from the first print set. The v3 knob replaces it."
+  },
+  "tilt_trunnion": {
+   "title": "Tilt trunnion (v2, printed earlier)",
+   "kind": "printed",
+   "color": "#c08040",
+   "role": "Older trunnion from the first print set. The v3 trunnion replaces it."
+  },
+  "lens_spring_l": {
+   "title": "Lens spring, long (v2)",
+   "kind": "printed",
+   "color": "#e0c040",
+   "role": "Older spring from the fit kit. The v3 spring replaces it."
+  },
+  "lens_spring_s": {
+   "title": "Lens spring, short (v2)",
+   "kind": "printed",
+   "color": "#e0c040",
+   "role": "Older spring from the fit kit. The v3 spring replaces it."
+  },
+  "front_segment": {
+   "title": "Front ring half (v2)",
+   "kind": "printed",
+   "color": "#c9ccd0",
+   "role": "Half of the first-print front ring. The v3 quarters replace it."
+  },
+  "rear_segment": {
+   "title": "Rear ring half (v2)",
+   "kind": "printed",
+   "color": "#a9b4c8",
+   "role": "Half of the first-print rear ring. The v3 quarters replace it."
+  },
+  "ring_drill_jig": {
+   "title": "Ring drill jig",
+   "kind": "printed",
+   "color": "#9aa0a6",
+   "role": "Printed jig that guides the drill for the four ring-screw holes in rings printed earlier."
+  },
+  "Text": {
+   "title": "Text label (added in Studio)",
+   "kind": "printed",
+   "color": "#9aa0a6",
+   "role": "A text object added in Bambu Studio, not a design part."
   }
  },
  "stages": {
@@ -3117,7 +3207,7 @@
  "pack": "assembly.vpk.gz",
  "sources": {
   "scad_sha1": "753b0f9c7840",
-  "design_sha1": "a1d06719619e"
+  "design_sha1": "aa324f83c48d"
  },
  "disassembly": {
   "title": "Taking it apart",
