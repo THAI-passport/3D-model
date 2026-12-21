@@ -15,6 +15,12 @@ Hallmark linter `0 FAIL` (AGENTS.md section 7). CAD only: the viewer must keep s
 
 Three jobs, in this order: **A. hide and fade a part (undoable)**, **B. tooltips on the tool rail**, **C. the UX pass**.
 
+Revision 2 (Dec 21) folds in an outside review (Gemini). **You may push back on anything in this brief, including the owner's wishes
+and my corrections to the review.** If you disagree, say so in your first report with a reason and a smaller alternative; do not silently
+build something different and do not silently skip a requirement. Where the brief says "try both" or "default", the choice is yours.
+This brief and `docs/TODO_VIEWER_PWA_IMPORT.md` do not overlap in files, so they can run at the same time, but both touch `js/` and
+`dist/` only in tickets B and C of the other brief: do not run those at the same time as this one.
+
 ## A. Hide and fade the selected part
 
 ### A.1 What the owner wants, in their words, as requirements
@@ -39,25 +45,36 @@ tool (a dashed outline of a part, "next step") so the two do not look alike, and
   "This one / All copies" in the control). Instances of one part share a `part` id in the data already.
 - History: a stack of states with `undo()`, `redo()`, `reset()` (show all). Cap about 50. Selecting and camera moves are not history.
 - Survives: step changes, play/pause, scrubbing, explode, section cut, assembly <-> disassembly. Reset on: switching project or mode
-  (say so in the "Reset" toast). Persist across a reload in `sessionStorage` per project+mode; also write it into the share link (C.7).
+  (say so in the "Reset" toast). Persist across a reload in `sessionStorage` per project+mode; also write it into the share link (C.7). **Load precedence:** a URL hash beats `sessionStorage`, which beats the default. Keep the hash short (one key per concern, instance ids not names, e.g. `hide=<id>,<id>`) and ignore, never throw on, a hash that names an instance that does not exist.
 - Plates view: leave it as it is (a plate shows what prints; hiding a part there would mislead). Say that in the help.
 
 ### A.4 Rendering (in `applyInst`, where `opacity`/`holder.visible`/`raycast` are decided today)
 - **Fade**: opacity about 0.16 with `depthWrite=false`, outlines kept but dimmer, no emissive, **not pickable by default** (clicks go
   through to the part behind) but pickable through the list and by a modifier (Alt-click). Faded must be told apart from X-ray at a
-  glance: give faded parts a dashed or lighter outline (`LineDashedMaterial` needs `computeLineDistances`) and a small eye-off mark in the
-  list. Try both; pick the one that reads on the phone.
-- **Hide**: `holder.visible = false`, `raycast` off, and the things that belong to the part follow it (a drill bit and hole preview of
-  that part's `drill` op, its label, its selection outline). Decide whether a hidden part's hole should still be drawn in the part
-  it cuts: yes, the hole belongs to the other part and is the whole point of seeing the screw inside.
+  glance. Prefer **solid, dimmed crease lines** (a lighter token colour, same width) over `LineDashedMaterial`: dashes need
+  `computeLineDistances` on every edge mesh, shimmer when the camera moves and read as noise at phone size. Try dashes only if the dim
+  line is not distinguishable from X-ray; add a small eye-off mark in the list either way.
+- **Hide**: `holder.visible = false`, `raycast` off, and the things that belong to the part follow it (its label, its selection
+  outline). **`drill` and `callout` operations name a group, not a part or instance** (see `viewer.schema.json`), so "follows the part"
+  cannot be implemented as first written. Rule: a drill or callout visual follows its **group**: hidden only when **every instance of
+  that group is hidden** (faded when all are faded, otherwise shown). The hole the drill makes belongs to the part being cut and stays
+  drawn when the screw is hidden: that is the point of seeing the screw inside.
+- **Precedence** when several things want to change one instance's look (highest first; write it as a pure function with a table test):
+  timeline-not-yet-added (not drawn) > user **hide** > user **fade** > section-cut clipping > X-ray of others > part-level `ghost` /
+  hardware translucency > next-step preview > normal. Two rules fall out: a user fade is never made *more* opaque by anything below it,
+  and hide always wins.
+- **Active-step notice.** If the current step moves or adds a part that is hidden, show one line in the step card: "1 active part is
+  hidden. Show" (a button, undoable like any other). The owner must not follow a step that moves something they cannot see without being told.
 - Hide must not change the auto-camera framing or the explode centre (they use the timeline's bounds, not what is drawn), so a
   hide never makes the camera jump.
 - The selected part must stay reachable after it is hidden: keep the selection (and its card) and show it as "Hidden" with a one-click
   Show. Do not deselect on hide.
 
 ### A.5 The controls (design this carefully; mock at three widths before coding)
-1. **Selection bar**, appears when a part is selected, anchored to the stage (top centre on desktop, a bottom sheet above the dock on
-   phone, 44 px targets). Content: the part name (mono id small), a **three-state segmented control `Show | Fade | Hide`** (the current
+1. **Selection bar**, appears when a part is selected, anchored to the stage (top centre on desktop; **on phone a one-row overlay at the
+   top of the stage, not a sheet above the dock**: the dock holds Prev / Play / Next and the step number, and the owner needs them while a
+   part is selected; test at 390 px that the bar, the chip and the dock never overlap; 44 px targets). Merge this with C.3 (the selection
+   card): one surface, not two. Content: the part name (mono id small), a **three-state segmented control `Show | Fade | Hide`** (the current
    state pressed), `This one / All copies`, `Isolate` (hide everything else; toggles back), `Focus` (frame it), `Undo`. Keyline panel,
    pressed = ink fill, no card inside a card (AGENTS.md section 7).
 2. **A "hidden" chip, always visible while anything is hidden or faded**, top-left of the stage: `2 hidden, 1 faded` with a **Show all**
@@ -68,12 +85,15 @@ tool (a dashed outline of a part, "next step") so the two do not look alike, and
    colour, hover highlights the part in 3D (and the reverse: hovering a part highlights its row). Parts the timeline has not added yet
    are listed dimmed ("added at step 14"), so the owner can pre-hide before they appear.
 4. **Toast with an action**: "Hid the ring screw. Undo" (extend `toast()` to take one action button; keyboard reachable; stays 6 s).
-5. **Keyboard**: `H` hide selection, `V` fade selection, `Shift+H` show all, `I` isolate, `Ctrl/Cmd+Z` and `Ctrl/Cmd+Shift+Z` undo and
-   redo visibility, `Esc` deselects. Taken today in `main.js onKey`: Space, arrows, 1-4, **a-f (mode letters, so `F` is not free)**, X, G, E, S,
-   Esc, `?`. `onKey` returns early on any Ctrl/Meta/Alt combo, so undo and redo need their own branch before that line. List all keys
-   in the help dialog (`<dialog>`, not `alert`).
-6. **Context menu** on a part (right-click, and long-press on touch): Hide, Fade, Isolate, Focus, Show hidden. A popover, not a browser
-   menu; it must close on Esc and return focus.
+5. **Keyboard**: `H` hide selection, **`T` fade selection** (default; `V` is also free today and is a fine alternative, your call: pick
+   one and list it), `Shift+H` show all, `I` isolate, `Ctrl/Cmd+Z` and `Ctrl/Cmd+Shift+Z` undo and redo visibility, `Esc` deselects.
+   Taken today in `main.js onKey`: Space, arrows, 1-4, **a-f (mode letters, so `F` is not free)**, X, G, E, S, Esc, `?`. `onKey`
+   returns early on any Ctrl/Meta/Alt combo or when the target is a text field, so undo and redo need **their own branch placed before that
+   line, guarded so it does nothing while the focus is in an input or textarea** (the browser's own text undo must keep working there).
+   List all keys in the help dialog (`<dialog>`, not `alert`).
+6. **Context menu** on a part: **right-click on desktop only**. A touch long-press on the canvas is not used: it collides with
+   orbit and pinch, and the selection bar and the parts list already cover touch. A popover, not a browser menu; Hide, Fade, Isolate,
+   Focus, Show hidden; it must close on Esc and return focus.
 7. Motion: state only (120 ms opacity ramp when a part fades or hides, so it is easy to follow; none under reduced motion).
 8. Copy examples: "Hide this part", "Fade this part", "Show all", "2 hidden, 1 faded", "Undo hide". Sentence case, no emoji.
 
@@ -82,6 +102,12 @@ tool (a dashed outline of a part, "next step") so the two do not look alike, and
 - **Positive control** for requirement 3: at every step the pose of an instance is identical whether it is shown, faded or hidden (the
   test drives the timeline to several `t` and compares the matrices); and the overlap/KNOWN checks do not change.
 - Pick test: a hidden instance is never returned by `pick`; a faded one only with the modifier.
+- Three more invariance tests: **(1) camera focus** frames the part's own bounds and never a hidden part's neighbours by accident, and a
+  hide never changes the auto-framing; **(2) explode** uses the same centroid with and without hidden parts; **(3) assembly and
+  disassembly** end in identical visibility state for a part hidden before the switch (the `undo` reversal does not reset it).
+- The **precedence** function (A.4) has a table test with every pair, and the `drill` / `callout` rule has a test with a group that is
+  half hidden.
+- The **`Ctrl/Cmd+Z` guard**: with focus in a text input, undo does not touch the visibility history.
 - Front-end rules test still passes (no emoji, no pop-ups, no hard-coded colours, `prefers-reduced-motion`, focus ring).
 - Report in the commit what was verified (tests, widths, linter) and what was not (no real-device touch test unless you have one).
 
@@ -102,6 +128,10 @@ Today each tool is a bare icon with a native `title`, which is slow, invisible o
    not a token.
 
 ## C. Other UI/UX improvements (do what fits; each is optional, in rough order of value)
+Review split (Dec 21): **do first** C1, C2, C3 (merged with A.5.1), C4, C7, C11, C12, C13. **Later, written down and not built now**:
+C5 (gizmo), C9 (playback loop and hold), C10 (section cut with hide); they are good but each is a project of its own. The owner asked for
+improvements, so deferred is not rejected: list them in `docs/VIEWER.md` under "Next". Also note that C8 must never auto-open or
+auto-restore anything that came from a file the user brought (see `docs/TODO_VIEWER_PWA_IMPORT.md`, S.8): only the owner's own toggles.
 Seen in the owner's screenshot (assembly step 23 of 28, narrow layout):
 1. **The step list is hidden under the options.** The "Build options" block takes a third of the panel and the list shows steps 18-22
    while the title says step 23. Scroll the list so the **current step is always in view** (and keep it there on step change), and make
