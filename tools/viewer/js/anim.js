@@ -137,7 +137,9 @@ export function evalKeys(keys, u, easing = ease.inOut) {
 export function groupPose(name, vars, dp, params, poses = {}) {
   const def = poses[name];
   let pose = poseId();
-  if (def) {
+  if (def?.fixed) pose = { p: def.fixed.p.slice(), q: def.fixed.q.slice() };          // a resolved pose (opened build packages)
+  else if (def?.samples) pose = samplePose(def.samples, poseVars(def, vars, params)[Object.keys(def.vars)[0]]);
+  else if (def) {
     const scope = { ...params, ...poseVars(def, vars, params) };
     for (const op of def.chain || []) {
       let step;
@@ -155,6 +157,18 @@ export function groupPose(name, vars, dp, params, poses = {}) {
   }
   const d = dp ? resolveDp(dp) : [0, 0, 0];
   return { q: pose.q, p: V.add(pose.p, d) };
+}
+
+/** a pose sampled against one variable: [[value, [x,y,z], [x,y,z,w]], ...], values increasing; linear + slerp between, clamped outside
+ *  (the controlled poses of an opened build package, docs/BUILDPACK_SPEC.md 6) */
+export function samplePose(S, v) {
+  if (!(v > S[0][0])) return { p: S[0][1].slice(), q: S[0][2].slice() };
+  const L = S[S.length - 1];
+  if (v >= L[0]) return { p: L[1].slice(), q: L[2].slice() };
+  let lo = 0, hi = S.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (S[mid][0] <= v) lo = mid; else hi = mid; }
+  const s = (v - S[lo][0]) / (S[hi][0] - S[lo][0]);
+  return { p: V.lerp(S[lo][1], S[hi][1], s), q: Q.slerp(S[lo][2], S[hi][2], s) };
 }
 
 /** the variables of a pose: defaults (expressions in params) overridden by the given values */

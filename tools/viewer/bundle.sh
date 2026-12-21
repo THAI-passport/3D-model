@@ -26,5 +26,20 @@ src = h.hexdigest()[:12]
 json.dump({"source_sha1": src, "bytes": os.path.getsize("dist/app.js"), "gzip_bytes": os.path.getsize("dist/app.js.gz"),
            "worker_bytes": os.path.getsize("dist/import.worker.js"),
            "rebuild": "tools/viewer/bundle.sh"}, open("dist/BUILD.json", "w"), indent=1)
+# the printer picker's list for opened files: generated from printers/*.conf (filament variants, named "(...)", left out)
+import re
+pr = []
+for f in sorted(os.listdir("../../printers")):
+    if not f.endswith(".conf"):
+        continue
+    t = open(os.path.join("../../printers", f)).read()
+    g = lambda k: (re.search(r'^\s*%s=("?)([^"\n#]*)\1' % k, t, re.M) or [None, None, None])[2]
+    name, bed, z = (g("PRINTER_NAME") or "").strip(), (g("BED") or "").strip(), (g("MAX_Z") or "").strip()
+    if not name or "(" in name or "x" not in bed:
+        continue
+    w, d = (float(x) for x in bed.split("x"))
+    pr.append({"id": f[:-5], "name": name, "bed": [w, d] + ([float(z)] if z else []), "bed_shape": "rectangular", "origin": "corner",
+               "margin_mm": float(g("MIN_MARGIN")) if (g("MIN_MARGIN") or "").strip() else None})
+json.dump({"generated_from": "printers/*.conf by tools/viewer/bundle.sh", "printers": pr}, open("printers.json", "w"), indent=1)
 print(f"dist/app.js {os.path.getsize('dist/app.js')} B, app.js.gz {os.path.getsize('dist/app.js.gz')} B, sources {src}")
 PY

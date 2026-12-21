@@ -1,0 +1,29 @@
+{
+ "generated_from": "printers/*.conf by tools/viewer/bundle.sh",
+ "printers": [
+  {
+   "id": "bambu_a2l",
+   "name": "Bambu Lab A2L",
+   "bed": [
+    330.0,
+    320.0,
+    325.0
+   ],
+   "bed_shape": "rectangular",
+   "origin": "corner",
+   "margin_mm": 3.0
+  },
+  {
+   "id": "bambu_p2s",
+   "name": "Bambu Lab P2S",
+   "bed": [
+    256.0,
+    256.0,
+    256.0
+   ],
+   "bed_shape": "rectangular",
+   "origin": "corner",
+   "margin_mm": 3.0
+  }
+ ]
+}

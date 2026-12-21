@@ -408,6 +408,11 @@ steps droppable, CAD-pose parts end at their CAD position, cameras valid, the `s
 
 A positive control was run: editing a js source without re-bundling makes the bundle test fail.
 
+Opening files (tickets B1 / B2): `tools/viewer/test/imported.test.mjs` (an opened package plays like the viewer data), and two browser
+runs that need `CHROME_PATH` and `PUPPETEER`: `test/browser_import.mjs` (every import and conformance fixture through the worker,
+deadline, cancel) and `test/browser_csp.mjs` (the strict page: open, My files, printer picker, markup strings stay text, refusals,
+`?data=` at another site blocked; screenshots with a folder argument).
+
 ---
 
 ## 8. Performance

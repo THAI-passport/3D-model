@@ -33,9 +33,9 @@ function bboxOf(pos, m) {
 /** a 3MF object -> transferable mesh record */
 function meshOf(id, name, verts, tris, ctx) {
   const t = tris.length / 3;
-  const edges = ctx.edgesLeft >= t ? creaseEdges(verts, tris) : null;
-  if (edges) ctx.edgesLeft -= t; else ctx.notes.add('Outlines are left off the largest meshes (over 300,000 triangles): everything else works.');
-  return { id, name: cleanText(name, 200), positions: verts, index: tris, edges, triangles: t, bbox: bboxOf(verts) };
+  const ce = ctx.edgesLeft >= t ? creaseEdges(verts, tris) : { edges: null, open: null };
+  if (ce.edges) ctx.edgesLeft -= t; else ctx.notes.add('Outlines are left off the largest meshes (over 300,000 triangles): everything else works.');
+  return { id, name: cleanText(name, 200), positions: verts, index: tris, edges: ce.edges, open: ce.open, triangles: t, bbox: bboxOf(verts) };
 }
 
 async function from3mf(bytes, name, ctx, prefix = '') {
@@ -104,6 +104,27 @@ export async function importBytes(bytes, name, opts) {
         for (const [nm, o] of v.meshes || []) res.meshes.push(meshOf('parts:' + nm, nm, o.verts, o.tris, ctx));
         for (const [file, t3] of v.plateFiles) {
           for (const o of t3.objects.values()) if (o.verts && o.tris.length) res.meshes.push(meshOf(`${file}:${o.key}`, o.name, o.verts, o.tris, ctx));
+        }
+        // the package's own plates (plates.json: plate-local transforms of root objects), expanded through components to meshes
+        if (v.plates) {
+          const have = new Set(res.meshes.map((m) => m.id));
+          for (const pl of v.plates.plates) {
+            const t3 = v.plateFiles.get(pl.file);
+            if (!t3) continue;
+            for (const it of pl.items) {
+              const walk = (key, m) => {
+                const o = t3.objects.get(key);
+                if (!o) return;
+                if (o.comps.length) { for (const c of o.comps) walk(c.key, compose(c.m, m)); return; }
+                const id = `${pl.file}:${key}`;
+                if (!have.has(id)) return;
+                const mesh = res.meshes.find((x) => x.id === id);
+                res.items.push({ mesh: id, name: cleanText(it.name || it.part || `object ${it.object}`, 200), part: it.part || null, object: it.object, plate: pl.index, matrix: m, text: false, bbox: bboxOf(mesh.positions, m) });
+              };
+              walk(`${t3.root}#${it.object}`, it.transform);
+            }
+          }
+          res.plates = v.plates.plates.map((p) => ({ index: p.index, title: cleanText(p.title || `Plate ${p.index}`, 200), hours: p.hours ?? null }));
         }
         res.stats = { triangles: ctx.budget.triangles, vertices: ctx.budget.vertices };
       } else if (zip.get('_rels/.rels')) {

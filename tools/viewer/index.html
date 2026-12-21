@@ -9,9 +9,11 @@
 <title>Assembly viewer</title>
 <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/viewer.css">
-<!-- Only dev mode (?dev) uses this: the vendored OrbitControls imports the bare name 'three'. It must resolve to the same file
-     js/three.js imports, so there is one three.js instance. The bundle in dist/ has no imports at all. -->
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+<!-- Production page: one external script and nothing inline (brief S.1). The same policy goes out as a response header from the host
+     (that header can also carry frame-ancestors, which a meta tag cannot). Editing the sources: open dev.html (not deployed). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script type="module" src="./dist/app.js"></script>
 </head>
 <body data-view="assembly">
 <header id="top">
@@ -33,6 +35,12 @@
     <span class="vlabel only-wide">Version</span>
     <div class="seg" id="modeSeg" role="radiogroup" aria-label="Design version"></div>
   </div>
+  <button id="btnOpen" class="icon-b" aria-label="Open a file (.zip, .3mf, .stl)" data-tip="Open a file (.zip, .3mf, .stl): it stays on this device" data-key="Ctrl O">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3zM12 17v-6M9 14l3-3 3 3"/></svg>
+  </button>
+  <button id="btnFiles" class="icon-b" aria-label="My files" data-tip="My files: files you opened before">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg>
+  </button>
   <button id="btnHelp" class="icon-b" aria-label="Help and keyboard shortcuts" data-tip="Help and keyboard shortcuts" data-key="?">?</button>
 </header>
 
@@ -82,34 +90,10 @@
     <tr><td><kbd>S</kbd></td><td>Save a picture</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Close menus, then clear the selection</td></tr>
   </table>
+  <p class="muted">Open your own model with the folder button (or drop a file on the page): a build package (.zip, .buildpack.zip), a 3MF or an STL. It is read on this device and never uploaded; My files keeps it in this browser for next time.</p>
   <p class="muted">Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom. Moving the camera yourself turns off the automatic camera; the first tool button turns it back on. Click a part to see what it is.</p>
   <form method="dialog"><button class="btn primary">Got it</button></form>
 </dialog>
 
-<script type="module">
-// Loader: the gzipped bundle (one request, about a quarter of the size), else the plain bundle, else the source modules.
-// Add ?dev to the URL to run the source modules in js/ directly (no build step while editing).
-const dev = new URLSearchParams(location.search).has('dev');
-async function start() {
-  if (!dev) {
-    try {
-      if ('DecompressionStream' in window) {
-        const r = await fetch('dist/app.js.gz');
-        if (r.ok) {
-          const u8 = new Uint8Array(await r.arrayBuffer());
-          const gz = u8[0] === 0x1f && u8[1] === 0x8b;      // some servers already undo the gzip
-          const body = gz ? await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(u8);
-          await import(URL.createObjectURL(new Blob([body], { type: 'text/javascript' })));
-          return;
-        }
-      }
-      await import('./dist/app.js');
-      return;
-    } catch (e) { console.warn('viewer bundle not usable, running the source modules', e); }
-  }
-  await import('./js/main.js');
-}
-start();
-</script>
 </body>
 </html>

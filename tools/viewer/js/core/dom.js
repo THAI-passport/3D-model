@@ -9,7 +9,6 @@ export function h(tag, attrs, ...kids) {
     if (k === 'class') e.className = v;
     else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
     else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
-    else if (k === 'html') e.innerHTML = v;
     else e.setAttribute(k, v === true ? '' : v);
   }
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
@@ -25,8 +24,20 @@ export function icon(name) {
   s.setAttribute('viewBox', '0 0 24 24');
   s.setAttribute('aria-hidden', 'true');
   s.classList.add('ic');
-  s.innerHTML = d;
+  for (const el of svgNodes(d)) s.append(el);
   return s;
+}
+
+/** build SVG nodes from this file's own static icon strings (never from data): <tag attr="v" .../> elements only, no innerHTML */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICON_CACHE = new Map();
+function svgNodes(src) {
+  if (!ICON_CACHE.has(src)) {
+    const list = [];
+    for (const m of src.matchAll(/<(path|circle|rect)\s([^>]*?)\/>/g)) list.push([m[1], [...m[2].matchAll(/([a-z-]+)="([^"]*)"/g)].map((a) => [a[1], a[2]])]);
+    ICON_CACHE.set(src, list);
+  }
+  return ICON_CACHE.get(src).map(([tag, attrs]) => { const e = document.createElementNS(SVG_NS, tag); for (const [k, v] of attrs) e.setAttribute(k, v); return e; });
 }
 const P = (d) => `<path d="${d}"/>`;
 const ICONS = {
@@ -69,4 +80,8 @@ const ICONS = {
   nextstep: '<rect x="4.5" y="4.5" width="15" height="15" stroke-dasharray="3 3"/>' + P('M8.5 12h7M12.5 9l3 3-3 3'),
   link: P('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'),
   labels: P('M4 6h4M4 12h4M4 18h4M11 6h9M11 12h9M11 18h9'),
+  open: P('M3 7h7l2 2h9v10H3zM12 17v-6M9 14l3-3 3 3'),
+  files: P('M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'),
+  printer: P('M7 9V3h10v6M5 9h14v7H5zM8 14h8v7H8z'),
+  copy: '<rect x="8" y="8" width="12" height="12"/>' + P('M4 16V4h12'),
 };

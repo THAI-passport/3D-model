@@ -1,7 +1,7 @@
 // main.js - the controller: boots the page, owns the state (S), switches modes and views, runs playback, keyboard and the URL hash.
 // Views (views/*) draw; panels (ui/*) build the DOM; core/* fetch and parse. See tools/viewer/AGENTS.md for the map.
 import { $, $$, h } from './core/dom.js';
-import { findData, getJson, setBuild } from './core/data.js';
+import { findData, getJson, setBuild, putMeshes } from './core/data.js';
 import { Stage } from './stage.js';
 import { AssemblyView } from './views/assembly.js';
 import { PlatesView } from './views/plates.js';
@@ -9,7 +9,8 @@ import { AssemblyUI } from './ui/assembly.js';
 import { PlatesUI } from './ui/plates.js';
 import { renderChecks } from './ui/checks.js';
 import { overlay, progress, toast, setDrawer, closePopover, setPlaying, dock, toolbar } from './ui/shell.js';
-import { initTooltips } from './ui/tooltip.js';
+import { initTooltips, tip } from './ui/tooltip.js';
+import { ImportUI } from './ui/import.js';
 
 const S = {
   stage: null, index: null, base: '', mode: null, view: null,
@@ -17,6 +18,9 @@ const S = {
   asmUI: null, plUI: null,
   playing: false, printing: false, speed: 1, selInst: null, pkg: null, plate: 'all',
   options: {},         // build options the user changed from their defaults: {id: bool} (manifest.options)
+  mem: null,           // a file the person opened: {index, man, plates, meshes, card} (core/imported.js); null = the built-in data
+  builtIn: null,       // the built-in project's title, for "Back to ..."
+  impUI: null,
   t0: performance.now(), marks: {},
 };
 const isAsm = (v) => v === 'assembly' || v === 'disassembly';      // the two sequences share one view and one UI
@@ -27,15 +31,22 @@ const mark = (k) => { if (!(k in S.marks)) S.marks[k] = Math.round(performance.n
 // ---------------------------------------------------------------------------------------------------------------------------------
 async function boot() {
   S.stage = new Stage($('#stage'));
+  S.impUI = new ImportUI({ install, hasView: () => !!S.view, get builtIn() { return S.builtIn; } });
+  S.impUI.mount();
+  initTooltips();
   overlay('Loading…');
   const found = await findData();
   if (!found) {
     overlay(null);
     $('#loading').hidden = false;
-    $('#loading').replaceChildren(h('div', { class: 'empty' }, h('h1', {}, 'No viewer data found'),
-      h('p', {}, 'Build it with ', h('code', {}, 'python3 tools/build_viewer.py projects/<name>'), ', then open ', h('code', {}, 'tools/viewer.sh <name>'), '.')));
+    $('#loading').replaceChildren(h('div', { class: 'empty' }, h('h1', {}, 'Open a model'),
+      h('p', {}, 'Open a build package (.zip, .buildpack.zip), a 3MF or an STL. It stays on this device.'),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => $('#btnOpen').click() }, 'Open a file'),
+      h('p', { class: 'muted small' }, 'To show a project of this repository instead, build its data with ', h('code', {}, 'python3 tools/build_viewer.py projects/<name>'), ' and open ', h('code', {}, 'tools/viewer.sh <name>'), '.')));
+    bindChrome();
     return;
   }
+  S.builtIn = { title: found.idx.title };
   S.base = found.base;
   S.index = found.idx;
   setBuild(found.idx.build);
@@ -43,25 +54,60 @@ async function boot() {
   $('#title').textContent = found.idx.title;
   $('#subtitle').textContent = found.idx.printer ? `for ${found.idx.printer.replace(/_/g, ' ').toUpperCase()}` : '';
   mark('index');
-  const keys = Object.keys(found.idx.modes);
-  const seg = $('#modeSeg');
-  seg.replaceChildren(...keys.map((k) => h('button', { 'data-mode': k, role: 'radio', 'aria-checked': 'false', title: found.idx.modes[k].label, onclick: () => setMode(k, S.view) },
-    found.idx.modes[k].short || found.idx.modes[k].label)));
-  $('#variant').hidden = keys.length < 2;
-  for (const b of $$('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
-  $('#btnHelp').addEventListener('click', () => $('#help').showModal());
-  $('#btnSteps').addEventListener('click', () => setDrawer(!document.body.classList.contains('drawer-open')));
-  $('#scrim').addEventListener('click', () => setDrawer(false));
+  setModes(found.idx);
+  bindChrome();
   S.stage.onFrame = frame;
   S.stage.onRender = drawLabels;
   S.stage.onUserCamera = () => { const a = cur()?.asm; if (a && a.autoCam && isAsm(S.view)) { a.autoCam = false; S.asmUI?.syncTools(); } };
-  initTooltips();
   bindPointer();
   let rz = 0;
   new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { const a = cur()?.asm; if (a?.tl) { a.refreshCams(); if (isAsm(S.view) && a.autoCam) a.applyCamera(); } }, 120); }).observe($('#stage'));
   window.addEventListener('keydown', onKey);
-  window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== S.lastHash) applyHash(); });
+  window.addEventListener('hashchange', () => { if (!S.mem && location.hash.slice(1) !== S.lastHash) applyHash(); });
   await applyHash(true);
+}
+
+/** the version switch in the header, from an index */
+function setModes(idx) {
+  const keys = Object.keys(idx.modes);
+  const seg = $('#modeSeg');
+  seg.replaceChildren(...keys.map((k) => h('button', { 'data-mode': k, role: 'radio', 'aria-checked': 'false', title: idx.modes[k].label, onclick: () => setMode(k, S.view) },
+    idx.modes[k].short || idx.modes[k].label)));
+  $('#variant').hidden = keys.length < 2;
+}
+
+let chromeBound = false;
+function bindChrome() {
+  if (chromeBound) return;
+  chromeBound = true;
+  for (const b of $$('button[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
+  $('#btnHelp').addEventListener('click', () => $('#help').showModal());
+  $('#btnSteps').addEventListener('click', () => setDrawer(!document.body.classList.contains('drawer-open')));
+  $('#scrim').addEventListener('click', () => setDrawer(false));
+}
+
+/** show a file the person opened: replaces the built-in data for this page until they reload or go back from My files */
+async function install(data, info) {
+  for (const d of Object.values(S.data)) { d.asm?.setActive(false); d.plv?.setActive(false); }
+  if (!S.stage.onFrame) {
+    S.stage.onFrame = frame; S.stage.onRender = drawLabels; bindPointer(); window.addEventListener('keydown', onKey);
+  }
+  S.data = {}; S.mode = null; S.view = null; S.selInst = null; S.options = {}; S.pkg = null; S.plate = 'all';
+  S.mem = data; S.index = data.index; S.base = 'mem';
+  putMeshes(data.meshes, 'mem/mem/plates.vpk.gz');
+  document.title = `${data.index.title}: opened file`;
+  $('#title').textContent = data.index.title;
+  const pr = data.card.printer;
+  $('#subtitle').replaceChildren(h('button', { class: 'linkb', type: 'button', ...tip(pr ? 'Change the printer' : 'Pick a printer to check the bed fit'), onclick: () => S.impUI.pickPrinter() },
+    pr ? `for ${pr.name}` : 'printer not known: pick one'));
+  setModes(data.index);
+  const label = (v, text) => $$(`button[data-view=${v}]`).forEach((b) => { const sp = b.querySelector('span'); (sp || b).textContent = text; });
+  label('assembly', data.man?.model ? 'Model' : 'Assembly');
+  label('checks', 'File');
+  $$('button[data-view=plates]').forEach((b) => { b.hidden = !data.plates.packages.length; });
+  $('#loading').hidden = true;
+  await setMode('A', data.man ? 'assembly' : 'checks', { first: false });
+  if (data.card.warnings.length) toast(`${data.card.warnings.length} warning${data.card.warnings.length > 1 ? 's' : ''} about this file: see the File tab.`, { action: { label: 'Show', run: () => setView('checks') } });
 }
 
 const cur = () => S.data[S.mode];
@@ -109,7 +155,7 @@ async function loadMode(k) {
   d.ready = d.ready || (async () => {
     const dir = S.base + '/' + S.index.modes[k].dir;
     const mi = S.index.modes[k];
-    const [man, plates] = await Promise.all([mi.manifest ? getJson(S.base + '/' + mi.manifest) : null, getJson(S.base + '/' + mi.plates)]);
+    const [man, plates] = S.mem ? [S.mem.man, S.mem.plates] : await Promise.all([mi.manifest ? getJson(S.base + '/' + mi.manifest) : null, getJson(S.base + '/' + mi.plates)]);
     if (!plates || (mi.manifest && !man)) throw new Error(`the data for ${mi.label} is missing (run tools/build_viewer.py)`);
     d.man = man; d.plates = plates; d.dir = dir;
     if (man) {
@@ -156,7 +202,7 @@ async function setMode(k, view = S.view || 'assembly', { step = null, first = fa
     S.mode = k;
     $$('#modeSeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === k)));
     S.view = null;
-    $$('[data-view=disassembly]').forEach((b) => { b.hidden = !d.man?.disassembly; });
+    $$('button[data-view=disassembly]').forEach((b) => { b.hidden = !d.man?.disassembly; });
     step = step || keepStep;
     if (d.asm) {
       d.asm.opts = { ...d.asm.opts, ...(prev?.asm ? { xray: prev.asm.opts.xray, ghost: prev.asm.opts.ghost, edges: prev.asm.opts.edges, vars: prev.asm.opts.vars } : {}) };
@@ -169,6 +215,7 @@ async function setMode(k, view = S.view || 'assembly', { step = null, first = fa
   }
   if (view === 'disassembly' && !cur().man?.disassembly) view = 'assembly';
   if (!cur().man && view !== 'plates' && view !== 'checks') view = 'plates';
+  if (view === 'plates' && !cur().plates.packages.length) view = cur().man ? 'assembly' : 'checks';
   await setView(view, true);
   if (step && isAsm(S.view)) {
     const a = cur().asm, i = a.tl.steps.findIndex((s) => s.id === step);
@@ -189,7 +236,7 @@ async function setView(v, force) {
   closePopover();
   setDrawer(false);
   document.body.dataset.view = v;
-  $$('[data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  $$('button[data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === v)));
   if (isAsm(v) && d.asm) { if (d.asm.seq !== v) S.selInst = null; d.asm.setSequence(v); }
   d.asm?.setActive(isAsm(v));
   d.plv.setActive(v === 'plates');
@@ -209,7 +256,7 @@ async function setView(v, force) {
     d.platesLoad.then(() => progress(null)).catch((e) => toast('Plates did not load: ' + e.message, { kind: 'error', action: { label: 'Try again', run: () => { d.platesLoad = null; setView('plates', true); } } }));
     await showPlates();
   } else {
-    renderChecks(d.man, d.plates, S.index);
+    if (S.mem) S.impUI.renderCard(); else renderChecks(d.man, d.plates, S.index);
     $('#left').replaceChildren();
     $('#right').replaceChildren();
     dock();
@@ -378,6 +425,7 @@ function bindPointer() {
 const isTyping = (t) => t instanceof Element && t.matches('input[type=text], input[type=search], textarea, [contenteditable=true]');
 
 function onKey(e) {
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#btnOpen').click(); return; }
   // undo / redo of hide and fade: before the modifier early-return below, and never while typing in a field or with the help open
   if ((e.metaKey || e.ctrlKey) && !e.altKey && !isTyping(e.target) && !$('#help').open && isAsm(S.view) && S.asmUI) {
     const z = e.key.toLowerCase();

@@ -113,6 +113,7 @@ PY
       if NODE_BIN="$("$HERE/node.sh")"; then VIEWER_DATA="$PROJ/exports/viewer" "$NODE_BIN" --test "$HERE"/viewer/test/*.test.mjs
         # the import worker in a real browser (only where a Chrome and puppeteer-core are given: CHROME_PATH, PUPPETEER)
         "$NODE_BIN" "$HERE/viewer/test/browser_import.mjs"
+        "$NODE_BIN" "$HERE/viewer/test/browser_csp.mjs"      # the page under its CSP: open, My files, printer, refusals
       else echo "(node not found: viewer tests skipped)"; fi ;;
     *) echo "unknown stage $st"; exit 1 ;;
   esac

@@ -20,10 +20,11 @@ export function weld(soup) {
   return { positions: Float32Array.from(pos), index };
 }
 
-/** indexed mesh -> Uint32Array of edge vertex pairs where the faces meet at more than 30 degrees (or at an open edge); null when skipped */
+/** indexed mesh -> {edges: Uint32Array of vertex pairs where faces meet at more than 30 degrees or at an open edge, open: open edge
+ *  count (0 = closed / watertight by edge pairing)}; edges is null when the mesh is over CREASE_MAX_TRIANGLES (open is then null too) */
 export function creaseEdges(positions, index) {
   const nt = index.length / 3, nv = positions.length / 3;
-  if (nt > CREASE_MAX_TRIANGLES) return null;
+  if (nt > CREASE_MAX_TRIANGLES) return { edges: null, open: null };
   const nrm = new Float32Array(nt * 3);
   for (let t = 0; t < nt; t++) {
     const a = index[t * 3] * 3, b = index[t * 3 + 1] * 3, c = index[t * 3 + 2] * 3;
@@ -47,6 +48,7 @@ export function creaseEdges(positions, index) {
       first.set(key, -1);
     }
   }
-  for (const [key, f] of first) if (f >= 0) out.push(Math.floor(key / nv), key % nv);
-  return Uint32Array.from(out);
+  let open = 0;
+  for (const [key, f] of first) if (f >= 0) { out.push(Math.floor(key / nv), key % nv); open++; }
+  return { edges: Uint32Array.from(out), open };
 }

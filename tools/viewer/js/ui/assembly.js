@@ -46,10 +46,10 @@ export class AssemblyUI {
     const a = this.a, man = this.man, left = $('#left');
     const idx = new Map(a.tl.steps.map((s) => [s.id, s.index]));
     const head = h('div', { class: 'panel-head' },
-      h('div', { class: 'row' }, h('h2', {}, this.dis ? man.disassembly.title || 'Disassembly' : 'Assembly'), h('span', { class: 'muted', id: 'stepCount' }, '')),
+      h('div', { class: 'row' }, h('h2', {}, this.dis ? man.disassembly.title || 'Disassembly' : man.model ? 'Model' : 'Assembly'), h('span', { class: 'muted', id: 'stepCount' }, '')),
       h('div', { class: 'prog' }, h('i', { id: 'stepProg' })),
       this.optionsBlock());
-    const list = h('ol', { class: 'steps', 'aria-label': (this.dis ? 'Disassembly' : 'Assembly') + ' steps' });
+    const list = h('ol', { class: 'steps', 'aria-label': (this.dis ? 'Disassembly' : man.model ? 'Model' : 'Assembly') + ' steps' });
     let prev = null, group = null, n = 0;
     for (const st of this.steps) {
       if (st.stage !== prev) {

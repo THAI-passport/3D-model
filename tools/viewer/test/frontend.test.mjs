@@ -151,3 +151,33 @@ test('every rail item in ui/assembly.js has a label and the rail has named group
   for (const l of items) assert.ok(/^'[^']{2,24}'$/.test(l) || /label \+/.test(l), `rail label too long or dynamic: ${l}`);
   assert.deepEqual([...src.matchAll(/\{\s*group:\s*'([^']+)'/g)].map((m) => m[1]), ['View', 'Show', 'Section', 'Capture']);
 });
+
+test('no HTML or code from strings: innerHTML, outerHTML, insertAdjacentHTML, document.write, eval and new Function are banned', () => {
+  const bad = [];
+  const bp = path.resolve(viewer, '..', 'buildpack');
+  const files = sources().filter((x) => /\.m?js$/.test(x)).map((f) => [f, read(f)]);
+  for (const e of fs.readdirSync(bp)) if (/\.mjs$/.test(e)) files.push([`buildpack/${e}`, fs.readFileSync(path.join(bp, e), 'utf8')]);
+  for (const [f, raw] of files) {
+    const t = raw.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/\/\/.*$/gm, '');
+    for (const m of t.matchAll(/\.(innerHTML|outerHTML|insertAdjacentHTML)\b|\bdocument\.write(?:ln)?\s*\(|(?<![\w.$])eval\s*\(|\bnew\s+Function\s*\(|\bsetTimeout\s*\(\s*['"`]/g)) bad.push(`${f}:${lineOf(t, m.index)} ${m[0]}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('index.html is a strict page: CSP meta, no inline script, no unsafe-* or blob: for scripts, no import map', () => {
+  const html = read('index.html');
+  const csp = (html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i) || [])[1];
+  assert.ok(csp, 'CSP meta missing');
+  const dir = Object.fromEntries(csp.split(';').map((s) => s.trim().split(/\s+/)).filter((a) => a[0]).map((a) => [a[0], a.slice(1)]));
+  assert.deepEqual(dir['default-src'], ["'none'"]);
+  assert.deepEqual(dir['script-src'], ["'self'"]);
+  for (const k of ['object-src', 'base-uri', 'form-action']) assert.deepEqual(dir[k], ["'none'"], k);
+  assert.ok(!/unsafe-|blob:|data:/.test((dir['script-src'] || []).join(' ') + (dir['worker-src'] || []).join(' ')));
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    assert.match(m[1], /\bsrc="\.\/dist\//, 'every script is a file from dist/');
+    assert.equal(m[2].trim(), '', 'no inline script');
+  }
+  assert.ok(!/importmap/.test(html), 'the import map lives in dev.html only');
+  assert.ok(!/\son[a-z]+\s*=/i.test(html), 'no inline event handlers');
+  assert.ok(!/\sstyle\s*=/i.test(html), 'no inline style attributes');
+});

@@ -159,5 +159,7 @@ Report what was verified (gates, tests, byte counts) and what was not (no browse
 
 ## Open build packages
 The viewer's data can also leave the repo as one open, validated ZIP: `docs/BUILDPACK_SPEC.md` (format), `tools/buildpack/README.md`
-(including the recipe "from a 3MF and a sentence, write the spec"). Nothing in `tools/buildpack/` imports from here, and the viewer does not
-read packages yet (tickets B1 / B2 in `docs/TODO_VIEWER_PWA_IMPORT.md`).
+(including the recipe "from a 3MF and a sentence, write the spec"). Nothing in `tools/buildpack/` imports from here. The viewer opens
+packages, 3MF and STL files through the import worker (B1) and `js/ui/import.js` (B2): keep `index.html` strict (CSP meta, one script
+from `dist/`, no inline script or style; use `dev.html` while editing `js/`), never build DOM from strings (the front-end test bans
+innerHTML and friends), and run `test/browser_csp.mjs` after touching the import path.

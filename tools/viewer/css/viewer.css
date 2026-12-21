@@ -44,6 +44,7 @@
   --3d-sky: #eef3fa; --3d-ground: #2a3550; --3d-sun: #ffffff; --3d-fill: #b4cbec; --3d-rim: #ffe2c0;
   --3d-highlight: #d6e6ff; --3d-edge: #0f2547; --3d-edge-faded: #7d9bc4; --3d-hole: #0b1a33; --3d-steel: #c3ccd6; --3d-chuck: #2d333b; --3d-part: #c8d0da;
   --3d-grid: #3a5f90; --3d-grid-major: #6288bc;
+  --3d-pal-1: #d8d4c8; --3d-pal-2: #8fb4d6; --3d-pal-3: #e0c040; --3d-pal-4: #c9a27a; --3d-pal-5: #9fd0b0; --3d-pal-6: #d69fb4; --3d-pal-7: #b4a7e0; --3d-pal-8: #e6a96b;
   --3d-bed: #062f61; --3d-bed-grid: #4d73a6; --3d-bed-edge: #d0e1ee; --3d-tight: #f5b75b; --3d-label: #eef6fd;
 
   --left-w: 300px; --right-w: 340px; --top-h: 52px; --ctl: 36px; --hit: 44px;
@@ -498,3 +499,36 @@ dialog#help form { display: flex; justify-content: flex-end; margin-top: var(--s
   .vsb { min-height: var(--hit); }
   .seg button, .seg-ctl button, .btn.small, select { min-height: var(--hit); }
 }
+
+/* ---- opened files: drop zone, dialogs (My files, printer), the Imported file card (ui/import.js) ---------------------------------- */
+#drop { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; background: var(--color-scrim); pointer-events: none; }
+#drop .dropin { display: grid; justify-items: center; gap: var(--space-xs); padding: var(--space-xl) var(--space-2xl); background: var(--color-paper-2);
+  border: var(--rule-hair) dashed var(--color-ink); text-align: center; max-width: min(460px, calc(100% - 32px)); }
+#drop .dropin .ic { width: 40px; height: 40px; color: var(--color-ink); }
+#loading .errs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); text-align: left; max-width: min(560px, calc(100% - 32px)); font-size: var(--text-sm); }
+#loading .errs code { font-family: var(--font-outlier); color: var(--color-error); }
+.linkb { background: transparent; border: 0; padding: 0; color: var(--color-muted); font: inherit; font-size: var(--text-xs); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-transform: none; }
+.linkb:hover { color: var(--color-ink); }
+dialog.panel { width: min(620px, calc(100% - 24px)); max-height: calc(100% - 48px); overflow: auto; background: var(--color-paper-2); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); padding: 0; }
+dialog.panel::backdrop { background: var(--color-scrim); }
+dialog.panel .dhead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule-2); }
+dialog.panel .dhead h2 { margin: 0; font-size: var(--text-lg); }
+dialog.panel .dbody { padding: var(--space-md) var(--space-lg) var(--space-lg); display: grid; gap: var(--space-md); }
+dialog.panel .dfoot { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.flist, .plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.frow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule-2); }
+.fmeta { display: grid; gap: var(--space-3xs); min-width: 0; }
+.fmeta b { overflow-wrap: anywhere; }
+.facts { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.frename { display: flex; flex-wrap: wrap; gap: var(--space-2xs); width: 100%; }
+.frename input, .pcustom input, .pcustom select { min-height: var(--ctl); padding: 0 var(--space-xs); background: var(--color-paper-3); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); font: inherit; }
+.frename input { flex: 1 1 200px; }
+.plist .btn { width: 100%; justify-content: start; gap: var(--space-sm); border-color: transparent; border-bottom-color: var(--color-rule-2); }
+.plist .btn .muted { margin-left: auto; }
+.pcustom { display: grid; gap: var(--space-xs); }
+.pcustom h3 { margin: 0; font-size: var(--text-md); }
+.prow { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--space-xs); }
+.prow label { display: grid; gap: var(--space-3xs); font-size: var(--text-sm); color: var(--color-muted); }
+.wrap ul.warnl li { color: var(--color-note); }
+.wrap .note { padding: var(--space-xs) var(--space-sm); border-left: var(--rule-heavy) solid var(--color-note); }
+.mono.big { font-family: var(--font-outlier); font-size: var(--text-xl); letter-spacing: 0.04em; margin: var(--space-xs) 0; }

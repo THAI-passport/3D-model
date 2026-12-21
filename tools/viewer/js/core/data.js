@@ -9,6 +9,20 @@
 import { readPackStream } from './pack.js';
 
 const qs = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
+
+/**
+ * ?data=<url> is honoured only for this page's own origin, so a shared link can never make the viewer fetch from (and tell its IP
+ * to) another host. Another origin is allowed only while the page itself runs on localhost, never because of a query flag
+ * (brief S.2). connect-src 'self' in the Content-Security-Policy is the second lock. Returns the URL or null.
+ */
+export function allowedDataUrl(raw, loc = typeof location !== 'undefined' ? location : null) {
+  if (!raw || !loc) return null;
+  let u;
+  try { u = new URL(raw, loc.href); } catch { return null; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  if (u.origin === loc.origin) return u.href;
+  return ['localhost', '127.0.0.1', '[::1]'].includes(loc.hostname) ? u.href : null;
+}
 let cacheName = null;
 
 export function setBuild(id) { cacheName = id ? 'viewer-' + id : null; }
@@ -87,6 +101,13 @@ function deliver(m) {
   waiters.delete(m.id);
 }
 
+/** meshes that did not come from a pack (a file the person opened): delivered at once, and `url` is marked as loaded so the views
+ *  that would fetch a pack find it done */
+export function putMeshes(list, url = null) {
+  for (const m of list) deliver(m);
+  if (url) packs.set(url, Promise.resolve(list.length));
+}
+
 /** resolves when mesh `id` has arrived from any pack */
 export function meshById(id) {
   if (meshes.has(id)) return Promise.resolve(meshes.get(id));
@@ -115,7 +136,7 @@ export function loadPack(url, onMesh) {
 // ---- finding the data ----------------------------------------------------------------------------------------------------------------
 export async function findData() {
   const cands = [];
-  if (qs.get('data')) cands.push(qs.get('data'));
+  if (qs.get('data')) { const u = allowedDataUrl(qs.get('data')); if (u) cands.push(u); else console.warn('?data= ignored: only this site\'s own data can be opened by link'); }
   if (qs.get('project')) cands.push(`../../projects/${qs.get('project')}/exports/viewer`);
   cands.push('./data');
   for (const c of cands) {

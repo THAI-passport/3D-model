@@ -96,7 +96,7 @@ and `dist/` committed. CAD only: no package or import is ever "print-tested".
 |---|---|---|---|
 | **A** | Format 0.1.0: spec, schemas, one JS validator, conformance fixtures, examples, the repo exporter, the `package` stage emitting a zip | nothing | **done Dec 21** (report at the end) |
 | **B1** | Worker + zip/3MF/STL parsers + `limits.mjs` + the S.7 adversarial harness in node and in a browser worker; **no UI** | A | **done Dec 21**: `buildpack/importer.mjs`, `js/workers/import.worker.js`, `js/core/importer.js`, `test/browser_import.mjs` (94 checks green in headless Chromium) |
-| **B2** | UI: Open / drag and drop, `idb://` data root, My files, printer picker, Model view, Imported-file card, the production `index.html` (no inline script, no `blob:`), CSP header test | B1 | after B1 |
+| **B2** | UI: Open / drag and drop, `idb://` data root, My files, printer picker, Model view, Imported-file card, the production `index.html` (no inline script, no `blob:`), CSP header test | B1 | **done Dec 21**: `js/core/imported.js`, `js/core/files.js`, `js/ui/import.js`, strict `index.html` (+ `dev.html`), `test/browser_csp.mjs` (report at the end) |
 | **C** | Installable and offline: manifest, service worker, update toast, Cloudflare `_headers`, iOS guidance | host product named (0.3), B2 optional | after B2, or alongside it |
 | deferred | assembly for files that have none (bare 3MF + `spec.json`, illustrative fallback), `file_handlers`, `launch_handler`, `share_target`, "Save as package", single-file `viewer.html` | A, B | later milestone |
 
@@ -383,3 +383,28 @@ a declared rest pose, not absolute poses (exact arcs, fewer numbers); controlled
 `parts.3mf` may hold one mesh per instance (the repo exports meshes already placed); the validator rejects unknown non-`x-` fields
 (readers ignore them). Open questions (0.3): node is found by `tools/node.sh`, a package without node is written UNVALIDATED and a release
 or selftest fails (as recommended); authoring CLI beyond `write.py`: not decided; device testing, Cloudflare product, licence: not decided.
+
+## Ticket B2 report (Dec 21)
+Built: Open (button, Ctrl/Cmd+O, drag and drop anywhere) runs the B1 worker and plays the result through the same views as a built-in
+project (`js/core/imported.js` turns an import result into a manifest + plates; a file without steps becomes a Model view, one step per
+plate); My files (`js/core/files.js`, IndexedDB on this device only: open, rename, remove with an in-page confirm, storage use, "keep
+files when space is low"); a printer picker (`printers.json`, generated from `printers/*.conf`, plus a custom size and "I do not know");
+the File card (what was read, assumed, warned and ignored; claims marked self-reported; fingerprint with the full SHA-256 to copy;
+"Not checked by this viewer"). `index.html` is now the strict page: a CSP meta (`default-src 'none'; script-src 'self'` ...), one
+module script from `dist/`, no import map, no inline script or style; `dev.html` keeps the import map for working on `js/`. `?data=`
+takes only this site's own data (any origin only when the page runs on localhost; `connect-src 'self'` is the second lock).
+`h()` lost its `html` option; icons are built as SVG nodes from the static strings in `core/dom.js`.
+
+Verified: node tests 62 pass (new: no innerHTML / outerHTML / insertAdjacentHTML / document.write / eval / new Function / string
+setTimeout in `js/` or `tools/buildpack/`, with a positive control; `index.html` CSP and no inline script; `?data=` rules; an opened
+package plays within 0.01 mm of the viewer's own data); `test/browser_csp.mjs` in headless Chromium with the CSP also sent as a header:
+the built-in project and `a2l_kit_first.3mf` open at 390, 820 and 1440 px with zero policy violations, no request off the origin and no
+script errors; the toy package opens with its steps; My files lists both; the printer picker lists A2L, P2S and Another size; the
+package whose strings are all markup shows them as text (no element, no script, no dialog); `bad_crc.zip` is refused with ZIP_CRC and
+the next file still opens; `?data=https://other.example` is stopped by connect-src. Hallmark sloplint 0 FAIL, 0 WARN.
+
+Found and fixed on the way: `File.bytes` is a method in current Chrome, so a picked file was taken for a My files record (every open
+failed with "a.slice is not a function"); `<body data-view>` matched the tab selectors, so relabelling the tabs wrote "Model" over the
+page title (and could hide the body); Studio plate names that start with their own number read "Plate 1: 1 ...".
+
+Not verified: Safari / Firefox, a real phone, files larger than the fixtures, storage eviction; nothing printed.
