@@ -125,6 +125,17 @@ export class AssemblyUI {
     $('#opt-' + id)?.focus();
   }
 
+  /** step indices (0-based) in which any copy of this part is moved or placed */
+  usedIn(partId) {
+    const a = this.a;
+    return a.tl.steps.map((st, k) => ([...st.targets].some((id) => a.instById.get(id)?.part === partId) ? k : -1)).filter((k) => k >= 0);
+  }
+  /** one small button per step that uses the part: a click jumps to that step. `skip` leaves out the step already on screen */
+  stepJumps(partId, skip = -1) {
+    const a = this.a;
+    return this.usedIn(partId).filter((k) => k !== skip).map((k) => h('button', { type: 'button', class: 'chip link', 'aria-label': `Go to step ${k + 1}: ${a.tl.steps[k].title}`, title: a.tl.steps[k].title, onclick: () => this.go(k) }, String(k + 1)));
+  }
+
   go(i, where) {
     const S = this.ctx.S;
     S.playing = false;
@@ -281,7 +292,8 @@ export class AssemblyUI {
       for (const [pid, cnt] of byPart) {
         const p = man.parts[pid] || { title: pid, color: 'var(--color-muted)', kind: 'printed' };
         list.append(h('li', {}, h('span', { class: 'sw' + (p.kind === 'hardware' ? ' hw' : ''), style: { background: p.color } }),
-          h('span', { class: 'pn' }, (cnt > 1 ? cnt + ' × ' : '') + p.title), p.kind === 'hardware' ? h('span', { class: 'chip' }, 'buy') : null));
+          h('span', { class: 'pn' }, (cnt > 1 ? cnt + ' × ' : '') + p.title), p.kind === 'hardware' ? h('span', { class: 'chip' }, 'buy') : null,
+          ...(() => { const j = this.stepJumps(pid, st.index); return j.length ? [h('span', { class: 'also muted small' }, 'also in step'), ...j] : []; })()));
       }
       if (st.groupTargets.size) list.append(h('li', { class: 'muted' }, 'The assembled ' + [...st.groupTargets].map((g) => man.groups[g]?.title || g).join(', ') + ' moves as one piece'));
       out.push(h('section', { class: 'card' }, h('h3', {}, kind === 'post_print' ? 'Parts and tools' : 'Parts in this step'), list));
@@ -306,6 +318,7 @@ export class AssemblyUI {
         h('dl', { class: 'kv' }, h('dt', {}, 'Kind'), h('dd', {}, p.kind === 'hardware' ? 'bought hardware' : 'printed part'),
           h('dt', {}, 'Volume'), h('dd', {}, fmt(i.vol / 1000) + ' cm³'),
           h('dt', {}, this.dis ? 'Taken out in' : 'Placed in'), h('dd', {}, stepN ? `step ${stepN}` : 'not in this sequence'),
+          ...(() => { const j = this.stepJumps(i.part); return j.length ? [h('dt', {}, 'Used in step'), h('dd', { class: 'jumps' }, ...j)] : []; })(),
           h('dt', {}, 'Copies'), h('dd', {}, String(copies)),
           h('dt', {}, 'On screen'), h('dd', {}, { show: 'Shown', fade: 'Faded', hide: 'Hidden' }[a.userState(i.id)]))));
     }

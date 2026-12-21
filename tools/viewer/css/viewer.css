@@ -179,6 +179,11 @@ ol.steps { padding: var(--space-2xs) var(--space-xs) var(--space-md); }
 .tags { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
 .chip { display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--text-xs); font-weight: 500; line-height: 1.5; padding: 0 var(--space-xs);
   border: var(--rule-hair) solid var(--color-rule-2); color: var(--color-ink-2); white-space: nowrap; }
+button.chip.link { background: transparent; cursor: pointer; font-family: inherit; min-width: var(--space-lg); justify-content: center; font-variant-numeric: tabular-nums; }
+button.chip.link:hover { background: var(--color-hover); color: var(--color-ink); border-color: var(--color-ink-2); }
+button.chip.link:focus-visible { outline: var(--rule-heavy) solid var(--color-ink); outline-offset: 2px; }
+.parts .also { margin-left: var(--space-xs); }
+dd.jumps { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
 .chip.opt { border-style: dashed; color: var(--color-muted); }
 .chip.warn, .chip.post { border-color: var(--color-note); color: var(--color-note); }
 input.switch { appearance: none; flex: none; width: 34px; height: 20px; margin: 0 var(--space-xs) 0 0; border: var(--rule-hair) solid var(--color-rule); background: transparent;
@@ -385,6 +390,7 @@ input.layer { flex: 1; min-width: 60px; min-height: 32px; }
 .card.sel h3 { font: var(--display-weight) var(--text-lg)/1.25 var(--font-display); letter-spacing: var(--tracking-display); color: var(--color-ink); }
 ul.parts, ul.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2xs); }
 ul.parts li, ul.legend li { display: flex; align-items: center; gap: var(--space-xs); }
+ul.parts li { flex-wrap: wrap; }
 ul.legend li { min-height: var(--ctl); padding: 0 var(--space-xs); margin: 0 calc(-1 * var(--space-xs)); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
 ul.legend li:hover, ul.legend li:focus-visible { background: var(--color-hover); }
 ul.legend li:active { background: var(--color-press); }
@@ -497,6 +503,7 @@ dialog#help form { display: flex; justify-content: flex-end; margin-top: var(--s
 @media (hover: none) {
   .tool, .tbtn, .icon-b, .vb, .eye { min-width: var(--hit); min-height: var(--hit); }
   .vsb { min-height: var(--hit); }
+  button.chip.link { min-width: var(--hit); min-height: var(--hit); }
   .seg button, .seg-ctl button, .btn.small, select { min-height: var(--hit); }
 }
 

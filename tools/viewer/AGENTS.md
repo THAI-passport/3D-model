@@ -57,6 +57,25 @@ docs/VIEWER.md section 3, and validate it in `validate_spec`.
 * **One design, options for small differences.** Screws or no screws, an optional printed part, a bolt-on kit, optional work after
   printing: a build `option` (spec `"options"`, step `"option": "id"` or `"!id"`), never a second mode. A mode (variant) only when the
   printed parts differ, and say why an option cannot do it (docs/VIEWER.md 3.7).
+* **Lessons from the Fresnel viewer (Dec 21), so the next model starts better:**
+  * *The spec must describe the same device the CAD assembly builds.* `containment_checks` and `derived_checks` rebuild the assembly with
+    its default flags. When a default flips (the focal rail went off), the instances, steps and checks that name the dropped parts must
+    change in the SAME commit, or the full build fails containment and overlap. Never "fix" it with `--plates-only` or `--no-checks` and
+    commit the result.
+  * *A feature the owner does not want is removed from the instructions, not left as an option that is off.* A struck-through
+    "Slide the rail bracket on" in the step list is noise. Keep an `option` only when the viewer really offers a switch people will use
+    (ring screws); otherwise delete its steps, instances, parts, checks and the text that mentions it. The CAD option may stay.
+  * *Name the moving parts in `camera.focus`, and keep big moves in view.* A step that lifts the whole bezel out of the stand needs the
+    camera to follow it (docs/VIEWER.md section 4, `camera.follow`). Check every step that uses `@group` or a long `dp` by playing it.
+  * *A part used in several steps gets jump links by itself* (the step card's "also in step" chips and the selected part's "Used in step"
+    row). The jump list comes from the steps' `targets`, so move a part in EVERY step that really uses it, or it will not be linked.
+  * *Whole device and print plates are two views of one package.* Do not ship one file per view; `plates` and `assembly` live in the same
+    build package and each tab reads its own part of it.
+  * *Interface state must be visible and must not stick.* Fade and hide act on "This piece" or "All N"; that is a two-way switch that
+    resets when you select another part. A hidden toggle that stays on made every ring quarter vanish together. Every Undo has a Redo.
+    Anything drawn faintly that is not part of the current step (the next-step preview) is captioned as such.
+  * *Test with a clean URL and a fresh bundle.* The page keeps `hide=` ids in the hash and the dev server caches `dist/app.js`; use a
+    cache-busting fetch (`fetch(url, {cache: 'reload'})`) after `bundle.sh`, and a hash without old state.
 * Sliders: a `controls` entry drives one pose variable (e.g. a tilt angle). `live_in` = steps where it acts in place; elsewhere it
   first jumps to the end of `seek`.
 

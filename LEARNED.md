@@ -143,3 +143,19 @@ one part set with options, not two versions; never repack or overwrite what the 
 - Headless slicing works with plain `BambuStudio --slice 0 --outputdir d x.3mf` (the segfault is `--load-settings`); grams and the gcode header settings are trustworthy, its hours ran ~1.9x the calibrated model on a PETG plate: ask for a Studio slice before quoting hours.
 - `declare -A` does not exist in macOS bash 3.2: it made `pipeline.sh package` exit non-zero (selftest 5a/5b failed on the Mac); count with awk instead.
 - A printer id can stand for a filament as well as a machine: `printers/bambu_a2l_pla.conf` (same bed, PLA template with gyroid 25 %) + `AUTOPACK_<id>` + `PRINT_PROFILE_<id>` in build.conf; the printer confs must stay full copies, tools read them without `source`.
+
+## Interactive instructions and what to decide earlier (Dec 21)
+Viewer-specific rules are in `tools/viewer/AGENTS.md` section 3 ("Lessons from the Fresnel viewer"). The design-level ones:
+- **Drop a dead feature everywhere at once.** The focal rail was an option that was off by default, yet it stayed in the instructions
+  (struck-through steps), the checks and the viewer spec, and the full checks failed when the default flipped. When the owner says a
+  feature is not wanted: delete it from the viewer spec, steps, checks and text in one change; keep CAD options only if they cost nothing.
+- **Decide what is carried or moved and let the instructions show it.** Taking the finished bezel out of the stand to fit the covers
+  shows that the bezel and cover come apart and can be carried, but it moves the biggest object in the model. Either keep it and make
+  the camera follow it, or fit the cover in place and show carrying as its own step. Choose on purpose, before writing the steps.
+- **One package, two views.** A build package holds the whole device with its instructions AND the plates to print; the viewer's tabs
+  choose what to show. Do not make a separate file per view.
+- **Reprints: the quick fix plate goes first, and what the owner already holds is not reprinted.** Ask what survived a failed plate
+  before packing (the washers and tie wedges did); never put the longest plate first (see the project's LESSONS_LEARNED.md).
+- **A viewer is a tool, so test it as one.** Select one part and hide it; undo and redo; jump from a part to its other steps; play the
+  step that moves the biggest object. Each of those found a bug in the first version.
+

@@ -18,7 +18,7 @@
  "notes": [
   "CAD only. Nothing here has been printed or test-fitted.",
   "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown.",
-  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; screws, safety pins and the focal rail are build options of the one part set. The focal rail and its parts are off by default (owner, Dec 21)."
+  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; ring screws are a build option of the one part set. The focal rail and the bracket safety pins are not part of this device's instructions (owner, Dec 21): the SCAD still has them as build options, but the viewer, its steps and its checks do not show them."
  ],
  "modes": {
   "A": {
@@ -34,19 +34,6 @@
    "default": true,
    "help": "Four screws through both rings, two per half. In v3 they are what stops the twisted ring turning back (there are no detent arms), so leave them out only for a quick trial fit. The holes are printed either way.",
    "hardware": "4 x M3 x 12 socket-head screws"
-  },
-  {
-   "id": "safety_pins",
-   "label": "Bracket safety pins",
-   "default": false,
-   "help": "Printed pins through the bracket ears that stop a bracket sliding back off its rail. The bracket stays on its tapered dovetail without them."
-  },
-  {
-   "id": "focal_rail",
-   "label": "Focal rail and target",
-   "default": false,
-   "help": "Off by default. Adds the 90° rail bracket, a 2020 rail with a sliding target collar and 2 clamp wedges, to hold something at the focus, 370 mm behind the sun face, tilting with the lens. Without it the 90° dovetail stays empty; that front seam is then held by its seam key and the rear ring, like the rear ring's own seams.",
-   "hardware": "2020 aluminium extrusion, 400 to 410 mm"
   }
  ],
  "groups": {
@@ -135,7 +122,6 @@
  ],
  "stages": {
   "bezel": "Bezel",
-  "rail": "Focal rail",
   "stand": "Tilt stand",
   "carry": "Carry mode"
  },
@@ -217,34 +203,6 @@
    "stage": "bezel",
    "role": "Bracket at 270° with the 1/4-20 insert for a tripod or other mount."
   },
-  "focal_rail_bracket": {
-   "title": "Focal-rail bracket",
-   "kind": "printed",
-   "color": "#4fb07a",
-   "stage": "rail",
-   "role": "Bracket at 90° with the square socket for the 2020 focal rail and the slot for its clamp wedge."
-  },
-  "focal_target_collar": {
-   "title": "Focal target collar",
-   "kind": "printed",
-   "color": "#4fb07a",
-   "stage": "rail",
-   "role": "Slides along the rail to the focal point; carries the target (a wedge clamps it)."
-  },
-  "rail_wedge": {
-   "title": "Rail clamp wedge",
-   "kind": "printed",
-   "color": "#d9b640",
-   "stage": "rail",
-   "role": "Tapered wedge driven tip-down into the clamp pocket beside the rail until it jams. Two: one at the rail bracket, one at the collar."
-  },
-  "safety_pin": {
-   "title": "Safety pin",
-   "kind": "printed",
-   "color": "#d9b640",
-   "stage": "bezel",
-   "role": "Optional: T-pin pushed down through a bracket ear into the rear ring so the bracket cannot slide back off its dovetail."
-  },
   "lens_cover": {
    "title": "Lens cover",
    "kind": "printed",
@@ -287,14 +245,6 @@
    "stage": "bezel",
    "ghost": true,
    "role": "Your own 300 mm lens, 360 mm focal length. The dome is a preview shape, not the real profile."
-  },
-  "rail_2020": {
-   "title": "2020 focal rail (bought)",
-   "kind": "hardware",
-   "color": "#b6bcc4",
-   "stage": "rail",
-   "ghost": true,
-   "role": "2020 aluminium extrusion, 400 – 410 mm (longer hits the table at +60° tilt)."
   },
   "m3_ring_screw": {
    "title": "M3 × 12 ring screw (bought)",
@@ -451,14 +401,6 @@
    "label": "Trunnion 0°"
   },
   {
-   "id": "railbkt",
-   "part": "focal_rail_bracket",
-   "vp": "bracket",
-   "vk": 1,
-   "group": "bezel",
-   "pose": "CAD"
-  },
-  {
    "id": "trunB",
    "part": "tilt_trunnion_v3",
    "vp": "bracket",
@@ -476,46 +418,12 @@
    "pose": "CAD"
   },
   {
-   "id": "collar",
-   "part": "focal_target_collar",
-   "vp": "collar",
-   "vk": 0,
-   "group": "bezel",
-   "pose": "CAD"
-  },
-  {
-   "id": "rail",
-   "part": "rail_2020",
-   "vp": "rail",
-   "vk": 0,
-   "group": "bezel",
-   "pose": "HARDWARE"
-  },
-  {
    "id": "lens",
    "part": "lens",
    "vp": "lens",
    "vk": 0,
    "group": "bezel",
    "pose": "HARDWARE"
-  },
-  {
-   "id": "wedge_a",
-   "part": "rail_wedge",
-   "vp": "wedge_bracket",
-   "vk": 0,
-   "group": "bezel",
-   "pose": "DERIVED",
-   "label": "Wedge (bracket)"
-  },
-  {
-   "id": "wedge_b",
-   "part": "rail_wedge",
-   "vp": "wedge_collar",
-   "vk": 0,
-   "group": "bezel",
-   "pose": "DERIVED",
-   "label": "Wedge (collar)"
   },
   {
    "id": "spring_0",
@@ -630,38 +538,6 @@
    "group": "bezel",
    "pose": "CAD",
    "label": "Cover (back)"
-  },
-  {
-   "id": "pin_0",
-   "part": "safety_pin",
-   "vp": "pin",
-   "vk": 0,
-   "group": "bezel",
-   "pose": "DERIVED"
-  },
-  {
-   "id": "pin_1",
-   "part": "safety_pin",
-   "vp": "pin",
-   "vk": 1,
-   "group": "bezel",
-   "pose": "DERIVED"
-  },
-  {
-   "id": "pin_2",
-   "part": "safety_pin",
-   "vp": "pin",
-   "vk": 2,
-   "group": "bezel",
-   "pose": "DERIVED"
-  },
-  {
-   "id": "pin_3",
-   "part": "safety_pin",
-   "vp": "pin",
-   "vk": 3,
-   "group": "bezel",
-   "pose": "DERIVED"
   },
   {
    "id": "puck_0",
@@ -1266,7 +1142,7 @@
     }
    ],
    "src": "README.md",
-   "verified": "Every hole keeps ≥ 1.2 mm of ring round it; heads clear brackets, covers and rail; the tip stays in its pilot.",
+   "verified": "Every hole keeps ≥ 1.2 mm of ring round it; heads clear brackets and covers; the tip stays in its pilot.",
    "notVerified": "Thread hold in PETG (pull-out ~490 N each is an assumed figure).",
    "option": "ring_screws"
   },
@@ -1275,7 +1151,7 @@
    "stage": "bezel",
    "title": "Slide the three brackets onto the dovetails",
    "dur": 4.5,
-   "text": "Each bracket slides on along its dovetail rail from the − angle side until its snap arm clicks: 270° tripod boss, 0° and 180° trunnions (v3: diamond socket, no bolt hole). The 90° dovetail is for the rail bracket (focal rail option). The tripod boss you already printed fits the v3 rails.",
+   "text": "Each bracket slides on along its dovetail rail from the − angle side until its snap arm clicks: 270° tripod boss, 0° and 180° trunnions (v3: diamond socket, no bolt hole). The 90° dovetail stays empty: that front seam is held by its seam key and the rear ring. The tripod boss you already printed fits the v3 rails.",
    "camera": {
     "focus": [
      "front_0",
@@ -1321,255 +1197,6 @@
    "verified": "Bracket slide swept in steps with no interference (both modes).",
    "notVerified": "Snap-arm click force.",
    "src": "docs/AUDIT_AND_BOM.md §4"
-  },
-  {
-   "id": "rail_bracket",
-   "stage": "bezel",
-   "title": "Slide the rail bracket onto the 90° dovetail",
-   "dur": 3,
-   "text": "Only with the focal rail: the rail bracket slides on like the others until its snap arm clicks. The tripod boss and rail bracket you already printed fit the v3 rails.",
-   "camera": {
-    "focus": [
-     "front_0",
-     "front_1",
-     "trunA",
-     "railbkt"
-    ],
-    "az": 38,
-    "el": 42,
-    "zoom": 1.0
-   },
-   "moves": [
-    {
-     "to": [
-      "railbkt"
-     ],
-     "from": {
-      "rot": {
-       "axis": [
-        0,
-        0,
-        1
-       ],
-       "deg": -25
-      }
-     },
-     "t": [
-      0,
-      1
-     ]
-    }
-   ],
-   "verified": "Bracket slide swept in steps with no interference (both modes).",
-   "notVerified": "Snap-arm click force.",
-   "src": "docs/AUDIT_AND_BOM.md §4",
-   "option": "focal_rail"
-  },
-  {
-   "id": "pins",
-   "stage": "bezel",
-   "title": "Push a safety pin through each bracket ear",
-   "dur": 3,
-   "text": "A printed T-pin goes down through each bracket ear into the rear ring and stops the bracket sliding back.",
-   "camera": {
-    "focus": [
-     "front_0",
-     "front_1",
-     "rear_0",
-     "rear_1",
-     "trunA",
-     "trunB",
-     "tripod",
-     "railbkt"
-    ],
-    "az": 38,
-    "el": 50,
-    "zoom": 1.0
-   },
-   "moves": [
-    {
-     "to": [
-      "pin_0",
-      "pin_1",
-      "pin_2",
-      "pin_3"
-     ],
-     "from": {
-      "dp": [
-       0,
-       0,
-       35
-      ]
-     },
-     "t": [
-      0,
-      1
-     ],
-     "stagger": 0.1
-    }
-   ],
-   "derived": [
-    "pin_0",
-    "pin_1",
-    "pin_2",
-    "pin_3"
-   ],
-   "warn": "The 3 mm square stem overlaps the round 3.6 mm hole by 7.7 mm³ per pin (corners crush): a press fit by design, check on a print.",
-   "src": "docs/AUDIT_AND_BOM.md §4",
-   "option": "safety_pins"
-  },
-  {
-   "id": "rail",
-   "stage": "rail",
-   "title": "Insert the 2020 rail into the rail bracket",
-   "dur": 4,
-   "text": "The 2020 extrusion drops into the square socket of the 90° bracket.",
-   "camera": {
-    "focus": [
-     "railbkt",
-     "rail"
-    ],
-    "az": 30,
-    "el": 20,
-    "zoom": 1.0
-   },
-   "moves": [
-    {
-     "to": [
-      "rail"
-     ],
-     "from": {
-      "dp": [
-       0,
-       0,
-       160
-      ]
-     },
-     "t": [
-      0,
-      1
-     ]
-    }
-   ],
-   "src": "README.md",
-   "option": "focal_rail"
-  },
-  {
-   "id": "wedge_a",
-   "stage": "rail",
-   "title": "Drive the first wedge, tip down, into the bracket clamp",
-   "dur": 3,
-   "text": "Push the tapered wedge down its pocket beside the rail until it jams: the bracket wall flexes and clamps the rail.",
-   "camera": {
-    "focus": [
-     "railbkt",
-     "wedge_a"
-    ],
-    "az": 50,
-    "el": 28,
-    "zoom": 1.0
-   },
-   "moves": [
-    {
-     "to": [
-      "wedge_a"
-     ],
-     "from": {
-      "dp": [
-       0,
-       0,
-       45
-      ]
-     },
-     "t": [
-      0,
-      1
-     ]
-    }
-   ],
-   "derived": [
-    "wedge_a"
-   ],
-   "verified": "Wedge touches the pocket walls without overlapping them (0 mm³).",
-   "notVerified": "Clamping force; the CAD never places the wedge, so this pose is derived from the pocket.",
-   "src": "docs/AUDIT_AND_BOM.md §4",
-   "option": "focal_rail"
-  },
-  {
-   "id": "collar",
-   "stage": "rail",
-   "title": "Slide the target collar onto the rail",
-   "dur": 4,
-   "text": "The collar goes on from the top of the rail and rides down to the focal height (z = 370 mm from the sun face).",
-   "camera": {
-    "focus": [
-     "collar",
-     "rail"
-    ],
-    "az": 40,
-    "el": 18,
-    "zoom": 1.2
-   },
-   "moves": [
-    {
-     "to": [
-      "collar"
-     ],
-     "from": {
-      "dp": [
-       0,
-       0,
-       120
-      ]
-     },
-     "t": [
-      0,
-      1
-     ]
-    }
-   ],
-   "src": "README.md",
-   "option": "focal_rail"
-  },
-  {
-   "id": "wedge_b",
-   "stage": "rail",
-   "title": "Drive the second wedge into the collar",
-   "dur": 3,
-   "text": "Same wedge, same motion, to lock the collar at the focal point.",
-   "camera": {
-    "focus": [
-     "collar",
-     "wedge_b"
-    ],
-    "az": 50,
-    "el": 28,
-    "zoom": 1.0
-   },
-   "moves": [
-    {
-     "to": [
-      "wedge_b"
-     ],
-     "from": {
-      "dp": [
-       0,
-       0,
-       45
-      ]
-     },
-     "t": [
-      0,
-      1
-     ]
-    }
-   ],
-   "derived": [
-    "wedge_b"
-   ],
-   "verified": "0 mm³ overlap with collar and rail.",
-   "src": "docs/AUDIT_AND_BOM.md §4",
-   "option": "focal_rail"
   },
   {
    "id": "set_aside",
@@ -2128,7 +1755,7 @@
    "stage": "carry",
    "title": "Carry mode: take the bezel out",
    "dur": 6.5,
-   "text": "Knobs and washers off, lock pins out, lift the bezel with the posts still on its studs, slide the posts off and set them aside. If you fitted the focal rail, take the 2020 rail off with its collar and wedges.",
+   "text": "Knobs and washers off, lock pins out, lift the bezel with the posts still on its studs, slide the posts off and set them aside.",
    "camera": {
     "focus": [
      "front_0",
@@ -2296,12 +1923,7 @@
      ]
     },
     {
-     "to": [
-      "rail",
-      "collar",
-      "wedge_a",
-      "wedge_b"
-     ],
+     "to": [],
      "keys": [
       {
        "t": 0,
@@ -2431,7 +2053,7 @@
      ]
     }
    ],
-   "verified": "Clears lens, brackets, rail and collar in CAD.",
+   "verified": "Clears lens and brackets in CAD.",
    "notVerified": "Click force and wind lift are calculated, not measured.",
    "src": "README.md"
   },
@@ -2534,7 +2156,7 @@
      ]
     }
    ],
-   "verified": "Back cover clears lens, front ring, brackets, front cover, rail and collar in CAD.",
+   "verified": "Back cover clears lens, front ring, brackets and front cover in CAD.",
    "src": "README.md"
   }
  ],
@@ -2715,21 +2337,6 @@
     "text": "Each puck comes straight out of its trunnion socket."
    },
    {
-    "id": "d_pins",
-    "stage": "bezeldown",
-    "undo": "pins",
-    "title": "Lift out the safety pins",
-    "text": "Only if you fitted them: each T-pin comes up out of its bracket ear."
-   },
-   {
-    "id": "d_rail_bracket",
-    "stage": "bezeldown",
-    "undo": "rail_bracket",
-    "title": "Slide the rail bracket off",
-    "text": "Only if you fitted the focal rail: release its snap arm and slide it off the 90° dovetail.",
-    "option": "focal_rail"
-   },
-   {
     "id": "d_brackets",
     "stage": "bezeldown",
     "undo": "brackets",
@@ -2780,30 +2387,7 @@
    }
   ]
  },
- "derived_checks": [
-  {
-   "id": "wedge_bracket_vs_bracket_and_rail",
-   "desc": "Rail wedge in the rail-bracket clamp pocket vs bracket + rail",
-   "a": "wedge_bracket:0",
-   "b": "nbr_rail_bkt:0",
-   "max": 1.0
-  },
-  {
-   "id": "wedge_collar_vs_collar_and_rail",
-   "desc": "Rail wedge in the collar clamp pocket vs collar + rail",
-   "a": "wedge_collar:0",
-   "b": "nbr_collar:0",
-   "max": 1.0
-  },
-  {
-   "id": "pin_vs_bracket",
-   "desc": "Safety pin vs bracket + rings",
-   "a": "pin:0",
-   "b": "nbr_bracket:0",
-   "max": 1.0,
-   "known": "3 mm square stem in a 3.6 mm round hole: corners crush (press fit)"
-  }
- ],
+ "derived_checks": [],
  "containment_checks": {
   "bezel": {
    "b": "assembly_group",
@@ -2828,10 +2412,8 @@
     "key_r2",
     "key_r3",
     "trunA",
-    "railbkt",
     "trunB",
     "tripod",
-    "collar",
     "spring_0",
     "spring_1",
     "spring_2",

@@ -349,7 +349,11 @@ Pure functions, no three.js, so they run in node and in the tests.
 3. **`evalState(tl, T)`** returns for every instance `{visible, phase: future|placed|gone|absent, pose, active}`, every group's pose and
    every op's state (bit tip position, depth reached, label).
 4. **Camera:** each step frames its `focus` instances at the start and end of the step; between steps the azimuth takes the short way
-   round. Orbiting by hand turns Auto camera off.
+   round. Orbiting by hand turns Auto camera off. **Following (Dec 21):** when the focus parts travel far inside one step (the bezel lifted
+   out of the stand, carried off, turned over) one fixed view either leaves them behind or zooms out until they are tiny, so such a step
+   follows them: the view is sized for ONE pose and its target tracks the parts, eased in over the step's opening glide and eased out
+   again in the next step. It switches on by itself when the focus centre moves more than max(120 mm, 0.6 x the focus radius); a step can
+   force it with `camera.follow: true` or switch it off with `false`. List the parts that MOVE in `focus`, not the ones left behind.
 5. **Rendering is on demand**: a frame is drawn only while something moves (playback, orbit damping, a slider), so an idle page uses no GPU.
 
 ---

@@ -21,8 +21,8 @@
  "notes": [
   "CAD only. Nothing here has been printed or test-fitted.",
   "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown.",
-  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; screws, safety pins and the focal rail are build options of the one part set. The focal rail and its parts are off by default (owner, Dec 21)."
+  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; ring screws are a build option of the one part set. The focal rail and the bracket safety pins are not part of this device's instructions (owner, Dec 21): the SCAD still has them as build options, but the viewer, its steps and its checks do not show them."
  ],
  "auto": false,
- "build": "2a48775b1436"
+ "build": "c9d57ba94f61"
 }
