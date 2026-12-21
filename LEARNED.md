@@ -159,3 +159,13 @@ Viewer-specific rules are in `tools/viewer/AGENTS.md` section 3 ("Lessons from t
 - **A viewer is a tool, so test it as one.** Select one part and hide it; undo and redo; jump from a part to its other steps; play the
   step that moves the biggest object. Each of those found a bug in the first version.
 
+## 3MF writer and packer (Dec 21)
+- **Studio's "1 non-manifold edge, reversed faces" came from our own 3MF writer.** `tools/make3mf.py` welds vertices to 1e-4 mm; a sliver
+  triangle then names one vertex twice. Our watertight gate (`open_edges = 0` on the STL) passed because the STL was fine. `load_objs` now
+  drops those triangles, and the check that would have caught it is: every object in the finished 3MF has each directed edge exactly once
+  (15 of 41 objects failed before, 0 after). Check the 3MF, not only the STL.
+- **Packing took about 7 minutes because the nesting ran on one thread.** 1 degree rotation steps x 6 orderings x 66 placements = 140 000
+  full-plate `matchTemplate` calls, 90 % of the run. The angles of one placement now run on a thread pool (OpenCV releases the GIL) and the
+  plate image is converted once per placement: 137 s -> 25 s on plate 1, identical layout. For a plate of parts that sit square to the bed
+  use `rot_step` 90 in AUTOPACK (a 1 degree step only helps nested arcs).
+

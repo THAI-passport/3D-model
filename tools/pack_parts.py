@@ -155,17 +155,23 @@ class Plate:
         self.near = None
         self.hours = PLATE_SETUP_H
 
-    def try_place(self, part, ang, infl, near_px):
+    def prepare(self, near_px):
+        """the plate as float images, made once per placement (not once per angle); the 'near' image is rebuilt only when the plate changed"""
+        occf = self.occ.astype(np.float32)
+        if self.near is None or self.near[0] != int(self.occ.sum()):
+            self.near = (int(self.occ.sum()), cv2.dilate(self.occ, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * near_px + 1, 2 * near_px + 1))).astype(np.float32))
+        return occf, self.near[1]
+
+    def try_place(self, part, ang, infl, near_px, prep=None):
         img, lo = part.mask(ang, infl)
         h, w = img.shape
         if h > self.H or w > self.W: return None
-        occ = self.occ.astype(np.float32); t = img.astype(np.float32)
-        r = cv2.matchTemplate(occ, t, cv2.TM_CCORR)
+        occf, nearf = prep or self.prepare(near_px)
+        t = img.astype(np.float32)
+        r = cv2.matchTemplate(occf, t, cv2.TM_CCORR)
         ok = r < 0.5
         if not ok.any(): return None
-        if self.near is None or self.near[0] != int(self.occ.sum()):
-            self.near = (int(self.occ.sum()), cv2.dilate(self.occ, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * near_px + 1, 2 * near_px + 1))).astype(np.float32))
-        sc = cv2.matchTemplate(self.near[1], t, cv2.TM_CCORR)
+        sc = cv2.matchTemplate(nearf, t, cv2.TM_CCORR)
         sc = np.where(ok, sc, -1.0)
         yy, xx = np.unravel_index(np.argmax(sc), sc.shape)
         return float(sc[yy, xx]), (xx, yy, img, lo)
@@ -193,10 +199,21 @@ def load_parts(paths):
             parts.append(q)
     return parts, list(seen.values())
 
+_POOL = None
+def _pool():
+    """OpenCV releases the GIL inside matchTemplate, so the angles of one placement run on threads (same result, order kept)"""
+    global _POOL
+    if _POOL is None:
+        from concurrent.futures import ThreadPoolExecutor
+        _POOL = ThreadPoolExecutor(max_workers=max(1, min(8, (os.cpu_count() or 2))))
+    return _POOL
+
 def best_spot(pl, part, step, infl, near_px):
     best = None
-    for ang in np.arange(0, 360, step):
-        r = pl.try_place(part, ang, infl, near_px)
+    angs = list(np.arange(0, 360, step))
+    for a in angs: part.mask(a, infl)                    # fill the mask cache on this thread
+    prep = pl.prepare(near_px)
+    for ang, r in zip(angs, _pool().map(lambda a: pl.try_place(part, a, infl, near_px, prep), angs)):
         if r and (best is None or r[0] > best[0]): best = (r[0], ang, r[1])
     return best
 

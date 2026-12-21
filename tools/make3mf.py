@@ -11,6 +11,9 @@ from stlcheck import load
 def load_objs(stl):
     v = load(stl); pts = np.round(v.reshape(-1, 3), 4)
     u, inv = np.unique(pts, axis=0, return_inverse=True); f = inv.reshape(-1, 3)
+    # welding to 1e-4 mm collapses sliver triangles into ones that name a vertex twice; Studio reads those as a non-manifold edge
+    # ("1 non-manifold edge, reversed faces" on pivot_puck and the lens springs, Dec 21), so drop them. A closed mesh stays closed.
+    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
     n = len(u); r = np.concatenate([f[:, 0], f[:, 1]]); c = np.concatenate([f[:, 1], f[:, 2]])
     _, lab = connected_components(coo_matrix((np.ones(len(r)), (r, c)), shape=(n, n)), directed=False)
     objs = []
