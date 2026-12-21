@@ -3,7 +3,7 @@
 //
 // Conventions: vectors [x,y,z]; quaternions [x,y,z,w]; a pose is {p, q} meaning  v' = rotate(q, v) + p.
 // An instance's REST pose is the identity (the meshes are exported already placed in the assembled position, in the coordinates of
-// their group). A motion moves an instance away from rest and back; the group (the whole bezel, say) has its own pose on top.
+// their group). A motion moves an instance away from rest and back; the group (a whole sub-assembly, say) has its own pose on top.
 //
 // viewer.json step "moves" (see docs/VIEWER.md):
 //   { to: [ids | "@group"], from: {...}, t: [a,b], stagger: s }      from-offset -> rest over the window [a,b] of the step

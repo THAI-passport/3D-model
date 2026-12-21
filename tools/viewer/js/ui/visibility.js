@@ -57,6 +57,8 @@ export class VisUI {
   setScope(all) { this.all = all; this.sync(); this.refreshMenu(); }
 
   say(text) {
+    const tipEl = $('#tip');
+    if (tipEl) tipEl.hidden = true;          // the hover label may name a part that just went out of sight
     this.toastEl?.remove();
     this.toastEl = toast(text, { action: { label: 'Undo', run: () => { this.a.undoVis(); } }, ms: 6000 });
   }
@@ -109,10 +111,10 @@ export class VisUI {
     // selection bar
     this.bar.hidden = !id;
     if (id) {
-      const st = a.userState(id), more = this.btn('More actions', null, (e) => togglePopover(e.currentTarget, () => this.moreSheet()), { text: 'More' });
+      const more = this.btn('More actions', null, (e) => togglePopover(e.currentTarget, () => this.moreSheet()), { text: 'More' });
       more.classList.add('vmore');
       more.setAttribute('aria-haspopup', 'dialog');
-      this.bar.replaceChildren(h('span', { class: 'vname' }, this.name(id), st !== 'show' ? h('span', { class: 'chip' }, STATE_WORD[st]) : null),
+      this.bar.replaceChildren(h('span', { class: 'vname', title: this.name(id) }, this.name(id)),   // the state is the pressed button of the segment, not a second chip
         this.seg(id), h('span', { class: 'vx' }, ...this.extras(id)), more,
         this.btn('Clear selection', 'close', () => this.deselect(), { key: 'Esc', text: 'Clear selection', icon: true }));
       this.bar.lastChild.classList.add('vclear');

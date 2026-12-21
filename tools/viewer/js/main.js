@@ -363,7 +363,7 @@ function bindPointer() {
       let text = null;
       if (isAsm(S.view) && d?.asm) {
         const id = d.asm.pick(ndc(ev));
-        if (id) { const i = d.asm.instById.get(id), p = d.man.parts[i.part]; text = (i.label || p?.title || i.part) + (p?.kind === 'hardware' ? ' (bought part)' : ''); }
+        if (id) { const i = d.asm.instById.get(id), p = d.man.parts[i.part]; const nm = i.label || p?.title || i.part; text = nm + (p?.kind === 'hardware' && !/\bbought\b/i.test(nm) ? ' (bought part)' : ''); }
       } else if (S.view === 'plates' && d?.plv) {
         const o = d.plv.pick(ndc(ev));
         d.plv.highlight(o);
