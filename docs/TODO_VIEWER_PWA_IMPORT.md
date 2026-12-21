@@ -7,7 +7,7 @@ else needed, in one zip that opens anywhere**; the package must **include assemb
 non-proprietary from day one** while working very well with this repo's data. Then (security): **a zip or file the user brings may be
 hostile; design the defences in from the first commit, not later.**
 
-Revision 2 (Dec 21) folds in an outside review (Gemini) of revision 1. Section 0.2 lists what was accepted, changed or declined and why.
+Revision 3 (Dec 21) folds in two rounds of outside review (Gemini). Section 0.2 lists what was accepted, changed or declined and why, per round.
 **You may push back on anything in this brief, including the owner's wishes and my corrections to the review.** If you disagree, say so in
 your first report with a reason and a smaller alternative; do not silently build something different, and do not silently skip a
 requirement. Where this brief says "default", you may change the value if you justify it.
@@ -29,7 +29,7 @@ and `dist/` committed. CAD only: no package or import is ever "print-tested".
 3. **Open standards for everything canonical.** Container = ZIP. Text = UTF-8 JSON validated by JSON Schema 2020-12. Printable geometry
    and part meshes = **3MF** (core spec; see 2.2). Our `VPK1` mesh pack is **not canonical**: an optional derived accelerator, declared in
    the package, ignorable. **Do not cite a standard's number or year in the spec until you have checked it** (an unverified "ISO/IEC ..."
-   claim in the review is not relied on here).
+   claim in the review is not relied on here). **No `.vpk` and no `.png` inside a 0.1.0 package** (round 2: each is another untrusted decoder; thumbnails and the accelerator can return later with their own caps).
 4. **Capabilities, not a ladder.** A package declares `capabilities`; each of `print`, `assembly` and `evidence` requires only `model`.
    The viewer shows a view only when its data exists. A bare 3MF is `model` + `print`; a bare STL is `model`.
 5. **Assembly instructions are part of the package** (2.3).
@@ -64,28 +64,44 @@ and `dist/` committed. CAD only: no package or import is ever "print-tested".
 | "Sandboxed artifact iframes block service workers" | **Not relied on** | Unverified, and moot: the host is Cloudflare. |
 | Gemini did not see `?data=<url>` | **My addition** | Today the viewer loads data from any URL in the query string: a shared link could make it fetch from, and leak the user's IP to, an attacker's host. Section S.2. |
 
+#### Round 2 (Dec 21): checked against the repo before acting
+| Review point | Verdict | Evidence / reason |
+|---|---|---|
+| `script-src 'self'` breaks the loader: `index.html` unpacks `dist/app.js.gz` into a `Blob` and `import()`s a `blob:` URL | **Accepted, confirmed** | Read in `tools/viewer/index.html` lines 81-103. Production loads `./dist/app.js` as an external `<script type="module" src>`; no inline script, no `blob:`, no CSP hashes. The data `.gz` packs are fetched and unpacked as bytes, which a CSP does not touch. Cloudflare compresses on the wire, so the `.gz` bundle is not needed there. |
+| `require-trusted-types-for` would break `icon()` and workers | **Accepted** | Drop it from the baseline; build `icon()` with `createElementNS`. Revisit Trusted Types later with a tested policy. |
+| `?data=` gated by `?dev` is bypassable | **Accepted** (my S.2 wording was wrong) | Gate on `location.hostname` only, never on a query flag. |
+| ZIP reader would reject real 3MFs (bit-3 data descriptors, directory entries) | **Accepted, confirmed on the owner's files** | Studio-saved `a2l_kit_first.3mf`, `a2l_bezel.3mf`, `print_a2l.3mf`, `print_a2l_next.3mf`: bit 3 set on **every** entry (81 of 81 in the first); no directory entries, no ZIP64 extra fields. The repo's own Python-written 3MFs have no bit 3 and mode `0x180`. A literal "no unaccounted gaps" would reject the owner's own files. |
+| Cross-file `p:path` cycles and traversal | **Accepted, confirmed real** | `a2l_kit_first.3mf` has 60 `p:path` references. |
+| `.vpk` and `.png` bypass the byte counter | **Accepted: cut both from 0.1.0 packages** | `pack.js` and `data.js` use `DecompressionStream('gzip')` on the main thread; that path stays for same-origin built-in data only. |
+| Instanced-triangle GPU bomb, JSON heap amplification, progress flood | **Accepted** | New caps in S.3. One change: after `JSON.parse` (in the worker, size-capped) walk the result with depth and key-count caps, instead of a hand-written pre-parse scanner (a scanner is more code to get wrong). |
+| Absolute keyframes in the parent group frame | **Accepted with a correction** | The repo's moves are offsets and `rot` is **interpolated as an angle about a pivot** (`docs/VIEWER.md` 3.2: a part swings on a circle). Position lerp + quaternion slerp gives a straight chord, not an arc. So a move needs an `arc` form (axis, pivot, degrees) or exporter-sampled keys; see 2.3. |
+| One package = one resolved mode; hard-fail a release without node | **Accepted** | Section 3. |
+| Split ticket B into B1 (worker and parsers, no UI) and B2 (UI) | **Accepted** | Section 1. |
+| Fingerprint length and round-trip parity assertions | **Accepted** | 2.5 and section 6. |
+
 ### 0.3 Open questions (answer in your first report or mark "not decided")
 - **Node in the pipeline.** `tools/pipeline.sh` already runs node only if found (`command -v node`, else "viewer tests skipped"), and on the
   owner's Mac node is not on the default PATH (`~/tools/node/bin`). Preliminary: add a tiny `tools/node.sh` finder like `tools/scad.sh`; the
-  `package` stage runs the validator through it; **if node is missing the package is still written but marked UNVALIDATED**, loudly. Not decided.
+  `package` stage runs the validator through it; **if node is missing a development run still writes the package but marks it UNVALIDATED, loudly; `tools/selftest.sh` and any package flagged for release in `build.conf` fail (exit 1) instead, so an unvalidated zip never reaches git.** Not decided by the owner; this is the recommendation.
 - **Who authors packages.** Preliminary: this repo's agents write SCAD + `viewer.json` and the exporter compiles the package; outsiders
   (people or LLMs) may write a package directly from the spec and examples and use the validator as the gate. Whether we ship a
   small authoring CLI beyond `write.*` is not decided.
 - **Device testing.** The owner uses a phone for demos; the OS and whether an iPhone and an Android phone are both available is not
   recorded. Anything touch- or install-related is reported as not verified on a real device unless you can test on one.
-- **Production domain, headers support details, Cloudflare account**: not decided; owner action.
+- **Cloudflare product (Pages or Workers static assets), production domain, account**: not decided; owner action. Ticket C must verify `_headers` behaviour for the one product chosen, so name it before ticket C starts.
 - **Licence**: not decided on purpose.
 
 ## 1. Tickets (each is its own agent pass and its own commits; A and the hide/fade brief can run in parallel)
 | Ticket | Scope | Depends on | Status |
 |---|---|---|---|
 | **A** | Format 0.1.0: spec, schemas, one JS validator, conformance fixtures, examples, the repo exporter, the `package` stage emitting a zip | nothing | **do first** |
-| **B** | Hardened local import in the viewer: worker, zip, 3MF and STL readers, `idb://` data root, My files, printer picker, security baseline S in full | A (reader and limits) | next |
-| **C** | Installable and offline: manifest, service worker, update toast, Cloudflare `_headers`, iOS guidance | host decided (done), B optional | after B, or alongside it |
+| **B1** | Worker + zip/3MF/STL parsers + `limits.mjs` + the S.7 adversarial harness in node and in a browser worker; **no UI** | A | next |
+| **B2** | UI: Open / drag and drop, `idb://` data root, My files, printer picker, Model view, Imported-file card, the production `index.html` (no inline script, no `blob:`), CSP header test | B1 | after B1 |
+| **C** | Installable and offline: manifest, service worker, update toast, Cloudflare `_headers`, iOS guidance | host product named (0.3), B2 optional | after B2, or alongside it |
 | deferred | assembly for files that have none (bare 3MF + `spec.json`, illustrative fallback), `file_handlers`, `launch_handler`, `share_target`, "Save as package", single-file `viewer.html` | A, B | later milestone |
 
 `docs/TODO_VIEWER_HIDE_PARTS.md` touches `tools/viewer/js/` and `dist/`; ticket A touches `tools/buildpack/`, `tools/build_viewer.py`,
-`tools/pipeline.sh`, `docs/`. They do not overlap. B and C both touch `js/` and `dist/`: never run them at the same time as the hide/fade work.
+`tools/pipeline.sh`, `docs/`. They do not overlap. **Ticket A and the hide/fade brief can start now, in parallel.** B1, B2 and C touch `js/` and `dist/`: never run them at the same time as the hide/fade work or as each other.
 
 ## 2. The format (ticket A)
 ### 2.1 Layout of the code (modular, standalone)
@@ -109,7 +125,7 @@ Extension `.buildpack.zip` (also plain `.zip`). Root file `buildpack.json`: `for
 fields but never copy them into behaviour; a major bump is a break), `title`, `generator` (name, version, source commit if any),
 `created`, `capabilities` (array: `model`, `print`, `assembly`, `evidence`), `licence` (optional; `"UNDECIDED"` allowed), `files` (path,
 media type, sha-256, size), `claims` (2.5), `printer` (2.4), `notes`. Extension keys start `x-` and never change behaviour.
-**Allowed entries only**: `buildpack.json`, `*.json`, `*.3mf`, `*.vpk` (optional accelerator), `*.md`, `*.txt`, `*.png` (thumbnails). Anything else (`.html`, `.js`, `.mjs`,
+**Allowed entries only**: `buildpack.json`, `*.json`, `*.3mf`, `*.md`, `*.txt`. Anything else (`.html`, `.js`, `.mjs`,
 `.svg`, `.wasm`, `.scad`, executables, scripts) is an error in the validator and is never read by the viewer.
 **Coordinates: right-handed, Z up, millimetres, everywhere in the format.** A viewer that wants Y-up converts internally.
 - `parts/parts.3mf`: one object per **part** (object name = part id); many instances reuse it. **3MF is the only part format in a package**
@@ -134,9 +150,9 @@ Final poses answer "where does each part end up". A build also needs the followi
 | Final (resting) pose | where it ends up | `instances[].pose` + chains | **one form only**: `position: [x,y,z]` mm + `quaternion: [x,y,z,w]` unit, right-handed. All static constants are resolved to finite numbers at export time |
 | Pose provenance | how far to trust a position | `CAD / DERIVED / HARDWARE` | `provenance: designed / measured / derived / illustrative / hardware` |
 | Order and grouping | the sequence is design knowledge | `steps`, `stages`, `groups` | `stages[]`, `steps[]`, `groups` (sub-assemblies that move as one) |
-| The motion, not the end | where a part comes from, which way it turns | `moves[].from`, `to`, `stagger`, `t`, `hideAfter` | same, as keyframes of position + quaternion between two resting poses; an optional easing name |
-| Controlled state | a tilt or angle the user drags and steps read | `controls`, `poses` with `vars`, expressions | `controls[]` with `bindings`: a transform channel plus `{ "var": "tilt", "scale": 1, "offset": 90 }` (affine). A non-affine dependence is stored as **sampled keys** `[[value, position, quaternion], ...]` with linear / slerp interpolation. **No expression strings, no function calls in the package.** Ordered transform arrays exist only for controlled joints, with the composition order written out (index 0 applies first) |
-| Work that is not a rigid move | drilling, trimming, inserting, a callout | `ops` (`drill`, `callout`) | `operations[]` with a registry of types; **unknown types are shown as text and never executed**. An op names the **group** it belongs to (as today) |
+| The motion, not the end | where a part comes from, which way it turns | `moves[].from`, `to`, `stagger`, `t`, `hideAfter` | **Frame:** part meshes in `parts.3mf` are in local part coordinates; a resting pose places an instance in its parent `group` frame (world frame if ungrouped); every keyframe stores an **absolute** position + quaternion in that same frame, never an implicit delta, and the last one is the resting pose (the exporter converts `viewer.json`'s `dp` / `rot` deltas). **Arcs:** the repo interpolates `rot` as an angle about a pivot, which lerp + slerp cannot reproduce (a chord, not a swing). A move is therefore either `linear` (lerp + slerp) or `arc: { axis, pivot, degrees }` (with an optional linear offset), or exporter-sampled keys at most 5 degrees apart. Push back if you find a smaller way. Optional easing name |
+| Controlled state | a tilt or angle the user drags and steps read | `controls`, `poses` with `vars`, expressions | `controls[]` with `bindings`: a transform channel plus `{ "var": "tilt", "scale": 1, "offset": 90 }` (affine). A non-affine dependence is stored as **sampled keys** `[[value, position, quaternion], ...]` bound to one control variable, with strictly increasing finite `value`s, clamped outside the control's `[min, max]`, linear / slerp between samples. **No expression strings, no function calls in the package.** Ordered transform arrays exist only for controlled joints, with the composition order written out (index 0 applies first) |
+| Work that is not a rigid move | drilling, trimming, inserting, a callout | `ops` (`drill`, `callout`) | `operations[]` with a registry of types; **unknown types are shown as text and never executed**. An op names the **group** it belongs to (optional, as today; an op with no group is always shown) |
 | After-print work | stands apart from assembly | `stages.kind: post_print`, `optional` | `phase: assembly / post_print` |
 | Variants and options | one design, a screw or no screw | `options`, step `option`, `modes` | `options[]` (id, label, default, hardware) and `when` on steps / instances |
 | Reversal | taking it apart | `disassembly`, step `undo` | `disassembly[]` with `undo: <step id>` reversed automatically |
@@ -165,7 +181,7 @@ status: "pass" | "known" | "fail" | "not_run", summary }` plus `not_verified: [s
 test recorded."** Evidence from a package is shown under **"Self-reported by the package author. Not checked by this viewer."** The viewer
 shows **unchecked** when the evidence layer is absent and **never PASS** for a check it did not run.
 Hashes: per-file `sha-256` protects against **accidental corruption, not tampering** (whoever edits a file can recompute the hash in the
-same package); say so in the spec. Show a short fingerprint of `buildpack.json` in the package card so an author can publish it beside a
+same package); say so in the spec. Show the first 16 hex characters of `SHA-256(buildpack.json)` in four-character groups (for example `a1b2-c3d4-e5f6-0718`) in the package card, labelled **"Integrity fingerprint (not a signature)"**, with a "Copy full SHA-256" button, so an author can publish it beside a
 download link; no signing, no keys, in 0.1.
 
 ## S. Security baseline (binding for ticket A's reader and all of ticket B; tickets C and later inherit it)
@@ -180,29 +196,35 @@ anything from it.** The spec says so normatively. The viewer is **not a malware 
 Ship a policy as a response header in the Cloudflare `_headers` file and as a `<meta>` fallback for local serving (a `<meta>` CSP cannot
 carry `frame-ancestors`; the header must). Start from:
 `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
-Consider `require-trusted-types-for 'script'` (the front end already builds DOM with text nodes). Add `X-Content-Type-Options: nosniff`,
+**Do not** set `require-trusted-types-for` in 0.1: it breaks `icon()`, `new Worker()` and `serviceWorker.register()` unless a named policy is declared and tested in all three engines; revisit later. Add `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`, and `Cross-Origin-Opener-Policy: same-origin`.
-`tools/viewer/index.html` has **two inline scripts** (an import map and the 20-line loader): either move the loader to a file and drop the
-import map from the production page (the bundle already contains three.js; the map serves `?dev`), or allow exactly those scripts by
-**hash** generated in `bundle.sh`. No `'unsafe-inline'`, no `'unsafe-eval'`. Add a test that loads the built page under the policy
+`tools/viewer/index.html` has **two inline scripts** (an import map and the 20-line loader), and the loader unpacks `dist/app.js.gz` into a
+`Blob` and `import()`s a `blob:` URL, which `script-src 'self'` blocks (and adding `blob:` would turn any future Blob bug into origin XSS).
+**Production page:** one external `<script type="module" src="./dist/app.js">` and nothing inline; Cloudflare compresses on the wire, so the
+`.gz` bundle and the loader are not needed there. Move `?dev` (source modules, import map) to a separate `dev.html` that is **not
+deployed**. Data packs stay `.gz` bytes unpacked by `data.js` (a fetch, not a script, so the CSP does not touch it). No hashes, no `'unsafe-inline'`,
+no `'unsafe-eval'`, no `blob:` in `script-src`. Leave the existing static-server fallbacks working in `dev.html`. Add a test that loads the built page under the policy
 in a real browser and fails on any CSP violation or any cross-origin request.
 
 ### S.2 Remove or lock the `?data=<url>` loader
-`data.js` accepts `?data=<url>` today. In the production build, accept same-origin data roots only (`connect-src 'self'` enforces it); keep
-the free-form URL for `?dev` and localhost. A link must never be able to make the viewer fetch from another host. Never fetch a remote
+`data.js` accepts `?data=<url>` today. Resolve it with `new URL(raw, location.href)` and accept it only if `url.origin === location.origin`
+(this also blocks `//host`, `javascript:`, `data:` and `blob:`). Allow another origin **only** when `location.hostname` is `localhost`,
+`127.0.0.1` or `[::1]`, **never because of a query flag** such as `?dev` (an attacker can append one). `connect-src 'self'` is the second
+lock, not the first. A link must never be able to make the viewer fetch from another host. Never fetch a remote
 `$schema` or any URL found inside a file.
 
 ### S.3 Streaming limits, measured on actual bytes (all in `limits.mjs`; defaults, change with a reason)
 - Never trust a size field. Wrap decompression (`DecompressionStream('deflate-raw')`) in a **counting `TransformStream`** that aborts the
   moment real output passes the limits.
 - Entries <= 500; per entry <= 50 MB; **cumulative across the whole session including nested archives** <= 150 MB; compressed input <= 100 MB;
-  JSON file <= 20 MB and nesting depth <= 64 (check before `JSON.parse`); expansion ratio <= 100:1 enforced only on entries that expand past 1 MB (small XML compresses extremely well);
+  JSON file <= 5 MB (the repo's own `viewer.json` is 53 KB), then after `JSON.parse` in the worker walk the result: depth <= 64 and total keys <= 250,000 (a `RangeError` from a deep file is caught and reported); expansion ratio <= 100:1 enforced only on entries that expand past 1 MB (small XML compresses extremely well);
   archive comment <= 64 KB; path length <= 255.
 - **Nesting depth 2** (`.buildpack.zip` -> `.3mf`). A third level is refused.
-- Triangles <= 2,000,000 and vertices <= 3,000,000 in total; **expanded component instances <= 2,000, component depth <= 16** (a DAG with
+- Triangles <= 2,000,000 and vertices <= 3,000,000 in total, **and rendered triangles (unique triangles x expanded instances, summed) <= 5,000,000**: one 100,000-triangle mesh referenced 2,000 times is 200 M and would hang the GPU; **expanded component instances <= 2,000, component depth <= 16** (a DAG with
   no cycle can still fan out to 2^20 copies; the cycle test alone is not enough); XML element depth <= 64; attributes per element <= 64; text node <= 1 MB.
-- Reject any non-finite number (`NaN`, `Infinity`) in vertices, transforms or poses **before** a buffer is built.
-- **Worker deadline:** terminate the worker when it sends no progress message for 10 s, and at a hard ceiling (default 120 s); show "This file
+- Reject any non-finite number (`NaN`, `Infinity`) in vertices, transforms or poses **before** a buffer is built; reject any coordinate or matrix element with `abs > 1e6` (mm; tunable) and check that vertices are still finite **after** the transform (`1e308` passes `isFinite` and overflows in the multiply).
+- **Memory shape, not only counts:** parse ASCII STL as a stream of bytes (never decode the whole file to one string or `split('\n')`); build crease edges with packed numeric keys, not strings; skip crease-edge extraction with a notice above 300,000 triangles (outlines degrade, nothing else does). Post worker messages as **Transferable** `ArrayBuffer`s and progress at most every 100 ms.
+- **Worker deadline:** terminate the worker when it sends no progress message for 10 s, and at a hard ceiling (default 45 s); a **Cancel** button calls `worker.terminate()` at any time; show "This file
   took too long and was stopped" with what to try. The 3.5 MB acceptance file must finish far inside both on a mid-range phone.
 
 ### S.4 Where parsing runs, and what it is written in
@@ -211,19 +233,23 @@ the free-form URL for `?dev` and localhost. A link must never be able to make th
 already-validated, size-bounded typed arrays and plain data.
 `DOMParser` does not exist in workers or node, and a regex "parser" is a ReDoS and mis-parse risk. Write a **small state-machine XML tokenizer**
 (pure ES module, no dependency, no regex backtracking): elements, attributes, text, the five predefined entities and numeric character references,
-the XML declaration. **Reject `<!DOCTYPE`, `<!ENTITY`, and processing instructions other than the declaration**; no external references of any kind; the caps
-in S.3. Fuzz it (S.7).
+the XML declaration. **Accept comments** (`<!-- -->`, at most 64 KB, an unclosed comment is an error). **Reject `<!DOCTYPE`, `<!ENTITY`, `<![CDATA[` and processing instructions other than the declaration**; reject duplicate attribute names on one element; numeric character references accept only valid XML 1.0 scalar values (not 0, not surrogates, not above 0x10FFFF; never throw from `String.fromCodePoint`); no external references of any kind; the caps
+in S.3. Fuzz it (S.7). **3MF cross-file references:** `p:path` (Production extension; the owner's own `a2l_kit_first.3mf` has 60 of them) must stay inside the archive: apply the S.5 path rules, reject percent-encoded `.`, `/` and `\`, and detect component cycles globally by `(normalised model path, object id)`, not per file.
+**`.vpk` and `.png` in a package** are not allowed (2.2) and never decoded; the `VPK1` and gzip path in `pack.js` / `data.js` is for same-origin built-in data only.
 
 ### S.5 The zip reader
 Hand-written, pure, strict, and the **central directory is the only source of truth**:
 - Find the end-of-central-directory record from the end; refuse an ambiguous one (a second signature inside the comment, comment length that
-  does not reach the end of file). Refuse ZIP64, multi-disk, encryption, and any method other than Store (0) or Deflate (8). Refuse symlinks
-  and any entry whose external attributes mark a non-regular file.
-- Every local header must agree with the central directory (name, method, sizes unless a data descriptor is declared). **Refuse
-  overlapping entry data ranges and unaccounted gaps that hide data** (the "overlap" zip bomb stores one compressed blob under many names).
+  does not reach the end of file). Refuse ZIP64 (checked: none of the repo's or the owner's Studio-saved 3MFs use it; report a clear message), multi-disk, encryption, and any method other than Store (0) or Deflate (8). **Entry types:** allow regular files (an external-attribute word of 0 means a DOS-style writer, not "unknown": the owner's Studio 3MFs have 0) and zero-byte directory entries (trailing `/`, ignored); refuse symlinks, FIFOs, sockets, devices and non-empty directory entries.
+- Every local header must agree with the central directory (name, method, sizes unless a data descriptor is declared). **Real files use
+  data descriptors: bit 3 is set on every entry of the owner's Studio-saved 3MFs (81 of 81 in `a2l_kit_first.3mf`).** Account for the optional 12- or
+  16-byte descriptor (with or without the `0x08074b50` signature) after such an entry. **Refuse overlapping entry data ranges and
+  unaccounted gaps beyond those descriptors** (the "overlap" zip bomb stores one compressed blob under many names). The deflate stream must reach a
+  clean end, and its length must match the central directory: bytes left over inside the declared compressed size are an error (hidden payload).
+  **Positive control: the four Studio-saved 3MFs must open.**
 - Check **CRC-32** on every entry as it streams (raw deflate does not carry one); the SHA-256 from `buildpack.json` is checked in addition
   and proves only integrity.
-- Names: reject duplicates **after normalisation**, a leading `/`, a drive letter, backslashes, `..` segments, NUL and other control or
+- Names: reject duplicates **after Unicode NFC normalisation and case folding** (`buildpack.json` and `BUILDPACK.JSON` are the same file to macOS and Windows), a leading `/`, a drive letter, backslashes, `..` segments, NUL and other control or
   bidirectional-override characters, absolute or empty names, names over the length limit; normalise nothing silently. Only the allowed
   extensions of 2.2 are read; others are listed in the Imported-file card as "ignored" and never opened.
 
@@ -232,7 +258,7 @@ Hand-written, pure, strict, and the **central directory is the only source of tr
   bidirectional characters stripped or shown escaped. **No link from a file is clickable** in 0.1 (render the URL as text; the viewer's own
   fixed help links are separate).
 - `core/dom.js` `h()` has an `html` escape hatch that sets `innerHTML`, and `icon()` assigns `innerHTML` from a static table. Remove the
-  `html` option; keep `icon()` on its static table; extend `frontend.test.mjs` so **any other `innerHTML` / `outerHTML` /
+  `html` option; rebuild `icon()` with `document.createElementNS` (no `innerHTML` anywhere in `js/`); extend `frontend.test.mjs` so **any other `innerHTML` / `outerHTML` /
   `insertAdjacentHTML` / `document.write` / `new Function` / `eval` fails the build**. Never create a `Blob` or object URL with an active type
   (`text/html`, `image/svg+xml`, `application/javascript`) from file content.
 - JSON from a file: reject the keys `__proto__`, `constructor`, `prototype` anywhere; build dictionaries as `Map` (or `Object.create(null)`); never
@@ -250,7 +276,8 @@ browser), a responsive page, and no leftover state:
 6. `__proto__` / `constructor` / `prototype` keys in `parts`, `poses`, `vars`, `options`;
 7. a package containing `.html`, `.js`, `.svg`, `.wasm` and `.scad` entries: all listed as ignored, none read; a `?data=https://other.example` link under the production policy: refused;
 8. a worker that never answers (deadline test) and one that is killed mid-parse;
-9. the acceptance file `a2l_kit_first.3mf` (3.5 MB, 60 objects, a stray `Text` object that must be flagged) opens fast and clean.
+9. **round 2 additions:** a stored (method 0) `.vpk` containing a gzip bomb and a 65535 x 65535 `.png` (both must be listed as ignored and never decoded); one 100,000-triangle mesh referenced 2,000 times; a cross-file `p:path` cycle and `%2e%2e` traversal; `buildpack.json` plus `BUILDPACK.JSON`; `&#0;`, `&#999999999;`, an unclosed `<!--`, a duplicate attribute, a `1e308` transform; a 5 MB JSON file with 250,000+ tiny keys; `?dev&data=https://other.example` in production (refused); a valid zip with bit-3 data descriptors and with zero-byte directory entries (must pass);
+10. the acceptance file `a2l_kit_first.3mf` (3.5 MB, 60 objects, a stray `Text` object that must be flagged) opens fast and clean.
 
 ### S.8 Storage, service worker and the user's files (ticket B and C)
 - IndexedDB holds **the user's own bytes** and a small index only. Quota errors say what to remove. Ask for persistent storage; say plainly that
@@ -259,6 +286,7 @@ browser), a responsive page, and no leftover state:
   (`app-shell-<bundle hash>`); `data.js` owns `viewer-data-<build id>`. A hostile package therefore cannot poison the offline shell.
 - **Do not auto-open** an imported file at launch. A "Recent files" list the user clicks is enough, and there is nothing to loop on.
 - `skipWaiting` only after the user taps "Reload" on the update toast.
+- **Security fixes must be able to reach installed copies:** serve `/index.html`, `/sw.js`, `/manifest.webmanifest` (and `/dist/app.js` unless the bundle name carries its content hash) with `Cache-Control: no-cache`, and have `sw.js` precache with `{ cache: 'reload' }`.
 
 ### S.9 The repo side
 Python and shell in this repo never `extractall`, never run, `include` or `import()` anything from a package (SCAD can read local files), and
@@ -272,13 +300,14 @@ call back into `tools/`.
   is missing). The viewer build takes about 17 minutes with its gates, so the package stage **reuses the current viewer data and records
   its build id and the design hash**; when they do not match the design it still writes the package, marks it `stale: true` and prints a loud
   warning (a release needs the `viewer` stage).
+- **One `.buildpack.zip` is one resolved build variant** (one mode, one package entry). A project with several modes or `PACKAGES` entries emits one zip each. (`MODES` in the main project is `toolless_twist_lock` today; confirm how `AUTOPACK` / `PACKAGES` map to modes and say so in the spec.)
 - A project with no `viewer.json` still gets `model` + `print` from its 3MF and part list (the one-shot flow scaffolds a starter spec with
   `build_viewer.py --init`).
 - **Third parties and LLMs:** `docs/BUILDPACK_SPEC.md`, `examples/` and the validator are enough to author one. Add a one-page recipe to
   `tools/viewer/AGENTS.md`: "from a 3MF and a sentence, write the spec".
 
 ## 4. Viewer tickets
-### B. Hardened local import
+### B1 and B2. Hardened local import (B1 = parsers, worker and tests with no UI; B2 = the rest)
 **Open file** and drag and drop (`.zip`, `.buildpack.zip`, `.3mf`, `.stl`); the worker of S.4; a data root `idb://<id>` next to the
 existing candidates (`data.js` needs a seam, not a fork). **My files** (name, date, size, capabilities, Open / Rename / Remove, storage used).
 A bare `.3mf` or `.stl` opens the **Plates** view and a **Model** view (parts list, hide / fade / isolate / section / explode by object centre);
@@ -297,8 +326,8 @@ serve a `.gz` file as `Content-Encoding`; the loader already sniffs magic bytes)
 offline" with progress, an Install entry (Chromium `beforeinstallprompt`). **iPhone:** Home Screen web apps keep storage **separate from Safari**,
 and Safari tabs may evict site data after about a week unused, so the help dialog and the empty My-files state say: "On iPhone, add this
 page to the Home Screen first (Share, Add to Home Screen), then open your files from there." Verify these platform facts against current
-documentation before you write them into the UI. **Cloudflare:** the `_headers` file (S.1), cache headers per file class, a deploy
-checklist in `docs/VIEWER.md`; confirm in current Cloudflare docs that a static `_headers` file is honoured by the product the owner
+documentation before you write them into the UI. **Cloudflare:** the `_headers` file (S.1), cache headers per file class (S.8), a deploy
+checklist in `docs/VIEWER.md` that includes **checking that Rocket Loader, Email Address Obfuscation and automatic Web Analytics injection are off for the zone** (they can add scripts the CSP will block; confirm the current names and defaults in Cloudflare's docs); confirm in current Cloudflare docs that a static `_headers` file is honoured by the product the owner
 picks; test the policy with a local server that sends the same headers. Tests: precache list equals the files, URLs relative, manifest
 parses, cache name changes with the bundle, the worker never caches a user file.
 ### Deferred (write down, do not build)
@@ -321,7 +350,8 @@ POST handler); "Save as package" for an imported model; the single-file `viewer.
 - **Ticket A acceptance:** the validator rejects every negative fixture with its **own error code** (path traversal, duplicate entry, bad hash,
   `__proto__` key, unknown major version, missing structured claims, a disallowed entry type, an expression string in a package); a round trip
   package -> reader -> the same plates, parts and steps the viewer shows today from the data folder; plates within 0.01 mm of the exporter's.
-- **Ticket B acceptance:** all of S.7 green in node and in the browser worker, the CSP test green, the round-trip positive control, and the
+- **Ticket A acceptance (additions):** the round-trip also asserts the same disassembly step count and reversed poses, and the same tilted pose at `min`, default and `max` of every control; a corrupted or `UNVALIDATED` package fails a release.
+- **Ticket B1 acceptance:** all of S.7 green in node and in the browser worker and the four Studio-saved 3MFs open. **B2:** the CSP test green with the production page (no inline script, no `blob:`), the round-trip positive control, and the
   acceptance file opening at 390 / 820 / 1440 px.
 - `docs/BUILDPACK_SPEC.md` is complete enough that someone with no knowledge of this repo can write a valid package from it and the examples
   alone, and its "Security considerations" section matches S. Say whether you tested that claim (for example with a fresh subagent that only
