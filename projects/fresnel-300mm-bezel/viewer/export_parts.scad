@@ -135,9 +135,9 @@ else if (p == "nut_m3")  rotate([0, 0, ear_angle(ring_a(k))]) translate([R_pin, 
 else if (p == "post")    stand_upright_world([1, -1][k]);                                                    // stand_static
 else if (p == "skid")    rotate([0, 0, 180 * k]) stand_skid();
 else if (p == "lockpin") translate([[1, -1][k] * skid_xc, 0, pin_z]) rotate([45, 0, 0]) translate([0, 0, -lockpin_s / 2]) stand_pin();
-else if (p == "tie_half") translate([0, [-tie_u, tie_u][floor(k / 2)], 0]) rotate([0, 0, 180 * (k % 2)]) { if (gen3) stand_half_tie_v3(); else stand_half_tie(); }   // k 0..3
+else if (p == "tie_half") translate([0, [-tie_u, tie_u][floor(k / 2)], 0]) rotate([0, 0, 180 * (k % 2)]) { if (gen3 && tie_gen == 4) translate([-tie4_seat, 0, 0]) stand_half_tie_v4(); else if (gen3) stand_half_tie_v3(); else stand_half_tie(); }   // k 0..3; v4 drawn in
 else if (p == "tie_wedge") tie_wedge_world([-tie_u, -tie_u, tie_u, tie_u][k], [1, -1, 1, -1][k]);                   // tie_wedges_world
-else if (p == "tie_key")  translate([0, [-tie_u, tie_u][k], 0]) stand_tie_key();
+else if (p == "tie_key")  translate([0, [-tie_u, tie_u][k], 0]) { if (gen3 && tie_gen == 4) tie4_key_world(); else stand_tie_key(); }
 else if (p == "knob")     translate([[1, -1][k] * stand_x_out, 0, stand_pivot_h]) rotate([0, [90, -90][k], 0]) stand_knob();
 else if (p == "stand_all") stand_static();                                                                    // group check only
 // M8 pivot bolt: the % ghost in stand_assembly (head in the knob, shank through post and trunnion into the captive nut)

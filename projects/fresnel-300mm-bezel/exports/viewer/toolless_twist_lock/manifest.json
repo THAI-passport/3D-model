@@ -5,7 +5,7 @@
  "fastener_mode": "toolless_twist_lock",
  "label": "Twist lock",
  "short": "twist lock",
- "checks_key": "161d1056e9c97358",
+ "checks_key": "f7ebc1d946422e83",
  "params": {
   "twist_angle": 12.0,
   "asm_total_thick": 17.15,
@@ -109,14 +109,16 @@
    "kind": "printed",
    "color": "#aab0b6",
    "stage": "stand",
-   "role": "Half of a cross-tie between the skids. Its dovetail tongue is 0.7 mm smaller all round than v2, so it drops into the skid you already printed."
+   "role": "Half of a cross-tie between the skids. Its dovetail tongue is 0.7 mm smaller all round than v2, so it drops into the skid you already printed.",
+   "plate_only": true
   },
   "tie_wedge": {
    "title": "Tie wedge",
    "kind": "printed",
    "color": "#d9b640",
    "stage": "stand",
-   "role": "Thin tapered wedge pushed down the skid channel behind a tie tongue: takes up the slack so the base is tight. Four, one per tie end."
+   "role": "Thin tapered wedge pushed down the skid channel behind a tie tongue: takes up the slack so the base is tight. Four, one per tie end.",
+   "plate_only": true
   },
   "tripod_boss": {
    "title": "Tripod boss",
@@ -158,7 +160,8 @@
    "kind": "printed",
    "color": "#d9b640",
    "stage": "stand",
-   "role": "Bowtie key joining two tie halves."
+   "role": "Bowtie key joining two tie halves.",
+   "plate_only": true
   },
   "lens": {
    "title": "Fresnel lens (bought)",
@@ -264,6 +267,20 @@
    "kind": "printed",
    "color": "#9aa0a6",
    "role": "A text object added in Bambu Studio, not a design part."
+  },
+  "stand_half_tie_v4": {
+   "title": "Tie half (v4)",
+   "kind": "printed",
+   "color": "#aab0b6",
+   "stage": "stand",
+   "role": "Half of a cross-tie between the skids, for the skid you already printed. A 2 mm plate on top hangs it on the skid top, so it cannot drop out; the draw key pulls its tongue tight into the channel."
+  },
+  "tie_key_v4": {
+   "title": "Tie draw key",
+   "kind": "printed",
+   "color": "#d9b640",
+   "stage": "stand",
+   "role": "Tapered key between the two halves of a tie: pushed down, it pulls them together and locks both tie ends in their channels. Replaces the bowtie key and the four wedges."
   }
  },
  "stages": {
@@ -342,13 +359,13 @@
     "lower",
     "lockpins",
     "ties",
-    "wedges",
+    "drawkeys",
     "tilt"
    ],
    "live_in": [
     "lockpins",
     "ties",
-    "wedges",
+    "drawkeys",
     "tilt"
    ],
    "seek": "tilt",
@@ -389,7 +406,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_b099d41e66f6",
+   "mesh": "h_236c2540b0d0",
    "vol": 49265.8,
    "bbox": [
     0.125,
@@ -404,7 +421,7 @@
     82.761,
     8.575
    ],
-   "tris": 1388,
+   "tris": 1372,
    "source": "front:0"
   },
   {
@@ -413,7 +430,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_655dc3e9a600",
+   "mesh": "h_b638121ae1e5",
    "vol": 49265.8,
    "bbox": [
     -165.398,
@@ -428,7 +445,7 @@
     82.761,
     8.575
    ],
-   "tris": 1388,
+   "tris": 1372,
    "source": "front:1"
   },
   {
@@ -437,7 +454,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_b970ddea855e",
+   "mesh": "h_df66e2679cdd",
    "vol": 49265.8,
    "bbox": [
     -165.398,
@@ -452,7 +469,7 @@
     -82.761,
     8.575
    ],
-   "tris": 1388,
+   "tris": 1372,
    "source": "front:2"
   },
   {
@@ -461,7 +478,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_d485b0b509df",
+   "mesh": "h_8909efae20c3",
    "vol": 49265.8,
    "bbox": [
     0.125,
@@ -476,7 +493,7 @@
     -82.761,
     8.575
    ],
-   "tris": 1388,
+   "tris": 1372,
    "source": "front:3"
   },
   {
@@ -485,7 +502,7 @@
    "label": "Key (front seam 0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_a6e58f24e0fd",
+   "mesh": "h_8d3bbeb7c606",
    "vol": 772.8,
    "bbox": [
     152.35,
@@ -509,7 +526,7 @@
    "label": "Key (front seam 90\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_fe1ca1bb4f5e",
+   "mesh": "h_56b5e982376d",
    "vol": 772.8,
    "bbox": [
     -13.0,
@@ -533,7 +550,7 @@
    "label": "Key (front seam 180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_4bb5874b31c2",
+   "mesh": "h_7b3efac2334f",
    "vol": 772.8,
    "bbox": [
     -161.35,
@@ -557,7 +574,7 @@
    "label": "Key (front seam 270\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_efa07141e096",
+   "mesh": "h_bf270033c9b0",
    "vol": 772.8,
    "bbox": [
     -13.0,
@@ -581,8 +598,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_2471107413b8",
-   "vol": 25948.9,
+   "mesh": "h_baf33986538f",
+   "vol": 25949.0,
    "bbox": [
     -114.658,
     102.957,
@@ -596,7 +613,7 @@
     132.629,
     15.15
    ],
-   "tris": 1576,
+   "tris": 1714,
    "source": "rear:0"
   },
   {
@@ -605,8 +622,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_4a752e34ebb6",
-   "vol": 25948.9,
+   "mesh": "h_55282ac58dfb",
+   "vol": 25949.0,
    "bbox": [
     -162.3,
     -114.658,
@@ -620,7 +637,7 @@
     0.0,
     15.15
    ],
-   "tris": 1572,
+   "tris": 1714,
    "source": "rear:1"
   },
   {
@@ -629,8 +646,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_e30fb942b7f0",
-   "vol": 25948.9,
+   "mesh": "h_dd13afe42794",
+   "vol": 25949.0,
    "bbox": [
     -114.658,
     -162.3,
@@ -644,7 +661,7 @@
     -132.629,
     15.15
    ],
-   "tris": 1572,
+   "tris": 1714,
    "source": "rear:2"
   },
   {
@@ -653,8 +670,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_5202af8b9975",
-   "vol": 25948.9,
+   "mesh": "h_2842ac70e546",
+   "vol": 25949.0,
    "bbox": [
     102.957,
     -114.658,
@@ -668,7 +685,7 @@
     0.0,
     15.15
    ],
-   "tris": 1574,
+   "tris": 1714,
    "source": "rear:3"
   },
   {
@@ -677,7 +694,7 @@
    "label": "Key (rear seam 45\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_00c9bc026f7a",
+   "mesh": "h_1ff23957c03f",
    "vol": 772.8,
    "bbox": [
     98.535,
@@ -701,7 +718,7 @@
    "label": "Key (rear seam 135\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1cbbd4a30625",
+   "mesh": "h_cd98b99fb06b",
    "vol": 772.8,
    "bbox": [
     -123.284,
@@ -725,7 +742,7 @@
    "label": "Key (rear seam 225\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_9b4976ca2ff4",
+   "mesh": "h_6bba5a8fb13b",
    "vol": 772.8,
    "bbox": [
     -123.284,
@@ -749,7 +766,7 @@
    "label": "Key (rear seam 315\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_6f814349a41d",
+   "mesh": "h_3fa039fd62e7",
    "vol": 772.8,
    "bbox": [
     98.535,
@@ -773,8 +790,8 @@
    "label": "Trunnion 0\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_0f7d72b7d592",
-   "vol": 73946.2,
+   "mesh": "h_0d8a3e7c3c5a",
+   "vol": 73946.3,
    "bbox": [
     133.321,
     -71.0,
@@ -788,7 +805,7 @@
     -16.0,
     13.575
    ],
-   "tris": 1560,
+   "tris": 1992,
    "source": "bracket:0"
   },
   {
@@ -797,8 +814,8 @@
    "label": "Trunnion 180\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1be06b768ce5",
-   "vol": 73946.2,
+   "mesh": "h_7590576b6c5a",
+   "vol": 73946.3,
    "bbox": [
     -189.9,
     -39.0,
@@ -812,7 +829,7 @@
     16.0,
     13.575
    ],
-   "tris": 1560,
+   "tris": 1992,
    "source": "bracket:2"
   },
   {
@@ -821,8 +838,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1eb7cb4e14e4",
-   "vol": 76781.1,
+   "mesh": "h_4361798b8085",
+   "vol": 76781.2,
    "bbox": [
     -71.0,
     -183.4,
@@ -836,7 +853,7 @@
     -158.361,
     13.575
    ],
-   "tris": 1902,
+   "tris": 2304,
    "source": "bracket:3"
   },
   {
@@ -845,8 +862,8 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_ec581ae42797",
-   "vol": 231568.7,
+   "mesh": "h_17e4f5aadf3d",
+   "vol": 231568.3,
    "bbox": [
     -150.0,
     -150.0,
@@ -860,7 +877,7 @@
     0.0,
     12.566
    ],
-   "tris": 1964,
+   "tris": 1960,
    "source": "lens:0"
   },
   {
@@ -869,7 +886,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_359fdee90759",
+   "mesh": "h_2d417db0f057",
    "vol": 281.1,
    "bbox": [
     108.928,
@@ -884,7 +901,7 @@
     56.972,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:0"
   },
   {
@@ -893,7 +910,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7682dda3b4ee",
+   "mesh": "h_be8b5a1be17e",
    "vol": 281.1,
    "bbox": [
     8.934,
@@ -908,7 +925,7 @@
     130.481,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:1"
   },
   {
@@ -917,7 +934,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_80cc4d62e175",
+   "mesh": "h_e5665658bee5",
    "vol": 281.1,
    "bbox": [
     -105.011,
@@ -932,7 +949,7 @@
     130.481,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:2"
   },
   {
@@ -941,7 +958,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_45492c83b144",
+   "mesh": "h_04f26445d1e9",
    "vol": 281.1,
    "bbox": [
     -152.035,
@@ -956,7 +973,7 @@
     56.972,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:3"
   },
   {
@@ -965,7 +982,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_043acb214daf",
+   "mesh": "h_68dd73330124",
    "vol": 281.1,
    "bbox": [
     -152.035,
@@ -980,7 +997,7 @@
     -56.972,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:4"
   },
   {
@@ -989,7 +1006,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_229f5ccdad13",
+   "mesh": "h_d3512bf5f96c",
    "vol": 281.1,
    "bbox": [
     -105.011,
@@ -1004,7 +1021,7 @@
     -130.481,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:5"
   },
   {
@@ -1013,7 +1030,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_5b06b083967f",
+   "mesh": "h_8557f7929be0",
    "vol": 281.1,
    "bbox": [
     8.934,
@@ -1028,7 +1045,7 @@
     -130.481,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:6"
   },
   {
@@ -1037,7 +1054,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_c8a498e9c147",
+   "mesh": "h_674fd8e15e47",
    "vol": 281.1,
    "bbox": [
     108.928,
@@ -1052,7 +1069,7 @@
     -56.972,
     8.4
    ],
-   "tris": 1496,
+   "tris": 1612,
    "source": "spring:7"
   },
   {
@@ -1061,7 +1078,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_5b1dccad0a5a",
+   "mesh": "h_d74750c6a6bf",
    "vol": 154.3,
    "bbox": [
     131.697,
@@ -1085,7 +1102,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_8a06ea5acf32",
+   "mesh": "h_dead8e2e5e41",
    "vol": 154.3,
    "bbox": [
     -83.533,
@@ -1109,7 +1126,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_8bbc9921ef54",
+   "mesh": "h_f01f32c0ccfa",
    "vol": 154.3,
    "bbox": [
     -137.196,
@@ -1133,7 +1150,7 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_cc25a5fada8f",
+   "mesh": "h_c85bf3509b7f",
    "vol": 154.3,
    "bbox": [
     78.034,
@@ -1157,8 +1174,8 @@
    "label": "Cover (front)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_3a7f095d78fe",
-   "vol": 100502.6,
+   "mesh": "h_ef587697b79e",
+   "vol": 100502.7,
    "bbox": [
     -150.5,
     -150.5,
@@ -1172,7 +1189,7 @@
     0.0,
     9.125
    ],
-   "tris": 3900,
+   "tris": 3308,
    "source": "cover_front:0"
   },
   {
@@ -1181,8 +1198,8 @@
    "label": "Cover (back)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7ddc8f32a0db",
-   "vol": 100502.6,
+   "mesh": "h_d522dc7385d9",
+   "vol": 100502.8,
    "bbox": [
     -150.5,
     -150.5,
@@ -1196,7 +1213,7 @@
     0.0,
     8.025
    ],
-   "tris": 3900,
+   "tris": 3308,
    "source": "cover_rear:0"
   },
   {
@@ -1205,7 +1222,7 @@
    "label": "Puck (0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_06f7a202d542",
+   "mesh": "h_c5f38df8b4bb",
    "vol": 4225.5,
    "bbox": [
     178.2,
@@ -1220,7 +1237,7 @@
     0.0,
     13.575
    ],
-   "tris": 63372,
+   "tris": 63514,
    "source": "puck:0"
   },
   {
@@ -1229,7 +1246,7 @@
    "label": "Puck (180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1df34be7cc1b",
+   "mesh": "h_6349a36147cd",
    "vol": 4225.5,
    "bbox": [
     -221.4,
@@ -1244,7 +1261,7 @@
     0.0,
     13.575
    ],
-   "tris": 63372,
+   "tris": 63514,
    "source": "puck:1"
   },
   {
@@ -1253,7 +1270,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_66e61a5fd382",
+   "mesh": "h_315501bfedfa",
    "vol": 2563.3,
    "bbox": [
     207.4,
@@ -1277,7 +1294,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_cdb89bd92c0d",
+   "mesh": "h_61c8c90a4cc2",
    "vol": 2563.3,
    "bbox": [
     -210.4,
@@ -1301,8 +1318,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1fb13265aa05",
-   "vol": 19440.9,
+   "mesh": "h_78226f626793",
+   "vol": 19441.0,
    "bbox": [
     210.4,
     -23.0,
@@ -1316,7 +1333,7 @@
     0.0,
     13.575
    ],
-   "tris": 29762,
+   "tris": 30244,
    "source": "knob3:0"
   },
   {
@@ -1325,8 +1342,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_c2647eaf3bb4",
-   "vol": 19440.9,
+   "mesh": "h_43d29ff105bb",
+   "vol": 19441.0,
    "bbox": [
     -224.4,
     -23.0,
@@ -1340,7 +1357,7 @@
     0.0,
     13.575
    ],
-   "tris": 29762,
+   "tris": 30244,
    "source": "knob3:1"
   },
   {
@@ -1349,8 +1366,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_daea463d3652",
-   "vol": 197505.4,
+   "mesh": "h_431328c61853",
+   "vol": 197507.8,
    "bbox": [
     190.4,
     -60.0,
@@ -1364,7 +1381,7 @@
     0.0,
     154.0
    ],
-   "tris": 596,
+   "tris": 588,
    "source": "post:0"
   },
   {
@@ -1373,8 +1390,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_25d6e6dcac1c",
-   "vol": 197505.4,
+   "mesh": "h_22802fb92afd",
+   "vol": 197507.8,
    "bbox": [
     -207.4,
     -60.0,
@@ -1388,7 +1405,7 @@
     0.0,
     154.0
    ],
-   "tris": 596,
+   "tris": 588,
    "source": "post:1"
   },
   {
@@ -1397,7 +1414,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_d2478193d046",
+   "mesh": "h_a927da69bd6a",
    "vol": 166309.3,
    "bbox": [
     182.4,
@@ -1412,7 +1429,7 @@
     0.0,
     15.0
    ],
-   "tris": 154,
+   "tris": 140,
    "source": "skid:0"
   },
   {
@@ -1421,7 +1438,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_d5d698fdac40",
+   "mesh": "h_293e51f73ca5",
    "vol": 166309.3,
    "bbox": [
     -218.4,
@@ -1436,7 +1453,7 @@
     0.0,
     15.0
    ],
-   "tris": 154,
+   "tris": 140,
    "source": "skid:1"
   },
   {
@@ -1445,7 +1462,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_a60c832a2503",
+   "mesh": "h_377b443677d8",
    "vol": 1764.2,
    "bbox": [
     182.4,
@@ -1469,7 +1486,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_89e5a106b5e6",
+   "mesh": "h_57c5f137bff2",
    "vol": 1764.2,
    "bbox": [
     -218.4,
@@ -1489,243 +1506,147 @@
   },
   {
    "id": "tie_0",
-   "part": "stand_half_tie_v3",
+   "part": "stand_half_tie_v4",
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_c8522c77ced3",
-   "vol": 57546.5,
+   "mesh": "h_25330a4aa6b3",
+   "vol": 66694.3,
    "bbox": [
-    0.15,
-    -111.0,
+    0.31,
+    -113.4,
     0.0,
-    186.4,
-    -89.0,
-    15.0
+    191.21,
+    -86.6,
+    17.0
    ],
    "center": [
-    93.275,
+    95.76,
     -100.0,
-    7.5
+    8.5
    ],
-   "tris": 52,
+   "tris": 92,
    "source": "tie_half:0"
   },
   {
    "id": "tie_1",
-   "part": "stand_half_tie_v3",
+   "part": "stand_half_tie_v4",
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_e021d3a752fe",
-   "vol": 57546.5,
+   "mesh": "h_e151f8b68bce",
+   "vol": 66694.3,
    "bbox": [
-    -186.4,
-    -111.0,
+    -191.21,
+    -113.4,
     0.0,
-    -0.15,
-    -89.0,
-    15.0
+    -0.31,
+    -86.6,
+    17.0
    ],
    "center": [
-    -93.275,
+    -95.76,
     -100.0,
-    7.5
+    8.5
    ],
-   "tris": 52,
+   "tris": 92,
    "source": "tie_half:1"
   },
   {
    "id": "tie_2",
-   "part": "stand_half_tie_v3",
+   "part": "stand_half_tie_v4",
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_da6bd3069498",
-   "vol": 57546.5,
+   "mesh": "h_5b84ea730596",
+   "vol": 66694.3,
    "bbox": [
-    0.15,
-    89.0,
+    0.31,
+    86.6,
     0.0,
-    186.4,
-    111.0,
-    15.0
+    191.21,
+    113.4,
+    17.0
    ],
    "center": [
-    93.275,
+    95.76,
     100.0,
-    7.5
+    8.5
    ],
-   "tris": 52,
+   "tris": 92,
    "source": "tie_half:2"
   },
   {
    "id": "tie_3",
-   "part": "stand_half_tie_v3",
+   "part": "stand_half_tie_v4",
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_6e3bbb7148a7",
-   "vol": 57546.5,
+   "mesh": "h_c9cbe63e3e85",
+   "vol": 66694.3,
    "bbox": [
-    -186.4,
-    89.0,
+    -191.21,
+    86.6,
     0.0,
-    -0.15,
-    111.0,
-    15.0
+    -0.31,
+    113.4,
+    17.0
    ],
    "center": [
-    -93.275,
+    -95.76,
     100.0,
-    7.5
+    8.5
    ],
-   "tris": 52,
+   "tris": 92,
    "source": "tie_half:3"
   },
   {
    "id": "tiekey_0",
-   "part": "stand_tie_key",
+   "part": "tie_key_v4",
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_41fca4f6109e",
-   "vol": 6300.0,
+   "mesh": "h_6198cc1f54ef",
+   "vol": 4701.9,
    "bbox": [
-    -20.0,
-    -107.0,
-    0.0,
-    20.0,
-    -93.0,
-    15.0
+    -12.127,
+    -106.0,
+    0.3,
+    12.127,
+    -94.0,
+    24.301
    ],
    "center": [
     0.0,
     -100.0,
-    7.5
+    12.3
    ],
-   "tris": 20,
+   "tris": 184,
    "source": "tie_key:0"
   },
   {
    "id": "tiekey_1",
-   "part": "stand_tie_key",
+   "part": "tie_key_v4",
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_45f616d52263",
-   "vol": 6300.0,
+   "mesh": "h_90ba1b7a2b7f",
+   "vol": 4701.9,
    "bbox": [
-    -20.0,
-    93.0,
-    0.0,
-    20.0,
-    107.0,
-    15.0
+    -12.127,
+    94.0,
+    0.3,
+    12.127,
+    106.0,
+    24.301
    ],
    "center": [
     0.0,
     100.0,
-    7.5
+    12.3
    ],
-   "tris": 20,
+   "tris": 184,
    "source": "tie_key:1"
-  },
-  {
-   "id": "twedge_0",
-   "part": "tie_wedge",
-   "label": null,
-   "group": "stand",
-   "pose": "CAD",
-   "mesh": "h_928cffae21ea",
-   "vol": 360.0,
-   "bbox": [
-    186.4,
-    -106.0,
-    8.571,
-    189.9,
-    -94.0,
-    26.571
-   ],
-   "center": [
-    188.15,
-    -100.0,
-    17.571
-   ],
-   "tris": 20,
-   "source": "tie_wedge:0"
-  },
-  {
-   "id": "twedge_1",
-   "part": "tie_wedge",
-   "label": null,
-   "group": "stand",
-   "pose": "CAD",
-   "mesh": "h_abb0e0854745",
-   "vol": 360.0,
-   "bbox": [
-    -189.9,
-    -106.0,
-    8.571,
-    -186.4,
-    -94.0,
-    26.571
-   ],
-   "center": [
-    -188.15,
-    -100.0,
-    17.571
-   ],
-   "tris": 20,
-   "source": "tie_wedge:1"
-  },
-  {
-   "id": "twedge_2",
-   "part": "tie_wedge",
-   "label": null,
-   "group": "stand",
-   "pose": "CAD",
-   "mesh": "h_a206495acaee",
-   "vol": 360.0,
-   "bbox": [
-    186.4,
-    94.0,
-    8.571,
-    189.9,
-    106.0,
-    26.571
-   ],
-   "center": [
-    188.15,
-    100.0,
-    17.571
-   ],
-   "tris": 20,
-   "source": "tie_wedge:2"
-  },
-  {
-   "id": "twedge_3",
-   "part": "tie_wedge",
-   "label": null,
-   "group": "stand",
-   "pose": "CAD",
-   "mesh": "h_8128144518eb",
-   "vol": 360.0,
-   "bbox": [
-    -189.9,
-    94.0,
-    8.571,
-    -186.4,
-    106.0,
-    26.571
-   ],
-   "center": [
-    -188.15,
-    100.0,
-    17.571
-   ],
-   "tris": 20,
-   "source": "tie_wedge:3"
   }
  ],
  "steps": [
@@ -2547,9 +2468,9 @@
   {
    "id": "ties",
    "stage": "stand",
-   "title": "Join the tie halves with a key and drop them into the skids",
+   "title": "Drop the tie halves into the skids",
    "dur": 6,
-   "text": "Two v3 tie halves meet over each key, then the tie slides down into the skids' dovetail channels. The v3 tongue is 0.7 mm smaller all round, so it drops into the skid you already printed.",
+   "text": "Each tie is two halves. Slide each half's tongue down its skid's dovetail channel until the plate on top rests on the skid. The halves meet in the middle with a small gap.",
    "camera": {
     "focus": [
      "skid_0",
@@ -2596,62 +2517,22 @@
        ]
       }
      ]
-    },
-    {
-     "to": [
-      "tiekey_0",
-      "tiekey_1"
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "dp": [
-        0,
-        0,
-        120
-       ]
-      },
-      {
-       "t": 0.3,
-       "dp": [
-        0,
-        0,
-        120
-       ]
-      },
-      {
-       "t": 0.5,
-       "dp": [
-        0,
-        0,
-        55
-       ]
-      },
-      {
-       "t": 1,
-       "dp": [
-        0,
-        0,
-        0
-       ]
-      }
-     ]
     }
    ],
    "src": "docs/STAND.md",
-   "verified": "v3 tongue vs printed skid channel 0 mm\u00b3; a tongue 0.3 mm bigger than nominal is caught."
+   "verified": "Tie v4 tongue drawn in vs the skid channel: flank contact only (0 mm\u00b3); drawn 0.3 mm too far it is caught (90 mm\u00b3)."
   },
   {
-   "id": "wedges",
+   "id": "drawkeys",
    "stage": "stand",
-   "title": "Push a wedge down behind each tie end",
+   "title": "Push a draw key down between each tie's halves",
    "dur": 3.5,
-   "text": "Each thin wedge goes down the skid channel behind a tie tongue, thin end first, until it is tight (about 6 \u2013 9 mm in). That takes up the slack: the base no longer rattles.",
+   "text": "Push the key down into the slot until it stops; press it hard with your thumb. It pulls both halves together and locks the tie ends in the skids, so the base no longer moves. It stands 5 to 14 mm proud, depending on your printed skid.",
    "camera": {
     "focus": [
-     "skid_0",
+     "tie_0",
      "tie_1",
-     "twedge_0"
+     "tiekey_0"
     ],
     "az": 35,
     "el": 45,
@@ -2660,10 +2541,8 @@
    "moves": [
     {
      "to": [
-      "twedge_0",
-      "twedge_1",
-      "twedge_2",
-      "twedge_3"
+      "tiekey_0",
+      "tiekey_1"
      ],
      "from": {
       "dp": [
@@ -2676,11 +2555,11 @@
       0,
       1
      ],
-     "stagger": 0.12
+     "stagger": 0.15
     }
    ],
-   "verified": "Wedge home in the back gap: 0 mm\u00b3 against skid and tie; driven 3 mm too far it is caught.",
-   "notVerified": "How far it goes in depends on the real printed tongue; it is a friction fit.",
+   "verified": "Key home: bearing faces touch the shoulders (0 mm\u00b3); pushed 1 mm too far it is caught (53 mm\u00b3).",
+   "notVerified": "Pull force and how far the key goes in depend on the real printed channel; nothing printed yet.",
    "src": "docs/STAND.md"
   },
   {
@@ -3157,35 +3036,35 @@
    "id": "contained_bezel",
    "kind": "containment",
    "text": "31 bezel instances are inside the design's own assembly module (assembly_group)",
-   "detail": "worst deviation 0.001%; control (tripod moved 5 mm): 91.3% inside",
+   "detail": "worst deviation 0.008%; control (tripod moved 5 mm): 91.3% inside",
    "pass": true
   },
   {
    "id": "overlap_bezel",
    "kind": "overlap",
    "text": "bezel: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 534581 mm3, union 534540 mm3, difference +0.008%",
+   "detail": "sum 534581 mm3, union 534539 mm3, difference +0.008%",
    "pass": true
   },
   {
    "id": "contained_stand",
    "kind": "containment",
-   "text": "16 stand instances are inside the design's own assembly module (stand_all)",
-   "detail": "worst deviation 0.010%; control (post_0 moved 5 mm): 71.2% inside",
+   "text": "12 stand instances are inside the design's own assembly module (stand_all)",
+   "detail": "worst deviation 0.011%; control (post_0 moved 5 mm): 71.2% inside",
    "pass": true
   },
   {
    "id": "overlap_stand",
    "kind": "overlap",
    "text": "stand: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 975384 mm3, union 975386 mm3, difference -0.000%",
+   "detail": "sum 1007343 mm3, union 1007346 mm3, difference -0.000%",
    "pass": true
   },
   {
    "id": "contained_pivot",
    "kind": "containment",
    "text": "6 pivot instances are inside the design's own assembly module (pivot_all)",
-   "detail": "worst deviation 0.002%; control (knob_1 moved 5 mm): 77.3% inside",
+   "detail": "worst deviation 0.002%; control (knob_0 moved 5 mm): 64.1% inside",
    "pass": true
   },
   {
@@ -3207,8 +3086,8 @@
  ],
  "pack": "assembly.vpk.gz",
  "sources": {
-  "scad_sha1": "753b0f9c7840",
-  "design_sha1": "c0e6a512572e"
+  "scad_sha1": "2ca1400dae20",
+  "design_sha1": "178e2c6bcffc"
  },
  "disassembly": {
   "title": "Taking it apart",
@@ -3438,16 +3317,16 @@
     ]
    },
    {
-    "id": "d_wedges",
+    "id": "d_drawkeys",
     "stage": "standdown",
-    "undo": "wedges",
-    "title": "Pull the tie wedges",
-    "text": "Grip each wedge by its head (pliers help) and pull it up out of the skid channel.",
+    "undo": "drawkeys",
+    "title": "Take out the draw keys",
+    "text": "Lift one end of the tie a little and push the key up from below with a screwdriver, then pull it out.",
     "camera": {
      "focus": [
-      "skid_0",
+      "tie_0",
       "tie_1",
-      "twedge_0"
+      "tiekey_0"
      ],
      "az": 35,
      "el": 45,
@@ -3457,16 +3336,14 @@
     "moves": [
      {
       "to": [
-       "twedge_3",
-       "twedge_2",
-       "twedge_1",
-       "twedge_0"
+       "tiekey_1",
+       "tiekey_0"
       ],
       "t": [
        0,
        1
       ],
-      "stagger": 0.12,
+      "stagger": 0.15,
       "keys": [
        {
         "t": 0
@@ -3489,7 +3366,7 @@
     "stage": "standdown",
     "undo": "ties",
     "title": "Take the ties off the skids",
-    "text": "Slide each tie up out of the skids' dovetail channels and part the two halves (the key between them comes out too).",
+    "text": "Slide each tie half up out of its skid's dovetail channel.",
     "camera": {
      "focus": [
       "skid_0",
@@ -3539,51 +3416,6 @@
          "outx": 60,
          "dz": 55
         }
-       }
-      ],
-      "hideAfter": true
-     },
-     {
-      "to": [
-       "tiekey_1",
-       "tiekey_0"
-      ],
-      "t": [
-       0,
-       1
-      ],
-      "keys": [
-       {
-        "t": 0,
-        "dp": [
-         0,
-         0,
-         0
-        ]
-       },
-       {
-        "t": 0.5,
-        "dp": [
-         0,
-         0,
-         55
-        ]
-       },
-       {
-        "t": 0.7,
-        "dp": [
-         0,
-         0,
-         120
-        ]
-       },
-       {
-        "t": 1,
-        "dp": [
-         0,
-         0,
-         120
-        ]
        }
       ],
       "hideAfter": true

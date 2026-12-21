@@ -4,6 +4,8 @@
  "title": "Fresnel 300 mm bezel + tilt stand",
  "project": "fresnel-300mm-bezel",
  "package_titles": {
+  "a2l_next": "Print next (PETG, 3 plates): v4 ties + draw keys first, then the 8 quarters, springs and 2 fixed trunnions",
+  "a2l_tie_fix": "Tie fix only (PETG, 1 plate, ~6.2 h): 4 v4 tie halves + 3 draw keys for the stand you printed",
   "complete": "Complete edition: everything from scratch, bezel, then stand, then covers (7 plates)",
   "rail_addon": "Focal rail add-on: rail bracket, target collar, 2 wedges (optional, 1 plate)",
   "a2l_redo2": "Reprint after the failed plate (PETG, 2 plates): pivot parts + ties, then all 8 quarters + keys + springs",
@@ -11,7 +13,7 @@
   "a2l_kit_first": "Earlier set (plate 1 failed Dec 21): kit for the printed bezel, then the new quarters",
   "a2l_bezel": "a2l bezel (earlier two-plate set)"
  },
- "default_package": "a2l_redo2",
+ "default_package": "a2l_next",
  "printer": "bambu_a2l",
  "export_scad": "viewer/export_parts.scad",
  "export_defs": {},
@@ -107,13 +109,13 @@
     "lower",
     "lockpins",
     "ties",
-    "wedges",
+    "drawkeys",
     "tilt"
    ],
    "live_in": [
     "lockpins",
     "ties",
-    "wedges",
+    "drawkeys",
     "tilt"
    ],
    "seek": "tilt",
@@ -187,14 +189,16 @@
    "kind": "printed",
    "color": "#aab0b6",
    "stage": "stand",
-   "role": "Half of a cross-tie between the skids. Its dovetail tongue is 0.7 mm smaller all round than v2, so it drops into the skid you already printed."
+   "role": "Half of a cross-tie between the skids. Its dovetail tongue is 0.7 mm smaller all round than v2, so it drops into the skid you already printed.",
+   "plate_only": true
   },
   "tie_wedge": {
    "title": "Tie wedge",
    "kind": "printed",
    "color": "#d9b640",
    "stage": "stand",
-   "role": "Thin tapered wedge pushed down the skid channel behind a tie tongue: takes up the slack so the base is tight. Four, one per tie end."
+   "role": "Thin tapered wedge pushed down the skid channel behind a tie tongue: takes up the slack so the base is tight. Four, one per tie end.",
+   "plate_only": true
   },
   "tripod_boss": {
    "title": "Tripod boss",
@@ -236,7 +240,8 @@
    "kind": "printed",
    "color": "#d9b640",
    "stage": "stand",
-   "role": "Bowtie key joining two tie halves."
+   "role": "Bowtie key joining two tie halves.",
+   "plate_only": true
   },
   "lens": {
    "title": "Fresnel lens (bought)",
@@ -342,6 +347,20 @@
    "kind": "printed",
    "color": "#9aa0a6",
    "role": "A text object added in Bambu Studio, not a design part."
+  },
+  "stand_half_tie_v4": {
+   "title": "Tie half (v4)",
+   "kind": "printed",
+   "color": "#aab0b6",
+   "stage": "stand",
+   "role": "Half of a cross-tie between the skids, for the skid you already printed. A 2 mm plate on top hangs it on the skid top, so it cannot drop out; the draw key pulls its tongue tight into the channel."
+  },
+  "tie_key_v4": {
+   "title": "Tie draw key",
+   "kind": "printed",
+   "color": "#d9b640",
+   "stage": "stand",
+   "role": "Tapered key between the two halves of a tie: pushed down, it pulls them together and locks both tie ends in their channels. Replaces the bowtie key and the four wedges."
   }
  },
  "instances": [
@@ -729,7 +748,7 @@
   },
   {
    "id": "tie_0",
-   "part": "stand_half_tie_v3",
+   "part": "stand_half_tie_v4",
    "vp": "tie_half",
    "vk": 0,
    "group": "stand",
@@ -737,7 +756,7 @@
   },
   {
    "id": "tie_1",
-   "part": "stand_half_tie_v3",
+   "part": "stand_half_tie_v4",
    "vp": "tie_half",
    "vk": 1,
    "group": "stand",
@@ -745,7 +764,7 @@
   },
   {
    "id": "tie_2",
-   "part": "stand_half_tie_v3",
+   "part": "stand_half_tie_v4",
    "vp": "tie_half",
    "vk": 2,
    "group": "stand",
@@ -753,7 +772,7 @@
   },
   {
    "id": "tie_3",
-   "part": "stand_half_tie_v3",
+   "part": "stand_half_tie_v4",
    "vp": "tie_half",
    "vk": 3,
    "group": "stand",
@@ -761,7 +780,7 @@
   },
   {
    "id": "tiekey_0",
-   "part": "stand_tie_key",
+   "part": "tie_key_v4",
    "vp": "tie_key",
    "vk": 0,
    "group": "stand",
@@ -769,41 +788,9 @@
   },
   {
    "id": "tiekey_1",
-   "part": "stand_tie_key",
+   "part": "tie_key_v4",
    "vp": "tie_key",
    "vk": 1,
-   "group": "stand",
-   "pose": "CAD"
-  },
-  {
-   "id": "twedge_0",
-   "part": "tie_wedge",
-   "vp": "tie_wedge",
-   "vk": 0,
-   "group": "stand",
-   "pose": "CAD"
-  },
-  {
-   "id": "twedge_1",
-   "part": "tie_wedge",
-   "vp": "tie_wedge",
-   "vk": 1,
-   "group": "stand",
-   "pose": "CAD"
-  },
-  {
-   "id": "twedge_2",
-   "part": "tie_wedge",
-   "vp": "tie_wedge",
-   "vk": 2,
-   "group": "stand",
-   "pose": "CAD"
-  },
-  {
-   "id": "twedge_3",
-   "part": "tie_wedge",
-   "vp": "tie_wedge",
-   "vk": 3,
    "group": "stand",
    "pose": "CAD"
   }
@@ -1645,9 +1632,9 @@
   {
    "id": "ties",
    "stage": "stand",
-   "title": "Join the tie halves with a key and drop them into the skids",
+   "title": "Drop the tie halves into the skids",
    "dur": 6,
-   "text": "Two v3 tie halves meet over each key, then the tie slides down into the skids' dovetail channels. The v3 tongue is 0.7 mm smaller all round, so it drops into the skid you already printed.",
+   "text": "Each tie is two halves. Slide each half's tongue down its skid's dovetail channel until the plate on top rests on the skid. The halves meet in the middle with a small gap.",
    "camera": {
     "focus": [
      "skid_0",
@@ -1694,62 +1681,22 @@
        ]
       }
      ]
-    },
-    {
-     "to": [
-      "tiekey_0",
-      "tiekey_1"
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "dp": [
-        0,
-        0,
-        120
-       ]
-      },
-      {
-       "t": 0.3,
-       "dp": [
-        0,
-        0,
-        120
-       ]
-      },
-      {
-       "t": 0.5,
-       "dp": [
-        0,
-        0,
-        55
-       ]
-      },
-      {
-       "t": 1,
-       "dp": [
-        0,
-        0,
-        0
-       ]
-      }
-     ]
     }
    ],
    "src": "docs/STAND.md",
-   "verified": "v3 tongue vs printed skid channel 0 mm³; a tongue 0.3 mm bigger than nominal is caught."
+   "verified": "Tie v4 tongue drawn in vs the skid channel: flank contact only (0 mm³); drawn 0.3 mm too far it is caught (90 mm³)."
   },
   {
-   "id": "wedges",
+   "id": "drawkeys",
    "stage": "stand",
-   "title": "Push a wedge down behind each tie end",
+   "title": "Push a draw key down between each tie's halves",
    "dur": 3.5,
-   "text": "Each thin wedge goes down the skid channel behind a tie tongue, thin end first, until it is tight (about 6 – 9 mm in). That takes up the slack: the base no longer rattles.",
+   "text": "Push the key down into the slot until it stops; press it hard with your thumb. It pulls both halves together and locks the tie ends in the skids, so the base no longer moves. It stands 5 to 14 mm proud, depending on your printed skid.",
    "camera": {
     "focus": [
-     "skid_0",
+     "tie_0",
      "tie_1",
-     "twedge_0"
+     "tiekey_0"
     ],
     "az": 35,
     "el": 45,
@@ -1758,10 +1705,8 @@
    "moves": [
     {
      "to": [
-      "twedge_0",
-      "twedge_1",
-      "twedge_2",
-      "twedge_3"
+      "tiekey_0",
+      "tiekey_1"
      ],
      "from": {
       "dp": [
@@ -1774,11 +1719,11 @@
       0,
       1
      ],
-     "stagger": 0.12
+     "stagger": 0.15
     }
    ],
-   "verified": "Wedge home in the back gap: 0 mm³ against skid and tie; driven 3 mm too far it is caught.",
-   "notVerified": "How far it goes in depends on the real printed tongue; it is a friction fit.",
+   "verified": "Key home: bearing faces touch the shoulders (0 mm³); pushed 1 mm too far it is caught (53 mm³).",
+   "notVerified": "Pull force and how far the key goes in depend on the real printed channel; nothing printed yet.",
    "src": "docs/STAND.md"
   },
   {
@@ -2399,18 +2344,18 @@
     ]
    },
    {
-    "id": "d_wedges",
+    "id": "d_drawkeys",
     "stage": "standdown",
-    "undo": "wedges",
-    "title": "Pull the tie wedges",
-    "text": "Grip each wedge by its head (pliers help) and pull it up out of the skid channel."
+    "undo": "drawkeys",
+    "title": "Take out the draw keys",
+    "text": "Lift one end of the tie a little and push the key up from below with a screwdriver, then pull it out."
    },
    {
     "id": "d_ties",
     "stage": "standdown",
     "undo": "ties",
     "title": "Take the ties off the skids",
-    "text": "Slide each tie up out of the skids' dovetail channels and part the two halves (the key between them comes out too)."
+    "text": "Slide each tie half up out of its skid's dovetail channel."
    },
    {
     "id": "d_skids",
@@ -2533,11 +2478,7 @@
     "tie_2",
     "tie_3",
     "tiekey_0",
-    "tiekey_1",
-    "twedge_0",
-    "twedge_1",
-    "twedge_2",
-    "twedge_3"
+    "tiekey_1"
    ]
   },
   "pivot": {

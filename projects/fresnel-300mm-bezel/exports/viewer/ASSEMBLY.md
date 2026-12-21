@@ -76,15 +76,15 @@ Build options (one set of printed parts; each option adds or leaves out steps ma
 16. **Push in the two lock pins**  
    The square lock pin goes through skid and post turned 45° (a diamond).
    Parts: 2 × Post lock pin
-17. **Join the tie halves with a key and drop them into the skids**  
-   Two v3 tie halves meet over each key, then the tie slides down into the skids' dovetail channels. The v3 tongue is 0.7 mm smaller all round, so it drops into the skid you already printed.
-   Parts: 4 × Tie half (v3), 2 × Tie key
-   Verified in CAD: v3 tongue vs printed skid channel 0 mm³; a tongue 0.3 mm bigger than nominal is caught.
-18. **Push a wedge down behind each tie end**  
-   Each thin wedge goes down the skid channel behind a tie tongue, thin end first, until it is tight (about 6 – 9 mm in). That takes up the slack: the base no longer rattles.
-   Parts: 4 × Tie wedge
-   Verified in CAD: Wedge home in the back gap: 0 mm³ against skid and tie; driven 3 mm too far it is caught.
-   Not verified: How far it goes in depends on the real printed tongue; it is a friction fit.
+17. **Drop the tie halves into the skids**  
+   Each tie is two halves. Slide each half's tongue down its skid's dovetail channel until the plate on top rests on the skid. The halves meet in the middle with a small gap.
+   Parts: 4 × Tie half (v4)
+   Verified in CAD: Tie v4 tongue drawn in vs the skid channel: flank contact only (0 mm³); drawn 0.3 mm too far it is caught (90 mm³).
+18. **Push a draw key down between each tie's halves**  
+   Push the key down into the slot until it stops; press it hard with your thumb. It pulls both halves together and locks the tie ends in the skids, so the base no longer moves. It stands 5 to 14 mm proud, depending on your printed skid.
+   Parts: 2 × Tie draw key
+   Verified in CAD: Key home: bearing faces touch the shoulders (0 mm³); pushed 1 mm too far it is caught (53 mm³).
+   Not verified: Pull force and how far the key goes in depend on the real printed channel; nothing printed yet.
 19. **Set the angle, then tighten both knobs**  
    Tilt to any angle from −30° to +60°, then turn both knobs firm finger tight (about 0.7 N·m). The keyed washer turns with the bezel, so tilting never unscrews a knob. Use the Tilt angle slider to set it yourself.
    Verified in CAD: Tilt swept −30 … +60° against the stand in CAD; friction and stud strength by hand calc (stand_check.py).
@@ -128,12 +128,12 @@ Starts from the finished assembly above; every step is the reverse of an assembl
 
 ### Tilt stand
 
-5. **Pull the tie wedges**  
-   Grip each wedge by its head (pliers help) and pull it up out of the skid channel.
-   Parts: 4 × Tie wedge
+5. **Take out the draw keys**  
+   Lift one end of the tie a little and push the key up from below with a screwdriver, then pull it out.
+   Parts: 2 × Tie draw key
 6. **Take the ties off the skids**  
-   Slide each tie up out of the skids' dovetail channels and part the two halves (the key between them comes out too).
-   Parts: 4 × Tie half (v3), 2 × Tie key
+   Slide each tie half up out of its skid's dovetail channel.
+   Parts: 4 × Tie half (v4)
 7. **Put the skids away**  
    The skids are the base: nothing else is holding them.
    Parts: 2 × Stand skid
