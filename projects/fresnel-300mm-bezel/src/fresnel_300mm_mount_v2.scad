@@ -74,7 +74,7 @@ gen3             = (bezel_gen == 3);
 show_lens        = true;
 show_light_cone  = true;
 show_brackets    = true;
-show_focal_rail  = true;
+show_focal_rail  = false;  // owner, Dec 21: the focal rail and its parts (90 deg rail bracket, target collar, 2 wedges) are off by default
 show_safety_pins = true;
 explode_z        = 0.0;
 assembly_twist   = 0.0;   // Mode A only: 0 = locked, 1 = open (entry) position
@@ -1598,7 +1598,7 @@ module full_assembly() {
             place_bracket(0)   if (gen3) tilt_trunnion_v3_local(); else tilt_trunnion_local();
             place_bracket(180) if (gen3) tilt_trunnion_v3_local(); else tilt_trunnion_local();
         }
-        color([0.20, 0.65, 0.40]) translate([0, 0, explode_z * 1.5]) place_bracket(90) focal_rail_bracket_local();
+        if (show_focal_rail) color([0.20, 0.65, 0.40]) translate([0, 0, explode_z * 1.5]) place_bracket(90) focal_rail_bracket_local();
     }
     if (show_focal_rail) {
         %translate([0, R_rail, rail_box_bot_z + 2]) {

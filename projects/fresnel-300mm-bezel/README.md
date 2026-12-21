@@ -1,13 +1,14 @@
-# Fresnel 300 mm bezel + focal rail + tilt stand (Bambu Lab A2L)
+# Fresnel 300 mm bezel + tilt stand, focal rail optional (Bambu Lab A2L)
 
-300 mm / 360 mm-FL circular Fresnel lens bezel, split into 180° halves (v3: 90° quarters), with a floating non-pinching lens pocket, a 2020
-focal rail, and a tabletop stand that tilts -30..+60° and locks with two knobs. The lens itself is bought, not printed.
+300 mm / 360 mm-FL circular Fresnel lens bezel, split into 180° halves (v3: 90° quarters), with a floating non-pinching lens pocket, an optional
+2020 focal rail, and a tabletop stand that tilts -30..+60° and locks with two knobs. The lens itself is bought, not printed.
 **One version since Dec 20: the twist lock.** Its build options (one set of printed parts, chosen in the viewer's switches):
 - **Ring screws** (on by default): 4 x M3 x 12 through both rings. In v3 they are what stops the twisted ring turning back, so leave them out
   only for a trial fit. The holes are printed either way.
 - **Bracket safety pins** (off by default): printed T-pins through the bracket ears; the tapered dovetail holds the brackets without them.
-- **Focal rail and target** (on by default): a 2020 rail (400 to 410 mm, bought) with a sliding target collar that holds whatever you put at
-  the focus, 370 mm behind the sun face, and tilts with the lens. Leave it off if you only need the lens in its stand.
+- **Focal rail and target** (off by default since Dec 21, owner): the 90° rail bracket, a 2020 rail (400 to 410 mm, bought), a sliding
+  target collar and 2 clamp wedges, to hold something at the focus, 370 mm behind the sun face, tilting with the lens. Without it the 90°
+  dovetail stays empty. Its 4 printed parts are in `rail_addon.3mf` (one plate), not in the complete edition.
 
 The old 4-screw hybrid (`fastener_mode = "minimal_screw_hybrid"`: snap clips instead of the twist, plus a bolt and nut per bracket) is
 retired: once v3 put the 4 ring screws in both, it added nothing the twist lock lacks. The SCAD switch still builds it and its last files
@@ -15,16 +16,17 @@ stay in `exports/minimal_screw_hybrid/`, but nothing rebuilds them. Prompt and r
 
 ## Print on the A2L
 ### Complete edition (Dec 20): start here if nothing is printed yet
-**`exports/toolless_twist_lock/complete.3mf`**, 7 plates in print order, every plate under 7 h (calibrated model, not sliced here), ~37.2 h:
-1. Bezel: 4 front + 4 rear quarters, the target collar, 1 lens spring (**~6.4 h**).
-2. Bezel: tripod boss, 2 trunnions, focal-rail bracket, 2 rail wedges, 10 seam keys, 9 lens springs + the soft and firm test springs (**~6.0 h**).
+**`exports/toolless_twist_lock/complete.3mf`**, 7 plates in print order, every plate under 7 h (calibrated model, not sliced here), ~35.2 h.
+Since Dec 21 it leaves out the focal rail parts (owner: off by default); they are `rail_addon.3mf`, one plate, ~2.2 h, if you want them.
+1. Bezel: 4 front + 3 rear quarters, 1 seam key (**~5.3 h**).
+2. Bezel: 1 rear quarter, tripod boss, 2 trunnions, 9 seam keys, 10 lens springs + the soft and firm test springs (**~5.1 h**).
 3. Stand: 2 posts, 1 tie half, 3 washers, 1 tie wedge (**~5.4 h**).
 4. Stand: 2 skids, 1 tie half (**~5.4 h**).
 5. Stand: 2 tie halves, 3 pucks, 3 knobs, 2 tie keys, 2 lock pins, 5 tie wedges (**~5.2 h**).
 6-7. One lens cover each (**~4.4 h** each; a 5 mm brim helps the corners on a part this size).
 
 Why this order: the lens goes into the bezel first and its fit is the biggest unknown, so you find out on day 1; the stand makes it usable;
-the covers are only for storage. Buy: the lens, 4 x M3 x 12 socket-head screws, a 400-410 mm 2020 rail (only for the focal rail option).
+the covers are only for storage. Buy: the lens and 4 x M3 x 12 socket-head screws (a 400-410 mm 2020 rail only with the focal rail add-on).
 Spares on board: 2 lens springs, 2 seam keys, 1 puck / washer / knob, 2 tie wedges. What went wrong before and must not be repeated:
 `docs/LESSONS_LEARNED.md`.
 

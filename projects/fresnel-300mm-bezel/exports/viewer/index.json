@@ -1,7 +1,7 @@
 {
  "format": 2,
  "project": "fresnel-300mm-bezel",
- "title": "Fresnel 300 mm bezel + focal rail + tilt stand",
+ "title": "Fresnel 300 mm bezel + tilt stand",
  "modes": {
   "A": {
    "fastener_mode": "toolless_twist_lock",
@@ -21,8 +21,8 @@
  "notes": [
   "CAD only. Nothing here has been printed or test-fitted.",
   "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown.",
-  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; screws, safety pins and the focal rail are build options of the one part set."
+  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; screws, safety pins and the focal rail are build options of the one part set. The focal rail and its parts are off by default (owner, Dec 21)."
  ],
  "auto": false,
- "build": "bfcee805c7f2"
+ "build": "e3b1e9ed41e4"
 }

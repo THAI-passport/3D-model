@@ -209,3 +209,13 @@ underside because brackets print upside down. Fixed in the SCAD for every bracke
 path 1/8/16/25 mm are EMPTY in v2 and v3. Kept on purpose and listed in `LIP_EXCEPTIONS`: the v2 rings (frozen as printed) and the lens cover's
 hook (its flat underside is the catch). The brackets the owner already printed are unchanged in the plastic: the fix matters for a reprint and
 for `tilt_trunnion_v3` / `front_quarter` in `v3_kit.3mf` and `p2s/p2s_bezel.3mf`, which were repacked. Not verified: a Studio re-slice.
+
+## 10. Focal rail off by default (Dec 21, owner: "focus rail and part associate with it can just be off")
+- Default build: no 90° rail bracket, no target collar, no rail wedges, no 2020 rail to buy. The viewer option "Focal rail and target"
+  now starts off; its steps (rail bracket, rail, wedges, collar) play only when it is switched on. The SCAD's `show_focal_rail` is false.
+- Material: PETG (the printer file's filament, `Generic PETG @BBL A2L`). Times are for PETG.
+- `complete.3mf`: 7 plates, ~35.2 h (was ~37.2 h), every plate under 7 h. The 4 rail parts are `rail_addon.3mf` (1 plate, ~2.2 h).
+- Not changed: the owner's own Studio files (`a2l_kit_first`, `a2l_bezel`, `print_a2l*`). `a2l_kit_first` plate 1 still carries the rail
+  bracket, collar and 2 wedges; delete them in Bambu Studio to leave them out.
+- With the rail bracket off, the 90° front seam has no bracket over it. It is still bridged by its seam key and by the rear ring, as the
+  rear ring's own seams are. Not verified: ring stiffness at that seam (no FEA, nothing printed).

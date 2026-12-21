@@ -1,9 +1,14 @@
 {
  "$schema": "../../../tools/viewer/schema/viewer.schema.json",
  "schema": 2,
- "title": "Fresnel 300 mm bezel + focal rail + tilt stand",
+ "title": "Fresnel 300 mm bezel + tilt stand",
  "project": "fresnel-300mm-bezel",
- "package_titles": { "complete": "Complete edition: everything from scratch, bezel, then stand, then covers (7 plates)", "a2l_kit_first": "Print next (PETG): kit for the printed bezel, then the new quarters", "a2l_bezel": "a2l bezel (earlier two-plate set)" },
+ "package_titles": {
+  "complete": "Complete edition: everything from scratch, bezel, then stand, then covers (7 plates)",
+  "rail_addon": "Focal rail add-on: rail bracket, target collar, 2 wedges (optional, 1 plate)",
+  "a2l_kit_first": "Print next (PETG): kit for the printed bezel, then the new quarters",
+  "a2l_bezel": "a2l bezel (earlier two-plate set)"
+ },
  "default_package": "a2l_kit_first",
  "printer": "bambu_a2l",
  "export_scad": "viewer/export_parts.scad",
@@ -11,7 +16,7 @@
  "notes": [
   "CAD only. Nothing here has been printed or test-fitted.",
   "Bezel v3 (Dec 19): 4 front + 4 rear quarters on one plate, seam keys, retained lens springs, printed stand pivot (puck + stud, keyed washer, knob) and tie wedges. The v2 halves the owner printed are not shown.",
-  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; screws, safety pins and the focal rail are build options of the one part set."
+  "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; screws, safety pins and the focal rail are build options of the one part set. The focal rail and its parts are off by default (owner, Dec 21)."
  ],
  "modes": {
   "A": {
@@ -37,8 +42,8 @@
   {
    "id": "focal_rail",
    "label": "Focal rail and target",
-   "default": true,
-   "help": "A 2020 rail with a sliding target collar that holds whatever you put at the focus, 370 mm behind the sun face, and tilts with the lens. Leave it off if you only need the lens in its stand.",
+   "default": false,
+   "help": "Off by default. Adds the 90° rail bracket, a 2020 rail with a sliding target collar and 2 clamp wedges, to hold something at the focus, 370 mm behind the sun face, tilting with the lens. Without it the 90° dovetail stays empty; that front seam is then held by its seam key and the rear ring, like the rear ring's own seams.",
    "hardware": "2020 aluminium extrusion, 400 to 410 mm"
   }
  ],
@@ -1266,9 +1271,9 @@
   {
    "id": "brackets",
    "stage": "bezel",
-   "title": "Slide the four brackets onto the dovetails",
+   "title": "Slide the three brackets onto the dovetails",
    "dur": 4.5,
-   "text": "Each bracket slides on along its dovetail rail from the − angle side until its snap arm clicks: 270° tripod boss, 0° and 180° trunnions (v3: diamond socket, no bolt hole), 90° rail bracket. The tripod boss and rail bracket you already printed fit the v3 rails.",
+   "text": "Each bracket slides on along its dovetail rail from the − angle side until its snap arm clicks: 270° tripod boss, 0° and 180° trunnions (v3: diamond socket, no bolt hole). The 90° dovetail is for the rail bracket (focal rail option). The tripod boss you already printed fits the v3 rails.",
    "camera": {
     "focus": [
      "front_0",
@@ -1281,8 +1286,7 @@
      "rear_3",
      "trunA",
      "trunB",
-     "tripod",
-     "railbkt"
+     "tripod"
     ],
     "az": 38,
     "el": 42,
@@ -1292,7 +1296,6 @@
     {
      "to": [
       "trunA",
-      "railbkt",
       "trunB",
       "tripod"
      ],
@@ -1316,6 +1319,49 @@
    "verified": "Bracket slide swept in steps with no interference (both modes).",
    "notVerified": "Snap-arm click force.",
    "src": "docs/AUDIT_AND_BOM.md §4"
+  },
+  {
+   "id": "rail_bracket",
+   "stage": "bezel",
+   "title": "Slide the rail bracket onto the 90° dovetail",
+   "dur": 3,
+   "text": "Only with the focal rail: the rail bracket slides on like the others until its snap arm clicks. The tripod boss and rail bracket you already printed fit the v3 rails.",
+   "camera": {
+    "focus": [
+     "front_0",
+     "front_1",
+     "trunA",
+     "railbkt"
+    ],
+    "az": 38,
+    "el": 42,
+    "zoom": 1.0
+   },
+   "moves": [
+    {
+     "to": [
+      "railbkt"
+     ],
+     "from": {
+      "rot": {
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "deg": -25
+      }
+     },
+     "t": [
+      0,
+      1
+     ]
+    }
+   ],
+   "verified": "Bracket slide swept in steps with no interference (both modes).",
+   "notVerified": "Snap-arm click force.",
+   "src": "docs/AUDIT_AND_BOM.md §4",
+   "option": "focal_rail"
   },
   {
    "id": "pins",
@@ -1532,7 +1578,7 @@
    "camera": {
     "focus": [
      "front_0",
-     "rail"
+     "front_2"
     ],
     "az": 38,
     "el": 28,
@@ -2078,9 +2124,9 @@
   {
    "id": "unmount",
    "stage": "carry",
-   "title": "Carry mode: take the bezel and rail kit out",
+   "title": "Carry mode: take the bezel out",
    "dur": 6.5,
-   "text": "Knobs and washers off, lock pins out, lift the bezel with the posts still on its studs, slide the posts off and set them aside. Take the 2020 rail off with its collar and wedges.",
+   "text": "Knobs and washers off, lock pins out, lift the bezel with the posts still on its studs, slide the posts off and set them aside. If you fitted the focal rail, take the 2020 rail off with its collar and wedges.",
    "camera": {
     "focus": [
      "front_0",
@@ -2674,11 +2720,19 @@
     "text": "Only if you fitted them: each T-pin comes up out of its bracket ear."
    },
    {
+    "id": "d_rail_bracket",
+    "stage": "bezeldown",
+    "undo": "rail_bracket",
+    "title": "Slide the rail bracket off",
+    "text": "Only if you fitted the focal rail: release its snap arm and slide it off the 90° dovetail.",
+    "option": "focal_rail"
+   },
+   {
     "id": "d_brackets",
     "stage": "bezeldown",
     "undo": "brackets",
-    "title": "Slide the four brackets off the dovetails",
-    "text": "Release each bracket's snap arm and slide it off along its dovetail: 270° tripod boss, 0° and 180° trunnions, 90° rail bracket."
+    "title": "Slide the three brackets off the dovetails",
+    "text": "Release each bracket's snap arm and slide it off along its dovetail: 270° tripod boss, 0° and 180° trunnions."
    },
    {
     "id": "d_screws",
