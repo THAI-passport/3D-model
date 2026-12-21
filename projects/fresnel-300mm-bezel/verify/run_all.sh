@@ -51,6 +51,9 @@ for m in toolless_twist_lock minimal_screw_hybrid; do
   $R $m 0 ff lens_front lens_rear cclr_rear cclr_front b0f b0r b90f b90r b180f b180r b270f b270r cone_b bb | tee -a /tmp/fresnel_verify.txt
   $R $m 0 qsym_front qsym_rear keys_front keys_rear keys_other spr3_front spr3_rear spr3_covers spr3_lens | tee -a /tmp/fresnel_verify.txt
   $R $m 0 pivot_trun pivot_thread pivot_washer pivot_bezel tie3_skid tie3_wedge tie4_skid tie4_key | tee -a /tmp/fresnel_verify.txt
+  $R $m 0 keys4_front keys4_rear keys4_other spr4_front spr4_rear spr4_covers spr4_lens pin_rings pin_other | tee -a /tmp/fresnel_verify.txt   # ribs / hex corners: small intended overlap
+  EXTRA="-D seam4_ribs=false -D spring4_ribs=false -D pin_hex_int=0.001" TAG=_body $R $m 0 keys4_front keys4_rear spr4_front pin_rings | tee -a /tmp/fresnel_verify.txt   # bodies alone: EMPTY / 0.0
+  $R $m 0.05 pin_block | tee -a /tmp/fresnel_verify.txt   # must be NON-empty: the pins stop the ring turning back
   for d in 1 8 16 25; do DD=$d $R $m 0 slide_r0; done | tee -a /tmp/fresnel_verify.txt
   $R $m 0 cover_lens cover_b cover_rear cover_nose rcover_front rcover_lens rcover_b rcover_cover rcover_rail rcover_nose | tee -a /tmp/fresnel_verify.txt
   EXTRA="-D cover_bump_h=0" TAG=_noribs $R $m 0 cover_front rcover_rear | tee -a /tmp/fresnel_verify.txt

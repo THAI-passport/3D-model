@@ -34,7 +34,9 @@ The posts, the one skid already printed and the lock pins are **unchanged**; the
 - **Puck + stud (`pivot_puck`, print 2):** a diamond block that plugs into the socket, with an 8 mm stud printed **standing** on it (round,
   90° trapezoid thread, pitch 2.0, 6.6 mm core, flat on one side). It goes out through the post's printed 8.5 mm bore.
 - **Keyed washer (`pivot_washer`, print 2):** 34 x 3 mm, D-hole on the stud's flat, so it turns with the bezel and rubs on the post's outer face.
-- **Knob (`pivot_knob`, print 2):** 46 mm six-lobe nut, thread 0.3 mm radial clearance, lead-in chamfers both ends, printed bearing face down.
+- **Knob (`flower_knob` since Dec 21, print 2):** five round petals, 53 x 19 mm, valleys 14.5 mm deep for a full-hand grip; the same 8 x 2 thread
+  (0.3 mm radial clearance), blind with a 45 deg cone roof, lead-in at the bearing face, printed bearing face down. Owner, Dec 21: the v3 knob
+  (`pivot_knob`, 46 mm six-lobe, nearly round) had no grip.
 - Clamp: knob → washer → post → boss → puck → stud. The trunnion carries only the tilt torque through the diamond, no clamp force (v2 pulled the
   rear halves apart through the bolt). Because the washer is keyed, the knob never turns on its thread when you tilt: it cannot unscrew itself.
 - **Ties v3 (`stand_half_tie_v3`, print 4):** tongue 0.7 mm smaller all round and 0.3 mm more at its back: drops into the skid you printed.
@@ -45,7 +47,7 @@ The posts, the one skid already printed and the lock pins are **unchanged**; the
 1. Plug a puck into each trunnion socket, stud out. 2. Set the skids on the table. 3. Hold the bezel upright above them (two people make it easy),
 slide a post onto each stud (boss in), then the washer (flat to the flat) and the knob, 2–3 turns. 4. Lower bezel and posts until the posts sit
 in their skid slots; push the lock pins in. 5. Join each tie's halves with a key, slide the ties down into the skid channels, push a wedge down
-behind each tie end. 6. Set the angle and tighten both knobs **firm finger tight, about 0.7 N·m** (30 N at the knob's rim).
+behind each tie end. 6. Set the angle and tighten both knobs **firm finger tight, about 0.7 N·m** (about 26 N at the petal tips).
 Carrying: knobs and washers off, lock pins out, lift the bezel with the posts on its studs, slide the posts off.
 
 ### Checked (Dec 19, CAD + hand calc, `verify/stand_check.py --control`, `verify/run_interference.sh`)

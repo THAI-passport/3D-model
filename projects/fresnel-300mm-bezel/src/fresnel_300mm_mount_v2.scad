@@ -427,6 +427,39 @@ tie4_key_dz          = 0;      // checks only: push the key this much further do
 tie4_draw_dx         = 0;      // checks only: draw the halves in this much further than the CAD seat (positive control: 0.3)
 tie4_lead            = 1.0;    // 45 deg lead-in round the bottom of each key head (starts it into the slot)
 tie4_pull_d          = 3.2;    // hole across the key's top (above the tie in every case): lever it up with a screwdriver or a nail
+// F. BEZEL FIX v4 (owner, Dec 21, after printing the v3 quarters, keys and springs): (1) the bowtie seam keys are loose, so the joined
+// quarters wobble; (2) a lens spring lifts out of its slot when the lens does not go in square; (3) the twist lock slides back unless the
+// 4 M3 screws are fitted (he has none), and the 4th rear quarter is hard to twist in once 3 are locked; (4) the round knob has no grip.
+// The printed quarters do NOT change: every fix is a small part that fits the pockets, slots and holes already printed.
+//   seam_key_v4    the same bowtie, 0.10 mm smaller than the pocket all round, with crush ribs that stand seam4_rib_int into the pocket walls
+//   lens_spring_v4 the same wave strip, crush ribs on both end tabs (press fit in the slots), and a lead-in on the top AND bottom inner edge
+//                  (the lens can go in first and the springs pushed down beside it)
+//   ring_pin       printed hexagonal pin through each ring-screw hole: the hex corners bite in the round holes; replaces the M3 screws
+//   flower_knob    5 round petals with deep valleys, 54 mm, 18 mm tall, blind thread with a cone roof (no bridge), soft top edges
+// The rear quarters are joined into one ring (rear seam keys) BEFORE the twist, then the whole ring is twisted at once (docs/ASSEMBLY).
+bezel_fix_gen        = 4;      // 4 = the fix parts in the assembly and kits; 3 = the v3 keys, springs, round knob and M3 screws as before
+seam4_body_clear     = 0.10;   // key outline vs pocket, per side (the v3 key was 0.20)
+seam4_rib_int        = 0.25;   // crush rib stands this far into the pocket wall (nominal interference, the rib crushes)
+seam4_rib_r          = 0.6;    // rib radius
+seam4_ribs           = true;   // checks only: false = the key body alone (must clear the pocket: keys4_*_body EMPTY)
+seam4_lead           = 0.5;    // the key's bottom 0.8 mm is scaled in this much at the tips (starts it into the pocket)
+spring4_rib_int      = 0.20;   // tab rib into the slot wall, per side
+spring4_rib_r        = 0.45;
+spring4_ribs         = true;   // checks only: false = the spring without its tab ribs (spr4_front_body EMPTY)
+spring4_lead_top     = 1.2;    // 45 deg lead-in on the top inner edge (v3: 0.7)
+spring4_lead_bot     = 0.6;    // and on the bottom inner edge, for pushing a spring down beside a lens already in the pocket
+pin_hex_int          = 0.10;   // hex corners into the round hole, radial
+pin_front_len        = 7.0;    // into the 8 mm front pilot (1 mm short of the bottom)
+pin_head_d           = 5.5;    // same footprint as the M3 head it replaces (clears the brackets and covers, rscrew_head test)
+pin_head_h           = 1.6;
+pin_tip_chamfer      = 0.5;
+flower_petals        = 5;
+flower_petal_r       = 8.5;    // petal radius
+flower_petal_at      = 18.0;   // petal centre from the axis: OD = 2 * (18 + 8.5) = 53
+flower_hub_r         = 12.0;
+flower_h             = 19.0;   // taller than the v3 knob (14) for a full finger grip
+flower_round         = 2.0;    // 45 deg soft edge round the top
+flower_thread_h      = 12.5;   // blind thread from the bearing face; the stud reaches knob_engage (11); a 45 deg cone roofs it (2 mm top left)
 
 fn_ring = 180;
 fn_hole = 32;
@@ -1568,7 +1601,7 @@ module pivot_hw_world() {
     for (a = [0, 180]) pivot_at(a) {
         if (pivot3_what == "all" || pivot3_what == "puck")   pivot_puck_local();
         if (pivot3_what == "all" || pivot3_what == "washer") pivot_washer_local();
-        if (pivot3_what == "all" || pivot3_what == "knob")   pivot_knob_local();
+        if (pivot3_what == "all" || pivot3_what == "knob")   { if (bezel_fix_gen == 4) flower_knob_local(); else pivot_knob_local(); }
     }
 }
 sock_half = (puck_s + 2 * puck_clear) / sqrt(2);
@@ -1684,6 +1717,122 @@ if (tie_gen == 4) echo(str("TIE v4: draw key ", tie4_taper, " deg per face, tong
                     " mm higher in a tight channel), shoulder ", round((tie4_sh(tie4_top) - tie4_center_gap / 2) * 10) / 10, "..", tie4_neck_len,
                     " mm, plate ", tie4_plate_t, " mm, lip ", tie4_lip, " mm onto the skid top"));
 
+// ---- F. bezel fix v4: press-fit seam keys and lens springs, printed ring pins, flower knob (parameters in section F above) ----------
+// A. seam key v4: the v3 bowtie 0.10 mm under the pocket, 6 crush ribs (2 ends + the 4 slanted faces that take the pull-apart load)
+function seam4_rib_centres() = let(
+    Lp = key_len / 2 + key_clear, Wp = key_wing / 2 + key_clear, Np = key_neck / 2 + key_clear, NL = key_neck_len / 2,
+    dx = Lp - NL, dy = Wp - Np, L = sqrt(dx * dx + dy * dy),
+    o = seam4_rib_int - seam4_rib_r,                                           // centre this far outside the pocket wall (negative = inside)
+    c = [-(Lp + NL) / 2 + dy / L * o, (Wp + Np) / 2 + dx / L * o])            // upper-left slanted face (outward normal up and right)
+    concat([[-(Lp + o), 0], [Lp + o, 0]], [for (sx = [-1, 1], sy = [-1, 1]) [sx * c[0], sy * c[1]]]);
+module seam_key_v4_2d() {
+    union() {
+        bowtie_2d(key_clear - seam4_body_clear);
+        if (seam4_ribs) for (c = seam4_rib_centres()) translate(c) circle(r = seam4_rib_r, $fn = 24);
+    }
+}
+module seam_key_v4() {                  // print flat; both ends have a 0.8 mm lead-in, so either face goes in first
+    ld = 0.8; sc = 1 - seam4_lead / (key_len / 2);
+    linear_extrude(ld, scale = 1 / sc) scale(sc) seam_key_v4_2d();
+    translate([0, 0, ld - 0.01]) linear_extrude(seam_key_h - 2 * ld + 0.02) seam_key_v4_2d();
+    translate([0, 0, seam_key_h - ld]) linear_extrude(ld, scale = sc) seam_key_v4_2d();
+}
+module seam_keys_v4_world() {
+    for (a = front_seam_angles) rotate([0, 0, a]) translate([R_pin, 0, front_mate_z - seam_key_pocket + 0.1]) rotate([0, 0, 90]) seam_key_v4();
+    for (a = rear_seam_angles)  rotate([0, 0, a]) translate([R_pin, 0, asm_total_thick - seam_key_pocket + 0.1]) rotate([0, 0, 90]) seam_key_v4();
+}
+// B. lens spring v4: v3 wave strip, a crush rib on each side of both end tabs, lead-ins on the top and bottom inner edges
+module spring4_rib() {
+    hull() {
+        cylinder(r = 0.15, h = 0.01, $fn = 16);
+        translate([0, 0, 0.5]) cylinder(r = spring4_rib_r, h = spring3_h - 1.0, $fn = 20);
+        translate([0, 0, spring3_h - 0.01]) cylinder(r = 0.15, h = 0.01, $fn = 16);
+    }
+}
+module lens_spring4(t = spring3_t) {
+    rm = spr3_mid(t); a = spr3_a(t); deg = spr3_len / rm * 180 / PI;
+    yr = spring3_tab_w / 2 + spring3_slot_clear + spring4_rib_int - spring4_rib_r;
+    difference() {
+        union() {
+            linear_extrude(spring3_h) union() {
+                wave_strip_2d(t, rm, a, spring3_lambda, spr3_len);
+                for (e = [0, deg]) rotate([0, 0, e]) translate([spr3_out - 0.4, -spring3_tab_w / 2]) square([spring3_tab_len + 0.4, spring3_tab_w]);
+            }
+            if (spring4_ribs) for (e = [0, deg], s = [-1, 1]) rotate([0, 0, e]) translate([spr3_out + 0.75, s * yr, 0]) spring4_rib();
+        }
+        rotate([0, 0, -5]) rotate_extrude(angle = deg + 10, $fn = 720) {
+            polygon([[spr3_in - 2, spring3_h - spring4_lead_top], [spr3_in, spring3_h - spring4_lead_top], [spr3_in + spring4_lead_top + 0.05, spring3_h + 0.05], [spr3_in - 2, spring3_h + 0.05]]);
+            polygon([[spr3_in - 2, spring4_lead_bot], [spr3_in, spring4_lead_bot], [spr3_in + spring4_lead_bot + 0.05, -0.05], [spr3_in - 2, -0.05]]);
+        }
+    }
+}
+module lens_springs4_world(t = spring3_t) {
+    for (c = spring3_centres) rotate([0, 0, c - spr3_deg / 2]) translate([0, 0, front_contact_z]) lens_spring4(t);
+}
+module lens_spring4_print(t = spring3_t) {
+    rm = spr3_mid(t); deg = spr3_len / rm * 180 / PI;
+    translate([0, -rm, 0]) rotate([0, 0, 90 - deg / 2]) lens_spring4(t);
+}
+// C. ring pin: hexagonal pin through each ring-screw hole (rear 3.4 through, front 2.5 pilot). Print standing on its head.
+pin_rear_ac  = m3_hole_d + 2 * pin_hex_int;                     // across corners in the rear hole
+pin_front_ac = ring_screw_pilot_d + 2 * pin_hex_int;            // across corners in the front pilot
+pin_len      = pin_head_h + rear_thick + pin_front_len;
+module ring_pin() {
+    cylinder(d1 = pin_head_d - 0.4, d2 = pin_head_d, h = 0.2, $fn = 32);
+    translate([0, 0, 0.2]) cylinder(d = pin_head_d, h = pin_head_h - 0.6, $fn = 32);
+    translate([0, 0, pin_head_h - 0.4]) cylinder(d1 = pin_head_d, d2 = pin_head_d - 0.8, h = 0.4, $fn = 32);
+    translate([0, 0, pin_head_h - 0.01]) cylinder(d = pin_rear_ac, h = rear_thick + 0.01, $fn = 6);
+    translate([0, 0, pin_head_h + rear_thick - 0.01]) cylinder(d = pin_front_ac, h = pin_front_len - pin_tip_chamfer + 0.01, $fn = 6);
+    translate([0, 0, pin_len - pin_tip_chamfer]) cylinder(d1 = pin_front_ac, d2 = pin_front_ac - 2 * pin_tip_chamfer, h = pin_tip_chamfer, $fn = 6);
+}
+module ring_pins_world() {
+    for (a = ring_screw_angles) rotate([0, 0, a]) translate([ring_screw_r, 0, asm_total_thick + pin_head_h]) mirror([0, 0, 1]) ring_pin();
+}
+// D. flower knob: 5 petals round a hub, valleys filleted, soft top edge, blind thread with a 45 deg cone roof
+module flower_2d(inset = 0) {
+    offset(r = -inset) offset(r = -3) offset(r = 3) union() {
+        circle(r = flower_hub_r, $fn = 96);
+        for (i = [0 : flower_petals - 1]) rotate([0, 0, i * 360 / flower_petals]) translate([flower_petal_at, 0]) circle(r = flower_petal_r, $fn = 64);
+    }
+}
+module flower_blank() {
+    n = 8; st = flower_round / n;
+    linear_extrude(flower_h - flower_round + 0.01) flower_2d(0);
+    for (i = [1 : n]) translate([0, 0, flower_h - flower_round + (i - 1) * st - 0.01]) linear_extrude(st + 0.01) flower_2d(i * st);
+}
+module flower_cone() { cylinder(r1 = pivot_thread_d / 2 + pivot_thread_clear, r2 = 0, h = pivot_thread_d / 2 + pivot_thread_clear, $fn = 48); }
+module flower_knob_print() {                // bearing face on the bed
+    difference() {
+        flower_blank();
+        translate([0, 0, -1]) thread_rod(flower_thread_h + 1, pivot_thread_clear);
+        translate([0, 0, flower_thread_h - 0.01]) flower_cone();
+        translate([0, 0, -0.01]) cylinder(r1 = pivot_thread_d / 2 + pivot_thread_clear + 0.6, r2 = pivot_minor_r, h = 0.6 + pivot_thread_clear + pivot_thread_depth, $fn = 48);
+    }
+}
+module flower_knob_local() {                // puck frame, like pivot_knob_local (thread cut with the stud's own rod: the helices line up)
+    z0 = brake_boss_h + upright_t + washer_t;
+    difference() {
+        translate([0, 0, z0]) flower_blank();
+        translate([0, 0, stud_thread_z0]) thread_rod(z0 + flower_thread_h - stud_thread_z0, pivot_thread_clear);
+        translate([0, 0, z0 + flower_thread_h - 0.01]) flower_cone();
+        translate([0, 0, z0 - 0.01]) cylinder(r1 = pivot_thread_d / 2 + pivot_thread_clear + 0.6, r2 = pivot_minor_r, h = 0.6 + pivot_thread_clear + pivot_thread_depth, $fn = 48);
+    }
+}
+assert(seam4_rib_int > 0 && seam4_rib_int < seam4_rib_r, "seam key v4: rib interference must be positive and less than the rib radius");
+assert(seam4_body_clear > 0, "seam key v4: the body must stay clear of the pocket (only the ribs bear)");
+assert(spring4_lead_top + spring4_lead_bot <= spring3_h - 0.8, "lens spring v4: < 0.8 mm straight band left between the lead-ins");
+assert(spring4_rib_int > 0 && spring4_rib_int < spring4_rib_r, "lens spring v4: rib interference");
+assert(pin_hex_int > 0 && pin_hex_int < 0.3, "ring pin: hex corners must bite 0 .. 0.3 mm");
+assert(pin_front_len <= ring_screw_pilot_dep - 0.5, "ring pin longer than the front pilot");
+assert(flower_thread_h >= knob_engage + 1.0, "flower knob: the stud tip would hit the thread end");
+assert(flower_h - flower_thread_h - (pivot_thread_d / 2 + pivot_thread_clear) >= 1.6, "flower knob: < 1.6 mm roof over the thread cone");
+assert(flower_petal_at + flower_petal_r > flower_hub_r + 8, "flower knob: valleys too shallow to grip");
+if (bezel_fix_gen == 4) echo(str("BEZEL FIX v4: seam key ", seam4_body_clear, " mm under the pocket + 6 ribs ", seam4_rib_int, " mm in | spring tabs ribbed ",
+        spring4_rib_int, " mm per side, lead-ins ", spring4_lead_top, " top / ", spring4_lead_bot, " bottom | ring pin hex ",
+        round(pin_rear_ac * 100) / 100, " / ", round(pin_front_ac * 100) / 100, " AC, ", pin_len, " mm | flower knob ",
+        2 * (flower_petal_at + flower_petal_r), " x ", flower_h, " mm, ", flower_petals, " petals, valleys ",
+        flower_petal_at + flower_petal_r - flower_hub_r, " mm deep"));
+
 // =============================================================================
 // ASSEMBLY
 // =============================================================================
@@ -1713,9 +1862,9 @@ module full_assembly() {
         }
         color([0.20, 0.65, 0.40]) translate([0, R_rail, z_focus - 12]) focal_target_collar();
     }
-    color([0.95, 0.75, 0.2]) if (gen3) lens_springs3_world(); else lens_springs_world();
-    if (ring_screws_on) color([0.3, 0.3, 0.3]) ring_screws_world();
-    if (gen3) color([0.95, 0.55, 0.2]) seam_keys_world();
+    color([0.95, 0.75, 0.2]) if (gen3 && bezel_fix_gen == 4) lens_springs4_world(); else if (gen3) lens_springs3_world(); else lens_springs_world();
+    if (gen3 && bezel_fix_gen == 4) color([0.3, 0.3, 0.3]) ring_pins_world(); else if (ring_screws_on) color([0.3, 0.3, 0.3]) ring_screws_world();
+    if (gen3) color([0.95, 0.55, 0.2]) { if (bezel_fix_gen == 4) seam_keys_v4_world(); else seam_keys_world(); }
     if (show_lens)
         %translate([0, 0, z_lens_bot]) {
             cylinder(r = R_lens, h = lens_edge_thick, $fn = fn_ring);
@@ -1764,5 +1913,9 @@ else if (render_part == "stand_half_tie_v3") translate([-(skid_x_in + tie_dt_dep
 else if (render_part == "tie_wedge") tie_wedge();              // v3: print 4x
 else if (render_part == "stand_half_tie_v4") translate([-(skid_x_in + tie4_lip) / 2, 0, tie4_top]) mirror([0, 0, 1]) stand_half_tie_v4();   // v4: print 2 per tie, plate on the bed
 else if (render_part == "tie_key_v4") tie_key_v4();             // v4: 1 per tie, as used (wide end on the bed)
+else if (render_part == "seam_key_v4") seam_key_v4();           // fix v4: print 8x, press fit in the printed pockets
+else if (render_part == "lens_spring_v4") lens_spring4_print(spring3_t);   // fix v4: print 8x, tabs press into the printed slots
+else if (render_part == "ring_pin") ring_pin();                 // fix v4: print 4x, standing on its head; replaces the M3 screws
+else if (render_part == "flower_knob") flower_knob_print();     // fix v4: print 2x, bearing face down; replaces pivot_knob
 else if (render_part == "moving_solids") moving_solids();
 else if (render_part == "stand_static") stand_static();

@@ -126,3 +126,19 @@ if (t=="tie3_wedge") intersection(){ tie_wedges_world(); union(){ stand_skids_wo
 // halves (bearing-face contact only; control -D tie4_key_dz=-1 pushes them 1 mm too deep)
 if (t=="tie4_skid") intersection(){ stand_ties4_world(); stand_skids_world(); }
 if (t=="tie4_key")  intersection(){ tie4_keys_world(); union(){ stand_skids_world(); stand_ties4_world(); } }
+// bezel fix v4 (Dec 21, after the owner printed the v3 quarters). keys4_front / keys4_rear: the press-fit seam keys vs the rings ->
+// ONLY the crush ribs overlap (intended, ~ the rib volume echoed by run_all.sh); with -D seam4_ribs=false the body alone -> EMPTY;
+// control -D seam4_body_clear=-0.1 -> big. keys4_other: vs brackets, covers, lens -> EMPTY.
+if (t=="keys4_front") intersection(){ seam_keys_v4_world(); front_ring_full(); }
+if (t=="keys4_rear")  intersection(){ seam_keys_v4_world(); rear_t(); }
+if (t=="keys4_other") intersection(){ seam_keys_v4_world(); union(){ br(0); br(90); br(180); br(270); lens_cover_front_world(); lens_cover_rear_world(); lens_solid(); } }
+// spr4_front: the springs' tab ribs in the slots (intended); -D spring4_ribs=false -> EMPTY. spr4_lens like spr3_lens (control lens_r_add=0.3).
+if (t=="spr4_front")  intersection(){ lens_springs4_world(); front_ring_full(); }
+if (t=="spr4_rear")   intersection(){ lens_springs4_world(); rear_t(); }
+if (t=="spr4_covers") intersection(){ lens_springs4_world(); union(){ lens_cover_front_world(); lens_cover_rear_world(); } }
+if (t=="spr4_lens")   intersection(){ lens_springs4_world(); lens_at(spr3_in + lens_r_add); }
+// ring pins: hex corners bite the round holes (intended, small); -D pin_hex_int=0.001 -> ~0. pin_other: heads vs brackets, covers,
+// rail -> EMPTY. pin_block: twist the rear ring (tw > 0) with the pins in: must be non-empty (the pins stop the ring sliding back).
+if (t=="pin_rings")   intersection(){ ring_pins_world(); union(){ front_ring_full(); rear_t(); } }
+if (t=="pin_other")   intersection(){ ring_pins_world(); union(){ br(0); br(90); br(180); br(270); lens_cover_front_world(); lens_cover_rear_world(); rail_and_collar(); lens_solid(); } }
+if (t=="pin_block")   intersection(){ ring_pins_world(); rear_t(); }

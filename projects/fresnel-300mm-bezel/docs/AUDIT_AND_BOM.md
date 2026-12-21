@@ -228,3 +228,23 @@ for `tilt_trunnion_v3` / `front_quarter` in `v3_kit.3mf` and `p2s/p2s_bezel.3mf`
 - Prints: `a2l_tie_fix.3mf` (4 halves + 3 keys, 1 plate, ~6.2 h, PETG); `a2l_next.3mf` (the owner's kit from plate 2 on: tie fix, then
   8 quarters, springs, seam keys and 2 fixed trunnions; 3 plates, ~15.3 h, longest 6.2 h). `complete.3mf` uses v4 ties: 7 plates, ~37.5 h, longest 6.2 h.
 - Not verified: pull force, key depth on the real skid, creep; nothing printed.
+
+## 12. Bezel fix v4 (Dec 21, owner's print of the v3 quarters)
+Owner's findings: loose seam keys (the ring wobbles), springs lift out when the lens goes in at an angle, the twist slides back without
+the M3 screws and the fourth rear quarter is hard to fit, and the round knob has no grip. The printed quarters are kept; `bezel_fix_gen = 4`.
+
+| Part | Change | Print | CAD check (`verify/interference.scad`) |
+|---|---|---|---|
+| `seam_key_v4` | same bowtie, 0.10 mm under the pocket (v3: 0.20); 6 crush ribs r 0.6, 0.25 mm into the walls (2 ends + the 4 slanted faces that take the pull-apart load); 0.8 mm lead-in at both faces | 8 + 2 spare, flat, 100 % | `keys4_front` / `keys4_rear` 15.6 mm3 each = the ribs only (~3.9 per key, as computed); with `-D seam4_ribs=false` EMPTY; `keys4_other` EMPTY |
+| `lens_spring_v4` | same wave strip; a crush rib on both sides of both end tabs, 0.2 mm into the slot walls; lead-in 1.2 mm top (v3: 0.7) and 0.6 mm bottom, so a spring can also be pushed down beside a lens already in | 8 + 2 spare, 100 % | `spr4_front` 6.7 mm3 = the tab ribs; without them 0.0 (contact); `spr4_rear`, `spr4_covers`, `spr4_lens` EMPTY; control `lens_r_add=0.3` -> 43.2 |
+| `ring_pin` | hex pin in the printed ring-screw holes: 3.6 mm across corners in the rear 3.4 hole, 2.7 in the front 2.5 pilot (0.10 mm bite), 7 mm into the front ring, 5.5 x 1.6 head; replaces the 4 M3 x 12 screws | 4 + 2 spare, standing on the head | `pin_rings` 6.7 mm3 = the hex corners; at 0.001 bite 0.0; `pin_other` EMPTY; `pin_block`: turning the rear ring back 0.6 deg -> 138.8 mm3, 2.4 deg -> 235.7 (the pins stop it) |
+| `flower_knob` | 5 petals r 8.5 at 18 round a 12 mm hub, valleys filleted r 3, 53 x 19 mm; blind 8 x 2 thread 12.5 mm deep with a 45 deg cone roof (no bridge), soft top edge | 2 + 1 spare, bearing face down, 4 walls 40 % | `pivot_thread` EMPTY (control `pivot_thread_clear=-0.2` -> 39.0); `pivot_bezel` EMPTY; `verify/stand_check.py --control` PASS: tilt -30..60 deg 0.0 mm3 against the stand and table, controls caught |
+
+Assembly order change (no geometry): set all 4 rear quarters on loose at the open angle, press the 4 rear keys in, then twist the whole ring.
+Fix plate: `a2l_bezel_fix.3mf`, 1 plate, 29 parts, ~3.7 h (calibrated model), 99.7 cm3. The complete edition and `a2l_next` use the same parts.
+**Not verified:** press force and grip of the ribs and pins on a real print (sized for PETG on a 0.4 mm nozzle: rib bite 0.20-0.25 mm,
+hex bite 0.10 mm); pin shear (printed standing, so the twist load crosses layer lines: 4 pins of 2.3 mm across flats, about 4 mm2 each);
+how the flower knob feels. The bigger knob makes it easy to tighten past 1 N·m, where the printed stud's margin is only 1.4x
+(`verify/stand_check.py`): firm hand tight is enough (2.6x friction at 0.7 N·m). If a key or pin is too tight to press in by thumb, sand the ribs or corners; if too loose, print the
+key with `seam4_rib_int` 0.35.
+

@@ -73,3 +73,29 @@ is pulled the wrong way. Cost: a plate of ties that does not do its job, and a f
 - **Before a fit fix, ask what the part is for and what will pull on it.** "It must go in" was solved; "it must not move" was not asked.
 - **A failed render must not leave an old file that passes.** While adding the key's pull hole an assert failed; `tools/build.sh` kept the
   previous STL, and the checks said "ok" on it. The build now deletes each STL before rendering it and stops when any part fails.
+
+## The bezel fit (owner, Dec 21)
+The owner printed the v3 quarters, seam keys and springs and put them together. Three things failed and one part was disliked:
+the joined quarters wobble because the bowtie seam keys are loose; a lens spring lifts out of its slot when the lens does not go in
+square (it rarely does); the twisted rear ring slides back because the 4 M3 screws it relies on were never bought, and the fourth rear
+quarter is very hard to fit once three are twisted in; and the round knob has no grip. Fix: `a2l_bezel_fix.3mf`, one plate, no
+reprint of the quarters.
+- **"Clearance so it goes in" is not a fit.** The key had 0.2 mm per side in a pocket that also prints a little oversized, so nothing
+  held the seam. A joint that must not move needs a designed press: crush ribs (small bumps that squeeze into the wall) on a body that
+  stays clear, so the fit does not depend on the whole outline printing exactly.
+- **A part that only drops into place will come out the same way.** The springs' tabs were "locked" in their slots against sideways
+  movement, but nothing held them down, and a lens edge landing on a spring lifts it. Hold a part in the direction it gets pushed out
+  (press-fit tabs), and make the thing that pushes it (the lens edge) slide past instead of landing on it (bigger lead-ins, top and bottom).
+- **Assume the user tries the hard way round and design for it.** "Insert the lens straight" is not a step anyone can do by hand on a
+  300 mm sheet. The springs must survive a tilted lens.
+- **If a lock needs bought hardware, it is not tool-less, and it will be skipped.** The twist lock had no detents in v3; the 4 screws were
+  the only thing holding it, and the owner had none. Print what locks it (the hex ring pins in the same holes); keep screws as an upgrade.
+- **Pieces that lock together one by one need room for the last one.** Twisting each rear quarter on its own leaves the fourth quarter
+  overlapping its neighbours by the full twist angle. The quarters must be joined into one ring first and twisted together. Write the
+  order where it is done (the viewer steps now say "do not twist any quarter yet") and make the keys tight enough that the ring really
+  moves as one piece.
+- **A knob is a grip, not a nut.** The v3 knob was a hull of six circles with 3.5 mm scallops: nearly round, so fingers slip. The flower
+  knob has 5 petals with 14.5 mm deep valleys and is 19 mm tall.
+- **Checks only prove what they test.** Every v3 check passed (0 mm3 overlaps, controls caught), because they tested clearance, not
+  grip. Each new joint now has a test that the body clears AND that only the intended ribs overlap, by a known amount.
+

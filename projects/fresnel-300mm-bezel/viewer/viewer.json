@@ -11,9 +11,10 @@
   "a2l_redo2": "Reprint after the failed plate (PETG, 2 plates): pivot parts + ties, then all 8 quarters + keys + springs",
   "a2l_redo": "Reprint after the failed plate (PETG, 3 plates): short pivot plate first, then ties + front quarters, then rear quarters + springs",
   "a2l_kit_first": "Earlier set (plate 1 failed Dec 21): kit for the printed bezel, then the new quarters",
-  "a2l_bezel": "a2l bezel (earlier two-plate set)"
+  "a2l_bezel": "a2l bezel (earlier two-plate set)",
+  "a2l_bezel_fix": "Bezel fix: press-fit keys and springs, ring pins, flower knobs (1 plate)"
  },
- "default_package": "a2l_next",
+ "default_package": "a2l_bezel_fix",
  "printer": "bambu_a2l",
  "export_scad": "viewer/export_parts.scad",
  "export_defs": {},
@@ -29,15 +30,7 @@
    "short": "twist lock"
   }
  },
- "options": [
-  {
-   "id": "ring_screws",
-   "label": "Ring screws",
-   "default": true,
-   "help": "Four screws through both rings, two per half. In v3 they are what stops the twisted ring turning back (there are no detent arms), so leave them out only for a quick trial fit. The holes are printed either way.",
-   "hardware": "4 x M3 x 12 socket-head screws"
-  }
- ],
+ "options": [],
  "groups": {
   "bezel": {
    "title": "Bezel (ring coordinates)",
@@ -143,18 +136,20 @@
    "role": "A quarter of the back ring (print 4 from one file), seams at 45°, 135°, 225°, 315°, so every seam sits over the middle of a piece of the other ring. Lug tunnels, one dovetail rail, one ring-screw hole."
   },
   "seam_key": {
-   "title": "Seam key",
+   "title": "Seam key (v3, printed earlier)",
    "kind": "printed",
    "color": "#d9b640",
    "stage": "bezel",
-   "role": "Bowtie key that closes one ring seam (print 8 from one file). Front keys go into the front ring's mating face and are covered by the rear ring; rear keys go into the rear ring's back face."
+   "role": "Older loose-fit bowtie key (v3). The press-fit v4 key replaces it: the v3 key let the joined quarters wobble.",
+   "plate_only": true
   },
   "lens_spring_v3": {
-   "title": "Lens spring (v3)",
+   "title": "Lens spring (v3, printed earlier)",
    "kind": "printed",
    "color": "#e0c040",
    "stage": "bezel",
-   "role": "Eight 0.9 mm wave strips that centre the lens. Each has a tab at both ends that drops into a slot in the pocket wall, so it cannot jump out, and a 45° lead-in on top so the lens pushes it aside. Fits lens OD 295.0 – 298.4 mm."
+   "role": "Older lens spring (v3). Its tabs sat loose in the slots, so a lens going in at an angle could lift it out. The v4 spring replaces it.",
+   "plate_only": true
   },
   "tilt_trunnion_v3": {
    "title": "Tilt trunnion (v3)",
@@ -178,11 +173,12 @@
    "role": "Slides onto the flat of the stud, so it turns with the bezel and rubs on the post's outer face. Because of it the knob never turns on its thread when you tilt."
   },
   "pivot_knob": {
-   "title": "Tilt knob (v3)",
+   "title": "Tilt knob (v3, printed earlier)",
    "kind": "printed",
    "color": "#e58a3a",
    "stage": "stand",
-   "role": "Printed nut with six lobes; screws onto the stud and clamps washer, post and puck. Firm finger tight (about 0.7 N·m) holds the angle."
+   "role": "Older six-lobe tilt knob (v3), too round to grip well. The flower knob replaces it; same thread.",
+   "plate_only": true
   },
   "stand_half_tie_v3": {
    "title": "Tie half (v3)",
@@ -250,13 +246,6 @@
    "stage": "bezel",
    "ghost": true,
    "role": "Your own 300 mm lens, 360 mm focal length. The dome is a preview shape, not the real profile."
-  },
-  "m3_ring_screw": {
-   "title": "M3 × 12 ring screw (bought)",
-   "kind": "hardware",
-   "color": "#555a60",
-   "stage": "fit",
-   "role": "M3 × 12 socket screw (bought): one per quarter, from the back face through the rear ring into a printed pilot in the front ring. In v3 they hold the twist lock shut (the rings have no detent arms)."
   },
   "lens_spring_v3_soft": {
    "title": "Lens spring, soft test",
@@ -361,6 +350,34 @@
    "color": "#d9b640",
    "stage": "stand",
    "role": "Tapered key between the two halves of a tie: pushed down, it pulls them together and locks both tie ends in their channels. Replaces the bowtie key and the four wedges."
+  },
+  "seam_key_v4": {
+   "title": "Seam key",
+   "kind": "printed",
+   "color": "#d9b640",
+   "stage": "bezel",
+   "role": "Press-fit bowtie key that closes one ring seam (print 8 from one file, plus 2 spares). It is 0.1 mm under the pocket with six small crush ribs that squeeze into the pocket walls, so the joined quarters cannot wobble. Both faces have a lead-in, so either face goes in first."
+  },
+  "lens_spring_v4": {
+   "title": "Lens spring",
+   "kind": "printed",
+   "color": "#e0c040",
+   "stage": "bezel",
+   "role": "Eight 0.9 mm wave strips that centre the lens. Both end tabs have crush ribs and press into the slots in the pocket wall, so a spring stays put even when the lens goes in at an angle. Lead-ins on the top and bottom inner edges let the lens slide past, or let you push a spring down beside a lens already in place."
+  },
+  "ring_pin": {
+   "title": "Ring pin",
+   "kind": "printed",
+   "color": "#8a8f96",
+   "stage": "bezel",
+   "role": "Printed hex pin, one in each of the 4 small holes in the back face. It passes the rear ring and goes 7 mm into the front ring; the hex corners bite in the round holes, so the twisted ring cannot slide back. Replaces the 4 M3 screws, which still fit if you have them."
+  },
+  "flower_knob": {
+   "title": "Flower knob",
+   "kind": "printed",
+   "color": "#e58a3a",
+   "stage": "stand",
+   "role": "Tilt knob with five round petals, 53 mm across and 19 mm tall, for a full-hand grip. Screws onto the stud and clamps washer, post and puck; the thread is closed at the top."
   }
  },
  "instances": [
@@ -398,8 +415,8 @@
   },
   {
    "id": "key_f0",
-   "part": "seam_key",
-   "vp": "key3_front",
+   "part": "seam_key_v4",
+   "vp": "key4_front",
    "vk": 0,
    "group": "bezel",
    "pose": "CAD",
@@ -407,8 +424,8 @@
   },
   {
    "id": "key_f1",
-   "part": "seam_key",
-   "vp": "key3_front",
+   "part": "seam_key_v4",
+   "vp": "key4_front",
    "vk": 1,
    "group": "bezel",
    "pose": "CAD",
@@ -416,8 +433,8 @@
   },
   {
    "id": "key_f2",
-   "part": "seam_key",
-   "vp": "key3_front",
+   "part": "seam_key_v4",
+   "vp": "key4_front",
    "vk": 2,
    "group": "bezel",
    "pose": "CAD",
@@ -425,8 +442,8 @@
   },
   {
    "id": "key_f3",
-   "part": "seam_key",
-   "vp": "key3_front",
+   "part": "seam_key_v4",
+   "vp": "key4_front",
    "vk": 3,
    "group": "bezel",
    "pose": "CAD",
@@ -466,8 +483,8 @@
   },
   {
    "id": "key_r0",
-   "part": "seam_key",
-   "vp": "key3_rear",
+   "part": "seam_key_v4",
+   "vp": "key4_rear",
    "vk": 0,
    "group": "bezel",
    "pose": "CAD",
@@ -475,8 +492,8 @@
   },
   {
    "id": "key_r1",
-   "part": "seam_key",
-   "vp": "key3_rear",
+   "part": "seam_key_v4",
+   "vp": "key4_rear",
    "vk": 1,
    "group": "bezel",
    "pose": "CAD",
@@ -484,8 +501,8 @@
   },
   {
    "id": "key_r2",
-   "part": "seam_key",
-   "vp": "key3_rear",
+   "part": "seam_key_v4",
+   "vp": "key4_rear",
    "vk": 2,
    "group": "bezel",
    "pose": "CAD",
@@ -493,8 +510,8 @@
   },
   {
    "id": "key_r3",
-   "part": "seam_key",
-   "vp": "key3_rear",
+   "part": "seam_key_v4",
+   "vp": "key4_rear",
    "vk": 3,
    "group": "bezel",
    "pose": "CAD",
@@ -536,99 +553,99 @@
   },
   {
    "id": "spring_0",
-   "part": "lens_spring_v3",
-   "vp": "spring",
+   "part": "lens_spring_v4",
+   "vp": "spring4",
    "vk": 0,
    "group": "bezel",
    "pose": "CAD"
   },
   {
    "id": "spring_1",
-   "part": "lens_spring_v3",
-   "vp": "spring",
+   "part": "lens_spring_v4",
+   "vp": "spring4",
    "vk": 1,
    "group": "bezel",
    "pose": "CAD"
   },
   {
    "id": "spring_2",
-   "part": "lens_spring_v3",
-   "vp": "spring",
+   "part": "lens_spring_v4",
+   "vp": "spring4",
    "vk": 2,
    "group": "bezel",
    "pose": "CAD"
   },
   {
    "id": "spring_3",
-   "part": "lens_spring_v3",
-   "vp": "spring",
+   "part": "lens_spring_v4",
+   "vp": "spring4",
    "vk": 3,
    "group": "bezel",
    "pose": "CAD"
   },
   {
    "id": "spring_4",
-   "part": "lens_spring_v3",
-   "vp": "spring",
+   "part": "lens_spring_v4",
+   "vp": "spring4",
    "vk": 4,
    "group": "bezel",
    "pose": "CAD"
   },
   {
    "id": "spring_5",
-   "part": "lens_spring_v3",
-   "vp": "spring",
+   "part": "lens_spring_v4",
+   "vp": "spring4",
    "vk": 5,
    "group": "bezel",
    "pose": "CAD"
   },
   {
    "id": "spring_6",
-   "part": "lens_spring_v3",
-   "vp": "spring",
+   "part": "lens_spring_v4",
+   "vp": "spring4",
    "vk": 6,
    "group": "bezel",
    "pose": "CAD"
   },
   {
    "id": "spring_7",
-   "part": "lens_spring_v3",
-   "vp": "spring",
+   "part": "lens_spring_v4",
+   "vp": "spring4",
    "vk": 7,
    "group": "bezel",
    "pose": "CAD"
   },
   {
-   "id": "scr_0",
-   "part": "m3_ring_screw",
-   "vp": "screw",
+   "id": "pin_0",
+   "part": "ring_pin",
+   "vp": "pin",
    "vk": 0,
    "group": "bezel",
-   "pose": "HARDWARE"
+   "pose": "CAD"
   },
   {
-   "id": "scr_1",
-   "part": "m3_ring_screw",
-   "vp": "screw",
+   "id": "pin_1",
+   "part": "ring_pin",
+   "vp": "pin",
    "vk": 1,
    "group": "bezel",
-   "pose": "HARDWARE"
+   "pose": "CAD"
   },
   {
-   "id": "scr_2",
-   "part": "m3_ring_screw",
-   "vp": "screw",
+   "id": "pin_2",
+   "part": "ring_pin",
+   "vp": "pin",
    "vk": 2,
    "group": "bezel",
-   "pose": "HARDWARE"
+   "pose": "CAD"
   },
   {
-   "id": "scr_3",
-   "part": "m3_ring_screw",
-   "vp": "screw",
+   "id": "pin_3",
+   "part": "ring_pin",
+   "vp": "pin",
    "vk": 3,
    "group": "bezel",
-   "pose": "HARDWARE"
+   "pose": "CAD"
   },
   {
    "id": "cover_f",
@@ -684,16 +701,16 @@
   },
   {
    "id": "knob_0",
-   "part": "pivot_knob",
-   "vp": "knob3",
+   "part": "flower_knob",
+   "vp": "flower",
    "vk": 0,
    "group": "bezel",
    "pose": "CAD"
   },
   {
    "id": "knob_1",
-   "part": "pivot_knob",
-   "vp": "knob3",
+   "part": "flower_knob",
+   "vp": "flower",
    "vk": 1,
    "group": "bezel",
    "pose": "CAD"
@@ -855,9 +872,9 @@
   {
    "id": "keys_front",
    "stage": "bezel",
-   "title": "Drop a seam key into each front seam",
+   "title": "Press a seam key into each front seam",
    "dur": 3,
-   "text": "A bowtie key goes into the pocket across each front seam, from the mating face. The rear ring covers them later, so they cannot come out.",
+   "text": "A bowtie key goes into the pocket across each front seam, from the mating face. Press it down with your thumb until it sits below the face: its crush ribs grip the pocket, so the two quarters no longer wobble. Either face can go in first.",
    "camera": {
     "focus": [
      "front_0",
@@ -891,16 +908,17 @@
      "stagger": 0.1
     }
    ],
-   "verified": "Keys sit inside their pockets, 0 mm³ against both rings, the brackets, the covers and the lens; a key 0.3 mm too big is caught.",
-   "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
+   "verified": "Key body clears its pocket by 0.10 mm (body alone: 0 mm³ against both rings); only the six crush ribs overlap the pocket walls, 0.25 mm deep (about 3.9 mm³ per key, as intended). Clear of the brackets, covers and lens.",
+   "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md",
+   "notVerified": "Press force and grip on a print: the ribs are sized for PETG on a 0.4 mm nozzle and have not been printed."
   },
   {
    "id": "springs",
    "stage": "bezel",
    "optional": true,
-   "title": "Stand the eight lens springs in their slots",
+   "title": "Press the eight lens springs into their slots",
    "dur": 4,
-   "text": "Each spring stands on the land with its two end tabs dropped into the slots in the pocket wall, two per quarter. Leave them out for a 299 – 301.4 mm lens. For 295.0 – 298.4 mm they centre the lens.",
+   "text": "Each spring stands on the land with its two end tabs pressed down into the slots in the pocket wall, two per quarter; the ribs on the tabs hold it. Leave them out for a 299 – 301.4 mm lens. For 295.0 – 298.4 mm they centre the lens.",
    "camera": {
     "focus": [
      "front_0",
@@ -938,8 +956,8 @@
      "stagger": 0.06
     }
    ],
-   "verified": "Springs and tabs fit their slots (0 mm³ against the front ring; a slot 0.3 mm too tight is caught), clear of the rear ring and both covers.",
-   "notVerified": "Spring force on a real lens, creep in a sun-heated frame. Hand calc: 0.3 – 1.0 N per contact, 40 % of the v2 springs.",
+   "verified": "Spring bodies clear the slots (0 mm³ without the tab ribs); only the tab ribs overlap the slot walls, 0.2 mm per side (as intended). Clear of the rear ring and both covers; a lens 0.3 mm too big is caught.",
+   "notVerified": "Spring force on a real lens, tab grip on a print, creep in a sun-heated frame.",
    "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
   },
   {
@@ -947,7 +965,7 @@
    "stage": "bezel",
    "title": "Press the lens down between the springs",
    "dur": 3,
-   "text": "Lower the lens flat and press gently round its edge: the springs' 45° lead-ins push them aside and the lens lands on the contact land. About 30 N in all.",
+   "text": "Lower the lens flat and press gently round its edge: the springs' lead-ins push them aside and the lens lands on the contact land. If it goes in at an angle the springs stay in their slots. You can also put the lens in first and push each spring down beside it.",
    "camera": {
     "focus": [
      "front_0",
@@ -985,7 +1003,7 @@
    "stage": "bezel",
    "title": "Lower the four rear quarters, open",
    "dur": 4,
-   "text": "Set each rear quarter on with its lug windows over the lugs (12° open) and lower it straight down. The seams land at 45°, 135°, 225° and 315°.",
+   "text": "Set all four rear quarters on loose, each with its lug windows over the lugs (12° open), seams at 45°, 135°, 225° and 315°. Do not twist any quarter yet: twisting them one by one leaves no room for the fourth.",
    "camera": {
     "focus": [
      "front_0",
@@ -1051,9 +1069,9 @@
   {
    "id": "keys_rear_a",
    "stage": "bezel",
-   "title": "Drop a seam key into each rear seam",
+   "title": "Press a seam key into each rear seam",
    "dur": 3,
-   "text": "The keys join the four rear quarters so they turn as one ring. They go in from the back face.",
+   "text": "Press the four keys in from the back face. Now the four rear quarters are one ring and turn together.",
    "camera": {
     "focus": [
      "rear_0",
@@ -1115,9 +1133,9 @@
   {
    "id": "rear_lock",
    "stage": "bezel",
-   "title": "Twist the rear ring 12° to lock",
+   "title": "Twist the whole rear ring 12° to lock",
    "dur": 3.5,
-   "text": "Turn the keyed rear ring 12° back: every lug slides under its ledge. There are no detent arms in v3; the ring screws (next) stop it turning back.",
+   "text": "Turn the keyed rear ring 12° back, all four quarters at once: every lug slides under its ledge. The ring pins (next) stop it turning back.",
    "camera": {
     "focus": [
      "front_0",
@@ -1176,11 +1194,11 @@
    "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
   },
   {
-   "id": "screws",
+   "id": "pins",
    "stage": "bezel",
-   "title": "Drive the four M3 × 12 ring screws",
+   "title": "Push the four ring pins in",
    "dur": 3.5,
-   "text": "From the back face through the printed hole in each rear quarter into the printed pilot in the front ring, snug, not cranked: they cut their own thread. One per quarter of each ring; they also stop the twisted ring turning back.",
+   "text": "Push a ring pin into each of the 4 small holes in the back face until its head sits flat: it goes through the rear ring into the front ring, and its hex corners bite, so the ring cannot slide back. To take the bezel apart, lever the heads up with a flat screwdriver. M3 × 12 screws still fit the same holes.",
    "camera": {
     "focus": [
      "front_0",
@@ -1199,10 +1217,10 @@
    "moves": [
     {
      "to": [
-      "scr_0",
-      "scr_1",
-      "scr_2",
-      "scr_3"
+      "pin_0",
+      "pin_1",
+      "pin_2",
+      "pin_3"
      ],
      "from": {
       "dp": [
@@ -1218,10 +1236,9 @@
      "stagger": 0.1
     }
    ],
-   "src": "README.md",
-   "verified": "Every hole keeps ≥ 1.2 mm of ring round it; heads clear brackets and covers; the tip stays in its pilot.",
-   "notVerified": "Thread hold in PETG (pull-out ~490 N each is an assumed figure).",
-   "option": "ring_screws"
+   "src": "docs/AUDIT_AND_BOM.md",
+   "verified": "Pins clear brackets, covers and lens; only the hex corners overlap the holes, 0.1 mm (as intended); with the pins in, turning the rear ring back 0.6° already runs into them.",
+   "notVerified": "Pin grip and shear on a print (printed standing, so the load crosses layer lines)."
   },
   {
    "id": "brackets",
@@ -1452,7 +1469,7 @@
    "stage": "stand",
    "title": "Hang a post on each stud, then washer and knob",
    "dur": 5.5,
-   "text": "Slide a post onto each stud, boss facing in. Then the washer, its flat to the stud's flat, and the knob: two or three turns, loose for now.",
+   "text": "Slide a post onto each stud, boss facing in. Then the washer, its flat to the stud's flat, and the flower knob: two or three turns, loose for now.",
    "camera": {
     "focus": [
      "post_0",
@@ -1731,7 +1748,7 @@
    "stage": "stand",
    "title": "Set the angle, then tighten both knobs",
    "dur": 8,
-   "text": "Tilt to any angle from −30° to +60°, then turn both knobs firm finger tight (about 0.7 N·m). The keyed washer turns with the bezel, so tilting never unscrews a knob. Use the Tilt angle slider to set it yourself.",
+   "text": "Tilt to any angle from −30° to +60°, then turn both flower knobs firm hand tight (about 0.7 N·m). The keyed washer turns with the bezel, so tilting never unscrews a knob. Use the Tilt angle slider to set it yourself.",
    "camera": {
     "focus": [
      "post_0",
@@ -2379,11 +2396,11 @@
     "text": "Release each bracket's snap arm and slide it off along its dovetail: 270° tripod boss, 0° and 180° trunnions."
    },
    {
-    "id": "d_screws",
+    "id": "d_pins",
     "stage": "bezeldown",
-    "undo": "screws",
-    "title": "Take out the four ring screws",
-    "text": "They come out from the back face."
+    "undo": "pins",
+    "title": "Lever the four ring pins out",
+    "text": "Slide a flat screwdriver under each head on the back face and lever the pin straight out."
    },
    {
     "id": "d_rear",
@@ -2408,7 +2425,7 @@
     "stage": "bezeldown",
     "undo": "springs",
     "title": "Take the lens springs out",
-    "text": "Lift each spring up by a tab."
+    "text": "Lift each spring up by a tab; the tab ribs need a firm pull (a fingernail or a small screwdriver under the tab)."
    },
    {
     "id": "d_front",
@@ -2457,10 +2474,10 @@
     "spring_5",
     "spring_6",
     "spring_7",
-    "scr_0",
-    "scr_1",
-    "scr_2",
-    "scr_3"
+    "pin_0",
+    "pin_1",
+    "pin_2",
+    "pin_3"
    ]
   },
   "stand": {

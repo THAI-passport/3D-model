@@ -5,7 +5,7 @@
  "fastener_mode": "toolless_twist_lock",
  "label": "Twist lock",
  "short": "twist lock",
- "checks_key": "f7ebc1d946422e83",
+ "checks_key": "c2bd6ed9e3b146c6",
  "params": {
   "twist_angle": 12.0,
   "asm_total_thick": 17.15,
@@ -63,18 +63,20 @@
    "role": "A quarter of the back ring (print 4 from one file), seams at 45\u00b0, 135\u00b0, 225\u00b0, 315\u00b0, so every seam sits over the middle of a piece of the other ring. Lug tunnels, one dovetail rail, one ring-screw hole."
   },
   "seam_key": {
-   "title": "Seam key",
+   "title": "Seam key (v3, printed earlier)",
    "kind": "printed",
    "color": "#d9b640",
    "stage": "bezel",
-   "role": "Bowtie key that closes one ring seam (print 8 from one file). Front keys go into the front ring's mating face and are covered by the rear ring; rear keys go into the rear ring's back face."
+   "role": "Older loose-fit bowtie key (v3). The press-fit v4 key replaces it: the v3 key let the joined quarters wobble.",
+   "plate_only": true
   },
   "lens_spring_v3": {
-   "title": "Lens spring (v3)",
+   "title": "Lens spring (v3, printed earlier)",
    "kind": "printed",
    "color": "#e0c040",
    "stage": "bezel",
-   "role": "Eight 0.9 mm wave strips that centre the lens. Each has a tab at both ends that drops into a slot in the pocket wall, so it cannot jump out, and a 45\u00b0 lead-in on top so the lens pushes it aside. Fits lens OD 295.0 \u2013 298.4 mm."
+   "role": "Older lens spring (v3). Its tabs sat loose in the slots, so a lens going in at an angle could lift it out. The v4 spring replaces it.",
+   "plate_only": true
   },
   "tilt_trunnion_v3": {
    "title": "Tilt trunnion (v3)",
@@ -98,11 +100,12 @@
    "role": "Slides onto the flat of the stud, so it turns with the bezel and rubs on the post's outer face. Because of it the knob never turns on its thread when you tilt."
   },
   "pivot_knob": {
-   "title": "Tilt knob (v3)",
+   "title": "Tilt knob (v3, printed earlier)",
    "kind": "printed",
    "color": "#e58a3a",
    "stage": "stand",
-   "role": "Printed nut with six lobes; screws onto the stud and clamps washer, post and puck. Firm finger tight (about 0.7 N\u00b7m) holds the angle."
+   "role": "Older six-lobe tilt knob (v3), too round to grip well. The flower knob replaces it; same thread.",
+   "plate_only": true
   },
   "stand_half_tie_v3": {
    "title": "Tie half (v3)",
@@ -170,13 +173,6 @@
    "stage": "bezel",
    "ghost": true,
    "role": "Your own 300 mm lens, 360 mm focal length. The dome is a preview shape, not the real profile."
-  },
-  "m3_ring_screw": {
-   "title": "M3 \u00d7 12 ring screw (bought)",
-   "kind": "hardware",
-   "color": "#555a60",
-   "stage": "fit",
-   "role": "M3 \u00d7 12 socket screw (bought): one per quarter, from the back face through the rear ring into a printed pilot in the front ring. In v3 they hold the twist lock shut (the rings have no detent arms)."
   },
   "lens_spring_v3_soft": {
    "title": "Lens spring, soft test",
@@ -281,6 +277,34 @@
    "color": "#d9b640",
    "stage": "stand",
    "role": "Tapered key between the two halves of a tie: pushed down, it pulls them together and locks both tie ends in their channels. Replaces the bowtie key and the four wedges."
+  },
+  "seam_key_v4": {
+   "title": "Seam key",
+   "kind": "printed",
+   "color": "#d9b640",
+   "stage": "bezel",
+   "role": "Press-fit bowtie key that closes one ring seam (print 8 from one file, plus 2 spares). It is 0.1 mm under the pocket with six small crush ribs that squeeze into the pocket walls, so the joined quarters cannot wobble. Both faces have a lead-in, so either face goes in first."
+  },
+  "lens_spring_v4": {
+   "title": "Lens spring",
+   "kind": "printed",
+   "color": "#e0c040",
+   "stage": "bezel",
+   "role": "Eight 0.9 mm wave strips that centre the lens. Both end tabs have crush ribs and press into the slots in the pocket wall, so a spring stays put even when the lens goes in at an angle. Lead-ins on the top and bottom inner edges let the lens slide past, or let you push a spring down beside a lens already in place."
+  },
+  "ring_pin": {
+   "title": "Ring pin",
+   "kind": "printed",
+   "color": "#8a8f96",
+   "stage": "bezel",
+   "role": "Printed hex pin, one in each of the 4 small holes in the back face. It passes the rear ring and goes 7 mm into the front ring; the hex corners bite in the round holes, so the twisted ring cannot slide back. Replaces the 4 M3 screws, which still fit if you have them."
+  },
+  "flower_knob": {
+   "title": "Flower knob",
+   "kind": "printed",
+   "color": "#e58a3a",
+   "stage": "stand",
+   "role": "Tilt knob with five round petals, 53 mm across and 19 mm tall, for a full-hand grip. Screws onto the stud and clamps washer, post and puck; the thread is closed at the top."
   }
  },
  "stages": {
@@ -372,15 +396,7 @@
    "hint": "Drag to set the stand angle yourself."
   }
  ],
- "options": [
-  {
-   "id": "ring_screws",
-   "label": "Ring screws",
-   "default": true,
-   "help": "Four screws through both rings, two per half. In v3 they are what stops the twisted ring turning back (there are no detent arms), so leave them out only for a quick trial fit. The holes are printed either way.",
-   "hardware": "4 x M3 x 12 socket-head screws"
-  }
- ],
+ "options": [],
  "cameras": {
   "iso": {
    "az": 38,
@@ -406,7 +422,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_236c2540b0d0",
+   "mesh": "h_91252339867e",
    "vol": 49265.8,
    "bbox": [
     0.125,
@@ -430,7 +446,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_b638121ae1e5",
+   "mesh": "h_223a39576c66",
    "vol": 49265.8,
    "bbox": [
     -165.398,
@@ -454,7 +470,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_df66e2679cdd",
+   "mesh": "h_5af07ec82728",
    "vol": 49265.8,
    "bbox": [
     -165.398,
@@ -478,7 +494,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_8909efae20c3",
+   "mesh": "h_af8c62e528af",
    "vol": 49265.8,
    "bbox": [
     0.125,
@@ -498,18 +514,18 @@
   },
   {
    "id": "key_f0",
-   "part": "seam_key",
+   "part": "seam_key_v4",
    "label": "Key (front seam 0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_8d3bbeb7c606",
-   "vol": 772.8,
+   "mesh": "h_6edadd1a048c",
+   "vol": 799.7,
    "bbox": [
-    152.35,
-    -13.0,
+    152.25,
+    -13.45,
     5.25,
-    161.35,
-    13.0,
+    161.45,
+    13.45,
     9.85
    ],
    "center": [
@@ -517,23 +533,23 @@
     0.0,
     7.55
    ],
-   "tris": 28,
-   "source": "key3_front:0"
+   "tris": 1044,
+   "source": "key4_front:0"
   },
   {
    "id": "key_f1",
-   "part": "seam_key",
+   "part": "seam_key_v4",
    "label": "Key (front seam 90\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_56b5e982376d",
-   "vol": 772.8,
+   "mesh": "h_a3099b82f30d",
+   "vol": 799.7,
    "bbox": [
-    -13.0,
-    152.35,
+    -13.45,
+    152.25,
     5.25,
-    13.0,
-    161.35,
+    13.45,
+    161.45,
     9.85
    ],
    "center": [
@@ -541,23 +557,23 @@
     156.85,
     7.55
    ],
-   "tris": 28,
-   "source": "key3_front:1"
+   "tris": 1044,
+   "source": "key4_front:1"
   },
   {
    "id": "key_f2",
-   "part": "seam_key",
+   "part": "seam_key_v4",
    "label": "Key (front seam 180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7b3efac2334f",
-   "vol": 772.8,
+   "mesh": "h_02d8429ef3e1",
+   "vol": 799.7,
    "bbox": [
-    -161.35,
-    -13.0,
+    -161.45,
+    -13.45,
     5.25,
-    -152.35,
-    13.0,
+    -152.25,
+    13.45,
     9.85
    ],
    "center": [
@@ -565,23 +581,23 @@
     0.0,
     7.55
    ],
-   "tris": 28,
-   "source": "key3_front:2"
+   "tris": 1044,
+   "source": "key4_front:2"
   },
   {
    "id": "key_f3",
-   "part": "seam_key",
+   "part": "seam_key_v4",
    "label": "Key (front seam 270\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_bf270033c9b0",
-   "vol": 772.8,
+   "mesh": "h_86998af71108",
+   "vol": 799.7,
    "bbox": [
-    -13.0,
-    -161.35,
+    -13.45,
+    -161.45,
     5.25,
-    13.0,
-    -152.35,
+    13.45,
+    -152.25,
     9.85
    ],
    "center": [
@@ -589,8 +605,8 @@
     -156.85,
     7.55
    ],
-   "tris": 28,
-   "source": "key3_front:3"
+   "tris": 1044,
+   "source": "key4_front:3"
   },
   {
    "id": "rear_0",
@@ -598,7 +614,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_baf33986538f",
+   "mesh": "h_f46d23b93c29",
    "vol": 25949.0,
    "bbox": [
     -114.658,
@@ -622,7 +638,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_55282ac58dfb",
+   "mesh": "h_071d5327c3f6",
    "vol": 25949.0,
    "bbox": [
     -162.3,
@@ -646,7 +662,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_dd13afe42794",
+   "mesh": "h_e46170b715cf",
    "vol": 25949.0,
    "bbox": [
     -114.658,
@@ -670,7 +686,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_2842ac70e546",
+   "mesh": "h_d418420f1d3a",
    "vol": 25949.0,
    "bbox": [
     102.957,
@@ -690,18 +706,18 @@
   },
   {
    "id": "key_r0",
-   "part": "seam_key",
+   "part": "seam_key_v4",
    "label": "Key (rear seam 45\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1ff23957c03f",
-   "vol": 772.8,
+   "mesh": "h_d10647eed1a8",
+   "vol": 799.7,
    "bbox": [
-    98.535,
-    98.535,
+    98.394,
+    98.394,
     12.25,
-    123.284,
-    123.284,
+    123.425,
+    123.425,
     16.85
    ],
    "center": [
@@ -709,23 +725,23 @@
     110.91,
     14.55
    ],
-   "tris": 28,
-   "source": "key3_rear:0"
+   "tris": 1060,
+   "source": "key4_rear:0"
   },
   {
    "id": "key_r1",
-   "part": "seam_key",
+   "part": "seam_key_v4",
    "label": "Key (rear seam 135\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_cd98b99fb06b",
-   "vol": 772.8,
+   "mesh": "h_9eca804b04cc",
+   "vol": 799.7,
    "bbox": [
-    -123.284,
-    98.535,
+    -123.425,
+    98.394,
     12.25,
-    -98.535,
-    123.284,
+    -98.394,
+    123.425,
     16.85
    ],
    "center": [
@@ -733,23 +749,23 @@
     110.91,
     14.55
    ],
-   "tris": 28,
-   "source": "key3_rear:1"
+   "tris": 1060,
+   "source": "key4_rear:1"
   },
   {
    "id": "key_r2",
-   "part": "seam_key",
+   "part": "seam_key_v4",
    "label": "Key (rear seam 225\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_6bba5a8fb13b",
-   "vol": 772.8,
+   "mesh": "h_4caaa681f5ed",
+   "vol": 799.7,
    "bbox": [
-    -123.284,
-    -123.284,
+    -123.425,
+    -123.425,
     12.25,
-    -98.535,
-    -98.535,
+    -98.394,
+    -98.394,
     16.85
    ],
    "center": [
@@ -757,23 +773,23 @@
     -110.91,
     14.55
    ],
-   "tris": 28,
-   "source": "key3_rear:2"
+   "tris": 1060,
+   "source": "key4_rear:2"
   },
   {
    "id": "key_r3",
-   "part": "seam_key",
+   "part": "seam_key_v4",
    "label": "Key (rear seam 315\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_3fa039fd62e7",
-   "vol": 772.8,
+   "mesh": "h_3a1b5969e989",
+   "vol": 799.7,
    "bbox": [
-    98.535,
-    -123.284,
+    98.394,
+    -123.425,
     12.25,
-    123.284,
-    -98.535,
+    123.425,
+    -98.394,
     16.85
    ],
    "center": [
@@ -781,8 +797,8 @@
     -110.91,
     14.55
    ],
-   "tris": 28,
-   "source": "key3_rear:3"
+   "tris": 1060,
+   "source": "key4_rear:3"
   },
   {
    "id": "trunA",
@@ -790,7 +806,7 @@
    "label": "Trunnion 0\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_0d8a3e7c3c5a",
+   "mesh": "h_6dd0a38f9208",
    "vol": 73946.3,
    "bbox": [
     133.321,
@@ -814,7 +830,7 @@
    "label": "Trunnion 180\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7590576b6c5a",
+   "mesh": "h_78db4c22e570",
    "vol": 73946.3,
    "bbox": [
     -189.9,
@@ -838,7 +854,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_4361798b8085",
+   "mesh": "h_15a6b41ca893",
    "vol": 76781.2,
    "bbox": [
     -71.0,
@@ -882,15 +898,15 @@
   },
   {
    "id": "spring_0",
-   "part": "lens_spring_v3",
+   "part": "lens_spring_v4",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_2d417db0f057",
-   "vol": 281.1,
+   "mesh": "h_796961ea5025",
+   "vol": 269.8,
    "bbox": [
     108.928,
-    8.934,
+    8.562,
     7.0,
     152.035,
     105.011,
@@ -898,22 +914,22 @@
    ],
    "center": [
     130.481,
-    56.972,
+    56.786,
     8.4
    ],
-   "tris": 1612,
-   "source": "spring:0"
+   "tris": 2170,
+   "source": "spring4:0"
   },
   {
    "id": "spring_1",
-   "part": "lens_spring_v3",
+   "part": "lens_spring_v4",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_be8b5a1be17e",
-   "vol": 281.1,
+   "mesh": "h_26f2e533eb69",
+   "vol": 269.8,
    "bbox": [
-    8.934,
+    8.562,
     108.928,
     7.0,
     105.011,
@@ -921,48 +937,48 @@
     9.8
    ],
    "center": [
-    56.972,
+    56.786,
     130.481,
     8.4
    ],
-   "tris": 1612,
-   "source": "spring:1"
+   "tris": 2170,
+   "source": "spring4:1"
   },
   {
    "id": "spring_2",
-   "part": "lens_spring_v3",
+   "part": "lens_spring_v4",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_e5665658bee5",
-   "vol": 281.1,
+   "mesh": "h_8786ab370768",
+   "vol": 269.8,
    "bbox": [
     -105.011,
     108.928,
     7.0,
-    -8.934,
+    -8.562,
     152.035,
     9.8
    ],
    "center": [
-    -56.972,
+    -56.786,
     130.481,
     8.4
    ],
-   "tris": 1612,
-   "source": "spring:2"
+   "tris": 2170,
+   "source": "spring4:2"
   },
   {
    "id": "spring_3",
-   "part": "lens_spring_v3",
+   "part": "lens_spring_v4",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_04f26445d1e9",
-   "vol": 281.1,
+   "mesh": "h_de45f14b96ce",
+   "vol": 269.8,
    "bbox": [
     -152.035,
-    8.934,
+    8.562,
     7.0,
     -108.928,
     105.011,
@@ -970,70 +986,70 @@
    ],
    "center": [
     -130.481,
-    56.972,
+    56.786,
     8.4
    ],
-   "tris": 1612,
-   "source": "spring:3"
+   "tris": 2170,
+   "source": "spring4:3"
   },
   {
    "id": "spring_4",
-   "part": "lens_spring_v3",
+   "part": "lens_spring_v4",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_68dd73330124",
-   "vol": 281.1,
+   "mesh": "h_93526abc0ef1",
+   "vol": 269.8,
    "bbox": [
     -152.035,
     -105.011,
     7.0,
     -108.928,
-    -8.934,
+    -8.562,
     9.8
    ],
    "center": [
     -130.481,
-    -56.972,
+    -56.786,
     8.4
    ],
-   "tris": 1612,
-   "source": "spring:4"
+   "tris": 2170,
+   "source": "spring4:4"
   },
   {
    "id": "spring_5",
-   "part": "lens_spring_v3",
+   "part": "lens_spring_v4",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_d3512bf5f96c",
-   "vol": 281.1,
+   "mesh": "h_f0d689b4548c",
+   "vol": 269.8,
    "bbox": [
     -105.011,
     -152.035,
     7.0,
-    -8.934,
+    -8.562,
     -108.928,
     9.8
    ],
    "center": [
-    -56.972,
+    -56.786,
     -130.481,
     8.4
    ],
-   "tris": 1612,
-   "source": "spring:5"
+   "tris": 2170,
+   "source": "spring4:5"
   },
   {
    "id": "spring_6",
-   "part": "lens_spring_v3",
+   "part": "lens_spring_v4",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_8557f7929be0",
-   "vol": 281.1,
+   "mesh": "h_6fd8355b8607",
+   "vol": 269.8,
    "bbox": [
-    8.934,
+    8.562,
     -152.035,
     7.0,
     105.011,
@@ -1041,132 +1057,132 @@
     9.8
    ],
    "center": [
-    56.972,
+    56.786,
     -130.481,
     8.4
    ],
-   "tris": 1612,
-   "source": "spring:6"
+   "tris": 2170,
+   "source": "spring4:6"
   },
   {
    "id": "spring_7",
-   "part": "lens_spring_v3",
+   "part": "lens_spring_v4",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_674fd8e15e47",
-   "vol": 281.1,
+   "mesh": "h_d8fa64e7f645",
+   "vol": 269.8,
    "bbox": [
     108.928,
     -105.011,
     7.0,
     152.035,
-    -8.934,
+    -8.562,
     9.8
    ],
    "center": [
     130.481,
-    -56.972,
+    -56.786,
     8.4
    ],
-   "tris": 1612,
-   "source": "spring:7"
+   "tris": 2170,
+   "source": "spring4:7"
   },
   {
-   "id": "scr_0",
-   "part": "m3_ring_screw",
+   "id": "pin_0",
+   "part": "ring_pin",
    "label": null,
    "group": "bezel",
-   "pose": "HARDWARE",
-   "mesh": "h_d74750c6a6bf",
-   "vol": 154.3,
+   "pose": "CAD",
+   "mesh": "h_99aa35d68436",
+   "vol": 127.4,
    "bbox": [
-    131.697,
-    78.034,
-    5.15,
-    137.196,
-    83.533,
-    20.15
+    131.7,
+    78.037,
+    3.15,
+    137.194,
+    83.531,
+    18.75
    ],
    "center": [
     134.447,
     80.784,
-    12.65
+    10.95
    ],
-   "tris": 188,
-   "source": "screw:0"
+   "tris": 312,
+   "source": "pin:0"
   },
   {
-   "id": "scr_1",
-   "part": "m3_ring_screw",
+   "id": "pin_1",
+   "part": "ring_pin",
    "label": null,
    "group": "bezel",
-   "pose": "HARDWARE",
-   "mesh": "h_dead8e2e5e41",
-   "vol": 154.3,
+   "pose": "CAD",
+   "mesh": "h_cb66573cef57",
+   "vol": 127.4,
    "bbox": [
-    -83.533,
-    131.697,
-    5.15,
-    -78.034,
-    137.196,
-    20.15
+    -83.531,
+    131.7,
+    3.15,
+    -78.037,
+    137.194,
+    18.75
    ],
    "center": [
     -80.784,
     134.447,
-    12.65
+    10.95
    ],
-   "tris": 188,
-   "source": "screw:1"
+   "tris": 312,
+   "source": "pin:1"
   },
   {
-   "id": "scr_2",
-   "part": "m3_ring_screw",
+   "id": "pin_2",
+   "part": "ring_pin",
    "label": null,
    "group": "bezel",
-   "pose": "HARDWARE",
-   "mesh": "h_f01f32c0ccfa",
-   "vol": 154.3,
+   "pose": "CAD",
+   "mesh": "h_7fcbc18fd09a",
+   "vol": 127.4,
    "bbox": [
-    -137.196,
-    -83.533,
-    5.15,
-    -131.697,
-    -78.034,
-    20.15
+    -137.194,
+    -83.531,
+    3.15,
+    -131.7,
+    -78.037,
+    18.75
    ],
    "center": [
     -134.447,
     -80.784,
-    12.65
+    10.95
    ],
-   "tris": 188,
-   "source": "screw:2"
+   "tris": 312,
+   "source": "pin:2"
   },
   {
-   "id": "scr_3",
-   "part": "m3_ring_screw",
+   "id": "pin_3",
+   "part": "ring_pin",
    "label": null,
    "group": "bezel",
-   "pose": "HARDWARE",
-   "mesh": "h_c85bf3509b7f",
-   "vol": 154.3,
+   "pose": "CAD",
+   "mesh": "h_3a6d8b28b0ff",
+   "vol": 127.4,
    "bbox": [
-    78.034,
-    -137.196,
-    5.15,
-    83.533,
-    -131.697,
-    20.15
+    78.037,
+    -137.194,
+    3.15,
+    83.531,
+    -131.7,
+    18.75
    ],
    "center": [
     80.784,
     -134.447,
-    12.65
+    10.95
    ],
-   "tris": 188,
-   "source": "screw:3"
+   "tris": 312,
+   "source": "pin:3"
   },
   {
    "id": "cover_f",
@@ -1174,7 +1190,7 @@
    "label": "Cover (front)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_ef587697b79e",
+   "mesh": "h_cbd6744b0b6c",
    "vol": 100502.7,
    "bbox": [
     -150.5,
@@ -1198,7 +1214,7 @@
    "label": "Cover (back)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_d522dc7385d9",
+   "mesh": "h_418012997ddb",
    "vol": 100502.8,
    "bbox": [
     -150.5,
@@ -1222,7 +1238,7 @@
    "label": "Puck (0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_c5f38df8b4bb",
+   "mesh": "h_88fb4caa9a0f",
    "vol": 4225.5,
    "bbox": [
     178.2,
@@ -1246,7 +1262,7 @@
    "label": "Puck (180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_6349a36147cd",
+   "mesh": "h_488eda51b742",
    "vol": 4225.5,
    "bbox": [
     -221.4,
@@ -1314,51 +1330,51 @@
   },
   {
    "id": "knob_0",
-   "part": "pivot_knob",
+   "part": "flower_knob",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_78226f626793",
-   "vol": 19441.0,
+   "mesh": "h_d9994b30c7c9",
+   "vol": 29414.6,
    "bbox": [
     210.4,
-    -23.0,
-    -7.135,
-    224.4,
-    23.0,
-    34.285
+    -26.496,
+    -12.04,
+    229.4,
+    23.055,
+    39.19
    ],
    "center": [
-    217.4,
-    0.0,
+    219.9,
+    -1.72,
     13.575
    ],
-   "tris": 30244,
-   "source": "knob3:0"
+   "tris": 43132,
+   "source": "flower:0"
   },
   {
    "id": "knob_1",
-   "part": "pivot_knob",
+   "part": "flower_knob",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_43d29ff105bb",
-   "vol": 19441.0,
+   "mesh": "h_8fd9b1f989c7",
+   "vol": 29414.6,
    "bbox": [
-    -224.4,
-    -23.0,
-    -7.135,
+    -229.4,
+    -23.055,
+    -12.04,
     -210.4,
-    23.0,
-    34.285
+    26.496,
+    39.19
    ],
    "center": [
-    -217.4,
-    0.0,
+    -219.9,
+    1.72,
     13.575
    ],
-   "tris": 30244,
-   "source": "knob3:1"
+   "tris": 43132,
+   "source": "flower:1"
   },
   {
    "id": "post_0",
@@ -1366,7 +1382,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_431328c61853",
+   "mesh": "h_eae2174ef01d",
    "vol": 197507.8,
    "bbox": [
     190.4,
@@ -1438,7 +1454,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_293e51f73ca5",
+   "mesh": "h_b10e9b42dc20",
    "vol": 166309.3,
    "bbox": [
     -218.4,
@@ -1691,9 +1707,9 @@
   {
    "id": "keys_front",
    "stage": "bezel",
-   "title": "Drop a seam key into each front seam",
+   "title": "Press a seam key into each front seam",
    "dur": 3,
-   "text": "A bowtie key goes into the pocket across each front seam, from the mating face. The rear ring covers them later, so they cannot come out.",
+   "text": "A bowtie key goes into the pocket across each front seam, from the mating face. Press it down with your thumb until it sits below the face: its crush ribs grip the pocket, so the two quarters no longer wobble. Either face can go in first.",
    "camera": {
     "focus": [
      "front_0",
@@ -1727,16 +1743,17 @@
      "stagger": 0.1
     }
    ],
-   "verified": "Keys sit inside their pockets, 0 mm\u00b3 against both rings, the brackets, the covers and the lens; a key 0.3 mm too big is caught.",
-   "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
+   "verified": "Key body clears its pocket by 0.10 mm (body alone: 0 mm\u00b3 against both rings); only the six crush ribs overlap the pocket walls, 0.25 mm deep (about 3.9 mm\u00b3 per key, as intended). Clear of the brackets, covers and lens.",
+   "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md",
+   "notVerified": "Press force and grip on a print: the ribs are sized for PETG on a 0.4 mm nozzle and have not been printed."
   },
   {
    "id": "springs",
    "stage": "bezel",
    "optional": true,
-   "title": "Stand the eight lens springs in their slots",
+   "title": "Press the eight lens springs into their slots",
    "dur": 4,
-   "text": "Each spring stands on the land with its two end tabs dropped into the slots in the pocket wall, two per quarter. Leave them out for a 299 \u2013 301.4 mm lens. For 295.0 \u2013 298.4 mm they centre the lens.",
+   "text": "Each spring stands on the land with its two end tabs pressed down into the slots in the pocket wall, two per quarter; the ribs on the tabs hold it. Leave them out for a 299 \u2013 301.4 mm lens. For 295.0 \u2013 298.4 mm they centre the lens.",
    "camera": {
     "focus": [
      "front_0",
@@ -1774,8 +1791,8 @@
      "stagger": 0.06
     }
    ],
-   "verified": "Springs and tabs fit their slots (0 mm\u00b3 against the front ring; a slot 0.3 mm too tight is caught), clear of the rear ring and both covers.",
-   "notVerified": "Spring force on a real lens, creep in a sun-heated frame. Hand calc: 0.3 \u2013 1.0 N per contact, 40 % of the v2 springs.",
+   "verified": "Spring bodies clear the slots (0 mm\u00b3 without the tab ribs); only the tab ribs overlap the slot walls, 0.2 mm per side (as intended). Clear of the rear ring and both covers; a lens 0.3 mm too big is caught.",
+   "notVerified": "Spring force on a real lens, tab grip on a print, creep in a sun-heated frame.",
    "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
   },
   {
@@ -1783,7 +1800,7 @@
    "stage": "bezel",
    "title": "Press the lens down between the springs",
    "dur": 3,
-   "text": "Lower the lens flat and press gently round its edge: the springs' 45\u00b0 lead-ins push them aside and the lens lands on the contact land. About 30 N in all.",
+   "text": "Lower the lens flat and press gently round its edge: the springs' lead-ins push them aside and the lens lands on the contact land. If it goes in at an angle the springs stay in their slots. You can also put the lens in first and push each spring down beside it.",
    "camera": {
     "focus": [
      "front_0",
@@ -1821,7 +1838,7 @@
    "stage": "bezel",
    "title": "Lower the four rear quarters, open",
    "dur": 4,
-   "text": "Set each rear quarter on with its lug windows over the lugs (12\u00b0 open) and lower it straight down. The seams land at 45\u00b0, 135\u00b0, 225\u00b0 and 315\u00b0.",
+   "text": "Set all four rear quarters on loose, each with its lug windows over the lugs (12\u00b0 open), seams at 45\u00b0, 135\u00b0, 225\u00b0 and 315\u00b0. Do not twist any quarter yet: twisting them one by one leaves no room for the fourth.",
    "camera": {
     "focus": [
      "front_0",
@@ -1887,9 +1904,9 @@
   {
    "id": "keys_rear_a",
    "stage": "bezel",
-   "title": "Drop a seam key into each rear seam",
+   "title": "Press a seam key into each rear seam",
    "dur": 3,
-   "text": "The keys join the four rear quarters so they turn as one ring. They go in from the back face.",
+   "text": "Press the four keys in from the back face. Now the four rear quarters are one ring and turn together.",
    "camera": {
     "focus": [
      "rear_0",
@@ -1951,9 +1968,9 @@
   {
    "id": "rear_lock",
    "stage": "bezel",
-   "title": "Twist the rear ring 12\u00b0 to lock",
+   "title": "Twist the whole rear ring 12\u00b0 to lock",
    "dur": 3.5,
-   "text": "Turn the keyed rear ring 12\u00b0 back: every lug slides under its ledge. There are no detent arms in v3; the ring screws (next) stop it turning back.",
+   "text": "Turn the keyed rear ring 12\u00b0 back, all four quarters at once: every lug slides under its ledge. The ring pins (next) stop it turning back.",
    "camera": {
     "focus": [
      "front_0",
@@ -2012,11 +2029,11 @@
    "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
   },
   {
-   "id": "screws",
+   "id": "pins",
    "stage": "bezel",
-   "title": "Drive the four M3 \u00d7 12 ring screws",
+   "title": "Push the four ring pins in",
    "dur": 3.5,
-   "text": "From the back face through the printed hole in each rear quarter into the printed pilot in the front ring, snug, not cranked: they cut their own thread. One per quarter of each ring; they also stop the twisted ring turning back.",
+   "text": "Push a ring pin into each of the 4 small holes in the back face until its head sits flat: it goes through the rear ring into the front ring, and its hex corners bite, so the ring cannot slide back. To take the bezel apart, lever the heads up with a flat screwdriver. M3 \u00d7 12 screws still fit the same holes.",
    "camera": {
     "focus": [
      "front_0",
@@ -2035,10 +2052,10 @@
    "moves": [
     {
      "to": [
-      "scr_0",
-      "scr_1",
-      "scr_2",
-      "scr_3"
+      "pin_0",
+      "pin_1",
+      "pin_2",
+      "pin_3"
      ],
      "from": {
       "dp": [
@@ -2054,10 +2071,9 @@
      "stagger": 0.1
     }
    ],
-   "src": "README.md",
-   "verified": "Every hole keeps \u2265 1.2 mm of ring round it; heads clear brackets and covers; the tip stays in its pilot.",
-   "notVerified": "Thread hold in PETG (pull-out ~490 N each is an assumed figure).",
-   "option": "ring_screws"
+   "src": "docs/AUDIT_AND_BOM.md",
+   "verified": "Pins clear brackets, covers and lens; only the hex corners overlap the holes, 0.1 mm (as intended); with the pins in, turning the rear ring back 0.6\u00b0 already runs into them.",
+   "notVerified": "Pin grip and shear on a print (printed standing, so the load crosses layer lines)."
   },
   {
    "id": "brackets",
@@ -2288,7 +2304,7 @@
    "stage": "stand",
    "title": "Hang a post on each stud, then washer and knob",
    "dur": 5.5,
-   "text": "Slide a post onto each stud, boss facing in. Then the washer, its flat to the stud's flat, and the knob: two or three turns, loose for now.",
+   "text": "Slide a post onto each stud, boss facing in. Then the washer, its flat to the stud's flat, and the flower knob: two or three turns, loose for now.",
    "camera": {
     "focus": [
      "post_0",
@@ -2567,7 +2583,7 @@
    "stage": "stand",
    "title": "Set the angle, then tighten both knobs",
    "dur": 8,
-   "text": "Tilt to any angle from \u221230\u00b0 to +60\u00b0, then turn both knobs firm finger tight (about 0.7 N\u00b7m). The keyed washer turns with the bezel, so tilting never unscrews a knob. Use the Tilt angle slider to set it yourself.",
+   "text": "Tilt to any angle from \u221230\u00b0 to +60\u00b0, then turn both flower knobs firm hand tight (about 0.7 N\u00b7m). The keyed washer turns with the bezel, so tilting never unscrews a knob. Use the Tilt angle slider to set it yourself.",
    "camera": {
     "focus": [
      "post_0",
@@ -3036,14 +3052,14 @@
    "id": "contained_bezel",
    "kind": "containment",
    "text": "31 bezel instances are inside the design's own assembly module (assembly_group)",
-   "detail": "worst deviation 0.008%; control (tripod moved 5 mm): 91.3% inside",
+   "detail": "worst deviation 0.013%; control (tripod moved 5 mm): 91.3% inside",
    "pass": true
   },
   {
    "id": "overlap_bezel",
    "kind": "overlap",
    "text": "bezel: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 534581 mm3, union 534539 mm3, difference +0.008%",
+   "detail": "sum 534598 mm3, union 534554 mm3, difference +0.008%",
    "pass": true
   },
   {
@@ -3064,14 +3080,14 @@
    "id": "contained_pivot",
    "kind": "containment",
    "text": "6 pivot instances are inside the design's own assembly module (pivot_all)",
-   "detail": "worst deviation 0.002%; control (knob_0 moved 5 mm): 64.1% inside",
+   "detail": "worst deviation 0.002%; control (knob_1 moved 5 mm): 81.5% inside",
    "pass": true
   },
   {
    "id": "overlap_pivot",
    "kind": "overlap",
    "text": "pivot: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 52460 mm3, union 52460 mm3, difference +0.000%",
+   "detail": "sum 72407 mm3, union 72407 mm3, difference -0.000%",
    "pass": true
   }
  ],
@@ -3086,8 +3102,8 @@
  ],
  "pack": "assembly.vpk.gz",
  "sources": {
-  "scad_sha1": "2ca1400dae20",
-  "design_sha1": "178e2c6bcffc"
+  "scad_sha1": "a2dc01ae86b4",
+  "design_sha1": "708ffea9a9a1"
  },
  "disassembly": {
   "title": "Taking it apart",
@@ -3558,12 +3574,11 @@
     ]
    },
    {
-    "id": "d_screws",
+    "id": "d_pins",
     "stage": "bezeldown",
-    "undo": "screws",
-    "title": "Take out the four ring screws",
-    "text": "They come out from the back face.",
-    "option": "ring_screws",
+    "undo": "pins",
+    "title": "Lever the four ring pins out",
+    "text": "Slide a flat screwdriver under each head on the back face and lever the pin straight out.",
     "camera": {
      "focus": [
       "front_0",
@@ -3583,10 +3598,10 @@
     "moves": [
      {
       "to": [
-       "scr_3",
-       "scr_2",
-       "scr_1",
-       "scr_0"
+       "pin_3",
+       "pin_2",
+       "pin_1",
+       "pin_0"
       ],
       "t": [
        0,
@@ -3826,7 +3841,7 @@
     "stage": "bezeldown",
     "undo": "springs",
     "title": "Take the lens springs out",
-    "text": "Lift each spring up by a tab.",
+    "text": "Lift each spring up by a tab; the tab ribs need a firm pull (a fingernail or a small screwdriver under the tab).",
     "camera": {
      "focus": [
       "front_0",
