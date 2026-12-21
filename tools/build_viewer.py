@@ -508,6 +508,15 @@ def expand_ops(ops, params):
 # ----------------------------------------------------------------------------------------------------------------------------------
 # spec helpers
 # ----------------------------------------------------------------------------------------------------------------------------------
+def design_sha1(pd, conf):
+    """12 hex of SHA-1 over the design .scad and viewer/viewer.json: tools/export_buildpack.py compares it to call viewer data stale"""
+    h = hashlib.sha1()
+    for p in (os.path.join(pd, conf.get("SCAD", "")), os.path.join(pd, "viewer", "viewer.json")):
+        if os.path.isfile(p):
+            h.update(os.path.basename(p).encode() + b"\0" + open(p, "rb").read())
+    return h.hexdigest()[:12]
+
+
 def read_conf(path):
     d = {}
     for line in open(path):
@@ -1009,7 +1018,8 @@ def main():
                                 steps=[s for s in spec["steps"] if mk in s.get("modes", [mk])],
                                 checks=[{**{k: v for k, v in c.items() if k != "pass_"}, "pass": bool(c["pass_"])} for c in checks],
                                 notes=spec.get("notes", []), bed=bed, pack="assembly.vpk.gz",
-                                sources=dict(scad_sha1=hashlib.sha1(open(ex.scad, "rb").read()).hexdigest()[:12]))
+                                sources=dict(scad_sha1=hashlib.sha1(open(ex.scad, "rb").read()).hexdigest()[:12],
+                                             design_sha1=design_sha1(pd, conf)))
                 dsteps = expand_disassembly(spec, mk)
                 if dsteps:
                     manifest["disassembly"] = dict(title=spec["disassembly"].get("title", "Disassembly"),

@@ -94,7 +94,7 @@ and `dist/` committed. CAD only: no package or import is ever "print-tested".
 ## 1. Tickets (each is its own agent pass and its own commits; A and the hide/fade brief can run in parallel)
 | Ticket | Scope | Depends on | Status |
 |---|---|---|---|
-| **A** | Format 0.1.0: spec, schemas, one JS validator, conformance fixtures, examples, the repo exporter, the `package` stage emitting a zip | nothing | **do first** |
+| **A** | Format 0.1.0: spec, schemas, one JS validator, conformance fixtures, examples, the repo exporter, the `package` stage emitting a zip | nothing | **done Dec 21** (report at the end) |
 | **B1** | Worker + zip/3MF/STL parsers + `limits.mjs` + the S.7 adversarial harness in node and in a browser worker; **no UI** | A | next |
 | **B2** | UI: Open / drag and drop, `idb://` data root, My files, printer picker, Model view, Imported-file card, the production `index.html` (no inline script, no `blob:`), CSP header test | B1 | after B1 |
 | **C** | Installable and offline: manifest, service worker, update toast, Cloudflare `_headers`, iOS guidance | host product named (0.3), B2 optional | after B2, or alongside it |
@@ -358,3 +358,28 @@ POST handler); "Save as package" for an imported model; the single-file `viewer.
   sees the spec).
 - Report **verified** (what the tests proved) and **not verified**: no real iPhone or Android, no deployed Cloudflare origin unless the owner
   deployed one, no print test of anything, and a clear statement that this is a reduction of risk, not a proof of safety.
+
+## Ticket A report (Dec 21)
+Built: `docs/BUILDPACK_SPEC.md` (spec 0.1.0, error-code table, security considerations), `tools/buildpack/` (schemas, `validate.mjs`,
+`limits.mjs`, strict `zip.mjs` / `xml.mjs` / `threemf.mjs` / `json.mjs`, a JSON Schema subset, the reference `player.mjs`, `write.py`,
+3 examples, 73 conformance fixtures), `tools/node.sh`, `tools/export_buildpack.py` + `tools/buildpack_assembly.mjs` (the repo exporter),
+`tools/test_buildpack_roundtrip.mjs`, the `package` stage writing `<name>.buildpack.zip` + `.buildpack.status` beside every print file,
+`BUILDPACK_RELEASE` in `build.conf`, selftest 8 / 8b. `js/` and `dist/` untouched (the hide/fade work runs in parallel).
+
+Verified (tests): every bad fixture fails with its own code (the acceptance list: traversal, duplicate, bad hash, `__proto__`, unknown major,
+missing claims, disallowed entry, expression string, plus the container / XML / 3MF / JSON cases of S.7 that a validator can meet); the
+three examples validate; the four Studio-saved 3MFs open in the strict zip and 3MF readers; a 64 MB lying-header bomb stops at the byte
+budget; seeded XML fuzz never throws anything but a coded error; the Fresnel `complete` package (4.6 MB) round-trips: plates within
+0.01 mm, both sequences step for step at 7 times per step for 10 option / skip / control combinations (control at min, default, max),
+same disassembly step count; a positive control (0.05 mm shifts) is caught. Selftest: valid template package, a flipped byte fails,
+no node gives UNVALIDATED and a release is refused.
+
+Not verified: no browser worker yet (B1), so S.7 is proven in node only; no fresh agent has written a package from the spec alone;
+`a2l_kit_first` and the other Studio-saved files round-trip only against freshly parsed plate data, because the committed viewer
+plate data predates the owner's Dec 21 Studio re-save (`tools/build_viewer.py <p> --plates-only` refreshes it); nothing printed.
+
+Decisions and push-back (also in the spec, section 12): instance keys are `offset` + `degrees` about a motion-level `axis` / `pivot` from
+a declared rest pose, not absolute poses (exact arcs, fewer numbers); controlled poses are sampled only (no affine bindings in 0.1);
+`parts.3mf` may hold one mesh per instance (the repo exports meshes already placed); the validator rejects unknown non-`x-` fields
+(readers ignore them). Open questions (0.3): node is found by `tools/node.sh`, a package without node is written UNVALIDATED and a release
+or selftest fails (as recommended); authoring CLI beyond `write.py`: not decided; device testing, Cloudflare product, licence: not decided.

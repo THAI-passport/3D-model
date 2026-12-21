@@ -2,3 +2,7 @@
 __pycache__/
 *.pyc
 .hallmark/
+# open build packages are generated on demand (tools/export_buildpack.py); a released one is added with git add -f
+*.buildpack.zip
+*.buildpack.status
+!tools/buildpack/examples/*.buildpack.zip

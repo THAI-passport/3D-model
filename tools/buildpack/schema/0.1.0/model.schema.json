@@ -1,0 +1,175 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:buildpack:schema:0.1.0:model",
+ "title": "Parts and their meshes (model.json)",
+ "type": "object",
+ "properties": {
+  "parts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "$ref": "#/$defs/id"
+     },
+     "title": {
+      "$ref": "#/$defs/title"
+     },
+     "kind": {
+      "enum": [
+       "printed",
+       "hardware"
+      ]
+     },
+     "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+     },
+     "description": {
+      "$ref": "#/$defs/text"
+     },
+     "quantity": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+     },
+     "hardware": {
+      "type": "object",
+      "properties": {
+       "spec": {
+        "$ref": "#/$defs/text"
+       },
+       "standard": {
+        "$ref": "#/$defs/text"
+       },
+       "qty": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+       }
+      },
+      "required": [
+       "spec"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "kind"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 1,
+   "maxItems": 2000
+  },
+  "meshes": {
+   "type": "object",
+   "properties": {
+    "file": {
+     "const": "parts/parts.3mf"
+    },
+    "objects": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "object": {
+        "$ref": "#/$defs/title"
+       },
+       "part": {
+        "$ref": "#/$defs/id"
+       }
+      },
+      "required": [
+       "object",
+       "part"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 2000
+    }
+   },
+   "required": [
+    "file",
+    "objects"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "parts",
+  "meshes"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+  },
+  "text": {
+   "type": "string",
+   "maxLength": 4000
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "num": {
+   "type": "number",
+   "minimum": -1000000.0,
+   "maximum": 1000000.0
+  },
+  "vec3": {
+   "type": "array",
+   "prefixItems": [
+    {
+     "type": "number",
+     "minimum": -1000000.0,
+     "maximum": 1000000.0
+    },
+    {
+     "type": "number",
+     "minimum": -1000000.0,
+     "maximum": 1000000.0
+    },
+    {
+     "type": "number",
+     "minimum": -1000000.0,
+     "maximum": 1000000.0
+    }
+   ],
+   "minItems": 3,
+   "maxItems": 3
+  },
+  "quat": {
+   "type": "array",
+   "prefixItems": [
+    {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    }
+   ],
+   "minItems": 4,
+   "maxItems": 4
+  }
+ }
+}

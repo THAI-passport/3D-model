@@ -153,3 +153,8 @@ tools/selftest.sh                                                  # if anything
 ```
 
 Report what was verified (gates, tests, byte counts) and what was not (no browser run, no throttled timing, nothing printed).
+
+## Open build packages
+The viewer's data can also leave the repo as one open, validated ZIP: `docs/BUILDPACK_SPEC.md` (format), `tools/buildpack/README.md`
+(including the recipe "from a 3MF and a sentence, write the spec"). Nothing in `tools/buildpack/` imports from here, and the viewer does not
+read packages yet (tickets B1 / B2 in `docs/TODO_VIEWER_PWA_IMPORT.md`).

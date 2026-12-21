@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Writes the conformance fixtures: good/*.zip must validate; bad/*.zip must fail with the code in expected.json.
+Each bad fixture breaks exactly one rule of a valid toy package. Run: python3 make_fixtures.py  (then node ../test/run.mjs)
+The raw zip writer here can write things write.py refuses (bad names, descriptors, overlaps): it exists only to make bad files."""
+import hashlib, io, json, os, struct, sys, zlib
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+from write import write_3mf, box
+
+def crc(b): return zlib.crc32(b) & 0xffffffff
+def deflate(b):
+    c = zlib.compressobj(9, zlib.DEFLATED, -15); return c.compress(b) + c.flush()
+
+def rawzip(entries, comment=b"", eocd_extra=None, prefix=b""):
+    """entries: dicts name(bytes|str), data, method(0|8), flags, desc(bool), desc_sig(bool), ext(int), made(int),
+    crc/usize/csize overrides (central), lname (local name), lmethod, comp (precomputed compressed bytes), overlap_of (index)"""
+    out, central = bytearray(prefix), []
+    offs = []
+    for i, e in enumerate(entries):
+        name = e["name"].encode() if isinstance(e["name"], str) else e["name"]
+        data = e.get("data", b""); method = e.get("method", 8 if len(data) > 64 else 0)
+        comp = e.get("comp", deflate(data) if method == 8 else data)
+        flags = e.get("flags", 0) | (8 if e.get("desc") else 0) | 0x800
+        c, us, cs = e.get("crc", crc(data)), e.get("usize", len(data)), e.get("csize", len(comp))
+        if "overlap_of" in e:
+            i0, delta = e["overlap_of"]; off = offs[i0] + delta; offs.append(off)
+            central.append((name, flags, method, c, cs, us, off, e)); continue
+        off = len(out); offs.append(off)
+        lname = e.get("lname", name)
+        lc, lcs, lus = (0, 0, 0) if e.get("desc") else (c, cs, us)
+        out += struct.pack("<IHHHHHIIIHH", 0x04034b50, 20, flags, e.get("lmethod", method), 0, 0x21, e.get("lcrc", lc), lcs, lus, len(lname), 0) + lname + comp
+        if e.get("desc"):
+            out += (struct.pack("<I", 0x08074b50) if e.get("desc_sig", True) else b"") + struct.pack("<III", c, cs, us)
+        central.append((name, flags, method, c, cs, us, off, e))
+    cd = len(out)
+    for name, flags, method, c, cs, us, off, e in central:
+        out += struct.pack("<IHHHHHHIIIHHHHHII", 0x02014b50, e.get("made", 0x031e), 20, flags, method, 0, 0x21, c, cs, us, len(name), 0, 0, 0, 0,
+                           e.get("ext", 0o100644 << 16), off) + name
+    n = len(central)
+    eo = struct.pack("<IHHHHIIH", 0x06054b50, 0, 0, n, n, len(out) - cd, cd, len(comment)) + comment
+    if eocd_extra: eo = eocd_extra(eo, n, len(out) - cd, cd)
+    return bytes(out + eo)
+
+# ---------------------------------------------------------------------------------------------------------------- the toy package
+v, t = box(0, 0, 0, 20, 10, 5)
+def parts3(objs=None, raw_model=None):
+    if raw_model is None:
+        return write_3mf(objs or [dict(id=1, name="block", verts=v, tris=t)])
+    ct = b'<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>'
+    rels = b'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="r" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'
+    ents = [dict(name="[Content_Types].xml", data=ct), dict(name="_rels/.rels", data=rels)]
+    for nm, d in (raw_model.items() if isinstance(raw_model, dict) else [("3D/3dmodel.model", raw_model)]):
+        ents.append(dict(name=nm, data=d))
+    return rawzip(ents)
+
+MODEL = {"parts": [{"id": "block", "title": "Block", "kind": "printed"}], "meshes": {"file": "parts/parts.3mf", "objects": [{"object": "block", "part": "block"}]}}
+ASM = {"units": "mm", "instances": [{"id": "b1", "part": "block", "mesh": "block", "provenance": "designed"}],
+       "stages": [{"id": "s", "title": "Build", "phase": "assembly"}],
+       "steps": [{"id": "put", "stage": "s", "title": "Put the block down", "duration": 2,
+                  "motions": [{"target": "b1", "window": [0, 1], "keys": [{"u": 0, "offset": [0, 0, 20]}, {"u": 1, "offset": [0, 0, 0]}]}]}]}
+CLAIMS = {"records": [], "not_verified": ["Nothing printed."]}
+
+def files_for(model=MODEL, asm=ASM, p3=None, extra=()):
+    f = [("model.json", json.dumps(model).encode()), ("parts/parts.3mf", p3 if p3 is not None else parts3())]
+    if asm is not None: f.append(("assembly.json", json.dumps(asm).encode()))
+    return f + list(extra)
+
+def manifest(files, caps=("model", "assembly"), **over):
+    m = {"format": "buildpack", "version": "0.1.0", "title": "Fixture", "generator": {"name": "fixtures"}, "created": "2026-12-21",
+         "capabilities": list(caps), "files": [{"path": n, "media_type": {"json": "application/json", "3mf": "model/3mf", "md": "text/markdown", "txt": "text/plain"}.get(n.rsplit(".", 1)[-1], "text/plain"),
+         "sha256": hashlib.sha256(d).hexdigest(), "size": len(d)} for n, d in files], "claims": CLAIMS}
+    m.update(over)
+    for k in [k for k, x in m.items() if x is None]: del m[k]
+    return json.dumps(m).encode()
+
+def package(files=None, man=None, entry_over=None, **kw):
+    files = files if files is not None else files_for()
+    ents = [dict(name="buildpack.json", data=man if man is not None else manifest(files))] + [dict(name=n, data=d) for n, d in files]
+    if entry_over: entry_over(ents)
+    return rawzip(ents, **kw)
+
+EXPECT = {}
+def bad(name, code, data):
+    open(os.path.join(HERE, "bad", name + ".zip"), "wb").write(data); EXPECT[name] = code
+def good(name, data):
+    open(os.path.join(HERE, "good", name + ".zip"), "wb").write(data); EXPECT[name] = "VALID"
+
+def main():
+    for d in ("good", "bad"):
+        os.makedirs(os.path.join(HERE, d), exist_ok=True)
+        for f in os.listdir(os.path.join(HERE, d)): os.remove(os.path.join(HERE, d, f))
+    good("minimal", package())
+    def descs(e):
+        for x in e: x["desc"] = True
+        e[1]["desc_sig"] = False
+        e.insert(1, dict(name="parts/", data=b"", ext=(0o040755 << 16) | 0x10))
+    good("data_descriptors_and_dirs", package(entry_over=descs))     # what Bambu Studio writes: bit 3 on every entry, plus a directory entry
+    good("dos_attributes", package(entry_over=lambda e: [x.update(ext=0, made=0x0014) for x in e]))
+    # --- the ticket A acceptance list
+    bad("path_traversal", "NAME_TRAVERSAL", package(entry_over=lambda e: e.append(dict(name="../evil.txt", data=b"x"))))
+    bad("duplicate_entry", "NAME_DUPLICATE", package(entry_over=lambda e: e.append(dict(name="model.json", data=b"{}"))))
+    bad("duplicate_case", "NAME_DUPLICATE", package(entry_over=lambda e: e.append(dict(name="BUILDPACK.JSON", data=b"{}"))))
+    f = files_for(); f2 = [(n, d.replace(b"Block", b"Brick") if n == "model.json" else d) for n, d in f]
+    bad("bad_hash", "PKG_HASH", package(files=f2, man=manifest(f)))
+    m = json.loads(json.dumps(MODEL)); m["parts"][0]["__proto__"] = {"polluted": True}
+    bad("proto_key", "JSON_PROTO", package(files=files_for(model=m)))
+    for k in ("constructor", "prototype"):
+        a = json.loads(json.dumps(ASM)); a["instances"][0][k] = {}
+        bad(f"{k}_key", "JSON_PROTO", package(files=files_for(asm=a)))
+    bad("unknown_major", "PKG_VERSION", package(man=manifest(files_for(), version="1.0.0")))
+    bad("unknown_minor", "PKG_VERSION", package(man=manifest(files_for(), version="0.2.0")))
+    bad("claims_missing", "CLAIMS_MISSING", package(man=manifest(files_for(), claims=None)))
+    bad("claims_unstructured", "CLAIMS_MISSING", package(man=manifest(files_for(), claims="CAD only")))
+    for ext in ("html", "js", "svg", "wasm", "scad", "vpk", "png", "mjs"):
+        bad(f"entry_{ext}", "PKG_ENTRY_TYPE", package(entry_over=lambda e, ext=ext: e.append(dict(name=f"extra.{ext}", data=b"<script>x</script>"))))
+    a = json.loads(json.dumps(ASM)); a["steps"][0]["motions"][0]["keys"][0]["offset"] = [0, 0, "h + 2"]
+    bad("expression_string", "EXPR_STRING", package(files=files_for(asm=a)))
+    a = json.loads(json.dumps(ASM)); a["steps"][0]["duration"] = "3 * dur"
+    bad("expression_duration", "EXPR_STRING", package(files=files_for(asm=a)))
+    # --- names
+    for nm, n in (("backslash", "a\\b.txt"), ("drive_letter", "C:/x.txt"), ("leading_slash", "/x.txt"), ("nul", "a\x00.txt"),
+                  ("bidi", "a\u202etxt.json"), ("empty_segment", "a//b.txt"), ("dot_segment", "./a.txt")):
+        bad("name_" + nm, "NAME_INVALID", package(entry_over=lambda e, n=n: e.append(dict(name=n, data=b"x"))))
+    bad("name_not_utf8", "NAME_INVALID", package(entry_over=lambda e: e.append(dict(name=b"a\xff.txt", data=b"x"))))
+    # --- container
+    bad("encrypted", "ZIP_ENCRYPTED", package(entry_over=lambda e: e[1].update(flags=1)))
+    bad("method_bzip2", "ZIP_METHOD", package(entry_over=lambda e: e[1].update(method=12, comp=e[1]["data"])))
+    bad("symlink", "ZIP_ENTRY_TYPE", package(entry_over=lambda e: e.append(dict(name="link.txt", data=b"/etc/passwd", ext=0o120777 << 16))))
+    bad("nonempty_dir", "ZIP_ENTRY_TYPE", package(entry_over=lambda e: e.append(dict(name="dir/", data=b"xx", ext=(0o040755 << 16) | 0x10))))
+    bad("bad_crc", "ZIP_CRC", package(entry_over=lambda e: e[1].update(crc=12345, lcrc=12345)))
+    bad("local_central_name", "ZIP_LOCAL", package(entry_over=lambda e: e[1].update(lname=b"modex.json")))
+    bad("local_central_method", "ZIP_LOCAL", package(entry_over=lambda e: e[2].update(lmethod=0)))
+    whole = package()
+    bad("truncated", "ZIP_EOCD", whole[: len(whole) - 30])
+    bad("two_end_records", "ZIP_AMBIGUOUS", package(comment=b"PK\x05\x06" + b"\x00" * 18))
+    bad("zip64", "ZIP_ZIP64", package(eocd_extra=lambda eo, n, s, o: eo[:8] + struct.pack("<HH", 0xffff, 0xffff) + eo[12:]))
+    bad("prefix_gap", "ZIP_GAP", package(prefix=b"MZ" + b"\x00" * 30))
+    # the overlap bomb: entry a.txt stores, as its data, the complete local record of b.txt; b.txt's central entry points inside a.txt
+    hello = b"hello"
+    brec = struct.pack("<IHHHHHIIIHH", 0x04034b50, 20, 0x800, 0, 0, 0x21, crc(hello), 5, 5, 5, 0) + b"b.txt" + hello
+    fo = files_for(extra=[("a.txt", brec), ("b.txt", hello)])
+    def ov(e):
+        e[-1].update(overlap_of=(len(e) - 2, 30 + 5))   # 30-byte local header + "a.txt"
+        e[-2].update(method=0)
+    bad("overlap", "ZIP_OVERLAP", package(files=fo, entry_over=ov))
+    zeros = b"\x00" * (10 * 1024 * 1024)
+    fz = files_for(extra=[("notes.txt", zeros)])
+    bad("lying_size", "ZIP_SIZE", package(files=fz, entry_over=lambda e: e[-1].update(usize=1024)))
+    bad("deflate_trailing", "ZIP_DEFLATE", package(entry_over=lambda e: e[2].update(comp=deflate(e[2]["data"]) + b"HIDDEN", method=8)))
+    # --- manifest and references
+    bad("unlisted_entry", "PKG_UNLISTED", package(man=manifest(files_for()), files=files_for(extra=[("secret.txt", b"x")])))
+    bad("missing_listed", "PKG_MISSING_FILE", package(man=manifest(files_for(extra=[("gone.txt", b"x")])), files=files_for()))
+    bad("capability_no_assembly", "PKG_CAPABILITY", package(files=files_for(asm=None), man=manifest(files_for(asm=None), caps=("model", "assembly"))))
+    a = json.loads(json.dumps(ASM)); a["instances"][0]["part"] = "nope"
+    bad("ref_part", "REF_PART", package(files=files_for(asm=a)))
+    a = json.loads(json.dumps(ASM)); a["instances"][0]["mesh"] = "nope"
+    bad("ref_mesh", "REF_MESH", package(files=files_for(asm=a)))
+    a = json.loads(json.dumps(ASM)); a["steps"][0]["motions"][0]["target"] = "ghost"
+    bad("ref_instance", "REF_INSTANCE", package(files=files_for(asm=a)))
+    a = json.loads(json.dumps(ASM)); a["poses"] = [{"id": "p", "position": [0, 0, 0], "quaternion": [0, 0, 0, 0.5]}]
+    bad("quaternion_not_unit", "QUAT_NORM", package(files=files_for(asm=a)))
+    # --- JSON limits
+    bad("json_keys", "JSON_KEYS", package(files=files_for(model=dict(MODEL, **{"x-k%d" % i: 0 for i in range(250001)}))))
+    deep = b"[" * 70 + b"]" * 70
+    bad("json_depth", "JSON_DEPTH", package(files=[(n, deep if n == "model.json" else d) for n, d in files_for()]))
+    # --- 3MF inside the package (nesting level 2)
+    def mf(name, code, raw):
+        bad("3mf_" + name, code, package(files=files_for(p3=parts3(raw_model=raw))))
+    hdr = b'<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06">'
+    mesh = b'<mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh>'
+    mf("doctype", "XML_DOCTYPE", b'<?xml version="1.0"?><!DOCTYPE m [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;&a;">]><model>&b;</model>')
+    mf("cdata", "XML_CDATA", hdr + b'<![CDATA[x]]></model>')
+    mf("pi", "XML_PI", hdr + b'<?evil x?></model>')
+    mf("dup_attr", "XML_DUP_ATTR", hdr + b'<resources><object id="1" id="2"/></resources></model>')
+    mf("charref_zero", "XML_CHARREF", hdr + b'<metadata name="a">&#0;</metadata></model>')
+    mf("charref_huge", "XML_CHARREF", hdr + b'<metadata name="a">&#999999999;</metadata></model>')
+    mf("unclosed_comment", "XML_COMMENT", hdr + b'<!-- never closed </model>')
+    mf("deep", "XML_DEPTH", hdr + b"<a>" * 100 + b"</a>" * 100 + b"</model>")
+    mf("index_range", "MF_INDEX", hdr + b'<resources><object id="1" name="block"><mesh><vertices><vertex x="0" y="0" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="5"/></triangles></mesh></object></resources><build><item objectid="1"/></build></model>')
+    mf("nan_vertex", "NUM_NONFINITE", hdr + b'<resources><object id="1" name="block"><mesh><vertices><vertex x="NaN" y="0" z="0"/></vertices><triangles/></mesh></object></resources><build/></model>')
+    mf("huge_transform", "NUM_RANGE", hdr + b'<resources><object id="1" name="block">' + mesh + b'</object></resources><build><item objectid="1" transform="1e308 0 0 0 1 0 0 0 1 0 0 0"/></build></model>')
+    mf("cycle", "MF_CYCLE", hdr + b'<resources><object id="1" name="block"><components><component objectid="2"/></components></object><object id="2"><components><component objectid="1"/></components></object></resources><build><item objectid="1"/></build></model>')
+    dag = b"".join(b'<object id="%d"><components><component objectid="%d"/><component objectid="%d"/></components></object>' % (i, i + 1, i + 1) for i in range(1, 21))
+    mf("dag_fanout", "MF_INSTANCES", hdr + b'<resources>' + dag + b'<object id="21" name="block">' + mesh + b'</object></resources><build><item objectid="1"/></build></model>')
+    chain = b"".join(b'<object id="%d"><components><component objectid="%d"/></components></object>' % (i, i + 1) for i in range(1, 21))
+    mf("deep_components", "MF_DEPTH", hdr + b'<resources>' + chain + b'<object id="21" name="block">' + mesh + b'</object></resources><build><item objectid="1"/></build></model>')
+    mf("ppath_traversal", "MF_PATH", hdr + b'<resources><object id="1" name="block"><components><component p:path="/3D/%2e%2e/x.model" objectid="1"/></components></object></resources><build><item objectid="1"/></build></model>')
+    mf("ppath_cycle", "MF_CYCLE", {"3D/3dmodel.model": hdr + b'<resources><object id="1" name="block"><components><component p:path="/3D/b.model" objectid="1"/></components></object></resources><build><item objectid="1"/></build></model>',
+                                   "3D/b.model": hdr + b'<resources><object id="1"><components><component p:path="/3D/3dmodel.model" objectid="1"/></components></object></resources></model>'})
+    big = 100000
+    verts = b"".join(b'<vertex x="%d" y="%d" z="0"/>' % (i % 1000, i // 1000) for i in range(big // 2 + 2))
+    tris = b"".join(b'<triangle v1="%d" v2="%d" v3="%d"/>' % (i // 2, i // 2 + 1, i // 2 + 2) for i in range(big))
+    items = b"".join(b'<item objectid="1"/>' for _ in range(60))
+    mf("rendered_triangles", "MF_RENDERED", hdr + b'<resources><object id="1" name="block"><mesh><vertices>' + verts + b'</vertices><triangles>' + tris + b'</triangles></mesh></object></resources><build>' + items + b'</build></model>')
+    # a nested lying-header entry inside the 3MF: 10 MB declared as 1 KB
+    nested = rawzip([dict(name="_rels/.rels", data=b'<?xml version="1.0"?><Relationships xmlns="x"><Relationship Target="/3D/3dmodel.model" Id="r" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'),
+                     dict(name="3D/3dmodel.model", data=b" " * (10 * 1024 * 1024), usize=1024)])
+    bad("3mf_nested_lying_size", "ZIP_SIZE", package(files=files_for(p3=nested)))
+    json.dump(EXPECT, open(os.path.join(HERE, "expected.json"), "w"), indent=1, sort_keys=True)
+    print(len(EXPECT), "fixtures")
+
+if __name__ == "__main__":
+    main()

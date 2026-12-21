@@ -9,6 +9,10 @@
 #    unset the default paths are written and p2s/ is left alone; POSITIVE CONTROL: a part wider than the P2S bed stops the packer
 #    with a clear "does not fit" message
 # 6) studio_warnings.py: an "open" line fails (positive control), a fixed line with a resolution passes
+# 7) big-part warning (stlcheck --big / BIG_PARTS_OK)
+# 8) open build package (docs/BUILDPACK_SPEC.md): the template's print file comes out as a package that validates; POSITIVE CONTROLS:
+#    one flipped byte makes it invalid, and without node it is written as UNVALIDATED and a release (BUILDPACK_RELEASE) is refused;
+#    plus the format's own tests (tools/buildpack/test: conformance fixtures, examples, hostile zips and XML)
 # Nothing in the repo is modified; the temp root is deleted at the end.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(dirname "$HERE")"
@@ -72,6 +76,28 @@ big=$(python3 -I "$HERE/stlcheck.py" --bed 330x320 --big 0.4 "$P/exports/default
 okd=$(python3 -I "$HERE/stlcheck.py" --bed 330x320 --big 0.4 --big-ok wide "$P/exports/default/wide.stl")
 if echo "$big" | grep -q "^wide.stl .*WARN big part" && ! echo "$big" | grep -q "^small.stl .*WARN big part" && ! echo "$okd" | grep -q "WARN big part"; then
   say "7) big part: 280 mm square warned, 200x60 not, BIG_PARTS_OK" ok; else say "7) big part: 280 mm square warned, 200x60 not, BIG_PARTS_OK" FAIL; echo "$big"; fail=1; fi
+
+# 8) open build package
+NODE_BIN="$("$HERE/node.sh" 2>/dev/null || true)"
+bp="$P/exports/default/print.buildpack.zip"
+if [ -z "$NODE_BIN" ]; then say "8) build package: validates, controls fail" "FAIL (node not found: tools/node.sh)"; fail=1
+else
+  python3 - "$bp" "$T/corrupt.zip" <<'PY'
+import sys, zipfile
+b = bytearray(open(sys.argv[1], "rb").read()); zi = zipfile.ZipFile(sys.argv[1]).getinfo("model.json")
+b[zi.header_offset + 30 + len("model.json") + 2] ^= 0xFF; open(sys.argv[2], "wb").write(b)
+PY
+  v1=$("$NODE_BIN" "$T/tools/buildpack/validate.mjs" "$bp" 2>&1); r1=$?
+  "$NODE_BIN" "$T/tools/buildpack/validate.mjs" "$T/corrupt.zip" > /dev/null 2>&1; r2=$?
+  BUILDPACK_NO_NODE=1 python3 "$T/tools/export_buildpack.py" "$P" --mode default --names print --out "$T/nonode" > /dev/null 2>&1; r3=$?
+  printf 'BUILDPACK_RELEASE="print"\n' >> "$P/build.conf"
+  BUILDPACK_NO_NODE=1 python3 "$T/tools/export_buildpack.py" "$P" --mode default --names print --out "$T/nonode" > /dev/null 2>&1; r4=$?
+  if [ $r1 -eq 0 ] && grep -q '^VALID' "$P/exports/default/print.buildpack.status" && [ $r2 -ne 0 ] && [ $r3 -eq 0 ] \
+     && grep -q '^UNVALIDATED' "$T/nonode/print.buildpack.status" && [ $r4 -ne 0 ]; then say "8) build package: validates, controls fail" ok
+  else say "8) build package: validates, controls fail" "FAIL (valid=$r1 corrupt=$r2 nonode=$r3 release=$r4)"; echo "$v1" | tail -5; fail=1; fi
+  if "$NODE_BIN" --test "$T/tools/buildpack/test/buildpack.test.mjs" > "$T/bp.log" 2>&1; then say "8b) build package format tests" ok
+  else say "8b) build package format tests" FAIL; grep -E "^not ok|error:" "$T/bp.log" | head -10; fail=1; fi
+fi
 
 [ $fail -eq 0 ] && echo "SELFTEST PASSED" || echo "SELFTEST FAILED"
 exit $fail

@@ -4,7 +4,8 @@
 #   spec     check spec.md (the prompt + requirements) and the printer profile exist; print the brief
 #   build    export every part in every mode with OpenSCAD and validate the STLs (tools/build.sh)
 #   verify   run the project's own checks: verify/run_all.sh if present
-#   package  write the 3MF print files (build.conf AUTOPACK = nested multi-plate, PACKAGES = single parts) into exports/<mode>/
+#   package  write the 3MF print files (build.conf AUTOPACK = nested multi-plate, PACKAGES = single parts) into exports/<mode>/, and beside
+#            each one an open build package <name>.buildpack.zip (docs/BUILDPACK_SPEC.md; tools/export_buildpack.py; BUILDPACK=0 skips it)
 #   viewer   opt-in: build the web viewer data (tools/build_viewer.py) from the packaged 3MFs + viewer/viewer.json, then run its node tests; docs/VIEWER.md
 #   (the spec stage also lints the .scad against build.conf: tools/scadlint.py)
 set -euo pipefail
@@ -35,9 +36,9 @@ for st in $STAGES; do
     package)
       # PACK_ONLY="name ..." packs just those AUTOPACK lines (no single-part PACKAGES, other files untouched); PACK_MODES="mode ..." limits the modes
       for m in ${PACK_MODES:-$MODES}; do
-        OUT="$PROJ/exports/$m${OUTSUB:+/$OUTSUB}"; mkdir -p "$OUT"
+        OUT="$PROJ/exports/$m${OUTSUB:+/$OUTSUB}"; mkdir -p "$OUT"; bpnames=""
         for pk in $([ -n "${PACK_ONLY:-}" ] || echo ${PACKAGES:-}); do
-          name="${pk%%=*}"; IFS=',' read -r -a parts <<< "${pk#*=}"
+          name="${pk%%=*}"; IFS=',' read -r -a parts <<< "${pk#*=}"; bpnames+=" $name"
           files=(); for p in "${parts[@]}"; do files+=("$PROJ/exports/$m/$p.stl"); done
           if [ ${#files[@]} -eq 1 ]; then python3 "$HERE/make3mf.py" "${files[0]}" "$OUT/$name.3mf" ${BED/x/ } --center
           else python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} "${files[@]}"; fi
@@ -86,6 +87,7 @@ import sys, cv2, numpy as np
 ims = [cv2.imread(p) for p in sys.argv[2:]]; w = max(i.shape[1] for i in ims)
 cv2.imwrite(sys.argv[1], np.vstack([cv2.copyMakeBorder(i, 0, 6, 0, w - i.shape[1], cv2.BORDER_CONSTANT, value=(255, 255, 255)) for i in ims]))
 PY
+          bpnames+=" $name"
           python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" --names "$tmp/names.txt" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} "${plates[@]}"
           awk -v n="$m/$name" -v soft="${PLATE_SOFT_H:-0}" -v cap="${PLATE_TARGET_H:-}" '{ if (match($0, /~[0-9.]+ h/)) { x = substr($0, RSTART + 1, RLENGTH - 3); h += x; k++; if (x > mx) mx = x; if (soft > 0 && x > soft) o++ } }
                END { printf "   %s: %d plates, ~%.1f h in all, longest %.1f h (calibrated model)%s%s\n", n, k, h, mx,
@@ -100,6 +102,10 @@ PY
           rm -rf "$tmp"
         done <<< "${AUTOPACK:-}"
         rm -rf "$packcache"
+        # one open build package per print file (only for the project's own printer: a USE_PRINTER run has no matching viewer data)
+        if [ "${BUILDPACK:-1}" != 0 ] && [ -z "$OUTSUB" ] && [ -n "${bpnames// /}" ]; then
+          python3 "$HERE/export_buildpack.py" "$PROJ" --mode "$m" --names "$bpnames"
+        fi
       done ;;
     viewer)
       [ -f "$PROJ/viewer/viewer.json" ] || { echo "(no viewer/viewer.json: this project has no web viewer spec)"; continue; }
