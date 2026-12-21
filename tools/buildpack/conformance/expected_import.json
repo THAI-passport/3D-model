@@ -1,0 +1,16 @@
+{
+ "ascii_ok.stl": "OK",
+ "binary_ok.stl": "OK",
+ "doctype.3mf": "XML_DOCTYPE",
+ "header_50m_triangles.stl": "STL_SIZE",
+ "huge_vertex.stl": "NUM_RANGE",
+ "instanced_2000x100k.3mf": "MF_RENDERED",
+ "nan_vertex.stl": "NUM_NONFINITE",
+ "ok.3mf": "OK",
+ "package_with_vpk_and_png.zip": "PKG_ENTRY_TYPE",
+ "package_xss_strings.zip": "OK",
+ "ppath_escape.3mf": "MF_PATH",
+ "studio_style_descriptors.3mf": "OK",
+ "third_level_ignored.zip": "OK",
+ "zip_with_lying_3mf.zip": "ZIP_SIZE"
+}

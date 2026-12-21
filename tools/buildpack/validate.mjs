@@ -214,24 +214,7 @@ export async function fingerprint(manifestBytes) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// CLI (node only; a browser never reaches this branch)
+// CLI (node only): `node validate.mjs x.zip` runs cli.mjs. The specifier is built at run time so a browser bundle never pulls in
+// cli.mjs or its node:fs / node:zlib imports.
 const isMain = typeof process !== 'undefined' && Array.isArray(process.argv) && process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
-if (isMain) {
-  const [file, flag] = process.argv.slice(2);
-  if (!file) { console.error('usage: node validate.mjs <package.zip> [--json]'); process.exit(2); }
-  const { readFileSync } = await import('node:fs');
-  const { inflateRaw } = await import('./inflate-node.mjs');
-  const bytes = readFileSync(file);
-  const r = await validatePackage(bytes, { inflateRaw });
-  if (flag === '--json') console.log(JSON.stringify({ ok: r.ok, errors: r.errors, warnings: r.warnings, ignored: r.ignored }, null, 1));
-  else {
-    for (const e of r.errors) console.log(`ERROR ${e.code} ${e.where}: ${e.message}`);
-    for (const w of r.warnings) console.log(`warn  ${w.code} ${w.where}: ${w.message}`);
-    if (r.ok) {
-      const z = openZip(bytes);
-      const fp = await fingerprint(await readEntry(z, z.get('buildpack.json'), { budget: newBudget(), inflateRaw }));
-      console.log(`VALID ${file}: capabilities ${r.manifest.capabilities.join(', ')}; integrity fingerprint ${fp.short} (not a signature)`);
-    } else console.log(`INVALID ${file}: ${r.errors.length} error(s)`);
-  }
-  process.exit(r.ok ? 0 : 1);
-}
+if (isMain) { const cli = ['.', 'cli.mjs'].join('/'); import(cli).then((m) => m.main(process.argv.slice(2))); }

@@ -197,7 +197,54 @@ def main():
                      dict(name="3D/3dmodel.model", data=b" " * (10 * 1024 * 1024), usize=1024)])
     bad("3mf_nested_lying_size", "ZIP_SIZE", package(files=files_for(p3=nested)))
     json.dump(EXPECT, open(os.path.join(HERE, "expected.json"), "w"), indent=1, sort_keys=True)
-    print(len(EXPECT), "fixtures")
+    imports(hdr, mesh)
+    print(len(EXPECT), "package fixtures,", len(IMPORT), "import fixtures")
+
+IMPORT = {}
+def imp(name, code, data):
+    open(os.path.join(HERE, "import", name), "wb").write(data); IMPORT[name] = code
+
+def imports(hdr, mesh):
+    """files a person might open that are NOT packages (bare 3MF, STL, plain zip): what the viewer's import worker must do with them"""
+    d = os.path.join(HERE, "import"); os.makedirs(d, exist_ok=True)
+    for f in os.listdir(d): os.remove(os.path.join(d, f))
+    tri = struct.pack("<12fH", 0, 0, 1, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0)
+    imp("binary_ok.stl", "OK", b"\0" * 80 + struct.pack("<I", 2) + tri + struct.pack("<12fH", 0, 0, 1, 10, 0, 0, 10, 10, 0, 0, 10, 0, 0))
+    imp("ascii_ok.stl", "OK", b"solid t\n facet normal 0 0 1\n  outer loop\n   vertex 0 0 0\n   vertex 10 0 0\n   vertex 0 10 0\n  endloop\n endfacet\nendsolid t\n")
+    imp("header_50m_triangles.stl", "STL_SIZE", b"\0" * 80 + struct.pack("<I", 50_000_000) + tri)
+    imp("nan_vertex.stl", "NUM_NONFINITE", b"\0" * 80 + struct.pack("<I", 1) + struct.pack("<3f", 0, 0, 1) + struct.pack("<f", float("nan")) + struct.pack("<8fH", 0, 0, 10, 0, 0, 0, 10, 0, 0))
+    imp("huge_vertex.stl", "NUM_RANGE", b"solid t\nvertex 1e308 0 0\nvertex 0 0 0\nvertex 0 1 0\nendsolid\n")
+    imp("ok.3mf", "OK", write_3mf([dict(id=1, name="block", verts=v, tris=t)]))
+    ok3 = parts3(raw_model=hdr + b'<resources><object id="1" name="block">' + mesh + b'</object></resources><build><item objectid="1"/></build></model>')
+    def descs(e):
+        for x in e: x["desc"] = True
+        e.insert(0, dict(name="3D/", data=b"", ext=(0o040755 << 16) | 0x10))
+    ct = b'<?xml version="1.0"?><Types xmlns="x"/>'
+    rels = b'<?xml version="1.0"?><Relationships xmlns="x"><Relationship Target="/3D/3dmodel.model" Id="r" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'
+    model = hdr + b'<resources><object id="1" name="block">' + mesh + b'</object></resources><build><item objectid="1"/></build></model>'
+    ents = [dict(name="[Content_Types].xml", data=ct), dict(name="_rels/.rels", data=rels), dict(name="3D/3dmodel.model", data=model)]
+    descs(ents)
+    imp("studio_style_descriptors.3mf", "OK", rawzip(ents))
+    verts = b"".join(b'<vertex x="%d" y="%d" z="0"/>' % (i % 1000, i // 1000) for i in range(50002))
+    tris = b"".join(b'<triangle v1="%d" v2="%d" v3="%d"/>' % (i // 2, i // 2 + 1, i // 2 + 2) for i in range(100000))
+    comps = b"".join(b'<component objectid="1"/>' for _ in range(2000))
+    imp("instanced_2000x100k.3mf", "MF_RENDERED", parts3(raw_model=hdr + b'<resources><object id="1" name="m"><mesh><vertices>' + verts + b'</vertices><triangles>' + tris
+        + b'</triangles></mesh></object><object id="2"><components>' + comps + b'</components></object></resources><build><item objectid="2"/></build></model>'))
+    imp("doctype.3mf", "XML_DOCTYPE", parts3(raw_model=b'<?xml version="1.0"?><!DOCTYPE m [<!ENTITY a "aaaa">]><model>&a;</model>'))
+    imp("ppath_escape.3mf", "MF_PATH", parts3(raw_model=hdr + b'<resources><object id="1"><components><component p:path="/3D/%2e%2e/x.model" objectid="1"/></components></object></resources><build><item objectid="1"/></build></model>'))
+    lying = rawzip([dict(name="_rels/.rels", data=rels), dict(name="3D/3dmodel.model", data=b" " * (10 * 1024 * 1024), usize=1024)])
+    imp("zip_with_lying_3mf.zip", "ZIP_SIZE", rawzip([dict(name="inside.3mf", data=lying, method=0)]))
+    third = rawzip([dict(name="inner.zip", data=rawzip([dict(name="deep.3mf", data=ok3, method=0)]), method=0), dict(name="part.3mf", data=ok3, method=0)])
+    imp("third_level_ignored.zip", "OK", third)
+    gzbomb = bytes(__import__("gzip").compress(b"\0" * (8 * 1024 * 1024)))
+    png = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", 65535, 65535) + b"\x08\x06\x00\x00\x00" + b"\0" * 4
+    f = files_for(extra=[("data.vpk", gzbomb), ("thumb.png", png)])
+    imp("package_with_vpk_and_png.zip", "PKG_ENTRY_TYPE", package(files=f, entry_over=lambda e: [x.update(method=0) for x in e if x["name"] in ("data.vpk", "thumb.png")]))
+    xss = '<img src=x onerror=alert(1)> javascript:alert(1) </script><script>alert(1)</script>'
+    m = json.loads(json.dumps(MODEL)); m["parts"][0]["title"] = xss; m["parts"][0]["description"] = xss
+    a = json.loads(json.dumps(ASM)); a["steps"][0]["title"] = xss; a["steps"][0]["text"] = xss; a["stages"][0]["title"] = xss
+    imp("package_xss_strings.zip", "OK", package(files=files_for(model=m, asm=a)))
+    json.dump(IMPORT, open(os.path.join(HERE, "expected_import.json"), "w"), indent=1, sort_keys=True)
 
 if __name__ == "__main__":
     main()

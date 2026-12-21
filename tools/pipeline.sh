@@ -110,7 +110,10 @@ PY
     viewer)
       [ -f "$PROJ/viewer/viewer.json" ] || { echo "(no viewer/viewer.json: this project has no web viewer spec)"; continue; }
       python3 "$HERE/build_viewer.py" "$PROJ"
-      if command -v node >/dev/null 2>&1; then VIEWER_DATA="$PROJ/exports/viewer" node --test "$HERE/viewer/test/viewer.test.mjs" "$HERE/viewer/test/frontend.test.mjs"; else echo "(node not found: viewer tests skipped)"; fi ;;
+      if NODE_BIN="$("$HERE/node.sh")"; then VIEWER_DATA="$PROJ/exports/viewer" "$NODE_BIN" --test "$HERE"/viewer/test/*.test.mjs
+        # the import worker in a real browser (only where a Chrome and puppeteer-core are given: CHROME_PATH, PUPPETEER)
+        "$NODE_BIN" "$HERE/viewer/test/browser_import.mjs"
+      else echo "(node not found: viewer tests skipped)"; fi ;;
     *) echo "unknown stage $st"; exit 1 ;;
   esac
 done

@@ -49,7 +49,7 @@ function modelPath(raw, where) {
 /**
  * @param bytes   the 3MF file
  * @param ctx     {budget, inflateRaw, depth (1 = top level), name}
- * @returns {root, objects: Map(key -> obj), items: [{key, m}], leaves: [{key, m}], stats, ignored: [names]}
+ * @returns {root, objects: Map(key -> obj), items: [{key, objectid, m}], leaves: [{key, m}], stats, ignored: [names], zip (for adapters)}
  *          obj = {key, path, id, name, type, verts: Float32Array|null, tris: Uint32Array|null, comps: [{key, m}]}
  */
 export async function read3mf(bytes, ctx) {
@@ -167,5 +167,5 @@ export async function read3mf(bytes, ctx) {
   stats.rendered = leaves.reduce((s, l) => s + (objects.get(l.key).tris?.length || 0) / 3, 0);
   if (stats.rendered > limits.renderedTriangles) fail('MF_RENDERED', `${stats.rendered} rendered triangles, over the ${limits.renderedTriangles} limit`, name);
   const ignored = zip.entries.filter((e) => !e.dir && !parsed.has(foldName(e.name)) && foldName(e.name) !== foldName('_rels/.rels')).map((e) => e.name);
-  return { root, objects, items, leaves, stats, ignored };
+  return { root, objects, items, leaves, stats, ignored, zip };
 }

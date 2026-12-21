@@ -33,3 +33,9 @@ export function extOf(name) {
   const i = base.lastIndexOf('.');
   return i > 0 ? base.slice(i + 1).toLowerCase() : '';
 }
+
+/** a string from a file, made safe to show as text: control and bidirectional characters removed, length capped (brief S.6) */
+export function cleanText(s, max = LIMITS.string) {
+  if (typeof s !== 'string') return '';
+  return s.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, max);
+}

@@ -18,17 +18,18 @@ function decodeName(bytes, where) {
 /** find the end-of-central-directory record; refuse an ambiguous one */
 function findEocd(b, dv, limits) {
   if (b.length < 22) fail('ZIP_EOCD', 'file too short to be a zip');
+  // the end record is the last signature whose comment reaches exactly the end of the file; a second signature INSIDE that
+  // comment makes it ambiguous (signatures earlier in the file are just entry data, e.g. a stored zip inside the zip)
   const lo = Math.max(0, b.length - 22 - 0xffff);
-  const hits = [];
+  let at = -1, sawAny = false, exact = 0;
   for (let i = b.length - 22; i >= lo; i--) {
     if (dv.getUint32(i, true) !== SIG_EOCD) continue;
-    const clen = dv.getUint16(i + 20, true);
-    hits.push({ at: i, exact: i + 22 + clen === b.length });
+    sawAny = true;
+    if (i + 22 + dv.getUint16(i + 20, true) === b.length) { exact++; if (at < 0) at = i; }
   }
-  const exact = hits.filter((h) => h.exact);
-  if (!exact.length) fail(hits.length ? 'ZIP_EOCD' : 'ZIP_EOCD', hits.length ? 'end record comment does not reach the end of the file (truncated or padded)' : 'no end-of-central-directory record (not a zip, or truncated)');
-  if (exact.length > 1 || hits.length > 1) fail('ZIP_AMBIGUOUS', 'more than one end-of-central-directory signature');
-  const at = exact[0].at;
+  if (exact > 1) fail('ZIP_AMBIGUOUS', 'more than one end-of-central-directory record fits this file');
+  if (at < 0) fail('ZIP_EOCD', sawAny ? 'end record comment does not reach the end of the file (truncated or padded)' : 'no end-of-central-directory record (not a zip, or truncated)');
+  for (let i = at + 22; i + 4 <= b.length; i++) if (dv.getUint32(i, true) === SIG_EOCD) fail('ZIP_AMBIGUOUS', 'a second end-of-central-directory signature inside the archive comment');
   if (dv.getUint16(at + 20, true) > limits.comment) fail('ZIP_COMMENT', 'archive comment over the limit');
   if (at >= 20 && dv.getUint32(at - 20, true) === SIG_Z64LOC) fail('ZIP_ZIP64', 'ZIP64 archives are not supported');
   return at;

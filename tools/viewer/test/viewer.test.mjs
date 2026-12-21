@@ -127,13 +127,15 @@ test('dist/ bundle is fresh: rebuild with tools/viewer/bundle.sh after editing j
   const h = crypto.createHash('sha1');
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).sort((x, y) => (x.name < y.name ? -1 : 1));
   // same order as os.walk(sorted) in bundle.sh: files of a dir first, then its subdirectories
-  const visit = (rel) => {
+  const visit = (rel, mjs) => {
     const ents = walk(path.join(viewerDir, rel));
-    for (const e of ents) if (e.isFile() && e.name.endsWith('.js')) { const p = rel + '/' + e.name; h.update(p + '\0'); h.update(fs.readFileSync(path.join(viewerDir, p))); h.update('\0'); }
-    for (const e of ents) if (e.isDirectory()) visit(rel + '/' + e.name);
+    for (const e of ents) if (e.isFile() && (e.name.endsWith('.js') || (mjs && e.name.endsWith('.mjs')))) { const p = rel + '/' + e.name; h.update(p + '\0'); h.update(fs.readFileSync(path.join(viewerDir, p))); h.update('\0'); }
+    for (const e of ents) if (e.isDirectory()) visit(rel + '/' + e.name, mjs);
   };
-  visit('js');
-  assert.equal(b.source_sha1, h.digest('hex').slice(0, 12), 'tools/viewer/dist is older than tools/viewer/js: run tools/viewer/bundle.sh');
+  visit('js', false);
+  visit('../buildpack', true);     // the import worker bundles the package readers from tools/buildpack
+  assert.equal(b.source_sha1, h.digest('hex').slice(0, 12), 'tools/viewer/dist is older than tools/viewer/js or tools/buildpack: run tools/viewer/bundle.sh');
+  assert.ok(fs.existsSync(path.join(viewerDir, 'dist/import.worker.js')), 'dist/import.worker.js is missing: run tools/viewer/bundle.sh');
   const js = fs.readFileSync(path.join(viewerDir, 'dist/app.js'));
   assert.ok(zlib.gunzipSync(fs.readFileSync(path.join(viewerDir, 'dist/app.js.gz'))).equals(js), 'app.js.gz must be app.js gzipped');
   assert.ok(!/\bfrom\s*["']three["']|import\(["']/.test(js.toString()), 'the bundle must have no imports left (it runs from a blob URL)');

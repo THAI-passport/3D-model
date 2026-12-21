@@ -95,7 +95,7 @@ PY
   if [ $r1 -eq 0 ] && grep -q '^VALID' "$P/exports/default/print.buildpack.status" && [ $r2 -ne 0 ] && [ $r3 -eq 0 ] \
      && grep -q '^UNVALIDATED' "$T/nonode/print.buildpack.status" && [ $r4 -ne 0 ]; then say "8) build package: validates, controls fail" ok
   else say "8) build package: validates, controls fail" "FAIL (valid=$r1 corrupt=$r2 nonode=$r3 release=$r4)"; echo "$v1" | tail -5; fail=1; fi
-  if "$NODE_BIN" --test "$T/tools/buildpack/test/buildpack.test.mjs" > "$T/bp.log" 2>&1; then say "8b) build package format tests" ok
+  if "$NODE_BIN" --test "$T/tools/buildpack/test/buildpack.test.mjs" "$T/tools/buildpack/test/import.test.mjs" > "$T/bp.log" 2>&1; then say "8b) build package format tests" ok
   else say "8b) build package format tests" FAIL; grep -E "^not ok|error:" "$T/bp.log" | head -10; fail=1; fi
 fi
 

@@ -1,0 +1,55 @@
+// core/importer.js - the page's side of the import worker: start it lazily, send the bytes, watch the clock, cancel.
+// Nothing here parses a file. A result reaches the caller only after the worker validated it (buildpack/importer.mjs).
+import { LIMITS } from '../../../buildpack/limits.mjs';
+
+export class ImportError extends Error {
+  constructor(code, message) { super(message); this.code = code; }
+}
+
+/**
+ * @param opts {workerUrl (default dist/import.worker.js next to the page), idleMs, ceilingMs}
+ * open(file | {name, bytes}, onProgress) -> Promise<result>; cancel() stops the work at once (the worker is terminated).
+ */
+export function createImporter(opts = {}) {
+  const url = opts.workerUrl || new URL('dist/import.worker.js', document.baseURI).href;
+  const idleMs = opts.idleMs ?? LIMITS.workerIdleMs, ceilingMs = opts.ceilingMs ?? LIMITS.workerCeilingMs;
+  let worker = null, job = null, seq = 0;
+  const kill = () => { if (worker) { worker.terminate(); worker = null; } };
+  const finish = (fn, v) => {
+    if (!job) return;
+    clearTimeout(job.idle); clearTimeout(job.ceiling);
+    const j = job; job = null;
+    fn === 'ok' ? j.resolve(v) : j.reject(v);
+  };
+  const stop = (code, message) => { kill(); finish('err', new ImportError(code, message)); };
+  const armIdle = () => { clearTimeout(job.idle); job.idle = setTimeout(() => stop('TIMEOUT', 'This file took too long and was stopped. Try a smaller file, or split it.'), idleMs); };
+  const spawn = () => {
+    worker = new Worker(url, { type: 'module', name: 'import' });
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (!job || !m || m.id !== job.id) return;
+      if (m.type === 'progress') { armIdle(); job.onProgress?.(m); }
+      else if (m.type === 'result') finish('ok', m.result);
+    };
+    worker.onerror = (e) => { e.preventDefault?.(); stop('WORKER', 'The reader stopped unexpectedly. Nothing was opened.'); };
+    worker.onmessageerror = () => stop('WORKER', 'The reader sent something unreadable. Nothing was opened.');
+  };
+  return {
+    async open(file, onProgress) {
+      if (job) throw new ImportError('BUSY', 'Another file is still opening.');
+      if ((file.size ?? file.bytes?.byteLength ?? 0) > LIMITS.compressedInput) throw new ImportError('ZIP_TOO_BIG', `The file is over ${LIMITS.compressedInput / 1048576} MB.`);
+      const bytes = file.bytes ? file.bytes : await file.arrayBuffer();
+      const buf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      if (!worker) spawn();
+      return new Promise((resolve, reject) => {
+        job = { id: ++seq, resolve, reject, onProgress };
+        armIdle();
+        job.ceiling = setTimeout(() => stop('TIMEOUT', 'This file took too long and was stopped. Try a smaller file, or split it.'), ceilingMs);
+        worker.postMessage({ type: 'open', id: job.id, name: String(file.name || ''), bytes: buf }, [buf]);
+      });
+    },
+    cancel() { if (job) stop('CANCELLED', 'Stopped. Nothing was opened.'); },
+    get busy() { return !!job; },
+    dispose() { this.cancel(); kill(); },
+  };
+}

@@ -9,12 +9,19 @@ Standalone: nothing here imports from `tools/viewer/` or from any project. The f
 | `limits.mjs` | every numeric cap in one place (shared with the browser reader, ticket B) |
 | `zip.mjs`, `xml.mjs`, `threemf.mjs`, `json.mjs`, `names.mjs`, `crc32.mjs` | strict readers for hostile input (pure ES modules) |
 | `schema.mjs` | the JSON Schema subset the validator needs (refuses any keyword it does not implement) |
+| `importer.mjs` | `importBytes(bytes, name, {inflateRaw})`: what the viewer's import worker runs (package, bare 3MF, STL, plain zip) |
+| `stl.mjs`, `mesh.mjs`, `bambu.mjs` | STL reader (byte-streamed ASCII), weld + crease edges with numeric keys, best-effort Bambu plate / printer adapter |
+| `cli.mjs` | the command line behind `node validate.mjs x.zip` (node only, never bundled) |
 | `player.mjs` | the reference evaluation of `assembly.json`: which steps play and where everything is at time T |
 | `inflate-node.mjs` | node's inflate for `readEntry`; a browser worker passes its own |
 | `write.py` | a small writer (Python standard library only): zip, core 3MF, manifest with hashes |
 | `examples/` | `model_only`, `print_only`, `toy_assembly` packages + `make_examples.py` |
 | `conformance/` | `good/` and `bad/` packages, `expected.json` (the error code each bad one must give), `make_fixtures.py` |
-| `test/buildpack.test.mjs` | `node --test tools/buildpack/test/buildpack.test.mjs` (also run by `tools/selftest.sh`) |
+| `test/buildpack.test.mjs`, `test/import.test.mjs` | `node --test tools/buildpack/test/*.test.mjs` (also run by `tools/selftest.sh`) |
+| `conformance/import/`, `expected_import.json` | bare 3MF / STL / zip files a person might open, with the result the importer must give |
+
+In the browser the same importer runs inside `tools/viewer/js/workers/import.worker.js` (bundled to `tools/viewer/dist/import.worker.js`);
+`tools/viewer/test/browser_import.mjs` runs every fixture there (`CHROME_PATH=... PUPPETEER=.../puppeteer-core`).
 
 The repo's own exporter is outside this folder: `tools/export_buildpack.py` (+ `tools/buildpack_assembly.mjs`, which reuses the viewer's
 motion maths) and its round-trip test `tools/test_buildpack_roundtrip.mjs`.

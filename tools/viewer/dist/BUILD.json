@@ -1,6 +1,7 @@
 {
- "source_sha1": "542678a5d311",
+ "source_sha1": "dc06863e4d74",
  "bytes": 666088,
  "gzip_bytes": 174308,
+ "worker_bytes": 54995,
  "rebuild": "tools/viewer/bundle.sh"
 }

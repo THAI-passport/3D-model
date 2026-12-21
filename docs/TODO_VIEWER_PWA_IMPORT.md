@@ -95,7 +95,7 @@ and `dist/` committed. CAD only: no package or import is ever "print-tested".
 | Ticket | Scope | Depends on | Status |
 |---|---|---|---|
 | **A** | Format 0.1.0: spec, schemas, one JS validator, conformance fixtures, examples, the repo exporter, the `package` stage emitting a zip | nothing | **done Dec 21** (report at the end) |
-| **B1** | Worker + zip/3MF/STL parsers + `limits.mjs` + the S.7 adversarial harness in node and in a browser worker; **no UI** | A | next |
+| **B1** | Worker + zip/3MF/STL parsers + `limits.mjs` + the S.7 adversarial harness in node and in a browser worker; **no UI** | A | **done Dec 21**: `buildpack/importer.mjs`, `js/workers/import.worker.js`, `js/core/importer.js`, `test/browser_import.mjs` (94 checks green in headless Chromium) |
 | **B2** | UI: Open / drag and drop, `idb://` data root, My files, printer picker, Model view, Imported-file card, the production `index.html` (no inline script, no `blob:`), CSP header test | B1 | after B1 |
 | **C** | Installable and offline: manifest, service worker, update toast, Cloudflare `_headers`, iOS guidance | host product named (0.3), B2 optional | after B2, or alongside it |
 | deferred | assembly for files that have none (bare 3MF + `spec.json`, illustrative fallback), `file_handlers`, `launch_handler`, `share_target`, "Save as package", single-file `viewer.html` | A, B | later milestone |

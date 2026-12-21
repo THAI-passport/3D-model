@@ -1,0 +1,5 @@
+solid t
+vertex 1e308 0 0
+vertex 0 0 0
+vertex 0 1 0
+endsolid
