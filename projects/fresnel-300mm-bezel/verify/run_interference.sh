@@ -4,7 +4,7 @@
 #        GEN = bezel generation (default 3 = v3 quarters; 2 = the v2 halves the owner printed: the Dec 19 fit-kit tests need GEN=2)
 # tests: ff lens_front lens_rear cclr_rear cclr_front b{0,90,180,270}{f,r} bb cone_b ffin slide_{r,f}{0,90,270} cover_front cover_lens cover_b cover_rear cover_slide cover_nose rcover_{front,rear,lens,b,cover,rail,nose,slide} (ZZ=mm; rcover_* also -D rr=deg)
 #        rscrew_{rear,front,head,core,shank} jig_{rear,front,align} spr_{front,rear,covers,lens} (Dec 19; -D spring_set=\"l\" -D ring_screws=true)
-#        keys4_{front,rear,other} spr4_{front,rear,covers,lens} pin_{rings,other,block} (Dec 21 bezel fix: ribs and hex corners overlap on purpose, see interference.scad)
+#        keys4_{front,rear,other} spr4_{front,rear,covers,lens} pin_{rings,other,block} ring_{front,other,lens} (Dec 21 bezel fix: ribs and hex corners overlap on purpose, see interference.scad)
 # Expected for a healthy design: every test EMPTY/0, EXCEPT intentional snap interference
 #   (detent bumps/hooks: ff at twist 0.1..1, slide_f* while the leg bump rides the front OD).
 HERE="$(cd "$(dirname "$0")" && pwd)"; OS="$HERE/../../../tools/scad.sh"   # finds OpenSCAD, adds --backend=manifold when supported

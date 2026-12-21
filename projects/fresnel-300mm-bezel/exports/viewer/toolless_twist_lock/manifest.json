@@ -5,7 +5,7 @@
  "fastener_mode": "toolless_twist_lock",
  "label": "Twist lock",
  "short": "twist lock",
- "checks_key": "c2bd6ed9e3b146c6",
+ "checks_key": "2176df51776e82d3",
  "params": {
   "twist_angle": 12.0,
   "asm_total_thick": 17.15,
@@ -290,7 +290,8 @@
    "kind": "printed",
    "color": "#e0c040",
    "stage": "bezel",
-   "role": "Eight 0.9 mm wave strips that centre the lens. Both end tabs have crush ribs and press into the slots in the pocket wall, so a spring stays put even when the lens goes in at an angle. Lead-ins on the top and bottom inner edges let the lens slide past, or let you push a spring down beside a lens already in place."
+   "role": "Loose lens spring, the same as one section of the spring ring. Two ride along as spares: one fits any slot if a section of the ring breaks.",
+   "plate_only": true
   },
   "ring_pin": {
    "title": "Ring pin",
@@ -305,6 +306,13 @@
    "color": "#e58a3a",
    "stage": "stand",
    "role": "Tilt knob with five round petals, 53 mm across and 19 mm tall, for a full-hand grip. Screws onto the stud and clamps washer, post and puck; the thread is closed at the top."
+  },
+  "lens_spring_ring": {
+   "title": "Spring ring",
+   "kind": "printed",
+   "color": "#e0c040",
+   "stage": "bezel",
+   "role": "The eight lens springs printed as one ring, 304.6 mm across, joined by thin bands along the pocket wall. Its 16 end tabs press into the 16 slots in one go, so no single spring can lift out. It is only 0.9 mm wide, so the small parts print inside it on the same plate."
   }
  },
  "stages": {
@@ -422,7 +430,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_91252339867e",
+   "mesh": "h_9d10e83aa6cb",
    "vol": 49265.8,
    "bbox": [
     0.125,
@@ -446,7 +454,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_223a39576c66",
+   "mesh": "h_b638121ae1e5",
    "vol": 49265.8,
    "bbox": [
     -165.398,
@@ -470,7 +478,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_5af07ec82728",
+   "mesh": "h_6c8e860019f4",
    "vol": 49265.8,
    "bbox": [
     -165.398,
@@ -494,7 +502,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_af8c62e528af",
+   "mesh": "h_45f8d22a033a",
    "vol": 49265.8,
    "bbox": [
     0.125,
@@ -614,7 +622,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_f46d23b93c29",
+   "mesh": "h_a07702c377e8",
    "vol": 25949.0,
    "bbox": [
     -114.658,
@@ -638,7 +646,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_071d5327c3f6",
+   "mesh": "h_2458d6005a38",
    "vol": 25949.0,
    "bbox": [
     -162.3,
@@ -662,7 +670,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_e46170b715cf",
+   "mesh": "h_77ca72cff1f4",
    "vol": 25949.0,
    "bbox": [
     -114.658,
@@ -686,7 +694,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_d418420f1d3a",
+   "mesh": "h_57c465a1c9c6",
    "vol": 25949.0,
    "bbox": [
     102.957,
@@ -806,7 +814,7 @@
    "label": "Trunnion 0\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_6dd0a38f9208",
+   "mesh": "h_55bfee3ba3ce",
    "vol": 73946.3,
    "bbox": [
     133.321,
@@ -830,7 +838,7 @@
    "label": "Trunnion 180\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_78db4c22e570",
+   "mesh": "h_c3e865bcebfb",
    "vol": 73946.3,
    "bbox": [
     -189.9,
@@ -854,7 +862,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_15a6b41ca893",
+   "mesh": "h_118f756bdcc2",
    "vol": 76781.2,
    "bbox": [
     -71.0,
@@ -897,196 +905,28 @@
    "source": "lens:0"
   },
   {
-   "id": "spring_0",
-   "part": "lens_spring_v4",
+   "id": "spring_ring",
+   "part": "lens_spring_ring",
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_796961ea5025",
-   "vol": 269.8,
+   "mesh": "h_ef9651a68b69",
+   "vol": 2437.6,
    "bbox": [
-    108.928,
-    8.562,
+    -152.131,
+    -152.131,
     7.0,
-    152.035,
-    105.011,
+    152.131,
+    152.131,
     9.8
    ],
    "center": [
-    130.481,
-    56.786,
+    0.0,
+    0.0,
     8.4
    ],
-   "tris": 2170,
-   "source": "spring4:0"
-  },
-  {
-   "id": "spring_1",
-   "part": "lens_spring_v4",
-   "label": null,
-   "group": "bezel",
-   "pose": "CAD",
-   "mesh": "h_26f2e533eb69",
-   "vol": 269.8,
-   "bbox": [
-    8.562,
-    108.928,
-    7.0,
-    105.011,
-    152.035,
-    9.8
-   ],
-   "center": [
-    56.786,
-    130.481,
-    8.4
-   ],
-   "tris": 2170,
-   "source": "spring4:1"
-  },
-  {
-   "id": "spring_2",
-   "part": "lens_spring_v4",
-   "label": null,
-   "group": "bezel",
-   "pose": "CAD",
-   "mesh": "h_8786ab370768",
-   "vol": 269.8,
-   "bbox": [
-    -105.011,
-    108.928,
-    7.0,
-    -8.562,
-    152.035,
-    9.8
-   ],
-   "center": [
-    -56.786,
-    130.481,
-    8.4
-   ],
-   "tris": 2170,
-   "source": "spring4:2"
-  },
-  {
-   "id": "spring_3",
-   "part": "lens_spring_v4",
-   "label": null,
-   "group": "bezel",
-   "pose": "CAD",
-   "mesh": "h_de45f14b96ce",
-   "vol": 269.8,
-   "bbox": [
-    -152.035,
-    8.562,
-    7.0,
-    -108.928,
-    105.011,
-    9.8
-   ],
-   "center": [
-    -130.481,
-    56.786,
-    8.4
-   ],
-   "tris": 2170,
-   "source": "spring4:3"
-  },
-  {
-   "id": "spring_4",
-   "part": "lens_spring_v4",
-   "label": null,
-   "group": "bezel",
-   "pose": "CAD",
-   "mesh": "h_93526abc0ef1",
-   "vol": 269.8,
-   "bbox": [
-    -152.035,
-    -105.011,
-    7.0,
-    -108.928,
-    -8.562,
-    9.8
-   ],
-   "center": [
-    -130.481,
-    -56.786,
-    8.4
-   ],
-   "tris": 2170,
-   "source": "spring4:4"
-  },
-  {
-   "id": "spring_5",
-   "part": "lens_spring_v4",
-   "label": null,
-   "group": "bezel",
-   "pose": "CAD",
-   "mesh": "h_f0d689b4548c",
-   "vol": 269.8,
-   "bbox": [
-    -105.011,
-    -152.035,
-    7.0,
-    -8.562,
-    -108.928,
-    9.8
-   ],
-   "center": [
-    -56.786,
-    -130.481,
-    8.4
-   ],
-   "tris": 2170,
-   "source": "spring4:5"
-  },
-  {
-   "id": "spring_6",
-   "part": "lens_spring_v4",
-   "label": null,
-   "group": "bezel",
-   "pose": "CAD",
-   "mesh": "h_6fd8355b8607",
-   "vol": 269.8,
-   "bbox": [
-    8.562,
-    -152.035,
-    7.0,
-    105.011,
-    -108.928,
-    9.8
-   ],
-   "center": [
-    56.786,
-    -130.481,
-    8.4
-   ],
-   "tris": 2170,
-   "source": "spring4:6"
-  },
-  {
-   "id": "spring_7",
-   "part": "lens_spring_v4",
-   "label": null,
-   "group": "bezel",
-   "pose": "CAD",
-   "mesh": "h_d8fa64e7f645",
-   "vol": 269.8,
-   "bbox": [
-    108.928,
-    -105.011,
-    7.0,
-    152.035,
-    -8.562,
-    9.8
-   ],
-   "center": [
-    130.481,
-    -56.786,
-    8.4
-   ],
-   "tris": 2170,
-   "source": "spring4:7"
+   "tris": 23248,
+   "source": "spring_ring:0"
   },
   {
    "id": "pin_0",
@@ -1094,7 +934,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_99aa35d68436",
+   "mesh": "h_f02ee4a3b043",
    "vol": 127.4,
    "bbox": [
     131.7,
@@ -1118,7 +958,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_cb66573cef57",
+   "mesh": "h_87d311c88e0e",
    "vol": 127.4,
    "bbox": [
     -83.531,
@@ -1142,7 +982,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7fcbc18fd09a",
+   "mesh": "h_1f3f025f5ad2",
    "vol": 127.4,
    "bbox": [
     -137.194,
@@ -1166,7 +1006,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_3a6d8b28b0ff",
+   "mesh": "h_9d47a35c11cb",
    "vol": 127.4,
    "bbox": [
     78.037,
@@ -1190,7 +1030,7 @@
    "label": "Cover (front)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_cbd6744b0b6c",
+   "mesh": "h_ff34007bd044",
    "vol": 100502.7,
    "bbox": [
     -150.5,
@@ -1214,7 +1054,7 @@
    "label": "Cover (back)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_418012997ddb",
+   "mesh": "h_2927d6c4dd4f",
    "vol": 100502.8,
    "bbox": [
     -150.5,
@@ -1238,7 +1078,7 @@
    "label": "Puck (0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_88fb4caa9a0f",
+   "mesh": "h_7d02051e48e0",
    "vol": 4225.5,
    "bbox": [
     178.2,
@@ -1262,7 +1102,7 @@
    "label": "Puck (180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_488eda51b742",
+   "mesh": "h_b5fd017ea38b",
    "vol": 4225.5,
    "bbox": [
     -221.4,
@@ -1334,7 +1174,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_d9994b30c7c9",
+   "mesh": "h_5ef5f5ebf320",
    "vol": 29414.6,
    "bbox": [
     210.4,
@@ -1358,7 +1198,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_8fd9b1f989c7",
+   "mesh": "h_b88806137a43",
    "vol": 29414.6,
    "bbox": [
     -229.4,
@@ -1382,7 +1222,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_eae2174ef01d",
+   "mesh": "h_b3e0190c94b7",
    "vol": 197507.8,
    "bbox": [
     190.4,
@@ -1406,7 +1246,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_22802fb92afd",
+   "mesh": "h_5c153b76b73f",
    "vol": 197507.8,
    "bbox": [
     -207.4,
@@ -1430,7 +1270,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_a927da69bd6a",
+   "mesh": "h_a23d320fde80",
    "vol": 166309.3,
    "bbox": [
     182.4,
@@ -1454,7 +1294,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_b10e9b42dc20",
+   "mesh": "h_293e51f73ca5",
    "vol": 166309.3,
    "bbox": [
     -218.4,
@@ -1646,7 +1486,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_90ba1b7a2b7f",
+   "mesh": "h_eaf5b8326a09",
    "vol": 4701.9,
    "bbox": [
     -12.127,
@@ -1751,9 +1591,9 @@
    "id": "springs",
    "stage": "bezel",
    "optional": true,
-   "title": "Press the eight lens springs into their slots",
+   "title": "Press the spring ring into its slots",
    "dur": 4,
-   "text": "Each spring stands on the land with its two end tabs pressed down into the slots in the pocket wall, two per quarter; the ribs on the tabs hold it. Leave them out for a 299 \u2013 301.4 mm lens. For 295.0 \u2013 298.4 mm they centre the lens.",
+   "text": "Lay the spring ring in the lens pocket with its 16 tabs over the 16 slots in the pocket wall and press it down all round; the ribs on the tabs hold it. One part, so no spring can lift out on its own. Leave it out for a 299 \u2013 301.4 mm lens. For 295.0 \u2013 298.4 mm it centres the lens.",
    "camera": {
     "focus": [
      "front_0",
@@ -1768,14 +1608,7 @@
    "moves": [
     {
      "to": [
-      "spring_0",
-      "spring_1",
-      "spring_2",
-      "spring_3",
-      "spring_4",
-      "spring_5",
-      "spring_6",
-      "spring_7"
+      "spring_ring"
      ],
      "from": {
       "dp": [
@@ -1787,12 +1620,11 @@
      "t": [
       0,
       1
-     ],
-     "stagger": 0.06
+     ]
     }
    ],
-   "verified": "Spring bodies clear the slots (0 mm\u00b3 without the tab ribs); only the tab ribs overlap the slot walls, 0.2 mm per side (as intended). Clear of the rear ring and both covers; a lens 0.3 mm too big is caught.",
-   "notVerified": "Spring force on a real lens, tab grip on a print, creep in a sun-heated frame.",
+   "verified": "The ring clears the slots without its tab ribs; only the ribs overlap the slot walls, 0.15 mm per side (as intended). Its bands along the wall stay 0.7 mm clear of a 298.4 mm lens; clear of the rear ring, covers and keys; a lens 0.3 mm too big is caught.",
+   "notVerified": "How a 304 mm ring that is 0.9 mm wide prints and shrinks (PETG shrinks about 0.3 to 0.5 %; the tab ribs sit near the tab ends so they still bite), spring force on a real lens.",
    "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
   },
   {
@@ -1800,7 +1632,7 @@
    "stage": "bezel",
    "title": "Press the lens down between the springs",
    "dur": 3,
-   "text": "Lower the lens flat and press gently round its edge: the springs' lead-ins push them aside and the lens lands on the contact land. If it goes in at an angle the springs stay in their slots. You can also put the lens in first and push each spring down beside it.",
+   "text": "Lower the lens flat and press gently round its edge: the ring's lead-ins push the springs aside and the lens lands on the contact land. If it goes in at an angle, the ring stays in its slots.",
    "camera": {
     "focus": [
      "front_0",
@@ -3051,7 +2883,7 @@
   {
    "id": "contained_bezel",
    "kind": "containment",
-   "text": "31 bezel instances are inside the design's own assembly module (assembly_group)",
+   "text": "24 bezel instances are inside the design's own assembly module (assembly_group)",
    "detail": "worst deviation 0.013%; control (tripod moved 5 mm): 91.3% inside",
    "pass": true
   },
@@ -3059,7 +2891,7 @@
    "id": "overlap_bezel",
    "kind": "overlap",
    "text": "bezel: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 534598 mm3, union 534554 mm3, difference +0.008%",
+   "detail": "sum 534877 mm3, union 534836 mm3, difference +0.008%",
    "pass": true
   },
   {
@@ -3102,8 +2934,8 @@
  ],
  "pack": "assembly.vpk.gz",
  "sources": {
-  "scad_sha1": "a2dc01ae86b4",
-  "design_sha1": "708ffea9a9a1"
+  "scad_sha1": "c9b437a904a3",
+  "design_sha1": "f04ee109fc20"
  },
  "disassembly": {
   "title": "Taking it apart",
@@ -3840,8 +3672,8 @@
     "id": "d_springs",
     "stage": "bezeldown",
     "undo": "springs",
-    "title": "Take the lens springs out",
-    "text": "Lift each spring up by a tab; the tab ribs need a firm pull (a fingernail or a small screwdriver under the tab).",
+    "title": "Take the spring ring out",
+    "text": "Lift it by one tab with a fingernail and peel it up all round.",
     "camera": {
      "focus": [
       "front_0",
@@ -3857,20 +3689,12 @@
     "moves": [
      {
       "to": [
-       "spring_7",
-       "spring_6",
-       "spring_5",
-       "spring_4",
-       "spring_3",
-       "spring_2",
-       "spring_1",
-       "spring_0"
+       "spring_ring"
       ],
       "t": [
        0,
        1
       ],
-      "stagger": 0.06,
       "keys": [
        {
         "t": 0

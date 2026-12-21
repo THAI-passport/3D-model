@@ -318,7 +318,14 @@ def pack(paths, bw, bh, margin, gap, step, maxz, tries=1, groups=(), seed=1):
         if q.base in gidx: grouped.setdefault(gidx[q.base], []).append(q)
         else: units.append([q])
     for g in grouped.values(): units.append(sorted(g, key=lambda q: -q.area))
-    area = lambda u: sum(q.area for q in u)
+    # order by ENVELOPE (silhouette with its holes filled), not by printed area: a thin ring (the Dec 21 spring ring, 304 mm across,
+    # 0.9 mm wide) has a tiny printed area, went last, and could not be laid round parts already placed. Placed first, the small
+    # parts nest inside it. Solid parts: envelope == area, so their order does not change.
+    def envelope(q):
+        if not hasattr(q, 'env'):
+            q.env = max(q.area, sum(abs(cv2.contourArea(c.astype(np.float32))) for c, h in zip(q.cnt, q.hole) if not h))
+        return q.env
+    area = lambda u: sum(envelope(q) for q in u)
     # the fewest plates any ordering could reach: footprint area over the usable bed (and, with --max-hours, hours over the cap).
     # An ordering that reaches it cannot be beaten on plate count, and the tidy pass re-lays out every plate, so the remaining
     # orderings (which could only win on the packed min margin) are skipped: a2l_redo2 packed 6 orderings x 60 s per section for

@@ -142,3 +142,7 @@ if (t=="spr4_lens")   intersection(){ lens_springs4_world(); lens_at(spr3_in + l
 if (t=="pin_rings")   intersection(){ ring_pins_world(); union(){ front_ring_full(); rear_t(); } }
 if (t=="pin_other")   intersection(){ ring_pins_world(); union(){ br(0); br(90); br(180); br(270); lens_cover_front_world(); lens_cover_rear_world(); rail_and_collar(); lens_solid(); } }
 if (t=="pin_block")   intersection(){ ring_pins_world(); rear_t(); }
+// spring ring (Dec 21, owner's idea): ring_front = the tab ribs only (intended); -D spring4_ribs=false -> EMPTY. ring_lens like spr3_lens.
+if (t=="ring_front")  intersection(){ lens_spring_ring_world(); front_ring_full(); }
+if (t=="ring_other")  intersection(){ lens_spring_ring_world(); union(){ rear_t(); lens_cover_front_world(); lens_cover_rear_world(); seam_keys_v4_world(); } }
+if (t=="ring_lens")   intersection(){ lens_spring_ring_world(); lens_at(spr3_in + lens_r_add); }

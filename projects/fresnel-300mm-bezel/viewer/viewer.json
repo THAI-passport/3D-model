@@ -363,7 +363,8 @@
    "kind": "printed",
    "color": "#e0c040",
    "stage": "bezel",
-   "role": "Eight 0.9 mm wave strips that centre the lens. Both end tabs have crush ribs and press into the slots in the pocket wall, so a spring stays put even when the lens goes in at an angle. Lead-ins on the top and bottom inner edges let the lens slide past, or let you push a spring down beside a lens already in place."
+   "role": "Loose lens spring, the same as one section of the spring ring. Two ride along as spares: one fits any slot if a section of the ring breaks.",
+   "plate_only": true
   },
   "ring_pin": {
    "title": "Ring pin",
@@ -378,6 +379,13 @@
    "color": "#e58a3a",
    "stage": "stand",
    "role": "Tilt knob with five round petals, 53 mm across and 19 mm tall, for a full-hand grip. Screws onto the stud and clamps washer, post and puck; the thread is closed at the top."
+  },
+  "lens_spring_ring": {
+   "title": "Spring ring",
+   "kind": "printed",
+   "color": "#e0c040",
+   "stage": "bezel",
+   "role": "The eight lens springs printed as one ring, 304.6 mm across, joined by thin bands along the pocket wall. Its 16 end tabs press into the 16 slots in one go, so no single spring can lift out. It is only 0.9 mm wide, so the small parts print inside it on the same plate."
   }
  },
  "instances": [
@@ -552,66 +560,10 @@
    "pose": "HARDWARE"
   },
   {
-   "id": "spring_0",
-   "part": "lens_spring_v4",
-   "vp": "spring4",
+   "id": "spring_ring",
+   "part": "lens_spring_ring",
+   "vp": "spring_ring",
    "vk": 0,
-   "group": "bezel",
-   "pose": "CAD"
-  },
-  {
-   "id": "spring_1",
-   "part": "lens_spring_v4",
-   "vp": "spring4",
-   "vk": 1,
-   "group": "bezel",
-   "pose": "CAD"
-  },
-  {
-   "id": "spring_2",
-   "part": "lens_spring_v4",
-   "vp": "spring4",
-   "vk": 2,
-   "group": "bezel",
-   "pose": "CAD"
-  },
-  {
-   "id": "spring_3",
-   "part": "lens_spring_v4",
-   "vp": "spring4",
-   "vk": 3,
-   "group": "bezel",
-   "pose": "CAD"
-  },
-  {
-   "id": "spring_4",
-   "part": "lens_spring_v4",
-   "vp": "spring4",
-   "vk": 4,
-   "group": "bezel",
-   "pose": "CAD"
-  },
-  {
-   "id": "spring_5",
-   "part": "lens_spring_v4",
-   "vp": "spring4",
-   "vk": 5,
-   "group": "bezel",
-   "pose": "CAD"
-  },
-  {
-   "id": "spring_6",
-   "part": "lens_spring_v4",
-   "vp": "spring4",
-   "vk": 6,
-   "group": "bezel",
-   "pose": "CAD"
-  },
-  {
-   "id": "spring_7",
-   "part": "lens_spring_v4",
-   "vp": "spring4",
-   "vk": 7,
    "group": "bezel",
    "pose": "CAD"
   },
@@ -916,9 +868,9 @@
    "id": "springs",
    "stage": "bezel",
    "optional": true,
-   "title": "Press the eight lens springs into their slots",
+   "title": "Press the spring ring into its slots",
    "dur": 4,
-   "text": "Each spring stands on the land with its two end tabs pressed down into the slots in the pocket wall, two per quarter; the ribs on the tabs hold it. Leave them out for a 299 – 301.4 mm lens. For 295.0 – 298.4 mm they centre the lens.",
+   "text": "Lay the spring ring in the lens pocket with its 16 tabs over the 16 slots in the pocket wall and press it down all round; the ribs on the tabs hold it. One part, so no spring can lift out on its own. Leave it out for a 299 – 301.4 mm lens. For 295.0 – 298.4 mm it centres the lens.",
    "camera": {
     "focus": [
      "front_0",
@@ -933,14 +885,7 @@
    "moves": [
     {
      "to": [
-      "spring_0",
-      "spring_1",
-      "spring_2",
-      "spring_3",
-      "spring_4",
-      "spring_5",
-      "spring_6",
-      "spring_7"
+      "spring_ring"
      ],
      "from": {
       "dp": [
@@ -952,12 +897,11 @@
      "t": [
       0,
       1
-     ],
-     "stagger": 0.06
+     ]
     }
    ],
-   "verified": "Spring bodies clear the slots (0 mm³ without the tab ribs); only the tab ribs overlap the slot walls, 0.2 mm per side (as intended). Clear of the rear ring and both covers; a lens 0.3 mm too big is caught.",
-   "notVerified": "Spring force on a real lens, tab grip on a print, creep in a sun-heated frame.",
+   "verified": "The ring clears the slots without its tab ribs; only the ribs overlap the slot walls, 0.15 mm per side (as intended). Its bands along the wall stay 0.7 mm clear of a 298.4 mm lens; clear of the rear ring, covers and keys; a lens 0.3 mm too big is caught.",
+   "notVerified": "How a 304 mm ring that is 0.9 mm wide prints and shrinks (PETG shrinks about 0.3 to 0.5 %; the tab ribs sit near the tab ends so they still bite), spring force on a real lens.",
    "src": "docs/TODO_ONE_PLATE_BEZEL_V3.md"
   },
   {
@@ -965,7 +909,7 @@
    "stage": "bezel",
    "title": "Press the lens down between the springs",
    "dur": 3,
-   "text": "Lower the lens flat and press gently round its edge: the springs' lead-ins push them aside and the lens lands on the contact land. If it goes in at an angle the springs stay in their slots. You can also put the lens in first and push each spring down beside it.",
+   "text": "Lower the lens flat and press gently round its edge: the ring's lead-ins push the springs aside and the lens lands on the contact land. If it goes in at an angle, the ring stays in its slots.",
    "camera": {
     "focus": [
      "front_0",
@@ -2424,8 +2368,8 @@
     "id": "d_springs",
     "stage": "bezeldown",
     "undo": "springs",
-    "title": "Take the lens springs out",
-    "text": "Lift each spring up by a tab; the tab ribs need a firm pull (a fingernail or a small screwdriver under the tab)."
+    "title": "Take the spring ring out",
+    "text": "Lift it by one tab with a fingernail and peel it up all round."
    },
    {
     "id": "d_front",
@@ -2466,18 +2410,11 @@
     "trunA",
     "trunB",
     "tripod",
-    "spring_0",
-    "spring_1",
-    "spring_2",
-    "spring_3",
-    "spring_4",
-    "spring_5",
-    "spring_6",
-    "spring_7",
     "pin_0",
     "pin_1",
     "pin_2",
-    "pin_3"
+    "pin_3",
+    "spring_ring"
    ]
   },
   "stand": {

@@ -54,6 +54,7 @@ for m in toolless_twist_lock minimal_screw_hybrid; do
   $R $m 0 keys4_front keys4_rear keys4_other spr4_front spr4_rear spr4_covers spr4_lens pin_rings pin_other | tee -a /tmp/fresnel_verify.txt   # ribs / hex corners: small intended overlap
   EXTRA="-D seam4_ribs=false -D spring4_ribs=false -D pin_hex_int=0.001" TAG=_body $R $m 0 keys4_front keys4_rear spr4_front pin_rings | tee -a /tmp/fresnel_verify.txt   # bodies alone: EMPTY / 0.0
   $R $m 0.05 pin_block | tee -a /tmp/fresnel_verify.txt   # must be NON-empty: the pins stop the ring turning back
+  $R $m 0 ring_front ring_other ring_lens | tee -a /tmp/fresnel_verify.txt   # spring ring: tab ribs only / EMPTY / EMPTY
   for d in 1 8 16 25; do DD=$d $R $m 0 slide_r0; done | tee -a /tmp/fresnel_verify.txt
   $R $m 0 cover_lens cover_b cover_rear cover_nose rcover_front rcover_lens rcover_b rcover_cover rcover_rail rcover_nose | tee -a /tmp/fresnel_verify.txt
   EXTRA="-D cover_bump_h=0" TAG=_noribs $R $m 0 cover_front rcover_rear | tee -a /tmp/fresnel_verify.txt

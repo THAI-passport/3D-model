@@ -24,5 +24,5 @@
   "One version (Dec 20): the twist lock. The old 4-screw hybrid (snap clips plus a bolt per bracket) is retired from the viewer; ring screws are a build option of the one part set. The focal rail and the bracket safety pins are not part of this device's instructions (owner, Dec 21): the SCAD still has them as build options, but the viewer, its steps and its checks do not show them."
  ],
  "auto": false,
- "build": "d20afde60ea3"
+ "build": "34c8a2a1a9ed"
 }

@@ -104,6 +104,7 @@ else if (p == "key3_rear")  rotate([0, 0, rear_seam_angles[k]])  translate([R_pi
 else if (p == "key4_front") rotate([0, 0, front_seam_angles[k]]) translate([R_pin, 0, front_mate_z - seam_key_pocket + 0.1]) rotate([0, 0, 90]) seam_key_v4();   // seam_keys_v4_world
 else if (p == "key4_rear")  rotate([0, 0, rear_seam_angles[k]])  translate([R_pin, 0, asm_total_thick - seam_key_pocket + 0.1]) rotate([0, 0, 90]) seam_key_v4();
 else if (p == "spring4") rotate([0, 0, spring3_centres[k] - spr3_deg / 2]) translate([0, 0, front_contact_z]) lens_spring4();   // lens_springs4_world
+else if (p == "spring_ring") lens_spring_ring_world();                                 // the one-piece spring ring (spring_ring = true)
 else if (p == "pin")    rotate([0, 0, ring_screw_angles[k]]) translate([ring_screw_r, 0, asm_total_thick + pin_head_h]) mirror([0, 0, 1]) ring_pin();   // ring_pins_world (one of 4)
 else if (p == "flower") pivot_at([0, 180][k]) flower_knob_local();    // pivot_hw_world with bezel_fix_gen = 4
 else if (p == "puck")   pivot_at([0, 180][k]) pivot_puck_local();      // pivot_hw_world (stand_assembly), ring coordinates

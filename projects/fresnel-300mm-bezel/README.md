@@ -16,20 +16,19 @@ stay in `exports/minimal_screw_hybrid/`, but nothing rebuilds them. Prompt and r
 
 ## Print on the A2L
 ### Bezel fix (Dec 21): `a2l_bezel_fix.3mf`, 1 plate, **~3.7 h**, PETG
-For the quarters you already printed (they stay): 10 press-fit seam keys, 10 lens springs whose tabs press into the slots, 6 printed
-ring pins (in place of the 4 M3 screws) and 3 flower knobs, 2 of each small part and 1 knob spare. No supports. Throw away the old
-keys, springs and round knobs. Assembly, in this order:
+For the quarters you already printed (they stay): the spring ring (your idea: the 8 lens springs as one 304.6 mm ring whose 16 tabs
+press into the printed slots), 10 press-fit seam keys, 6 printed ring pins (in place of the 4 M3 screws), 3 flower knobs and 2 loose
+springs as spares; the small parts print inside the ring. No supports. Throw away the old keys, springs and round knobs. Assembly, in this order:
 1. Front quarters together, then press a key into each front seam with your thumb until it sits below the face.
-2. Press the 8 springs' end tabs down into their slots; lower the lens (or put the lens in first and push each spring down beside it).
+2. Lay the spring ring in the lens pocket, tabs over the slots, and press it down all round; then lower the lens.
 3. Set all 4 rear quarters on loose at the open angle and press the 4 rear keys in. **Do not twist any quarter on its own.**
 4. Twist the whole rear ring 12 deg, then push a ring pin into each of the 4 small holes in the back face until the head sits flat.
 5. Flower knobs: firm hand tight is enough. The big petals make it easy to overdo it, and the printed stud is the weak point.
 CAD-checked only, not printed: if a key or pin will not go in by thumb, sand its ribs or corners a little. Details: `docs/AUDIT_AND_BOM.md` section 12.
 
-### Print next (Dec 21): `a2l_next.3mf`, 3 plates, **~15.6 h**, PETG, every plate under 7 h
-What is left of your kit after plate 1 of `a2l_redo2`, with the redesigned parts: plate 1 = the tie fix below (~6.2 h), plate 2 = 4 front +
-2 rear quarters and v4 keys and springs (~4.8 h), plate 3 = 2 rear quarters, the 2 trunnions with the fixed jaw, the rest of the keys,
-springs and the ring pins (~4.6 h). Since you have printed the quarters, you only need plate 1 and the bezel fix above.
+### Print next (Dec 21): `a2l_next.3mf`, 3 plates, **~15.5 h**, PETG, every plate under 7 h
+What is left of your kit after plate 1 of `a2l_redo2`, with the redesigned parts: plate 1 = the tie fix below (~6.2 h), plate 2 = the 8
+quarters (~5.8 h), plate 3 = the spring ring with the 2 trunnions, keys, ring pins and 2 spare springs inside it (~3.5 h). Since you have printed the quarters, you only need plate 1 and the bezel fix above.
 `complete.3mf` (7 plates, ~38.6 h) has the same v4 ties, keys, springs, pins and flower knobs for a new build.
 
 ### Tie fix (Dec 21): `a2l_tie_fix.3mf`, 1 plate, **~6.2 h**, PETG
@@ -42,8 +41,8 @@ wedges go. If you only want one tie now, delete 2 halves and 2 keys in Bambu Stu
 ### Complete edition (Dec 20, parts updated Dec 21): start here if nothing is printed yet
 **`exports/toolless_twist_lock/complete.3mf`**, 7 plates in print order, every plate under 7 h (calibrated model, not sliced here), ~38.6 h.
 It leaves out the focal rail parts (owner, Dec 21: off by default); they are `rail_addon.3mf`, one plate, ~2.2 h, if you want them.
-1. Bezel: 4 front + 3 rear quarters and press-fit seam keys (**~5.4 h**).
-2. Bezel: 1 rear quarter, tripod boss, 2 trunnions, the rest of the keys, 10 lens springs, 6 ring pins (**~5.2 h**).
+1. Bezel: the 8 quarters (**~5.8 h**).
+2. Bezel: the spring ring with the tripod boss, 2 trunnions, the seam keys, 6 ring pins and 2 spare springs inside it (**~4.8 h**).
 3. Stand: 2 posts, 1 tie half, 1 flower knob, 1 washer (**~6.5 h**).
 4. Stand: 2 skids, 1 tie half, 2 washers, 2 lock pins (**~6.4 h**).
 5. Stand: 2 tie halves, 2 flower knobs, 3 draw keys, 3 pucks (**~6.3 h**).
@@ -51,7 +50,7 @@ It leaves out the focal rail parts (owner, Dec 21: off by default); they are `ra
 
 Why this order: the lens goes into the bezel first and its fit is the biggest unknown, so you find out on day 1; the stand makes it usable;
 the covers are only for storage. Buy: the lens only (4 x M3 x 12 screws are an optional upgrade in the ring-pin holes; a 400-410 mm 2020 rail
-only with the focal rail add-on). Spares on board: 2 lens springs, 2 seam keys, 2 ring pins, 1 puck / washer / flower knob, 1 draw key.
+only with the focal rail add-on). Spares on board: 2 loose lens springs (each fits any slot if a ring section breaks), 2 seam keys, 2 ring pins, 1 puck / washer / flower knob, 1 draw key.
 What went wrong before and must not be repeated: `docs/LESSONS_LEARNED.md`.
 
 ### Plate 2 with 2 fixed trunnions (Dec 21): `a2l_plate2_trunnions.3mf`

@@ -248,3 +248,13 @@ how the flower knob feels. The bigger knob makes it easy to tighten past 1 N·m,
 (`verify/stand_check.py`): firm hand tight is enough (2.6x friction at 0.7 N·m). If a key or pin is too tight to press in by thumb, sand the ribs or corners; if too loose, print the
 key with `seam4_rib_int` 0.35.
 
+**Spring ring (owner's idea, Dec 21, later):** the 8 v4 wave sections printed as one part, `lens_spring_ring`, joined by 0.9 mm bands
+along the pocket wall between each pair of tabs (bands 0.7 mm clear of a 298.4 mm lens, the largest the springs take; ~1.9 mm from the
+owner's ~296 mm lens). 304.6 mm across, fits the A2L bed (margin 4.2 mm on the fix plate). 16 tabs with lighter ribs (0.15 mm per side)
+near the tab ends, so they still bite if the ring prints up to ~0.4 % small (PETG shrink). No section can lift out alone: it would have to
+bend the 2.8 mm tall ring upward between two held tabs. Checks: `ring_front` 4.3 mm3 = the tab ribs; without ribs 0.0 (contact);
+`ring_lens` EMPTY (control `lens_r_add=0.3` -> 43.1); `ring_other` (rear ring, covers, keys) EMPTY. Fix plate with the ring: 1 plate, 22
+parts, ~3.7 h; complete edition 7 plates ~38.6 h (bezel = 8 quarters ~5.8 h, then the ring with brackets and small parts inside ~4.8 h);
+`a2l_next` 3 plates ~15.5 h. `tools/pack_parts.py` now orders parts by envelope (holes filled), so a ring is placed before the parts
+that nest in it. **Not verified:** how a 304 mm, 0.9 mm wide ring sticks to the bed and shrinks on a real print.
+

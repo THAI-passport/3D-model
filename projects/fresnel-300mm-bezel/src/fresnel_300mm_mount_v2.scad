@@ -448,6 +448,12 @@ spring4_rib_r        = 0.45;
 spring4_ribs         = true;   // checks only: false = the spring without its tab ribs (spr4_front_body EMPTY)
 spring4_lead_top     = 1.2;    // 45 deg lead-in on the top inner edge (v3: 0.7)
 spring4_lead_bot     = 0.6;    // and on the bottom inner edge, for pushing a spring down beside a lens already in the pocket
+// Spring ring (owner, Dec 21, his idea): the 8 springs printed as ONE ring, joined by thin bands along the pocket wall, so the 16 tabs
+// go into the 16 printed slots in one go and no single spring can lift out (it would have to bend the 2.8 mm tall ring upward).
+// The ring is 304.6 mm across and only 0.9 mm wide, so the other small parts print inside it on the same plate.
+spring_ring          = true;   // true = the one-piece ring in the assembly and kits (loose lens_spring_v4 only as spares)
+ring_rib_int         = 0.15;   // tab ribs into the slot walls, per side (lighter than the loose spring: 16 tabs press in together)
+ring_rib_at          = 1.15;   // rib centre this far past spr3_out: near the tab end, so it still bites if the ring prints 0.4 % small
 pin_hex_int          = 0.10;   // hex corners into the round hole, radial
 pin_front_len        = 7.0;    // into the 8 mm front pilot (1 mm short of the bottom)
 pin_head_d           = 5.5;    // same footprint as the M3 head it replaces (clears the brackets and covers, rscrew_head test)
@@ -1773,6 +1779,39 @@ module lens_spring4_print(t = spring3_t) {
     rm = spr3_mid(t); deg = spr3_len / rm * 180 / PI;
     translate([0, -rm, 0]) rotate([0, 0, 90 - deg / 2]) lens_spring4(t);
 }
+// B2. spring ring: the 8 v4 wave strips (same angles, same tabs) joined by bands along the pocket wall between each pair of tabs
+function arc_pts(r, a0, a1, n) = [for (i = [0 : n]) [r * cos(a0 + (a1 - a0) * i / n), r * sin(a0 + (a1 - a0) * i / n)]];
+module arc_band_2d(r0, r1, a0, a1) { n = max(4, ceil(abs(a1 - a0) * 2)); polygon(concat(arc_pts(r1, a0, a1, n), arc_pts(r0, a1, a0, n))); }
+module lens_spring_ring(t = spring3_t, ribs = true) {
+    rm = spr3_mid(t); a = spr3_a(t); deg = spr3_len / rm * 180 / PI;
+    nc = len(spring3_centres);
+    yr = spring3_tab_w / 2 + spring3_slot_clear + ring_rib_int - spring4_rib_r;
+    difference() {
+        union() {
+            linear_extrude(spring3_h) union() {
+                for (c = spring3_centres) rotate([0, 0, c - deg / 2]) {
+                    wave_strip_2d(t, rm, a, spring3_lambda, spr3_len);
+                    for (e = [0, deg]) rotate([0, 0, e]) translate([spr3_out - 0.4, -spring3_tab_w / 2]) square([spring3_tab_len + 0.4, spring3_tab_w]);
+                }
+                for (i = [0 : nc - 1]) let(e0 = spring3_centres[i] + deg / 2, e1 = spring3_centres[(i + 1) % nc] - deg / 2 + (i == nc - 1 ? 360 : 0))
+                    arc_band_2d(spr3_out - t, spr3_out, e0 - 0.3, e1 + 0.3);
+            }
+            if (ribs && spring4_ribs) for (c = spring3_centres, e = [-deg / 2, deg / 2], sd = [-1, 1])
+                rotate([0, 0, c + e]) translate([spr3_out + ring_rib_at, sd * yr, 0]) spring4_rib();
+        }
+        rotate_extrude($fn = 1440) {
+            polygon([[spr3_in - 2, spring3_h - spring4_lead_top], [spr3_in, spring3_h - spring4_lead_top], [spr3_in + spring4_lead_top + 0.05, spring3_h + 0.05], [spr3_in - 2, spring3_h + 0.05]]);
+            polygon([[spr3_in - 2, spring4_lead_bot], [spr3_in, spring4_lead_bot], [spr3_in + spring4_lead_bot + 0.05, -0.05], [spr3_in - 2, -0.05]]);
+        }
+    }
+}
+module lens_spring_ring_world() { translate([0, 0, front_contact_z]) lens_spring_ring(); }
+spring_ring_od = 2 * (spr3_out + spring3_tab_len);
+assert(spr3_out - spring3_t > spr3_lens_max / 2 + 0.5, "spring ring: the bands along the wall would touch the largest lens the springs take");
+assert(ring_rib_at + spring4_rib_r <= spring3_tab_len + spring3_slot_clear && ring_rib_at - spring4_rib_r > R_pocket - spr3_out, "spring ring: tab rib must sit on the tab, inside the slot");
+if (spring_ring) echo(str("SPRING RING: one part, ", round(spring_ring_od * 10) / 10, " mm across, ", spring3_n, " wave sections + bands, 16 tabs, ribs ",
+        ring_rib_int, " mm | bands ", round((spr3_out - spring3_t - spr3_lens_max / 2) * 10) / 10, " mm clear of a ", spr3_lens_max, " mm lens"));
+
 // C. ring pin: hexagonal pin through each ring-screw hole (rear 3.4 through, front 2.5 pilot). Print standing on its head.
 pin_rear_ac  = m3_hole_d + 2 * pin_hex_int;                     // across corners in the rear hole
 pin_front_ac = ring_screw_pilot_d + 2 * pin_hex_int;            // across corners in the front pilot
@@ -1862,7 +1901,7 @@ module full_assembly() {
         }
         color([0.20, 0.65, 0.40]) translate([0, R_rail, z_focus - 12]) focal_target_collar();
     }
-    color([0.95, 0.75, 0.2]) if (gen3 && bezel_fix_gen == 4) lens_springs4_world(); else if (gen3) lens_springs3_world(); else lens_springs_world();
+    color([0.95, 0.75, 0.2]) if (gen3 && bezel_fix_gen == 4 && spring_ring) lens_spring_ring_world(); else if (gen3 && bezel_fix_gen == 4) lens_springs4_world(); else if (gen3) lens_springs3_world(); else lens_springs_world();
     if (gen3 && bezel_fix_gen == 4) color([0.3, 0.3, 0.3]) ring_pins_world(); else if (ring_screws_on) color([0.3, 0.3, 0.3]) ring_screws_world();
     if (gen3) color([0.95, 0.55, 0.2]) { if (bezel_fix_gen == 4) seam_keys_v4_world(); else seam_keys_world(); }
     if (show_lens)
@@ -1915,6 +1954,7 @@ else if (render_part == "stand_half_tie_v4") translate([-(skid_x_in + tie4_lip) 
 else if (render_part == "tie_key_v4") tie_key_v4();             // v4: 1 per tie, as used (wide end on the bed)
 else if (render_part == "seam_key_v4") seam_key_v4();           // fix v4: print 8x, press fit in the printed pockets
 else if (render_part == "lens_spring_v4") lens_spring4_print(spring3_t);   // fix v4: print 8x, tabs press into the printed slots
+else if (render_part == "lens_spring_ring") lens_spring_ring();    // fix v4: print 1, flat; small parts print inside it
 else if (render_part == "ring_pin") ring_pin();                 // fix v4: print 4x, standing on its head; replaces the M3 screws
 else if (render_part == "flower_knob") flower_knob_print();     // fix v4: print 2x, bearing face down; replaces pivot_knob
 else if (render_part == "moving_solids") moving_solids();

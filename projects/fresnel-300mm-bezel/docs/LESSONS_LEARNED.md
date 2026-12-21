@@ -98,4 +98,9 @@ reprint of the quarters.
   knob has 5 petals with 14.5 mm deep valleys and is 19 mm tall.
 - **Checks only prove what they test.** Every v3 check passed (0 mm3 overlaps, controls caught), because they tested clearance, not
   grip. Each new joint now has a test that the body clears AND that only the intended ribs overlap, by a known amount.
+- **Many loose copies of a small part are many chances to fail.** The owner's idea: print the 8 springs as one ring. 16 tabs go in at
+  once, nothing can lift out alone, and the ring is thin enough that the small parts print inside it. Before splitting a part into
+  copies "so it fits the plate", check whether one thin part around the others fits better.
+- **A packer that sorts by printed area puts a thin ring last.** It then cannot go round the parts already placed and takes a plate of
+  its own. Sort by the outline with its holes filled.
 
