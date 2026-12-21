@@ -30,6 +30,12 @@ the covers are only for storage. Buy: the lens and 4 x M3 x 12 socket-head screw
 Spares on board: 2 lens springs, 2 seam keys, 1 puck / washer / knob, 2 tie wedges. What went wrong before and must not be repeated:
 `docs/LESSONS_LEARNED.md`.
 
+### Reprint after the failed plate (Dec 21): `a2l_redo.3mf`
+The first plate of `a2l_kit_first` (11.4 h) failed on the bed. Kept: 2 pivot washers, the 6 tie wedges, and 2 good pivot knobs. This set (3 plates, **~13.5 h**, calibrated model, not sliced) reprints only what is lost, focal rail off:
+1. **Short plate (~3.9 h, 87 g):** 2 trunnions, 3 pucks (1 spare), 2 tie keys. This is all the printed bezel and stand need to be usable.
+2. **~6.8 h:** 4 stand half ties, 4 front quarters, 9 seam keys.  3. **~2.8 h:** 4 rear quarters, 10 lens springs, the soft and firm test springs.
+Plates 2-3 are only for the new quarter bezel; skip them if you keep the v2 rings. **Not printed, not sliced.**
+
 ### The owner's own set, for a builder whose stand is already printed
 **`a2l_kit_first.3mf`** (made on the owner's Mac, Dec 20): 2 plates, the kit for the printed v2 bezel and stand first, then the new quarters.
 Kept as it is, separate from the complete edition.

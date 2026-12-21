@@ -16,6 +16,8 @@ mistake, what it cost, and the rule that replaced it. Repo-wide rules are in `AG
 - **Fill the lens cover's corners when the order allows.** Small parts that fit there ride along (v3_kit, Dec 19). In the complete
   edition the covers print last, so the small parts the bezel and stand need earlier stay on their own plates.
 
+- **Do not put the longest plate first.** `a2l_kit_first` plate 1 ran 11.4 h (4 long ties, trunnions, pucks, washers, knobs and the rail kit) and failed on the bed (Dec 21); only the washers and tie wedges survived. Rule: plate 1 is the SHORT one with what makes the printed parts usable (`a2l_redo`: 3.9 h), long strips go later, and nothing on a first plate runs over about 7 h.
+
 ## Fit and joints
 - **Do not trust the nominal size of a bought part.** The lens was sold as 300 mm; the pocket fitted that, and the real lens (~296 mm,
   inferred from the owner's 2 mm / 4 mm gaps) rattled. Measure the real part, or design a take-up (the v3 printed lens springs, with a soft
