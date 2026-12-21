@@ -6,11 +6,12 @@
  "package_titles": {
   "complete": "Complete edition: everything from scratch, bezel, then stand, then covers (7 plates)",
   "rail_addon": "Focal rail add-on: rail bracket, target collar, 2 wedges (optional, 1 plate)",
-  "a2l_redo": "Reprint after the failed plate (PETG): short pivot plate first, then ties + front quarters, then rear quarters + springs",
+  "a2l_redo2": "Reprint after the failed plate (PETG, 2 plates): pivot parts + ties, then all 8 quarters + keys + springs",
+  "a2l_redo": "Reprint after the failed plate (PETG, 3 plates): short pivot plate first, then ties + front quarters, then rear quarters + springs",
   "a2l_kit_first": "Earlier set (plate 1 failed Dec 21): kit for the printed bezel, then the new quarters",
   "a2l_bezel": "a2l bezel (earlier two-plate set)"
  },
- "default_package": "a2l_redo",
+ "default_package": "a2l_redo2",
  "printer": "bambu_a2l",
  "export_scad": "viewer/export_parts.scad",
  "export_defs": {},

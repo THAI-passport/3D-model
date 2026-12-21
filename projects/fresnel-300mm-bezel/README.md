@@ -30,6 +30,10 @@ the covers are only for storage. Buy: the lens and 4 x M3 x 12 socket-head screw
 Spares on board: 2 lens springs, 2 seam keys, 1 puck / washer / knob, 2 tie wedges. What went wrong before and must not be repeated:
 `docs/LESSONS_LEARNED.md`.
 
+### Reprint, 2 plates (Dec 21, owner's pick): `a2l_redo2.3mf`
+Same reprint as below on **2 plates, ~13.3 h** (calibrated model, not sliced): plate 1 = 2 trunnions, 3 pucks, 2 tie keys, 4 half ties (~6.7 h); plate 2 = all 8 quarters, 10 seam keys, 10 springs + the soft and firm test springs (~6.6 h, 6.0 mm bed margin, no room for a brim).
+It is the viewer's default package; `a2l_redo.3mf` below is the 3-plate version (short first plate). Not printed.
+
 ### Reprint after the failed plate (Dec 21): `a2l_redo.3mf`
 The first plate of `a2l_kit_first` (11.4 h) failed on the bed. Kept: 2 pivot washers, the 6 tie wedges, and 2 good pivot knobs. This set (3 plates, **~13.5 h**, calibrated model, not sliced) reprints only what is lost, focal rail off:
 1. **Short plate (~3.9 h, 87 g):** 2 trunnions, 3 pucks (1 spare), 2 tie keys. This is all the printed bezel and stand need to be usable.
