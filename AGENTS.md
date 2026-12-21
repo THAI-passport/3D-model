@@ -214,7 +214,10 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
   owner. When a lesson contradicts a higher-priority document, correct that document in the same commit. `tools/studio_slice.py` runs it on
   every packaged 3MF. Before trusting a "tool X does not work here" note, re-test it with the smallest call and record the exact flag.
 - A wall, jaw or rib thinner than ~2 extrusion lines (0.8 mm) next to a bore or slot passes the support scan and is still a "floating
-  cantilever" to Studio (it drops sub-line regions). Assert a minimum (`bracket_jaw_min`); bisect a slicer warning by slicing clipped copies.
+  cantilever" to Studio (it drops sub-line regions). Bisect a slicer warning by slicing clipped copies.
+- **NEVER design a thin dovetail jaw again (owner, Dec 21).** The Fresnel trunnion's inner jaw printed badly on every print (the owner
+  welds it with an ultrasonic knife). A dovetail jaw is >= 3 lines (1.3 mm) at its root, asserted in the SCAD (`docs/DESIGN_RULES_A2L.md`
+  "Walls"), or it gets real support; 2 lines that Studio happens to slice is not enough. Sketch the jaw in section before placing the slot.
 - Tool upgrades change messages and output: OpenSCAD 2026.12 prints `ERROR: Current top level object is empty.` for an empty (passing)
   interference result, and writes double-precision ASCII STL, which exposed a 0.01 mm overlap in the pivot puck as doubled edges. Match a
   tool's specific message, never a bare `ERROR:`; keep positive controls for both outcomes; never overlap two solids by 0.01 mm at the

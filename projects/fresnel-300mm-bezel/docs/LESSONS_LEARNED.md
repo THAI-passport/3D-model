@@ -47,3 +47,14 @@ mistake, what it cost, and the rule that replaced it. Repo-wide rules are in `AG
 2. Sketch the plates before fixing part sizes: modular pieces that nest, every plate under 7 h, total hours as the goal.
 3. One part set; list the small differences as options.
 4. Print the riskiest fit first (here: the lens in its pocket), before the parts that only matter once it works.
+
+## The trunnion dovetail jaw (owner, Dec 21)
+The inner jaw of the bracket dovetail (between the slot and the bore) was 0.3 mm at its root. It printed badly from the very first print;
+the owner welded the printed trunnions with an ultrasonic knife, and they have held since. Studio's "floating cantilever" warning pointed at
+it on Dec 20, the fix on Dec 21 made the root 0.9 mm, but by then plate 1 of `a2l_redo2` was already printed with the old jaw.
+Cost: every printed trunnion needs the weld, and a reprint. Rule (owner): **never a thin dovetail jaw again, or give it good support**;
+>= 3 lines (1.3 mm) by design (`docs/DESIGN_RULES_A2L.md`). Open: the current jaw is still 0.9 mm (2 lines). It cannot grow here without
+moving something else: the bore (R 151.05) keeps the rear lens cover disc (R 150.5) 0.55 mm clear, and the dovetail rails start at R 152.35.
+Reaching 1.3 mm needs a smaller cover disc or the rails moved out; owner's call. Until then the weld is the accepted fix.
+2 fixed trunnions do not fit beside a lens cover (packer: 3 plates even at 2 mm margin); they fit plate 2 of `a2l_redo2`:
+`a2l_plate2_trunnions.3mf`, 1 plate, ~8.8 h.

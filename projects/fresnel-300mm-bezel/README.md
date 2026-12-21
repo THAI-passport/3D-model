@@ -30,6 +30,11 @@ the covers are only for storage. Buy: the lens and 4 x M3 x 12 socket-head screw
 Spares on board: 2 lens springs, 2 seam keys, 1 puck / washer / knob, 2 tie wedges. What went wrong before and must not be repeated:
 `docs/LESSONS_LEARNED.md`.
 
+### Plate 2 with 2 fixed trunnions (Dec 21): `a2l_plate2_trunnions.3mf`
+Plate 2 of `a2l_redo2` (8 quarters, 10 seam keys, 12 springs) plus the 2 trunnions with the Dec 21 jaw fix, for when plate 1 was printed
+with the old thin jaw: 1 plate, **~8.8 h** (calibrated model; start before ~11:00 to finish by 20:00), 216 g, 5 mm bed margin, Studio CLI slice clean.
+The trunnions do not fit beside a lens cover. The fixed jaw is 0.9 mm, still under the 3-line rule (`docs/LESSONS_LEARNED.md`).
+
 ### Reprint, 2 plates (Dec 21, owner's pick): `a2l_redo2.3mf`
 Same reprint as below on **2 plates, ~13.3 h** (calibrated model, not sliced): plate 1 = 2 trunnions, 3 pucks, 2 tie keys, 4 half ties (~6.7 h); plate 2 = all 8 quarters, 10 seam keys, 10 springs + the soft and firm test springs (~6.6 h, 6.0 mm bed margin, no room for a brim).
 It is the viewer's default package; `a2l_redo.3mf` below is the 3-plate version (short first plate). Not printed.
