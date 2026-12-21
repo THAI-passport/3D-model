@@ -5,12 +5,16 @@ import { geometryOf } from '../stage.js';
 import { loadPack, meshById, hasMesh } from '../core/data.js';
 import { col, css } from '../core/theme.js';
 import { compile, endState, evalState, camAt, poseId, V, Q, poseApply, poseMul, stepAt, opsAt } from '../anim.js';
+import { Visibility, look, groupOpState } from '../core/visibility.js';
 
 const HIGHLIGHT = new THREE.Color(col('highlight', 0x3b82f6));
 const HOLE = new THREE.MeshBasicMaterial({ color: col('hole', 0x07090c), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const STEEL = new THREE.MeshStandardMaterial({ color: col('steel', 0xb9c2cc), metalness: 0.85, roughness: 0.28 });
 const CHUCK = new THREE.MeshStandardMaterial({ color: col('chuck', 0x2d333b), metalness: 0.5, roughness: 0.5 });
 const UP = new THREE.Vector3(0, 1, 0);
+const EDGE = new THREE.Color(col('edge', 0x0a0c0e));
+const EDGE_FADED = new THREE.Color(col('edge-faded', 0x5f7fb0));
+const RAMP_S = 0.12;                 // seconds for a hide / fade to ease in or out
 
 export class AssemblyView {
   /** @param stage Stage  @param manifest parsed manifest.json  @param base url of the mode folder */
@@ -32,6 +36,13 @@ export class AssemblyView {
     this.labels = [];
     this.opObjs = new Map();
     this.loaded = 0;
+    this.vis = new Visibility();      // what the USER hid or faded: presentation only, the timeline never sees it
+    this.hover = null;
+    this.opState = new Map();         // op index -> 'show' | 'fade' | 'hide', cached per vis.rev
+    this.opRev = -1;
+    this.onVis = null;                // set by the UI: called after any visibility change
+    this.groupInsts = new Map();
+    for (const i of manifest.instances) { if (!this.groupInsts.has(i.group)) this.groupInsts.set(i.group, []); this.groupInsts.get(i.group).push({ id: i.id, group: i.group }); }
   }
 
   /** build the scene; meshes arrive later. onProgress(n, total). Resolves {first, all}: promises for step 1's meshes and every mesh. */
@@ -238,34 +249,105 @@ export class AssemblyView {
     const st = this.state, o = this.objs.get(id);
     if (!st || !o) return;
     const s = st.inst[id], cur = st.step;
-    let show = s.visible, ghosted = false, pose = s.pose;
-    // ghost only what the NEXT step adds: a preview of where it goes, not a cloud of every future part
-    if (!show && s.phase === 'future' && this.opts.ghost && !s.absent && this.nextTargets.has(id)) { show = true; ghosted = true; pose = poseId(); }
-    o.holder.visible = show && !!o.mesh;
+    // preview only what the NEXT step adds: where it goes, not a cloud of every future part
+    const preview = !s.visible && s.phase === 'future' && this.opts.ghost && !s.absent && this.nextTargets.has(id);
+    const user = this.vis.get(id);
+    const focus = !!(cur && cur.targets.has(id));
+    const lk = look({ added: s.visible, user, xray: this.opts.xray, focus, partGhost: !!o.part.ghost, nextPreview: preview });
+    o.lk = lk;
+    o.pickable = lk.pickable;
+    const want = lk.draw ? lk.opacity : 0;
+    o.opT = want;
+    if (o.op === undefined || o.user === undefined) { o.op = want; o.ramp = false; }
+    else if (o.user !== user && !matchMedia('(prefers-reduced-motion: reduce)').matches) o.ramp = true;     // only a user change eases
+    o.user = user;
+    if (!o.ramp) o.op = want;
+    this.paint(o, id, s, preview ? poseId() : s.pose);
+  }
+
+  /** put the object's current look on screen (called from applyObj and, while a hide or fade eases, from tick) */
+  paint(o, id, s, pose) {
+    const lk = o.lk;
+    o.holder.visible = !!o.mesh && (lk.draw || o.op > 0.004);
     if (!o.holder.visible) return;
-    const e = this.opts.explode ? this.explodeOff.get(id) : null;
-    const pp = e ? V.add(pose.p, V.scale(e, this.opts.explode)) : pose.p;
-    o.holder.position.set(...pp);
-    o.holder.quaternion.set(...pose.q);
-    const focus = cur && cur.targets.has(id);
-    let opacity = 1;
-    if (ghosted) opacity = 0.14;
-    else if (o.part.ghost) opacity = 0.42;
-    else if (this.opts.xray && !focus) opacity = 0.18;
-    o.mat.transparent = opacity < 1;
-    o.mat.opacity = opacity;
-    o.mat.depthWrite = opacity >= 0.5;
-    o.mat.emissiveIntensity = ghosted ? 0.55 : focus || id === this.selected ? 0.35 : 0;
-    o.lines.visible = this.opts.edges && !ghosted && opacity > 0.15;
-    o.lmat.opacity = 0.18 + 0.3 * opacity;
-    o.mesh.raycast = ghosted ? () => {} : THREE.Mesh.prototype.raycast;
+    if (pose) {
+      const e = this.opts.explode ? this.explodeOff.get(id) : null;
+      const pp = e ? V.add(pose.p, V.scale(e, this.opts.explode)) : pose.p;
+      o.holder.position.set(...pp);
+      o.holder.quaternion.set(...pose.q);
+    }
+    const op = o.op;
+    o.mat.transparent = op < 1;
+    o.mat.opacity = op;
+    o.mat.depthWrite = op >= 0.5;
+    const hot = id === this.selected || id === this.hover;
+    o.mat.emissiveIntensity = lk.tier === 'preview' ? 0.55 : hot ? 0.35 : lk.tier !== 'fade' && this.state.step?.targets.has(id) ? 0.35 : 0;
+    const showLines = this.opts.edges && lk.outline > 0 && op > 0.004;
+    o.lines.visible = showLines;
+    if (showLines) {
+      o.lmat.color.copy(lk.tier === 'fade' ? EDGE_FADED : EDGE);
+      o.lmat.opacity = lk.tier === 'fade' ? 0.5 * Math.min(1, op / 0.16) : 0.18 + 0.3 * op;
+    }
+  }
+
+  /** advance the 120 ms ease of any part whose hide or fade just changed; true while something is still easing */
+  tick(dt) {
+    let more = false;
+    const k = dt / RAMP_S;
+    for (const [id, o] of this.objs) {
+      if (!o.ramp) continue;
+      const d = o.opT - o.op;
+      if (Math.abs(d) <= k) { o.op = o.opT; o.ramp = false; } else { o.op += Math.sign(d) * k; more = true; }
+      this.paint(o, id, null, null);
+    }
+    return more;
+  }
+
+  // ---- what the user hid or faded ------------------------------------------------------------------------------------------------
+  /** state of one instance: 'show' | 'fade' | 'hide' */
+  userState(id) { return this.vis.get(id); }
+
+  setVis(ids, state) { const ok = this.vis.set(ids, state); if (ok) this.visChanged(); return ok; }
+  isolate(id) { const ok = this.vis.isolate(this.m.instances.map((i) => i.id), [id]); if (ok) this.visChanged(); return ok; }
+  resetVis() { const ok = this.vis.reset(); if (ok) this.visChanged(); return ok; }
+  undoVis() { const ok = this.vis.undo(); if (ok) this.visChanged(); return ok; }
+  redoVis() { const ok = this.vis.redo(); if (ok) this.visChanged(); return ok; }
+  restoreVis(src) { this.vis.restore(src, this.m.instances.map((i) => i.id)); this.visChanged(); }
+  visChanged() { this.apply(); if (this.onVis) this.onVis(); }
+  copies(id) { const me = this.instById.get(id); return me ? this.m.instances.filter((i) => i.part === me.part).map((i) => i.id) : []; }
+
+  /** highlight an instance (or null) from a list row; no history, no timeline change */
+  setHover(id) {
+    if (id === this.hover) return;
+    const prev = this.hover;
+    this.hover = id;
+    if (this.state) { if (prev) this.applyObj(prev); if (id) this.applyObj(id); this.stage.request(); }
+  }
+
+  /** frame one instance's own bounds (the camera never looks at what is hidden by accident: only this part) */
+  focus(id) {
+    const inst = this.instById.get(id), s = this.state?.inst[id];
+    if (!inst || !s) return false;
+    const g = this.state.group[inst.group] || poseId();
+    const pose = poseMul(g, s.visible ? s.pose : poseId()), b = inst.bbox;
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (let k = 0; k < 8; k++) {
+      const w = poseApply(pose, [k & 1 ? b[3] : b[0], k & 2 ? b[4] : b[1], k & 4 ? b[5] : b[2]]);
+      for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], w[a]); hi[a] = Math.max(hi[a], w[a]); }
+    }
+    const cam = this.stage.camera, half = Math.min(Math.tan((cam.fov * Math.PI) / 360), Math.tan((cam.fov * Math.PI) / 360) * (cam.aspect || 1));
+    const radius = Math.max(15, V.len(V.sub(hi, lo)) / 2);
+    const v = this.stage.view();
+    this.autoCam = false;
+    this.stage.setView({ ...v, target: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], dist: Math.max(60, (radius / Math.sin(Math.atan(half))) * 1.35) }, 0.45);
+    return true;
   }
 
   select(id) { this.selected = id; this.apply(); }
 
   // ---- post-print operations -----------------------------------------------------------------------------------------------------
   clearOps() {
-    for (const o of this.opObjs.values()) { o.bit?.removeFromParent(); o.hole?.removeFromParent(); o.hole?.geometry.dispose(); o.bit?.traverse((c) => c.geometry?.dispose()); }
+    for (const o of this.opObjs.values()) { o.bit?.removeFromParent(); o.hole?.removeFromParent(); o.hole?.geometry.dispose(); o.bit?.traverse((c) => c.geometry?.dispose()); o.mats?.forEach((m) => m.dispose()); }
     this.opObjs.clear();
   }
 
@@ -276,19 +358,20 @@ export class AssemblyView {
       const parent = (op.group && this.groups.get(op.group)) || this.root;
       const r = op.dia / 2, L = op.depth + op.approach + 25;
       const bit = new THREE.Group();
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.92, L, 18).translate(0, L / 2, 0), STEEL);
-      const flute = new THREE.Mesh(new THREE.ConeGeometry(r, r * 1.2, 18).rotateX(Math.PI).translate(0, r * 0.6, 0), STEEL);
+      const steel = STEEL.clone(), chuckM = CHUCK.clone(), holeM = HOLE.clone();     // own materials: one op can fade without the others
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.92, L, 18).translate(0, L / 2, 0), steel);
+      const flute = new THREE.Mesh(new THREE.ConeGeometry(r, r * 1.2, 18).rotateX(Math.PI).translate(0, r * 0.6, 0), steel);
       shaft.position.y = r * 1.2;
-      const cr = Math.max(7, r * 3), chuck = new THREE.Mesh(new THREE.CylinderGeometry(cr, cr * 0.8, 34, 24).translate(0, 17 + L + r * 1.2, 0), CHUCK);
+      const cr = Math.max(7, r * 3), chuck = new THREE.Mesh(new THREE.CylinderGeometry(cr, cr * 0.8, 34, 24).translate(0, 17 + L + r * 1.2, 0), chuckM);
       bit.add(shaft, flute, chuck);
       bit.quaternion.setFromUnitVectors(UP, new THREE.Vector3(-op.axis[0], -op.axis[1], -op.axis[2]));
       bit.visible = false;
       parent.add(bit);
-      const hole = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.04, r * 1.04, 1, 20).translate(0, -0.5, 0), HOLE);
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.04, r * 1.04, 1, 20).translate(0, -0.5, 0), holeM);
       hole.quaternion.copy(bit.quaternion);
       hole.visible = false;
       parent.add(hole);
-      this.opObjs.set(i, { bit, hole, op });
+      this.opObjs.set(i, { bit, hole, op, mats: [steel, chuckM, holeM] });
     });
   }
 
@@ -296,10 +379,19 @@ export class AssemblyView {
     const list = opsAt(this.tl, this.T), cur = this.state.step;
     const labels = [];
     const byOp = new Map(list.map((x) => [x.op, x]));
+    if (this.opRev !== this.vis.rev) {       // the group rule (docs/TODO_VIEWER_HIDE_PARTS.md A.4), recomputed only when the user changed something
+      this.opRev = this.vis.rev;
+      this.opState.clear();
+    }
     this.tl.ops.forEach((op, i) => {
       const x = byOp.get(op);
       const o = this.opObjs.get(i);
       const inStep = cur && op.step === cur;
+      let gs = this.opState.get(i);
+      if (gs === undefined) { gs = groupOpState(op.group, this.groupInsts.get(op.group) || [], (id) => this.vis.get(id)); this.opState.set(i, gs); }
+      if (gs === 'hide') { if (o) { o.bit.visible = false; o.hole.visible = false; } return; }     // nothing of this op is drawn or labelled
+      const fade = gs === 'fade';
+      if (o) for (const m of o.mats) { m.transparent = fade; m.opacity = fade ? 0.16 : 1; m.depthWrite = !fade; }
       if (op.type === 'drill' && o) {
         o.bit.visible = !!x && x.phase === 'active';
         if (o.bit.visible) {
@@ -315,10 +407,10 @@ export class AssemblyView {
           o.hole.scale.set(1, hole + 0.3, 1);
         }
         if (inStep && x && op.label && (x.phase === 'active' || (x.phase === 'done' && op.index === 0))) {
-          labels.push({ group: op.group, at: V.add(op.at, V.scale(op.axis, op.surface)), text: op.label, kind: 'drill', active: x.phase === 'active' });
+          labels.push({ group: op.group, at: V.add(op.at, V.scale(op.axis, op.surface)), text: op.label, kind: 'drill', active: x.phase === 'active', faded: fade });
         }
       } else if (op.type === 'callout' && inStep && x && x.phase !== 'pending') {
-        labels.push({ group: op.group, at: op.at, text: op.text, kind: 'callout', active: true });
+        labels.push({ group: op.group, at: op.at, text: op.text, kind: 'callout', active: true, faded: fade });
       }
     });
     this.labels = labels;
@@ -336,11 +428,12 @@ export class AssemblyView {
   }
 
   /** instance under a pointer (ndc) or null */
-  pick(ndc) {
+  pick(ndc, { through = false } = {}) {
     const rc = new THREE.Raycaster();
     rc.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), this.stage.camera);
     const meshes = [];
-    for (const o of this.objs.values()) if (o.holder.visible && o.mesh) meshes.push(o.mesh);
+    // hidden parts are never hit; faded ones are click-through unless `through` (Alt-click); the next-step preview never is
+    for (const o of this.objs.values()) if (o.holder.visible && o.mesh && (o.pickable || (through && o.lk?.tier === 'fade'))) meshes.push(o.mesh);
     this.root.updateMatrixWorld(true);
     const hit = rc.intersectObjects(meshes, false)[0];
     return hit ? hit.object.userData.instance : null;

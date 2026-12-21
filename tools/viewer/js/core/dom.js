@@ -58,4 +58,15 @@ const ICONS = {
   dot: '<circle cx="12" cy="12" r="3" class="fill"/>',
   plus: P('M12 5v14M5 12h14'),
   refresh: P('M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6'),
+  // hide / fade (the three-state eye): shown = solid eye, faded = dashed eye, hidden = eye with a stroke through it
+  eye: P('M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z') + '<circle cx="12" cy="12" r="3"/>',
+  eyefade: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" stroke-dasharray="3 2.5"/><circle cx="12" cy="12" r="3" stroke-dasharray="2 2"/>',
+  eyeoff: P('M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z') + P('M4 4l16 16'),
+  isolate: '<rect x="3.5" y="3.5" width="17" height="17" stroke-dasharray="3 3"/><rect x="9" y="9" width="6" height="6"/>',
+  focus: P('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5') + '<circle cx="12" cy="12" r="2"/>',
+  undo: P('M9 5L4 10l5 5M4 10h9a6 6 0 0 1 0 10h-2'),
+  redo: P('M15 5l5 5-5 5M20 10h-9a6 6 0 0 0 0 10h2'),
+  nextstep: '<rect x="4.5" y="4.5" width="15" height="15" stroke-dasharray="3 3"/>' + P('M8.5 12h7M12.5 9l3 3-3 3'),
+  link: P('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'),
+  labels: P('M4 6h4M4 12h4M4 18h4M11 6h9M11 12h9M11 18h9'),
 };

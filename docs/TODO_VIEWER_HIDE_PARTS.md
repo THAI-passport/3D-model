@@ -1,5 +1,11 @@
 # TODO (Opus): hide / fade a part in the viewer, tool-name tooltips, and a UX pass
 
+> **Status, Dec 21 (built by Claude, not Opus):** A, B and the do-first part of C (C1, C2, C3, C4, C7, C11, C12, C13) are built and pushed:
+> `js/core/visibility.js`, `js/ui/visibility.js`, `js/ui/tooltip.js`, assembly view rendering, rail groups and the "Show tool names"
+> switch, Copy link with camera and flags. Tests in `test/visibility.test.mjs` and `test/frontend.test.mjs`. Documented in
+> `docs/VIEWER.md` 3.8 and `tools/viewer/DESIGN.md` 4.1. Not built: C5, C9, C10 (listed under "Next" in VIEWER.md); C8 is a rule for the
+> PWA brief. Checked in the browser at 390, 820 and 1440 px (emulated); never on a real touch device.
+
 Owner, Dec 21 (looking at assembly step 23 of 28 on a phone-sized layout): "I want to be able to hide selection, an option to hide the
 part selected so I can see how the screw works inside. The choice is undoable, and we can have both a transparent mode and the part
 entirely gone. Design this beautifully to support the hide and revert. The side panel does not really show what it does: show the

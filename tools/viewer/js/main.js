@@ -9,6 +9,7 @@ import { AssemblyUI } from './ui/assembly.js';
 import { PlatesUI } from './ui/plates.js';
 import { renderChecks } from './ui/checks.js';
 import { overlay, progress, toast, setDrawer, closePopover, setPlaying, dock, toolbar } from './ui/shell.js';
+import { initTooltips } from './ui/tooltip.js';
 
 const S = {
   stage: null, index: null, base: '', mode: null, view: null,
@@ -54,6 +55,7 @@ async function boot() {
   S.stage.onFrame = frame;
   S.stage.onRender = drawLabels;
   S.stage.onUserCamera = () => { const a = cur()?.asm; if (a && a.autoCam && isAsm(S.view)) { a.autoCam = false; S.asmUI?.syncTools(); } };
+  initTooltips();
   bindPointer();
   let rz = 0;
   new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { const a = cur()?.asm; if (a?.tl) { a.refreshCams(); if (isAsm(S.view) && a.autoCam) a.applyCamera(); } }, 120); }).observe($('#stage'));
@@ -79,6 +81,22 @@ async function applyHash(first) {
   if (optsChanged && cur()?.asm?.tl) cur().asm.setOption('options', S.options);
   S.plate = p.get('pl') ? (p.get('pl') === 'all' ? 'all' : +p.get('pl') || 'all') : S.plate;
   await setMode(mode, view, { step: p.get('s'), first });
+  applyViewParams(p);
+}
+
+/** hide=, fade= (what the person hid), xr / gh / ed (x-ray, next-step preview, outlines) and cam= (az,el,dist,x,y,z) from a shared link */
+function applyViewParams(p) {
+  const a = cur()?.asm;
+  if (!a || !isAsm(S.view)) return;
+  if (p.has('hide') || p.has('fade')) a.restoreVis(p);
+  for (const [k, opt] of [['xr', 'xray'], ['gh', 'ghost'], ['ed', 'edges']]) if (p.has(k)) a.setOption(opt, p.get(k) === '1');
+  const c = (p.get('cam') || '').split(',').map(Number);
+  if (c.length === 6 && c.every(Number.isFinite)) { a.autoCam = false; S.stage.setView({ az: c[0], el: c[1], dist: c[2], target: c.slice(3) }, 0); S.asmUI?.syncTools(); }
+}
+
+const visKey = (k) => `viewer.vis.${S.index.project}.${k}`;
+function saveVis(k, a) {
+  try { const v = a.vis.serialize(); if (v) sessionStorage.setItem(visKey(k), v); else sessionStorage.removeItem(visKey(k)); } catch { /* storage off: the state just does not survive a reload */ }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -97,6 +115,11 @@ async function loadMode(k) {
     if (man) {
       d.asm = new AssemblyView(S.stage, man, dir);
       d.asm.opts.options = S.options;
+      try { const raw = sessionStorage.getItem(visKey(k)); if (raw) d.asm.vis.restore(raw, man.instances.map((i) => i.id)); } catch { /* none saved */ }
+      d.asm.onVis = () => {
+        saveVis(k, d.asm);
+        if (S.mode === k && cur()?.asm === d.asm && isAsm(S.view)) S.asmUI?.visChanged();
+      };
       const lp = d.asm.load((n, tot) => { if (S.mode === k) progress(n / tot, `Loading parts ${n} / ${tot}`); });
       d.first = lp.first; d.all = lp.all;
       d.all.then(() => { if (S.mode === k) progress(null); mark('all_' + k); }).catch((e) => meshError(e, k));
@@ -123,6 +146,11 @@ async function setMode(k, view = S.view || 'assembly', { step = null, first = fa
       return;
     }
     const prev = cur();
+    if (prev?.asm?.vis.any) {      // what was hidden or faded belongs to one version of the design: start the next one clean
+      prev.asm.vis.reset();
+      saveVis(S.mode, prev.asm);
+      toast(`Hidden and faded parts were reset for ${S.index.modes[k].label}.`);
+    }
     const keepStep = prev?.asm && isAsm(S.view) ? prev.asm.step?.id : null;
     if (prev) { prev.asm?.setActive(false); prev.plv?.setActive(false); }
     S.mode = k;
@@ -167,6 +195,7 @@ async function setView(v, force) {
   d.plv.setActive(v === 'plates');
   $('#checksView').hidden = v !== 'checks';
   $('#labels').replaceChildren();
+  if (!isAsm(v)) $('#vishud')?.replaceChildren();
   if (isAsm(v)) {
     S.asmUI = new AssemblyUI(ctx(), d.asm, d.man);
     S.asmUI.mount();
@@ -204,7 +233,7 @@ async function showPlates() {
 
 function ctx() {
   return {
-    S, stage: S.stage, index: S.index, writeHash, togglePlay, screenshot, showPlates,
+    S, stage: S.stage, index: S.index, writeHash, togglePlay, screenshot, showPlates, copyLink,
     stepOfPart: (part) => cur().asm?.stepOfPart(part) ?? -1,
     gotoAssemblyPart: async (part, step) => {
       await setView('assembly');
@@ -227,6 +256,7 @@ function writeHash() {
     const changed = man.options.filter((o) => typeof S.options[o.id] === 'boolean' && S.options[o.id] !== !!o.default);
     if (changed.length) p.set('o', changed.map((o) => `${o.id}.${S.options[o.id] ? 1 : 0}`).join(','));
   }
+  if (isAsm(S.view) && a) for (const [k, v] of new URLSearchParams(a.vis.serialize())) p.set(k, v);
   S.lastHash = p.toString();
   if (location.hash.slice(1) !== S.lastHash) history.replaceState(null, '', '#' + S.lastHash);
 }
@@ -237,13 +267,15 @@ function writeHash() {
 function frame(dt) {
   const d = cur();
   if (!d) return false;
+  const easing = isAsm(S.view) && d.asm ? d.asm.tick(dt) : false;     // the 120 ms ease of a hide or fade
   if (isAsm(S.view) && S.playing && d.asm) {
     const a = d.asm;
     a.setT(a.T + dt * S.speed);
     if (a.T >= a.total - 1e-6) { S.playing = false; setPlaying('play', false); }
     S.asmUI.update(false);
-    return S.playing;
+    return S.playing || easing;
   }
+  if (easing) return true;
   if (S.view === 'plates' && S.printing) {
     const p = d.plv;
     let z = (p.layerMM ?? 0) + dt * Math.max(2, p.maxZ / 14) * S.speed;
@@ -292,14 +324,34 @@ function bindPointer() {
   const cv = $('#stage');
   let down = null, pending = false, ev = null;
   const ndc = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -(((e.clientY - r.top) / r.height) * 2 - 1) }; };
-  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; closePopover(); });
+  let last = null;        // the previous click: two on the same part focus it (double-click, or tap twice)
+  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, button: e.button }; closePopover(); S.asmUI?.vis.closeMenu(); });
   cv.addEventListener('pointerup', (e) => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) { down = null; return; }
+    const btn = down.button;
     down = null;
     const d = cur();
-    if (isAsm(S.view)) { S.selInst = d.asm.pick(ndc(e)); d.asm.select(S.selInst); S.asmUI.update(true); }
+    if (btn === 2) {       // a right-click that did not drag (a drag pans): the part menu, on a mouse
+      if (isAsm(S.view) && e.pointerType === 'mouse') { const id = d.asm.pick(ndc(e), { through: true }); if (id) S.asmUI.vis.openMenu(id, e.clientX, e.clientY); }
+      return;
+    }
+    if (btn !== 0) return;
+    if (isAsm(S.view)) {
+      // a faded part is not in the way of a click; hold Alt to click through to it
+      const id = d.asm.pick(ndc(e), { through: e.altKey });
+      const now = performance.now();
+      if (id && last && last.id === id && now - last.t < 380 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 14) {
+        last = null;
+        S.selInst = id; d.asm.select(id); S.asmUI.update(true);
+        d.asm.focus(id); S.asmUI.syncTools();
+        return;
+      }
+      last = id ? { id, t: now, x: e.clientX, y: e.clientY } : null;
+      S.selInst = id; d.asm.select(S.selInst); S.asmUI.update(true);
+    }
     else if (S.view === 'plates') { const o = d.plv.pick(ndc(e)); if (o) S.plUI.select(o); else { d.plv.select(null); S.plUI.buildRight(); } }
   });
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
   cv.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     ev = e;
@@ -323,11 +375,18 @@ function bindPointer() {
   cv.addEventListener('pointerleave', () => { $('#tip').hidden = true; });
 }
 
+const isTyping = (t) => t instanceof Element && t.matches('input[type=text], input[type=search], textarea, [contenteditable=true]');
+
 function onKey(e) {
-  if (e.target.matches('input[type=text], textarea') || e.metaKey || e.ctrlKey || e.altKey || $('#help').open) return;
+  // undo / redo of hide and fade: before the modifier early-return below, and never while typing in a field or with the help open
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && !isTyping(e.target) && !$('#help').open && isAsm(S.view) && S.asmUI) {
+    const z = e.key.toLowerCase();
+    if (z === 'z' || (z === 'y' && e.ctrlKey)) { e.preventDefault(); if (z === 'y' || e.shiftKey) S.asmUI.vis.redo(); else S.asmUI.vis.undo(); return; }
+  }
+  if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey || $('#help').open) return;
   const k = e.key.toLowerCase(), d = cur();
   if (!d) return;
-  const onControl = e.target.matches('button, select, input, [role=slider]');
+  const onControl = e.target instanceof Element && e.target.matches('button, select, input, [role=slider]');
   if (k === ' ' && !onControl) { e.preventDefault(); togglePlay(); }
   else if (k === 'arrowright' && isAsm(S.view) && !e.target.matches('input, select')) S.asmUI.stepBy(1);
   else if (k === 'arrowleft' && isAsm(S.view) && !e.target.matches('input, select')) S.asmUI.stepBy(-1);
@@ -336,9 +395,35 @@ function onKey(e) {
   else if (k === 'x' && isAsm(S.view)) { d.asm.setOption('xray', !d.asm.opts.xray); S.asmUI.syncTools(); }
   else if (k === 'g' && isAsm(S.view)) { d.asm.setOption('ghost', !d.asm.opts.ghost); S.asmUI.syncTools(); }
   else if (k === 'e' && isAsm(S.view)) { d.asm.setOption('explode', d.asm.opts.explode > 0 ? 0 : 1); S.asmUI.syncTools(); }
+  else if (k === 'h' && isAsm(S.view)) { if (e.shiftKey) S.asmUI.vis.showAll(); else S.asmUI.vis.toggleKey('hide'); }
+  else if (k === 't' && isAsm(S.view)) S.asmUI.vis.toggleKey('fade');
+  else if (k === 'i' && isAsm(S.view)) S.asmUI.vis.isolate();
+  else if (k === 'z' && isAsm(S.view)) S.asmUI.vis.focus();
   else if (k === 's') screenshot();
-  else if (k === 'escape') { closePopover(); setDrawer(false); }
+  else if (k === 'escape') {
+    if ($('.popover')) closePopover();
+    else if (isAsm(S.view) && S.selInst) S.asmUI.vis.deselect();
+    setDrawer(false);
+  }
   else if (e.key === '?') $('#help').showModal();
+}
+
+/** copy a link that reopens this exact view: step, options, what is hidden or faded, x-ray / outline flags and the camera */
+async function copyLink() {
+  const a = cur()?.asm;
+  if (!a || !isAsm(S.view)) { writeHash(); }
+  else {
+    const p = new URLSearchParams(S.lastHash || '');
+    p.set('xr', a.opts.xray ? '1' : '0'); p.set('gh', a.opts.ghost ? '1' : '0'); p.set('ed', a.opts.edges ? '1' : '0');
+    const v = S.stage.view();
+    p.set('cam', [v.az, v.el, v.dist, ...v.target].map((x) => +x.toFixed(1)).join(','));
+    S.lastHash = S.lastHash || '';
+    history.replaceState(null, '', '#' + p.toString());
+    S.lastHash = p.toString();
+  }
+  const url = location.href;
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); }
+  catch { toast('The link is in the address bar: copy it from there.'); }
 }
 
 function screenshot() {

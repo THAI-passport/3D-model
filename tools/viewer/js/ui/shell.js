@@ -1,6 +1,7 @@
 // ui/shell.js - page chrome shared by the views: loading states, toasts, the floating toolbar, popovers, the drawer and the
 // timeline dock. Nothing here knows about assemblies or plates.
 import { $, h, icon } from '../core/dom.js';
+import { tip } from './tooltip.js';
 
 // ---- loading -----------------------------------------------------------------------------------------------------------------------
 /** full-stage overlay (only until something can be drawn); text null hides it */
@@ -27,30 +28,55 @@ export function toast(text, { kind = 'info', action = null, ms = 4500 } = {}) {
     action ? h('button', { class: 'btn small', onclick: () => { t.remove(); action.run(); } }, action.label) : null,
     h('button', { class: 'x', 'aria-label': 'Dismiss', onclick: () => t.remove() }, icon('close')));
   $('#toasts').append(t);
-  if (ms && !action) setTimeout(() => t.remove(), ms);
+  // an error with a retry button stays; a toast with an undo button stays at least 6 s so it can be reached; the rest go after ms
+  const life = action ? (kind === 'error' ? 0 : Math.max(ms, 6000)) : ms;
+  if (life) setTimeout(() => t.remove(), life);
   return t;
 }
 
 // ---- toolbar -----------------------------------------------------------------------------------------------------------------------
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode: the choice just is not remembered */ } },
+};
+
 /**
- * items: [{id, icon, label, key, pressed?: () => bool, onClick, popover?: () => Element}] or 'sep'.
+ * items: [{id, icon, label, key, pressed?: () => bool, onClick, popover?: () => Element}], 'sep', or {group: 'Name'} which starts a named
+ * group (a role=group with a name; the name shows when the rail is widened). Every button gets its name as a tooltip (ui/tooltip.js).
+ * A "Tool names" switch at the foot widens the rail into icon + name rows; it is remembered in localStorage.
  * Returns {sync()} to refresh pressed states.
  */
 export function toolbar(items) {
   const bar = $('#toolbar');
   bar.replaceChildren();
+  bar.classList.toggle('labelled', store.get('viewer.railLabels') === '1');
   const btns = [];
+  let host = bar;
   for (const it of items) {
-    if (it === 'sep') { bar.append(h('span', { class: 'sep', role: 'separator' })); continue; }
-    const b = h('button', { class: 'tool', 'data-tool': it.id, 'aria-label': it.label, title: it.label + (it.key ? `  (${it.key})` : '') }, icon(it.icon));
+    if (it === 'sep') { bar.append(h('span', { class: 'sep', role: 'separator' })); host = bar; continue; }
+    if (it.group) {
+      host = h('div', { class: 'tgroup', role: 'group', 'aria-label': it.group }, h('span', { class: 'gn', 'aria-hidden': 'true' }, it.group));
+      bar.append(host);
+      continue;
+    }
+    const b = h('button', { class: 'tool', 'data-tool': it.id, ...tip(it.label, it.key) }, icon(it.icon), h('span', { class: 'tl', 'aria-hidden': 'true' }, it.label));
     if (it.pressed) b.setAttribute('aria-pressed', String(it.pressed()));
     b.addEventListener('click', (e) => {
       if (it.popover) { togglePopover(b, it.popover); return; }
       it.onClick(e);
       sync();
     });
-    bar.append(b);
+    host.append(b);
     btns.push([b, it]);
+  }
+  if (items.length) {
+    const lb = h('button', { class: 'tool', 'data-tool': 'labels', ...tip('Show tool names'), 'aria-pressed': String(bar.classList.contains('labelled')) }, icon('labels'), h('span', { class: 'tl', 'aria-hidden': 'true' }, 'Show tool names'));
+    lb.addEventListener('click', () => {
+      const on = bar.classList.toggle('labelled');
+      lb.setAttribute('aria-pressed', String(on));
+      store.set('viewer.railLabels', on ? '1' : '0');
+    });
+    bar.append(h('div', { class: 'tgroup', role: 'group', 'aria-label': 'Rail' }, lb));
   }
   function sync() { for (const [b, it] of btns) if (it.pressed) b.setAttribute('aria-pressed', String(it.pressed())); }
   return { sync };
@@ -58,7 +84,7 @@ export function toolbar(items) {
 
 let pop = null;
 export function closePopover() { if (pop) { pop.el.remove(); pop.btn.setAttribute('aria-expanded', 'false'); pop = null; } }
-function togglePopover(btn, make) {
+export function togglePopover(btn, make) {
   const same = pop && pop.btn === btn;
   closePopover();
   if (same) return;
@@ -89,16 +115,17 @@ export function setDrawer(open) {
 export function dock(...kids) { $('#dock').replaceChildren(...kids); $('#dock').hidden = !kids.length; }
 
 export function playButton(id, onClick) {
-  return h('button', { class: 'tbtn play', id, 'aria-label': 'Play', title: 'Play / pause (Space)', onclick: onClick }, icon('play'));
+  return h('button', { class: 'tbtn play', id, ...tip('Play', 'Space'), onclick: onClick }, icon('play'));
 }
 export function setPlaying(id, on) {
   const b = document.getElementById(id);
   if (!b) return;
   b.replaceChildren(icon(on ? 'pause' : 'play'));
   b.setAttribute('aria-label', on ? 'Pause' : 'Play');
+  b.dataset.tip = on ? 'Pause' : 'Play';
 }
 
 export function speedSelect(value, onChange) {
-  return h('select', { class: 'speed', 'aria-label': 'Speed', title: 'Playback speed', onchange: (e) => onChange(parseFloat(e.target.value)) },
+  return h('select', { class: 'speed', ...tip('Playback speed'), onchange: (e) => onChange(parseFloat(e.target.value)) },
     ...[0.5, 1, 2, 4].map((v) => h('option', { value: v, selected: v === value }, v + '×')));
 }

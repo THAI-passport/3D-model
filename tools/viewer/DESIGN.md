@@ -44,6 +44,25 @@ everywhere, `--rule-hair` 1 px, `--rule-heavy` 2 px. Fonts are self-hosted from 
 - Every control has rest, hover, active, focus-visible (2 px white outline, instant), disabled (muted text and a dashed rule,
   never opacity alone) and, where it applies, pressed or current.
 
+### 4.1 Components added with hide and fade (Dec 21)
+- **Tooltip** (`#tt`, `ui/tooltip.js`): one element for every icon button, `--color-paper-3` ground, 1 px rule, the tool name plus a
+  `kbd` key cap. Shows after about 250 ms of hover, at once on keyboard focus, with no delay when moving between neighbouring tools;
+  `Esc` hides it; on touch a 400 ms long-press shows it without running the tool. Buttons get `data-tip` and `aria-label` from one
+  call, `tip(name, key)`; never a native `title`. It sits on `--z-tooltip` and takes no pointer events.
+- **Rail groups and tool names**: the rail is four named groups (View, Show, Section, Capture) parted by a hairline. The "Show tool
+  names" switch at its foot widens the rail into icon + name rows (remembered per browser); on a phone it becomes icon over a short name.
+- **Three-state eye toggle** (`button.eye` in the parts list): shown, faded, hidden. One press moves to the next state; the accessible
+  name says the state and the next action, and a word chip repeats it so state is never colour alone. `aria-pressed` is true when the
+  part is not shown. Hit area 36 px, 44 px on touch.
+- **Selection bar** (`#selbar`): the selected part's name and state, a Show | Fade | Hide segmented control (the pressed segment is
+  underlined, ink on paper-3), then copies / isolate / focus / undo / clear. On a phone it is one 44 px row (Show | Fade | Hide) and a
+  More button that opens the same actions as a sheet.
+- **Hidden chip** (`.vchip`): "2 hidden, 1 faded" with Show all and Undo; on a phone only the count and two icon buttons. It is absent
+  when nothing is hidden or faded.
+- **Context menu** (`.ctxmenu`, desktop mouse only): right-click on a part; `role=menu`, arrow keys, `Esc` closes and returns focus.
+- **Rendering**: faded is about 16 % opacity with no depth write and dimmer solid creases (`--3d-edge-faded`); hidden is not drawn and
+  not picked. The change is eased over 120 ms, instant under `prefers-reduced-motion`.
+
 ## 5. Motion
 - State only: `--dur-micro` (120 ms) for hover and press, `--dur-short` (220 ms) for the drawer and toasts. Transform and opacity
   only. The progress lines are set per frame by JS, never transitioned. Under `prefers-reduced-motion` everything ends at once.

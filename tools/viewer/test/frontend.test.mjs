@@ -122,3 +122,32 @@ test('index.html: one dialog element for pop-ups, a meta description, no inline 
   assert.match(html, /<dialog id="help"/);
   assert.doesNotMatch(html, /style="[^"]*(#[0-9a-f]{3,6}|rgb|color)/i);
 });
+
+// ---- tooltips and tool names (brief B) ---------------------------------------------------------------------------------------------
+test('rail and dock buttons carry a name through tip(): no native title, and the tooltip is styled with tokens only', () => {
+  const shell = read('js/ui/shell.js'), asm = read('js/ui/assembly.js');
+  assert.match(shell, /\.\.\.tip\(/, 'shell.js builds tool buttons with tip()');
+  assert.doesNotMatch(shell + asm, /h\('button',\s*\{[^}]*\btitle:/, 'a native title attribute would show a second, unstyled tooltip');
+  const html = read('index.html');
+  assert.doesNotMatch(html, /<button[^>]*\btitle=/, 'header buttons use data-tip, not title');
+  const tt = cssCode.split('\n').filter((l) => /^#tt\b/.test(l)).join('\n');
+  assert.ok(tt.length > 0, '#tt rule missing');
+  assert.doesNotMatch(tt, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, 'the tooltip colours must be tokens');
+  assert.match(tt, /z-index:\s*var\(--z-tooltip\)/);
+});
+
+test('tip() gives a button one name for aria-label and the tooltip', async () => {
+  const { tip } = await import('../js/ui/tooltip.js');
+  const a = tip('Hide and fade', 'H');
+  assert.equal(a['aria-label'], 'Hide and fade');
+  assert.equal(a['data-tip'], 'Hide and fade');
+  assert.equal(a['data-key'], 'H');
+});
+
+test('every rail item in ui/assembly.js has a label and the rail has named groups', () => {
+  const src = read('js/ui/assembly.js');
+  const items = [...src.matchAll(/\{\s*id:\s*'[^']+'[^\n]*?label:\s*([^,}]+)/g)].map((m) => m[1].trim());
+  assert.ok(items.length >= 10, 'rail items not found');
+  for (const l of items) assert.ok(/^'[^']{2,24}'$/.test(l) || /label \+/.test(l), `rail label too long or dynamic: ${l}`);
+  assert.deepEqual([...src.matchAll(/\{\s*group:\s*'([^']+)'/g)].map((m) => m[1]), ['View', 'Show', 'Section', 'Capture']);
+});

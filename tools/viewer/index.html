@@ -15,7 +15,7 @@
 </head>
 <body data-view="assembly">
 <header id="top">
-  <button id="btnSteps" class="icon-b only-narrow" aria-label="Steps" aria-expanded="false" title="Steps and plates">
+  <button id="btnSteps" class="icon-b only-narrow" aria-label="Steps and plates" data-tip="Steps and plates" aria-expanded="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
   </button>
   <div class="brand">
@@ -33,7 +33,7 @@
     <span class="vlabel only-wide">Version</span>
     <div class="seg" id="modeSeg" role="radiogroup" aria-label="Design version"></div>
   </div>
-  <button id="btnHelp" class="icon-b" aria-label="Help and keyboard shortcuts" title="Help (?)">?</button>
+  <button id="btnHelp" class="icon-b" aria-label="Help and keyboard shortcuts" data-tip="Help and keyboard shortcuts" data-key="?">?</button>
 </header>
 
 <main id="main">
@@ -71,8 +71,16 @@
     <tr><td><kbd>X</kbd></td><td>X-ray the parts the step is not about</td></tr>
     <tr><td><kbd>G</kbd></td><td>Ghosts of the next step on or off</td></tr>
     <tr><td><kbd>E</kbd></td><td>Exploded view</td></tr>
+    <tr><td><kbd>H</kbd></td><td>Hide or show the selected part</td></tr>
+    <tr><td><kbd>T</kbd></td><td>Fade or restore the selected part</td></tr>
+    <tr><td><kbd>I</kbd></td><td>Show only the selected part (press again to bring the rest back)</td></tr>
+    <tr><td><kbd>Shift</kbd> <kbd>H</kbd></td><td>Show every part again</td></tr>
+    <tr><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Undo the last hide or fade (<kbd>Shift</kbd> <kbd>Z</kbd> redoes it; on a Mac use <kbd>Cmd</kbd>)</td></tr>
+    <tr><td><kbd>Z</kbd></td><td>Focus the camera on the selected part (double-click or tap it twice does the same)</td></tr>
+    <tr><td><kbd>Alt</kbd> + click</td><td>Click through a faded part to the one behind it</td></tr>
+    <tr><td>Right-click</td><td>A menu for the part under the pointer (mouse only)</td></tr>
     <tr><td><kbd>S</kbd></td><td>Save a picture</td></tr>
-    <tr><td><kbd>Esc</kbd></td><td>Close menus</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Close menus, then clear the selection</td></tr>
   </table>
   <p class="muted">Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom. Moving the camera yourself turns off the automatic camera; the first tool button turns it back on. Click a part to see what it is.</p>
   <form method="dialog"><button class="btn primary">Got it</button></form>

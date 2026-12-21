@@ -46,7 +46,14 @@ can be hosted anywhere static (`index.html` finds `./data` by itself; `?data=<ur
 | `1` `2` `3` | Assembly / Plates / Checks |
 | `A` `B` | switch fastener mode (`modes` in `viewer.json`) |
 | `X` `G` `E` | x-ray the parts the step is not about, ghosts of the next step, explode |
-| `Esc` | close menus, the drawer and the help |
+| `Esc` | close menus, then clear the selection, then close the drawer and the help |
+| `H` / `T` | hide / fade the selected part (press again to show it) |
+| `Shift` `H` | show every part again |
+| `I` | isolate the selected part (press again to bring the rest back) |
+| `Z`, or double-click / tap twice | focus the camera on the selected part |
+| `Ctrl`/`Cmd` `Z`, `Shift` `Z` | undo / redo the last hide or fade (up to 50 steps) |
+| `Alt` + click | click through a faded part to the one behind it |
+| right-click a part | menu: show, fade, hide, isolate, focus (mouse only) |
 | `S` | save the current frame as a PNG |
 | `?` | help |
 | drag / wheel / right-drag | orbit / zoom / pan (turns **Auto camera** off; press it again to resume following) |
@@ -304,6 +311,31 @@ printing. Options are switches above the step list; the URL keeps the ones chang
 * `optional: true` stays for a single step with its own switch in the list; a step has `option` or `optional`, never both.
 * Each option and its steps go into `ASSEMBLY.md` ("Build options" list, and an "option: …" tag on each step).
 * A variant (`modes`, `build.conf MODES`) is for a different set of printed parts. Before adding one, say why an option cannot do it.
+
+### 3.8 Hide and fade (Dec 21)
+
+A viewer-only state: the owner can hide a part, or fade it to see what is behind, to look at how something works inside. It never
+changes the model, the steps, the timeline or the camera.
+
+* **State** lives in `js/core/visibility.js` (pure, node-tested): a map instance id to `show | fade | hide`, undo / redo capped at 50,
+  scope "this part" or "all copies" (copies share a `part` id). The assembly view applies it; `ui/visibility.js` draws the controls.
+* **Precedence** for how an instance is drawn, strongest first: not yet added by the timeline, hidden, faded, x-ray, part ghost or
+  hardware tint, next-step preview, normal. The section cut is orthogonal: it clips whatever is drawn.
+* **Lasts**: through every step, play, scrub, explode, section and between assembly and disassembly; a part hidden before its step
+  arrives stays hidden when the step runs, and the step card says so ("Hidden in this step", with a Show it button). It is kept per
+  project and mode in `sessionStorage`, so a reload keeps it and closing the tab clears it; switching mode resets it with a toast.
+* **Link**: the hash carries `hide=id,id` and `fade=id,id`. The hash wins over `sessionStorage`, which wins over the default; unknown
+  ids are ignored. "Copy link" in the rail also adds `xr`, `gh`, `ed` (x-ray, next-step preview, outlines) and `cam=az,el,dist,x,y,z`.
+* **Picking**: a hidden part is not picked at all; a faded one is picked only with `Alt`-click or from the parts list, so it never gets
+  in the way. The selection survives a hide ("Hidden" state on the bar).
+* **Drilling and callouts** follow the group rule: when an op is about a group, hiding any member of that group hides the op's marker.
+* **Tooltips and rail**: every tool has a name (`ui/tooltip.js`); "Show tool names" widens the rail. See DESIGN.md 4.1.
+* **Tests**: `test/visibility.test.mjs` (state, undo, serialisation, precedence, invariance of poses and timeline against the real
+  exported data, key handling order in `main.js`), `test/frontend.test.mjs` (tooltip tokens, no native `title`, rail names).
+* **Not verified**: a real touch device (long-press, the phone rail and sheet were checked in an emulated 390 px viewport only).
+
+**Next (not built, from the brief):** a section-cut line in the 3D view that ignores hidden parts' caps (C5), looping or holding a step
+(C9) and the step-card shortcuts header (C10). Opening user-brought files must never restore a previous file silently (C8).
 
 ## 4. Motion model (`anim.js`)
 

@@ -4,6 +4,8 @@ import { $, $$, h, fmt, icon } from '../core/dom.js';
 import { toolbar, slider, dock, playButton, setPlaying, speedSelect, setDrawer, closePopover } from './shell.js';
 import { stepAt, optionValues } from '../anim.js';
 import { num } from '../core/expr.js';
+import { VisUI } from './visibility.js';
+import { tip } from './tooltip.js';
 
 // `stages` is manifest.stages (or manifest.disassembly.stages): {id: "Title" | {title, kind}}
 export const stageTitle = (stages, id) => { const v = stages[id]; return v == null ? id : typeof v === 'string' ? v : v.title || id; };
@@ -21,12 +23,21 @@ export class AssemblyUI {
     this.steps = this.dis ? man.disassembly.steps : man.steps;
     this.stages = this.dis ? man.disassembly.stages : man.stages;
     this.key = '';
+    this.vis = new VisUI(ctx, asm, this);
   }
 
   mount() {
     this.buildLeft();
     this.buildDock();
+    this.vis.mount();
     this.buildToolbar();
+    this.update(true);
+  }
+
+  /** the hide / fade state changed (from any control, undo or a link): redraw what shows it */
+  visChanged() {
+    this.vis.sync();
+    this.syncTools();
     this.update(true);
   }
 
@@ -81,15 +92,18 @@ export class AssemblyUI {
     const opts = this.man.options || [];
     if (!opts.length) return null;
     const vals = optionValues(this.man, this.ctx.S.options);
-    return h('div', { class: 'opts', role: 'group', 'aria-label': 'Build options' },
-      h('span', { class: 'opts-h' }, 'Build options'),
+    const sum = opts.map((o) => `${o.label} ${vals[o.id] ? 'on' : 'off'}`).join(', ');
+    const d = h('details', { class: 'opts', open: this.optsOpen || null, ontoggle: (e) => { this.optsOpen = e.target.open; } },
+      h('summary', {}, h('span', { class: 'opts-h' }, 'Build options'), h('span', { class: 'os' }, sum)),
       ...opts.map((o) => {
         const sw = h('input', { type: 'checkbox', class: 'switch', id: 'opt-' + o.id, 'aria-describedby': o.help ? 'opth-' + o.id : null,
           onchange: (e) => this.setBuildOption(o.id, e.target.checked) });
         sw.checked = vals[o.id];
         return h('label', { class: 'opt', for: 'opt-' + o.id, title: o.help || '' }, sw, h('span', { class: 'ol' }, o.label),
+          h('span', { class: 'onoff' + (vals[o.id] ? ' on' : '') }, vals[o.id] ? 'On' : 'Off'),
           o.hardware ? h('span', { class: 'oh', id: 'opth-' + o.id }, o.hardware) : null);
       }));
+    return d;
   }
 
   /** a step's option as a short tag ("Ring screws", or "without Ring screws"); bare = the label alone */
@@ -126,7 +140,7 @@ export class AssemblyUI {
     const track = h('div', { class: 'track', role: 'slider', tabindex: 0, 'aria-label': 'Timeline', 'aria-valuemin': 0, 'aria-valuemax': Math.round(a.total) });
     for (const s of a.tl.steps) {
       const kind = stageKind(this.stages, s.stage);
-      track.append(h('button', { class: 'seg' + (s.raw.optional ? ' opt' : '') + (kind ? ' k-' + kind : ''), tabindex: -1, 'data-i': s.index, title: `${s.index + 1}. ${s.title}`,
+      track.append(h('button', { class: 'seg' + (s.raw.optional ? ' opt' : '') + (kind ? ' k-' + kind : ''), tabindex: -1, 'data-i': s.index, ...tip(`${s.index + 1}. ${s.title}`),
         style: { flexGrow: s.dur } }, h('i')));
     }
     let drag = false;
@@ -138,9 +152,9 @@ export class AssemblyUI {
       if (e.key === 'Home') this.go(0); else if (e.key === 'End') this.go(a.tl.steps.length - 1, 'end');
     });
     dock(
-      h('button', { class: 'tbtn', 'aria-label': 'Previous step', title: 'Previous step (←)', onclick: () => this.stepBy(-1) }, icon('prev')),
+      h('button', { class: 'tbtn', ...tip('Previous step', '←'), onclick: () => this.stepBy(-1) }, icon('prev')),
       playButton('play', () => this.ctx.togglePlay()),
-      h('button', { class: 'tbtn', 'aria-label': 'Next step', title: 'Next step (→)', onclick: () => this.stepBy(1) }, icon('next')),
+      h('button', { class: 'tbtn', ...tip('Next step', '→'), onclick: () => this.stepBy(1) }, icon('next')),
       track,
       h('span', { class: 'time', id: 'time' }),
       speedSelect(S.speed, (v) => { S.speed = v; }));
@@ -159,24 +173,28 @@ export class AssemblyUI {
     const a = this.a, st = this.ctx.stage;
     const camBtn = ([id, label, az, el]) => ({ id: 'cam-' + id, icon: id, label: label + ' view', onClick: () => { a.autoCam = false; st.setView({ ...st.view(), az, el }, 0.5); } });
     this.tools = toolbar([
-      { id: 'auto', icon: 'auto', label: 'Follow the steps (auto camera)', pressed: () => a.autoCam, onClick: () => { a.autoCam = !a.autoCam; if (a.autoCam) a.applyCamera(0.5); } },
+      { group: 'View' },
+      { id: 'auto', icon: 'auto', label: 'Auto camera', pressed: () => a.autoCam, onClick: () => { a.autoCam = !a.autoCam; if (a.autoCam) a.applyCamera(0.5); } },
       ...CAMS.map(camBtn),
-      'sep',
-      { id: 'xray', icon: 'xray', label: 'X-ray the other parts', key: 'X', pressed: () => a.opts.xray, onClick: () => a.setOption('xray', !a.opts.xray) },
-      { id: 'ghost', icon: 'ghost', label: 'Preview the next step', key: 'G', pressed: () => a.opts.ghost, onClick: () => a.setOption('ghost', !a.opts.ghost) },
+      { group: 'Show' },
+      { id: 'vis', icon: 'eye', label: 'Hide and fade', key: 'H', pressed: () => a.vis.any, popover: () => this.vis.railPanel() },
+      { id: 'xray', icon: 'xray', label: 'X-ray', key: 'X', pressed: () => a.opts.xray, onClick: () => a.setOption('xray', !a.opts.xray) },
+      { id: 'ghost', icon: 'nextstep', label: 'Next step', key: 'G', pressed: () => a.opts.ghost, onClick: () => a.setOption('ghost', !a.opts.ghost) },
       { id: 'edges', icon: 'edges', label: 'Outlines', pressed: () => a.opts.edges, onClick: () => a.setOption('edges', !a.opts.edges) },
+      { group: 'Section' },
       { id: 'explode', icon: 'explode', label: 'Explode', key: 'E', pressed: () => a.opts.explode > 0, popover: () => h('div', {}, h('h3', {}, 'Explode'),
         slider({ label: 'Spread', min: 0, max: 1.5, step: 0.05, value: a.opts.explode, digits: 2, oninput: (v) => { a.setOption('explode', v); this.syncTools(); } })) },
-      { id: 'section', icon: 'section', label: 'Section cut', pressed: () => a.opts.section.on, popover: () => this.sectionPop() },
-      'sep',
-      { id: 'shot', icon: 'shot', label: 'Save a picture', key: 'S', onClick: () => this.ctx.screenshot() },
+      { id: 'section', icon: 'section', label: 'Section', pressed: () => a.opts.section.on, popover: () => this.sectionPop() },
+      { group: 'Capture' },
+      { id: 'shot', icon: 'shot', label: 'Picture', key: 'S', onClick: () => this.ctx.screenshot() },
+      { id: 'link', icon: 'link', label: 'Copy link', onClick: () => this.ctx.copyLink() },
     ]);
   }
 
   sectionPop() {
     const a = this.a, sc = a.opts.section;
     const set = (p) => { a.setOption('section', { ...a.opts.section, ...p }); this.syncTools(); };
-    return h('div', {}, h('h3', {}, 'Section cut'),
+    return h('div', {}, h('h3', {}, 'Section'),
       h('label', { class: 'row-l' }, h('input', { type: 'checkbox', checked: sc.on, onchange: (e) => set({ on: e.target.checked }) }), 'Cut the model'),
       h('div', { class: 'seg-ctl' }, ...['x', 'y', 'z'].map((ax) => h('button', { 'aria-pressed': String(sc.axis === ax), onclick: (e) => { set({ axis: ax, on: true }); $$('button', e.target.parentNode).forEach((b) => b.setAttribute('aria-pressed', String(b === e.target))); } }, ax.toUpperCase()))),
       slider({ label: 'Position', min: -400, max: 700, value: sc.pos, unit: ' mm', oninput: (v) => set({ pos: v, on: true }) }));
@@ -202,7 +220,7 @@ export class AssemblyUI {
         seg.firstChild.style.width = i < st.index ? '100%' : i > st.index ? '0%' : (Math.min(1, (a.T - s.t0) / s.dur) * 100).toFixed(1) + '%';
       }
     }
-    const key = st.id + '|' + (S.selInst || '');   // not the slider values: rebuilding the card mid-drag would drop the slider
+    const key = st.id + '|' + (S.selInst || '') + '|' + a.vis.rev;   // not the slider values: rebuilding the card mid-drag would drop the slider
     if (!force && key === this.key) return;
     this.key = key;
     $('#stepCount').textContent = `step ${st.index + 1} of ${n}`;
@@ -213,8 +231,9 @@ export class AssemblyUI {
       e.classList.toggle('cur', cur);
       e.classList.toggle('past', i >= 0 && i < st.index);
       const b = e.firstChild;
-      if (cur) { b.setAttribute('aria-current', 'step'); if (force || S.playing) e.scrollIntoView({ block: 'nearest' }); } else b.removeAttribute('aria-current');
+      if (cur) { b.setAttribute('aria-current', 'step'); e.scrollIntoView({ block: 'nearest' }); } else b.removeAttribute('aria-current');
     }
+    this.vis.sync();
     this.buildCard();
     this.ctx.writeHash();
   }
@@ -226,7 +245,9 @@ export class AssemblyUI {
     const insts = [...st.targets].map((id) => a.instById.get(id));
     const byPart = new Map();
     for (const i of insts) byPart.set(i.part, (byPart.get(i.part) || 0) + 1);
+    const notice = this.vis.notice();
     const out = [
+      notice,
       h('div', { class: 'card-top' }, h('span', { class: 'pill' + (kind ? ' k-' + kind : '') }, kind === 'post_print' ? icon('drill') : null, stageTitle(this.stages, st.stage)),
         h('span', { class: 'muted' }, `Step ${st.index + 1} of ${a.tl.steps.length}`), raw.optional ? h('span', { class: 'chip opt' }, 'optional') : null,
         this.optionLabel(raw) ? h('span', { class: 'chip opt' }, this.optionLabel(raw)) : null),
@@ -270,15 +291,21 @@ export class AssemblyUI {
     if (raw.verified) out.push(h('section', { class: 'card note ok' }, h('h3', {}, icon('check'), 'Verified in CAD'), raw.verified));
     if (raw.warn) out.push(h('section', { class: 'card note warn' }, h('h3', {}, icon('warn'), 'Design finding'), raw.warn));
     if (raw.notVerified) out.push(h('section', { class: 'card note warn' }, h('h3', {}, 'Not verified'), raw.notVerified));
-    if (S.selInst) {
+    const pc = this.vis.partsCard();
+    if (pc) out.push(pc);
+    if (S.selInst && a.instById.has(S.selInst)) {
       const i = a.instById.get(S.selInst), p = man.parts[i.part] || {};
-      out.push(h('section', { class: 'card sel' }, h('h3', {}, i.label || p.title || i.part), p.role ? h('p', {}, p.role) : null,
+      const copies = a.copies(i.id).length, stepN = a.tl.steps.findIndex((s) => s.targets.has(i.id)) + 1;
+      // read-only: what it is. The actions are in the bar over the 3D view and in the list above.
+      out.push(h('section', { class: 'card sel', 'aria-label': 'Selected part' }, h('h3', {}, i.label || p.title || i.part), p.role ? h('p', {}, p.role) : null,
         h('dl', { class: 'kv' }, h('dt', {}, 'Kind'), h('dd', {}, p.kind === 'hardware' ? 'bought hardware' : 'printed part'),
-          h('dt', {}, 'Volume'), h('dd', {}, fmt(i.vol / 1000) + ' cm³'), h('dt', {}, this.dis ? 'Taken out in' : 'Placed in'), h('dd', {}, `step ${this.a.tl.steps.findIndex((s) => s.targets.has(i.id)) + 1}`)),
-        h('button', { class: 'btn', onclick: () => { S.selInst = null; a.select(null); this.update(true); } }, 'Clear selection')));
+          h('dt', {}, 'Volume'), h('dd', {}, fmt(i.vol / 1000) + ' cm³'),
+          h('dt', {}, this.dis ? 'Taken out in' : 'Placed in'), h('dd', {}, stepN ? `step ${stepN}` : 'not in this sequence'),
+          h('dt', {}, 'Copies'), h('dd', {}, String(copies)),
+          h('dt', {}, 'On screen'), h('dd', {}, { show: 'Shown', fade: 'Faded', hide: 'Hidden' }[a.userState(i.id)]))));
     }
     out.push(h('p', { class: 'foot muted small' }, raw.src ? ['From ', h('code', {}, raw.src), '. '] : null, 'CAD only: nothing here has been printed or fit-tested.'));
-    $('#right').replaceChildren(...out);
+    $('#right').replaceChildren(...out.filter(Boolean));
   }
 
   setControl(c, v) {

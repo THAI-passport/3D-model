@@ -73,8 +73,11 @@ js/core/pack.js            PURE: VPK1 mesh pack reader (whole or streamed)
 js/core/data.js            fetch + Cache API (keyed by the data build id) + gunzip + mesh registry
 js/core/dom.js             h() element builder, fmt(), inline SVG icons
 js/core/theme.js           3D colours from the --3d-* CSS tokens
+js/core/visibility.js      PURE (node-tested): hide / fade state, undo / redo, hash serialisation, look() = how one instance is drawn (docs/VIEWER.md 3.8)
 js/views/assembly.js       3D for the assembly: instances, groups, ghosts/x-ray/explode/section, drill animation, picking
 js/views/plates.js         3D for plates: 3MF transforms, layer clip, picking
+js/ui/tooltip.js           one tooltip for every icon button: tip(name, key) gives aria-label + data-tip; hover, focus, long-press
+js/ui/visibility.js        selection bar, hidden chip, parts list with eye toggles, context menu, More sheet (VisUI)
 js/ui/shell.js             loading overlay, progress line, toasts, toolbar + popovers, drawer, dock
 js/ui/assembly.js          step list, timeline dock, step card (controls, drilling, parts, notes)
 js/ui/plates.js            package list, plate chips, layer dock, plate stats
