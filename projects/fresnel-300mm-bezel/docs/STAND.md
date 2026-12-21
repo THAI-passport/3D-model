@@ -4,6 +4,23 @@ Status: **designed and checked in CAD; not printed.** Brief: `TODO_TABLETOP_STAN
 TABLETOP TILT STAND section of `../src/fresnel_300mm_mount_v2.scad`.
 
 
+## v4 ties (Dec 21): a draw key, no wedges
+Owner, after printing plate 1 of `a2l_redo2`: the tie joint is too loose and wobbles, the middle key is loose, and the wedges come out
+when the stand is pulled the wrong way; he wants a lock that cannot move. Why v3 moved: the tongue is 0.7 mm smaller all round than the
+channel (so it drops into the printed skid), the bowtie key has 0.2 mm play, and the wedges were held by friction alone.
+- **`stand_half_tie_v4` (print 2 per tie):** the v3 tongue (fits the skid you printed), a 2 mm plate over the top that runs 10 mm onto the
+  skid top past each channel (so a tie cannot slide down out of its channel when the stand is lifted), and a slot for the key whose
+  bearing shoulder leans in 8 deg going up. Prints upside down, plate on the bed, no supports, ~1.3 h each.
+- **`tie_key_v4` (1 per tie):** a dumbbell key, 22 mm tall, whose heads lean the same 8 deg. Pushed down, it pulls the two halves toward
+  each other, which draws both tongues into the narrow neck of their dovetail channels: both 45 deg flanks bear and the tie, the two
+  skids and the key lock solid. 8 deg is under the friction angle of PETG on PETG (about 17 deg), so the load cannot push the key back
+  up; gravity and further pushing only tighten it. It stands 5 mm (CAD channel) to 14 mm (a channel 0.9 mm undersize) proud of the tie.
+- Removed: `tie_wedge` and the bowtie `stand_tie_key` (still buildable for the parts already printed). `tie_gen = 3` in the SCAD rebuilds
+  the v3 assembly.
+- Checked in CAD: drawn-in tongues vs the skid channels touch with 0 mm3 overlap (drawn 0.05 mm further: 16.6 mm3; control 0.3 mm: 90 mm3);
+  keys vs halves touch with 0 mm3 (0.1 mm deeper: 5.2 mm3; control 1 mm: 53 mm3). Not verified: the pull force, how far the key goes
+  in on the real skid, and creep of PETG under the preload; nothing printed.
+
 ## v3 (Dec 19): printed pivot and tie wedges, nothing bought
 Owner, Dec 19: no M8 bolt, "no concrete way to connect the stand and the knob", and the tie tongue is too big for the printed skid.
 The posts, the one skid already printed and the lock pins are **unchanged**; the new parts are printed (`tools/build.sh`, v3 kit 3MF).

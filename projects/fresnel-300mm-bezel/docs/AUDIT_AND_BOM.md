@@ -220,3 +220,10 @@ for `tilt_trunnion_v3` / `front_quarter` in `v3_kit.3mf` and `p2s/p2s_bezel.3mf`
   bracket, collar and 2 wedges; delete them in Bambu Studio to leave them out.
 - With the rail bracket off, the 90° front seam has no bracket over it. It is still bridged by its seam key and by the rear ring, as the
   rear ring's own seams are. Not verified: ring stiffness at that seam (no FEA, nothing printed).
+
+## 11. Tie v4 (Dec 21, owner's print of plate 1 of `a2l_redo2`)
+- Finding (owner): the tie between the skids wobbles, the middle key is loose, the wedges come out when the stand is pulled.
+- Change: `stand_half_tie_v4` (top plate over the skid, leaning key shoulder) + `tie_key_v4` (8 deg tapered draw key). No wedges.
+  Details and checks: `docs/STAND.md` "v4 ties".
+- Prints: `a2l_tie_fix.3mf` (4 halves + 3 keys, 1 plate, ~6.1 h, PETG). `complete.3mf` uses v4 ties: 7 plates, ~37.5 h, longest 6.2 h.
+- Not verified: pull force, key depth on the real skid, creep; nothing printed.

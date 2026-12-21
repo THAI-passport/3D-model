@@ -50,7 +50,7 @@ R="$HERE/run_interference.sh"; A=toolless_twist_lock
 for m in toolless_twist_lock minimal_screw_hybrid; do
   $R $m 0 ff lens_front lens_rear cclr_rear cclr_front b0f b0r b90f b90r b180f b180r b270f b270r cone_b bb | tee -a /tmp/fresnel_verify.txt
   $R $m 0 qsym_front qsym_rear keys_front keys_rear keys_other spr3_front spr3_rear spr3_covers spr3_lens | tee -a /tmp/fresnel_verify.txt
-  $R $m 0 pivot_trun pivot_thread pivot_washer pivot_bezel tie3_skid tie3_wedge | tee -a /tmp/fresnel_verify.txt
+  $R $m 0 pivot_trun pivot_thread pivot_washer pivot_bezel tie3_skid tie3_wedge tie4_skid tie4_key | tee -a /tmp/fresnel_verify.txt
   for d in 1 8 16 25; do DD=$d $R $m 0 slide_r0; done | tee -a /tmp/fresnel_verify.txt
   $R $m 0 cover_lens cover_b cover_rear cover_nose rcover_front rcover_lens rcover_b rcover_cover rcover_rail rcover_nose | tee -a /tmp/fresnel_verify.txt
   EXTRA="-D cover_bump_h=0" TAG=_noribs $R $m 0 cover_front rcover_rear | tee -a /tmp/fresnel_verify.txt
@@ -66,6 +66,8 @@ EXTRA="-D washer_key_clear=-0.3" TAG=_CONTROL $R $A 0 pivot_washer | tee -a /tmp
 EXTRA="-D puck_clear=-0.3" TAG=_CONTROL $R $A 0 pivot_trun | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D tie3_relief=-0.3 -D tie3_back_relief=0.6 -D tie_wedge_t0=0.2" TAG=_CONTROL $R $A 0 tie3_skid | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D tie_wedge_dz=-3" TAG=_CONTROL $R $A 0 tie3_wedge | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D tie4_draw_dx=0.3" TAG=_CONTROL $R $A 0 tie4_skid | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D tie4_key_dz=-1" TAG=_CONTROL $R $A 0 tie4_key | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D fit_clearance=-0.5" TAG=_CONTROL $R $A 0 ff | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D n_lugs=6" TAG=_CONTROL $R $A 0 qsym_front | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D cover_bump_h=0 -D cover_clear=-0.3" TAG=_CONTROL $R $A 0 cover_front | tee -a /tmp/fresnel_verify.txt

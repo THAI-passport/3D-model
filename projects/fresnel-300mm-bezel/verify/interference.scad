@@ -122,3 +122,7 @@ if (t=="pivot_bezel")  intersection(){ pivot_hw_world(); union(){ front_ring_ful
 // skids + ties (contact only; control -D tie_wedge_dz=-3 drives them 3 mm too far)
 if (t=="tie3_skid")  intersection(){ stand_ties3_world(); stand_skids_world(); }
 if (t=="tie3_wedge") intersection(){ tie_wedges_world(); union(){ stand_skids_world(); stand_ties3_world(); } }
+// v4 ties (Dec 21): drawn-in halves vs the skid channels (flank contact only; control -D tie4_draw_dx=0.3) and the draw keys vs the
+// halves (bearing-face contact only; control -D tie4_key_dz=-1 pushes them 1 mm too deep)
+if (t=="tie4_skid") intersection(){ stand_ties4_world(); stand_skids_world(); }
+if (t=="tie4_key")  intersection(){ tie4_keys_world(); union(){ stand_skids_world(); stand_ties4_world(); } }

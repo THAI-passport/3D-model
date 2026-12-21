@@ -15,6 +15,12 @@ retired: once v3 put the 4 ring screws in both, it added nothing the twist lock 
 stay in `exports/minimal_screw_hybrid/`, but nothing rebuilds them. Prompt and requirements: `spec.md`.
 
 ## Print on the A2L
+### Tie fix (Dec 21): `a2l_tie_fix.3mf`, 1 plate, **~6.1 h**, PETG
+For the stand you already printed (skids unchanged): 4 v4 tie halves (both ties) and 3 draw keys (one spare), 280 cm3, no supports.
+Drop each half's tongue into its skid channel until its top plate rests on the skid, then push the key down between the two halves
+as hard as your thumb goes: it pulls them together and locks both ends. No wedges any more; the v3 halves, the old bowtie key and the
+wedges go. If you only want one tie now, delete 2 halves and 2 keys in Bambu Studio (about 3.2 h). CAD only, not printed.
+
 ### Complete edition (Dec 20): start here if nothing is printed yet
 **`exports/toolless_twist_lock/complete.3mf`**, 7 plates in print order, every plate under 7 h (calibrated model, not sliced here), ~35.2 h.
 Since Dec 21 it leaves out the focal rail parts (owner: off by default); they are `rail_addon.3mf`, one plate, ~2.2 h, if you want them.

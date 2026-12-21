@@ -58,3 +58,16 @@ moving something else: the bore (R 151.05) keeps the rear lens cover disc (R 150
 Reaching 1.3 mm needs a smaller cover disc or the rails moved out; owner's call. Until then the weld is the accepted fix.
 2 fixed trunnions do not fit beside a lens cover (packer: 3 plates even at 2 mm margin); they fit plate 2 of `a2l_redo2`:
 `a2l_plate2_trunnions.3mf`, 1 plate, ~8.8 h.
+
+## The stand ties (owner, Dec 21)
+The v3 tie (Dec 19) fixed a tongue that was too big for the printed skid by making it 0.7 mm smaller all round and adding a thin wedge
+behind each end. The owner printed it: the joint wobbles, the bowtie key in the middle is loose, and the wedges come out when the stand
+is pulled the wrong way. Cost: a plate of ties that does not do its job, and a fix plate.
+- **Do not hold a joint with a loose part that only friction keeps in.** A wedge pushed in by hand comes out the same way. Make the part
+  that takes up the slack also the part that is held: v4 uses one tapered draw key per tie, pushed down and kept down by its own taper
+  (8 deg, under PETG's ~17 deg friction angle) and by gravity.
+- **Clearance added to make a part fit must be taken up by design, in every direction.** The v3 wedge only pushed the tongue one way; the
+  0.2 mm play of the bowtie key stayed. v4 pulls the halves together, which seats both dovetail flanks at both ends at once.
+- **A part that slides in vertically needs a stop in both directions.** The v3 tie could drop out of its through channel when the stand was
+  lifted. v4 has a plate that rests on the skid top.
+- **Before a fit fix, ask what the part is for and what will pull on it.** "It must go in" was solved; "it must not move" was not asked.
