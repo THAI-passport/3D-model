@@ -225,5 +225,6 @@ for `tilt_trunnion_v3` / `front_quarter` in `v3_kit.3mf` and `p2s/p2s_bezel.3mf`
 - Finding (owner): the tie between the skids wobbles, the middle key is loose, the wedges come out when the stand is pulled.
 - Change: `stand_half_tie_v4` (top plate over the skid, leaning key shoulder) + `tie_key_v4` (8 deg tapered draw key). No wedges.
   Details and checks: `docs/STAND.md` "v4 ties".
-- Prints: `a2l_tie_fix.3mf` (4 halves + 3 keys, 1 plate, ~6.1 h, PETG). `complete.3mf` uses v4 ties: 7 plates, ~37.5 h, longest 6.2 h.
+- Prints: `a2l_tie_fix.3mf` (4 halves + 3 keys, 1 plate, ~6.2 h, PETG); `a2l_next.3mf` (the owner's kit from plate 2 on: tie fix, then
+  8 quarters, springs, seam keys and 2 fixed trunnions; 3 plates, ~15.3 h, longest 6.2 h). `complete.3mf` uses v4 ties: 7 plates, ~37.5 h, longest 6.2 h.
 - Not verified: pull force, key depth on the real skid, creep; nothing printed.

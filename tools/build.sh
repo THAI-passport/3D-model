@@ -9,15 +9,18 @@ source "$PROJ/build.conf"                       # SCAD, MODE_VAR, MODES, PARTS, 
 if [ -n "${PRINTER:-}" ]; then source "$HERE/../printers/$PRINTER.conf"; fi
 [ $# -gt 0 ] && PARTS="$*"
 echo "OpenSCAD: $("$HERE/scad.sh" --which) | printer: ${PRINTER_NAME:-custom} bed ${BED} max z ${MAX_Z:-?}"
+FAILMARK="$(mktemp -u "${TMPDIR:-/tmp}/build_fail.XXXXXX")"
 for m in $MODES; do
   mkdir -p "$PROJ/exports/$m"
   for p in $PARTS; do
-    ( "$HERE/scad.sh" -o "$PROJ/exports/$m/$p.stl" \
+    # a failed render must not leave the previous STL behind for stlcheck to pass (Dec 21: an assert failed and the old STL read "ok")
+    ( rm -f "$PROJ/exports/$m/$p.stl"; "$HERE/scad.sh" -o "$PROJ/exports/$m/$p.stl" \
         -D "render_part=\"$p\"" -D "$MODE_VAR=\"$m\"" "$PROJ/$SCAD" > "$PROJ/exports/$m/$p.log" 2>&1 \
-      || { echo "FAIL $m/$p (see exports/$m/$p.log)"; exit 1; } ) &
+      || { echo "FAIL $m/$p (see exports/$m/$p.log)"; touch "$FAILMARK"; exit 1; } ) &
     while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-4}" ]; do sleep 0.5; done
   done
   wait
+  [ -e "$FAILMARK" ] && { rm -f "$FAILMARK"; echo "build FAILED: a part did not render (see FAIL above)"; exit 1; }
   echo "== $m"; python3 "$HERE/stlcheck.py" --bed "$BED" ${MAX_Z:+--max-z $MAX_Z} --margin "${MIN_MARGIN:-0}" \
       ${BIG_PART_SHARE:+--big "$BIG_PART_SHARE"} --big-ok "$(echo "${BIG_PARTS_OK:-}" | awk -F';' '{for (i = 1; i <= NF; i++) {split($i, w, " "); printf "%s ", w[1]}}')" \
       ${PRINT_LAYER:+--time "$PRINT_LAYER ${PRINT_LINE:-0.42} ${PRINT_FLOW:-8} ${TIME_CALIB:-1}"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} \

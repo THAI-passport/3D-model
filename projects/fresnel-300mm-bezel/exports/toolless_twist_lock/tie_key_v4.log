@@ -18,16 +18,16 @@ ECHO: "PIVOT v3: printed puck + stud (thread 8 x 2, 90 deg, core 34 mm2), keyed 
 ECHO: "PIVOTNUM 3.3 34 8 15.5 2 0.7"
 ECHO: "TIE v3: tongue 0.7 mm smaller all round + 0.3 at the back, back gap 1.2 mm, wedge 0.6 .. 2 mm: home 6.4 mm into the channel"
 ECHO: "TIE v4: draw key 8 deg per face, tongues drawn in 1.19 mm (CAD channel), key bottom 0.3 mm above the table (up to 9.1 mm higher in a tight channel), shoulder 3.6..6 mm, plate 2 mm, lip 10 mm onto the skid top"
-Geometries in cache: 11
-Geometry cache size in bytes: 11464
-CGAL Polyhedrons in cache: 5
-CGAL cache size in bytes: 176480
-Total rendering time: 0:00:00.056
+Geometries in cache: 23
+Geometry cache size in bytes: 37448
+CGAL Polyhedrons in cache: 7
+CGAL cache size in bytes: 469104
+Total rendering time: 0:00:00.092
    Top level object is a 3D object:
    Simple:        yes
-   Vertices:       36
-   Halfedges:     108
-   Edges:          54
-   Halffacets:     40
-   Facets:         20
+   Vertices:       92
+   Halfedges:     296
+   Edges:         148
+   Halffacets:    116
+   Facets:         58
    Volumes:         2

@@ -71,3 +71,5 @@ is pulled the wrong way. Cost: a plate of ties that does not do its job, and a f
 - **A part that slides in vertically needs a stop in both directions.** The v3 tie could drop out of its through channel when the stand was
   lifted. v4 has a plate that rests on the skid top.
 - **Before a fit fix, ask what the part is for and what will pull on it.** "It must go in" was solved; "it must not move" was not asked.
+- **A failed render must not leave an old file that passes.** While adding the key's pull hole an assert failed; `tools/build.sh` kept the
+  previous STL, and the checks said "ok" on it. The build now deletes each STL before rendering it and stops when any part fails.

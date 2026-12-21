@@ -415,7 +415,7 @@ tie4_taper           = 8.0;    // deg, each bearing face of the key and of the s
 tie4_key_neck        = 6.0;    // key neck width (Y)
 tie4_key_head_w      = 12.0;   // key head width (Y)
 tie4_key_head_l      = 6.0;    // key head length (X)
-tie4_key_h           = 22.0;   // key height; stands 5 to 14 mm proud of the tie top, depending on how tight the printed channel is
+tie4_key_h           = 24.0;   // key height; stands 7 to 16 mm proud of the tie top, depending on how tight the printed channel is
 tie4_neck_len        = 6.0;    // from the half's centre end to the bearing shoulder (X), at the table (less going up)
 tie4_key_clear       = 0.25;   // slot vs key on the faces that do not bear (Y sides, head outer face +0.75)
 tie4_plate_t         = 2.0;    // plate over the tie top and over the skid top at each end
@@ -425,6 +425,8 @@ tie4_key_z0          = 0.3;    // key bottom above the table with the tongues fu
 tie4_shrink_max      = 0.9;    // largest believable per-side shrink of the printed channel (v3, 0.9 mm under nominal, went in)
 tie4_key_dz          = 0;      // checks only: push the key this much further down (positive control: -1)
 tie4_draw_dx         = 0;      // checks only: draw the halves in this much further than the CAD seat (positive control: 0.3)
+tie4_lead            = 1.0;    // 45 deg lead-in round the bottom of each key head (starts it into the slot)
+tie4_pull_d          = 3.2;    // hole across the key's top (above the tie in every case): lever it up with a screwdriver or a nail
 
 fn_ring = 180;
 fn_hole = 32;
@@ -1630,6 +1632,8 @@ module tie4_lean(a, len, w, za, zb, t)
 module stand_half_tie_v4() {            // +X half tie, CAD (undrawn) place; prints upside down (plate on the bed); print 2 per tie
     difference() {
         union() {
+            // same tongue as v3 (it goes into the printed skid). A lead-in chamfer was tried and dropped: the hulled flank was no longer
+            // exactly the CAD flank and the contact check read 8 mm3 of overlap per end instead of 0
             linear_extrude(tie_h) union() { translate([tie4_center_gap / 2, -tie_w / 2]) square([skid_x_in - 0.1 - tie4_center_gap / 2, tie_w]); tie3_tongue2d(); }
             translate([tie4_center_gap / 2, -tie_w / 2, tie_h]) cube([skid_x_in - tie4_center_gap / 2, tie_w, tie4_plate_t]);      // plate over the bar
             translate([skid_x_in - 1, -tie4_lip_half, tie_h]) cube([tie4_lip + 1, 2 * tie4_lip_half, tie4_plate_t]);             // lip over the skid top
@@ -1645,8 +1649,18 @@ module stand_half_tie_v4() {            // +X half tie, CAD (undrawn) place; pri
 module tie4_key_world() {
     zb = tie4_key_z0 + tie4_key_dz; zt = zb + tie4_key_h;
     ka = tie4_sh0 - tie4_seat + tie4_t * tie4_key_dz;            // head inner face X at z = 0 (deeper key: further in, so it bears harder)
-    for (m = [0, 1]) mirror([m, 0, 0]) tie4_lean(ka, tie4_key_head_l, tie4_key_head_w, zb, zt, -tie4_t);
-    hull() for (z = [zb, zt]) translate([-(ka - tie4_t * z) - 0.5, -tie4_key_neck / 2, z]) cube([2 * (ka - tie4_t * z) + 1, tie4_key_neck, 0.001]);
+    difference() {
+        union() {
+            for (m = [0, 1]) mirror([m, 0, 0]) hull() {
+                tie4_lean(ka, tie4_key_head_l, tie4_key_head_w, zb + tie4_lead, zt, -tie4_t);
+                tie4_lean(ka, tie4_key_head_l - tie4_lead, tie4_key_head_w - 2 * tie4_lead, zb, zb + 0.01, -tie4_t);   // bearing face stays straight
+            }
+            hull() for (z = [zb, zt]) translate([-(ka - tie4_t * z) - 0.5, -tie4_key_neck / 2, z]) cube([2 * (ka - tie4_t * z) + 1, tie4_key_neck, 0.001]);
+        }
+        // pull hole along Y through the neck near the top; teardrop (prints horizontal, nothing passes through it)
+        translate([0, 0, zt - 2.5 - tie4_pull_d / 2]) rotate([90, 0, 0]) linear_extrude(tie4_key_head_w + 2, center = true)
+            union() { circle(d = tie4_pull_d, $fn = 24); rotate(45) square(tie4_pull_d / 2); }
+    }
 }
 module tie_key_v4() translate([0, 0, -tie4_key_z0]) tie4_key_world();   // print: as used, wide end on the bed
 module stand_ties4_world() {            // both ties, drawn in (tongue flanks on the CAD channel flanks)
@@ -1660,6 +1674,8 @@ assert(tie4_key_z0 >= 0.2, "tie v4: the key would stand on the table");
 assert(tie4_top - (tie4_key_z0 + tie4_rise) >= 6, "tie v4: < 6 mm of key in the slot when the channel is at its tightest");
 assert(tie4_taper <= 12, "tie v4: taper too steep to stay put (PETG friction angle ~17 deg, keep a margin)");
 assert(tie4_k_top >= 2, "tie v4: key heads meet at the top");
+assert(tie4_key_z0 + tie4_key_h - 2.5 - tie4_pull_d >= tie4_top + 0.5, "tie v4: the pull hole sits inside the slot when the key is fully in");
+assert(2 * tie4_k_top - tie4_pull_d >= 2, "tie v4: < 1 mm of key neck beside the pull hole");
 assert(tie4_sh(tie4_top) - tie4_center_gap / 2 >= 3, "tie v4: < 3 mm of shoulder at the tie top");
 assert(tie_w / 2 - tie4_key_head_w / 2 - tie4_key_clear >= 4, "tie v4: < 4 mm wall beside the key head");
 assert(tie4_lip > tie_dt_depth + tie_dt_clear + 2 && tie4_lip < skid_end_w - 2, "tie v4: plate lip must pass the channel back and stay on the skid top");

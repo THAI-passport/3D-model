@@ -11,14 +11,16 @@ channel (so it drops into the printed skid), the bowtie key has 0.2 mm play, and
 - **`stand_half_tie_v4` (print 2 per tie):** the v3 tongue (fits the skid you printed), a 2 mm plate over the top that runs 10 mm onto the
   skid top past each channel (so a tie cannot slide down out of its channel when the stand is lifted), and a slot for the key whose
   bearing shoulder leans in 8 deg going up. Prints upside down, plate on the bed, no supports, ~1.3 h each.
-- **`tie_key_v4` (1 per tie):** a dumbbell key, 22 mm tall, whose heads lean the same 8 deg. Pushed down, it pulls the two halves toward
+- **`tie_key_v4` (1 per tie):** a dumbbell key, 24 mm tall, with a 1 mm lead-in at the bottom of each head and a 3.2 mm hole across its top to lever it out, whose heads lean the same 8 deg. Pushed down, it pulls the two halves toward
   each other, which draws both tongues into the narrow neck of their dovetail channels: both 45 deg flanks bear and the tie, the two
   skids and the key lock solid. 8 deg is under the friction angle of PETG on PETG (about 17 deg), so the load cannot push the key back
-  up; gravity and further pushing only tighten it. It stands 5 mm (CAD channel) to 14 mm (a channel 0.9 mm undersize) proud of the tie.
+  up; gravity and further pushing only tighten it. It stands 7 mm (CAD channel) to 16 mm (a channel 0.9 mm undersize) proud of the tie, so the hole is always clear.
 - Removed: `tie_wedge` and the bowtie `stand_tie_key` (still buildable for the parts already printed). `tie_gen = 3` in the SCAD rebuilds
   the v3 assembly.
 - Checked in CAD: drawn-in tongues vs the skid channels touch with 0 mm3 overlap (drawn 0.05 mm further: 16.6 mm3; control 0.3 mm: 90 mm3);
-  keys vs halves touch with 0 mm3 (0.1 mm deeper: 5.2 mm3; control 1 mm: 53 mm3). Not verified: the pull force, how far the key goes
+  keys vs halves touch with 0 mm3 (0.1 mm deeper: 5.1 mm3; control 1 mm: 52.5 mm3). Stand check (tilt -30..60, stand parts vs each
+  other, tipping 3.5x, controls): PASS with the v4 ties.
+- A lead-in on the tongue was tried and dropped: the hulled flank was no longer the exact CAD flank and the contact check read 8 mm3 per end. Not verified: the pull force, how far the key goes
   in on the real skid, and creep of PETG under the preload; nothing printed.
 
 ## v3 (Dec 19): printed pivot and tie wedges, nothing bought
