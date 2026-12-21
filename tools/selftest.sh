@@ -5,7 +5,8 @@
 # 2) POSITIVE CONTROL: scadlint must reject a build.conf part that has no render_part branch
 # 3) POSITIVE CONTROL: the build gate must fail a part that needs supports (a floating slab added to the template)
 # 4) support-scan self-test (tools/test_overhang_scan.py, incl. the strict lip tier), plate-packer self-test (tools/test_pack_parts.py),
-#    3MF mesh gate self-test with positive controls (tools/test_check3mf.py) and the gate running in the package stage
+#    3MF mesh gate self-test with positive controls (tools/test_check3mf.py) and the gate running in the package stage; the Studio CLI
+#    slice gate self-test (tools/test_studio_slice.py: a cantilever warning and a transposed rotation must fail; SKIP without Studio)
 # 5) printer swap: USE_PRINTER=bambu_p2s writes to exports/<mode>/p2s/ with a 256 x 256 printable_area in the 3MF; with USE_PRINTER
 #    unset the default paths are written and p2s/ is left alone; POSITIVE CONTROL: a part wider than the P2S bed stops the packer
 #    with a clear "does not fit" message
@@ -33,15 +34,20 @@ if python3 "$T/tools/scadlint.py" "$P" > "$T/lint.log" 2>&1; then say "2) contro
 else say "2) control: scadlint rejects an unknown part" ok; fi
 cp "$T/build.conf.bak" "$P/build.conf"
 
+cp "$P/src/demo.scad" "$T/demo.scad.bak"
 echo 'if (render_part == "part_a") translate([0, 0, 20]) cube([60, 10, 3]);   // selftest: a slab floating 20 mm up' >> "$P/src/demo.scad"
 if "$T/tools/pipeline.sh" "$P" build > "$T/run2.log" 2>&1; then say "3) control: build gate fails a part needing supports" "FAIL (passed)"; fail=1
 else grep -q "part_a needs supports" "$T/run2.log" && say "3) control: build gate fails a part needing supports" ok \
      || { say "3) control: build gate fails a part needing supports" "FAIL (wrong reason)"; tail -10 "$T/run2.log"; fail=1; }; fi
+# restore the good part and its STLs: the floating slab used to stay in for every later check (the Studio gate caught it in check 5, Dec 21)
+cp "$T/demo.scad.bak" "$P/src/demo.scad"; "$T/tools/pipeline.sh" "$P" build > "$T/run2b.log" 2>&1 || { say "3b) template rebuilds after the control" FAIL; tail -10 "$T/run2b.log"; fail=1; }
 
 python3 -I "$HERE/test_overhang_scan.py" > "$T/ovh.log" 2>&1 && say "4a) support-scan self-test" ok || { say "4a) support-scan self-test" FAIL; cat "$T/ovh.log"; fail=1; }
 python3 -I "$HERE/test_pack_parts.py" > "$T/pack.log" 2>&1 && say "4b) plate-packer self-test" ok || { say "4b) plate-packer self-test" FAIL; cat "$T/pack.log"; fail=1; }
 python3 -I "$HERE/test_check3mf.py" > "$T/c3.log" 2>&1 && say "4c) 3MF mesh gate self-test (controls fail)" ok || { say "4c) 3MF mesh gate self-test (controls fail)" FAIL; cat "$T/c3.log"; fail=1; }
 grep -q "^3MF ok print.3mf" "$T/run1.log" && say "4d) package stage runs the 3MF gate" ok || { say "4d) package stage runs the 3MF gate" FAIL; fail=1; }
+python3 -I "$HERE/test_studio_slice.py" > "$T/ss.log" 2>&1 && say "4e) Studio CLI slice gate self-test ($(tail -1 "$T/ss.log" | sed 's/.*: //'))" ok || { say "4e) Studio CLI slice gate self-test (controls fail)" FAIL; cat "$T/ss.log"; fail=1; }
+grep -q "^Studio slice ok print.3mf\|^SKIP print.3mf" "$T/run1.log" && say "4f) package stage runs the Studio slice gate" ok || { say "4f) package stage runs the Studio slice gate" FAIL; grep -i "studio\|skip" "$T/run1.log"; fail=1; }
 
 # 5) printer swap (Dec 20).  The template has two small parts; an AUTOPACK line is added so both package paths run.
 printf '\nAUTOPACK="nest|3.5|3|2|part_a part_b"\n' >> "$P/build.conf"

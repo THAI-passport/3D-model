@@ -6,7 +6,9 @@
 4. a print-time cap (--max-hours) splits plates that would fit by area, and every plate stays under it;
 5. without a cap, balancing keeps the fewest plates and its longest plate is no longer than the plain pack's;
 6. tidy: every plate's group is centred on the bed (left = right and top = bottom margin within 1.5 mm), and the
-   rectangular boxes come out square to the bed (0/90/180/270 deg); POSITIVE CONTROL: with tidy off the group is off-centre."""
+   rectangular boxes come out square to the bed (0/90/180/270 deg); POSITIVE CONTROL: with tidy off the group is off-centre;
+7. coarse-to-fine angles (--coarse 5 --step 1) give the same layout as the full 1 deg sweep, and still place a 136 mm bar on a 125 x 85
+   bed, where it fits only near 32 deg (off the 5 deg grid: the fallback to the full sweep); POSITIVE CONTROL: --step 5 alone cannot."""
 import os, sys, tempfile, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('PACK_CACHE', tempfile.mkdtemp(prefix='packcache_'))
@@ -57,4 +59,17 @@ pp.TIDY = False; raw, _ = pp.pack([A + ':3', C + ':10'], 330, 320, 5, 3, 15, 325
 m = np.concatenate([pp.placed_tris(q, a_, v).reshape(-1, 3) for q, a_, v in raw[0].items]); lo_, hi_ = m[:, :2].min(0), m[:, :2].max(0)
 ctl = abs(lo_[0] - (330 - hi_[0])) >= 1.5 or abs(lo_[1] - (320 - hi_[1])) >= 1.5
 print('control tidy off -> group off-centre:', ctl); ok &= ctl
+pp.TIDY = False; lay = {}
+for co in (None, 5.0):
+    pp.COARSE = co; pl7, _ = pp.pack([A + ':2', B + ':2', C + ':4'], 330, 320, 5, 3, 1, 325)
+    lay[co] = [[(q.name, a_, tuple(np.round(v, 3))) for q, a_, v in p_.items] for p_ in pl7]
+same7 = lay[None] == lay[5.0]
+bar = os.path.join(d, 'bar.stl'); box_stl(bar, 136, 3, 5); got = {}
+for step, co in ((1, 5.0), (5, None)):
+    pp.COARSE = co
+    try: got[step] = pp.pack([bar], 125, 85, 0, 0, step, 100)[0][0].items[0][1]
+    except pp.PackError: got[step] = None
+pp.COARSE = 5.0; pp.TIDY = True
+print('coarse-to-fine: same layout as the 1 deg sweep %s; narrow bar placed at %s deg; CONTROL step 5 alone -> %s' % (same7, got[1], got[5] or 'no fit'))
+ok &= same7 and got[1] is not None and got[5] is None
 print('RESULT:', 'PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)

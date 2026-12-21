@@ -2,6 +2,12 @@
 
 Instructions for AI coding agents (Claude Code, Codex, etc.) working in this repo.
 **Read `LEARNED.md` too** (tricks and pitfalls from past work); add to it when you learn something non-obvious.
+**Always record lessons learned (owner, Dec 21).** Every task that teaches something (a bug's real cause, a wrong assumption, a tool that
+behaved differently, a check that would have caught it) ends with that lesson written down in the same commit: in `LEARNED.md`, or in the
+project's `docs/` (e.g. `LESSONS_LEARNED.md`) when it is about that project only. Say what happened, what it cost, and the rule or check
+that replaced it. A particularly good lesson, one that applies across projects or would have saved real time, also goes into a
+higher-priority document: this file (a rule, a gotcha below, or the toolchain notes), `docs/DESIGN_RULES_A2L.md`, `docs/PIPELINE.md` or
+`docs/ONESHOT.md`, whichever an agent reads before making the same mistake.
 Humans: see `README.md`. `CLAUDE.md` just points here.
 
 ## What this repo is
@@ -40,6 +46,9 @@ tools/                      generic helpers, project-independent
   make3mf.py                one STL -> bed-centred 3MF (--center for single parts)
   make_bambu_project.py     several plate STLs -> ONE multi-plate 3MF (Bambu Studio plate list)
   check3mf.py               gate on a WRITTEN 3MF: closed, oriented meshes, no collapsed triangles, part count + volume = the STLs (package stage)
+  studio_slice.py           Bambu Studio's own CLI slice of a written 3MF (package stage, cached; SKIP without Studio, STUDIO_SLICE=0 off):
+                            slices, objects where the item transforms put them, no slicer warning unless verify/studio_warnings.txt accepts it
+  test_studio_slice.py      Studio gate self-test: a cantilever warning and a transform read transposed must fail (selftest 4e)
   test_check3mf.py          3MF gate self-test with positive controls (doubled / collapsed / flipped / missing / reversed faces, dropped part)
   pack_parts.py             nest many parts (x counts) onto as few plates as possible -> plate_NN.stl + plates.txt + layout.png (docs/PLATE_PACKING.md)
   test_pack_parts.py        packer self-test with positive controls (overlap, margin); run by the fresnel project's verify/run_all.sh
@@ -93,7 +102,9 @@ you add or change an assembly step, add or check its disassembly step in the sam
 `docs/TODO_BYOK_AGENT_PIPELINE.md` (owner, Dec 21: open-source packaging + Bring Your Own Key (BYOK) Prompt-to-3D agent runner supporting Anthropic, OpenAI, Gemini, OpenRouter, DeepSeek, Groq, Mistral, Azure, AWS Bedrock, Cloudflare AI, Ollama/local; **plan written for Opus review; no implementation yet**).
 `docs/TODO_TOOLCHAIN_SPEED_AND_3MF_CHECKS.md` (owner, Dec 21: packaging took ~7 min; Claude threaded the packer (now ~88 s) and dropped the degenerate triangles that made Studio flag a non-manifold edge; Opus: a gate on the written 3MF with positive controls, the next 2x in packing time, per-section `rot_step`, a persistent pack cache, the failing selftest check 8; **done Dec 21 (Opus)**: `tools/check3mf.py` in the package stage with controls, a2l_redo2 package 107 s -> 24 s (7.5 s
 cached) with an identical 3MF, persistent section cache, stage times in `docs/PIPELINE.md`, check 8 fixed (the validator skipped itself under a symlinked temp dir);
-left open: per-section `rot_step`, coarse-to-fine angles, rebuilding the older 3MFs that still carry the defect (only when the owner wants one printed)).
+Dec 21 later: the Bambu CLI works headless and is a package-stage gate (`tools/studio_slice.py`); the verify stage's 348 false RENDER FAILED
+(new OpenSCAD's empty-result ERROR line) fixed; the open "floating cantilever" on the bracket found (0.3 mm dovetail jaw) and fixed; per-section
+`rot=N` and coarse-to-fine angles (default, same layouts, ~3x faster); every non-owner-saved 3MF rebuilt, so the old mesh defect is gone; **closed**).
 `docs/TODO_VIEWER_PERF_UI.md` (owner, Dec 19: the web viewer loads slowly and the UI is poor; profile throttled, set budgets, shrink data/code, stage loading, render on demand, redesign for three screen sizes; gates and tests stay green; mostly done Dec 18, see the status block in that file).
 `projects/fresnel-300mm-bezel/docs/TODO_ONE_PLATE_BEZEL_V3.md` (owner, Dec 19: bezel as 4 front + 4 rear quarters, printed pivot/knob/tie fasteners, tie tongue vs printed skid, lens springs; **done in CAD Dec 19**: `v3_kit.3mf`, 2 kit plates + the second lens cover with small parts, `bezel_gen_default = 3`; not printed) `projects/fresnel-300mm-bezel/docs/TODO_OPUS_PLATES.md` (plate/part/packer improvements) `docs/TODO_TABLETOP_STAND.md` (stand brief, done in CAD) `docs/TODO_LENS_COVERS_BOTH_SIDES.md` (owner, Dec 18: add a rear cover so both lens faces are covered and the bezel carries as one piece; fit the **already printed** rings, ring geometry frozen; open questions inside) `docs/TODO_RING_LOCK_AND_LENS_FIT.md` (owner's first-print findings, Dec 19: **done in CAD**: 4 M3 ring screws drilled with a printed jig, 6 printed lens springs in two sizes; no ring reprint; not printed) and `docs/TODO_OPUS_PRINT_TIME.md` (cut total print hours; constraints: **total hours is the metric**, 6 h per plate is soft (may run a bit over), no printing after 20:00, mostly printed, supports per object).
 **Print-time status (2026-12-17):** T0-T5 and T7 done. The owner answered: flow 12 mm3/s ("probably", untested: calibrate first),
@@ -196,5 +207,15 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
 - Print orientation can make a feature impossible (rail socket tower pointing below the bed) — design the tower so the part flips cleanly.
 - A lone 330.8 mm half-ring does not fit a 330 mm bed unrotated; rotate 45 deg (`single_part_rot`) or use the nested plate layouts.
 - Report plate margins from the 3MF, not from the STL; and read the printer's real printable area/skirt/brim from the slicer profile
-  (`/Applications/BambuStudio.app/Contents/Resources/profiles/BBL/machine|process`) instead of assuming. The Bambu CLI segfaults headless here, so slicing is unverified.
+  (`/Applications/BambuStudio.app/Contents/Resources/profiles/BBL/machine|process`) instead of assuming.
+- **The Bambu Studio CLI slices headless** (`BambuStudio --slice 0 --outputdir d file.3mf`, ~12 s; only `--load-settings` segfaults). This file said
+  it segfaults until Dec 21 although `docs/BAMBU_3MF.md` had found it working on Dec 20, so Studio's warnings reached us only through the
+  owner. When a lesson contradicts a higher-priority document, correct that document in the same commit. `tools/studio_slice.py` runs it on
+  every packaged 3MF. Before trusting a "tool X does not work here" note, re-test it with the smallest call and record the exact flag.
+- A wall, jaw or rib thinner than ~2 extrusion lines (0.8 mm) next to a bore or slot passes the support scan and is still a "floating
+  cantilever" to Studio (it drops sub-line regions). Assert a minimum (`bracket_jaw_min`); bisect a slicer warning by slicing clipped copies.
+- Tool upgrades change messages and output: OpenSCAD 2026.12 prints `ERROR: Current top level object is empty.` for an empty (passing)
+  interference result, and writes double-precision ASCII STL, which exposed a 0.01 mm overlap in the pivot puck as doubled edges. Match a
+  tool's specific message, never a bare `ERROR:`; keep positive controls for both outcomes; never overlap two solids by 0.01 mm at the
+  same radius (overlap inside the smaller one instead).
 - After changing parts or plates re-run: `tools/pipeline.sh projects/<p>` (build, verify, package every 3MF in `AUTOPACK` and `PACKAGES`).

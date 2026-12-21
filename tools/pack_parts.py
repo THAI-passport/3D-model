@@ -52,6 +52,9 @@ TIME_CALIB = 1.0                    # --calib: measured slicer hours / model hou
 MAX_H = None                        # --max-hours: open a new plate rather than exceed this estimate
 BALANCE = True                      # --balance: keep the fewest plates (under --max-hours if given) but even out their hours (same total)
 STOPPED = [None]                    # (orderings tried, lower bound) when the search stopped early at the plate-count lower bound
+COARSE = 5.0                        # --coarse C: angles every C deg, then every --step deg near the best (best_spot; 0 = off). Dec 21:
+                                    # same layouts as the full 1 deg sweep on every fresnel section measured, ~3x faster
+COARSE_KEEP = 3                     # coarse angles refined
 TIDY = True                         # --tidy: compact, centred, square-angled final layout per plate (see tidy())
 
 def estimate(tris, volume, height, base):
@@ -211,13 +214,31 @@ def _pool():
         _POOL = ThreadPoolExecutor(max_workers=max(1, min(8, (os.cpu_count() or 2))))
     return _POOL
 
-def best_spot(pl, part, step, infl, near_px):
-    best = None
-    angs = list(np.arange(0, 360, step))
+def _scan(pl, part, angs, infl, near_px, prep):
     for a in angs: part.mask(a, infl)                    # fill the mask cache on this thread
+    return [(r[0], a, r[1]) for a, r in zip(angs, _pool().map(lambda a: pl.try_place(part, a, infl, near_px, prep), angs)) if r]
+
+def best_spot(pl, part, step, infl, near_px):
+    """best (score, angle, spot) over the angles 0, step, 2 step ... (first best kept on ties).  With --coarse C (C > step): every
+    C degrees first, then every step degrees within C of the COARSE_KEEP best coarse angles; when no coarse angle fits at all (a part
+    that only slips in at a narrow angle) the full fine sweep runs, so coarse-to-fine never loses a fit the fine sweep would find."""
     prep = pl.prepare(near_px)
-    for ang, r in zip(angs, _pool().map(lambda a: pl.try_place(part, a, infl, near_px, prep), angs)):
-        if r and (best is None or r[0] > best[0]): best = (r[0], ang, r[1])
+    fine = [float(a) for a in np.arange(0, 360, step)]
+    if COARSE and COARSE > step:
+        k = max(1, int(round(COARSE / step)))
+        hits = _scan(pl, part, fine[::k], infl, near_px, prep)
+        if hits:
+            idx = {a: i for i, a in enumerate(fine)}; n = len(fine); want = set()
+            for _, a, _ in sorted(hits, key=lambda h: -h[0])[:COARSE_KEEP]:
+                i = idx[a]; want.update(fine[(i + d) % n] for d in range(-k + 1, k))
+            hits += _scan(pl, part, sorted(want - {h[1] for h in hits}), infl, near_px, prep)
+        else:                                            # fits at no coarse angle: the full fine sweep
+            hits = _scan(pl, part, [a for i, a in enumerate(fine) if i % k], infl, near_px, prep)
+    else:
+        hits = _scan(pl, part, fine, infl, near_px, prep)
+    best = None
+    for sc, a, spot in sorted(hits, key=lambda h: h[1]):
+        if best is None or sc > best[0]: best = (sc, a, spot)
     return best
 
 def place_unit(pl, unit, step, infl, near_px):
@@ -454,7 +475,7 @@ if __name__ == '__main__':
     LAYER = float(opt.get('layer', LAYER)); FLOW = float(opt.get('flow', FLOW)); LINE_W = float(opt.get('line', LINE_W))
     TIME_CALIB = float(opt.get('calib', TIME_CALIB))
     MAX_H = float(opt['max-hours']) if opt.get('max-hours') else None
-    PLATE_SETUP_H = float(opt.get('setup', PLATE_SETUP_H)); TIDY = opt.get('tidy', '1') != '0'; BALANCE = opt.get('balance', '1') != '0'
+    PLATE_SETUP_H = float(opt.get('setup', PLATE_SETUP_H)); TIDY = opt.get('tidy', '1') != '0'; COARSE = float(opt.get('coarse', COARSE)) or None; BALANCE = opt.get('balance', '1') != '0'
     try:
         pls, t = pack(items, bw, bh, margin, gap, float(opt['step']), float(opt['max-z']), int(opt['tries']), groups)
         rep = verify_and_export(pls, opt['out'], bw, bh, margin, gap)

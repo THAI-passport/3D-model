@@ -6,7 +6,7 @@
 #   verify   run the project's own checks: verify/run_all.sh if present
 #   package  write the 3MF print files (build.conf AUTOPACK = nested multi-plate, PACKAGES = single parts) into exports/<mode>/, check each
 #            written file (tools/check3mf.py: closed, oriented meshes, no collapsed triangles, part count and volume = the STLs), and beside
-#            each one an open build package <name>.buildpack.zip (docs/BUILDPACK_SPEC.md; tools/export_buildpack.py; BUILDPACK=0 skips it)
+#            Bambu Studio's own CLI slice of it (tools/studio_slice.py; STUDIO_SLICE=0 skips), and beside each one an open build package <name>.buildpack.zip (docs/BUILDPACK_SPEC.md; tools/export_buildpack.py; BUILDPACK=0 skips it)
 #   viewer   opt-in: build the web viewer data (tools/build_viewer.py) from the packaged 3MFs + viewer/viewer.json, then run its node tests; docs/VIEWER.md
 #   (the spec stage also lints the .scad against build.conf: tools/scadlint.py)
 set -euo pipefail
@@ -26,6 +26,9 @@ fi
 # A 3MF that Bambu Studio saved (it has plate thumbnails, Metadata/plate_1.png; our writers never write them) is the owner's project:
 # the package stage never overwrites it (Dec 21: a full package run had replaced four of them). OVERWRITE_SAVED=1 to replace anyway.
 owner_saved() { [ -z "${OVERWRITE_SAVED:-}" ] && [ -f "$1" ] && python3 -c 'import sys,zipfile; sys.exit(0 if "Metadata/plate_1.png" in zipfile.ZipFile(sys.argv[1]).namelist() else 1)' "$1" 2>/dev/null; }
+# The real slicer on every written 3MF (tools/studio_slice.py): slices, objects where the file puts them, no slicer warning unless
+# verify/studio_warnings.txt accepts it.  Cached by file hash; SKIP when Bambu Studio is not installed; STUDIO_SLICE=0 turns it off.
+studio_gate() { [ "${STUDIO_SLICE:-1}" = 0 ] || python3 "$HERE/studio_slice.py" "$1" --warnings "$PROJ/verify/studio_warnings.txt"; }
 for st in $STAGES; do
   echo "######## $st"
   case "$st" in
@@ -46,9 +49,11 @@ for st in $STAGES; do
           if owner_saved "$OUT/$name.3mf"; then echo "== $m/$name: kept, saved from Bambu Studio by the owner (OVERWRITE_SAVED=1 replaces it)"; continue; fi
           bpnames+=" $name"
           files=(); for p in "${parts[@]}"; do files+=("$PROJ/exports/$m/$p.stl"); done
-          if [ ${#files[@]} -eq 1 ]; then python3 "$HERE/make3mf.py" "${files[0]}" "$OUT/$name.3mf" ${BED/x/ } --center
-          else python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} "${files[@]}"; fi
+          # one part or several: always a Studio project with the printer's settings (Dec 21: make3mf.py wrote one-part files with no
+          # project_settings.config, so Studio took its default printer and refused the 301 mm lens cover as "not inside the plate")
+          python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} "${files[@]}"
           python3 "$HERE/check3mf.py" "$OUT/$name.3mf" --stl "${files[@]}"      # the written file, as a slicer reads it
+          studio_gate "$OUT/$name.3mf"
         done
         # auto-packed multi-plate files (see build.conf AUTOPACK)
         secstore="${PACK_CACHE:-$HOME/.cache/3dmodel-pack}/sections"
@@ -78,7 +83,7 @@ for st in $STAGES; do
             # tokens --opt=value are pack_parts options (--brim=5 --tries=6); PACK_OPTS / PACK_GROUPS apply to every line;
             # the print-time model comes from the printer profile (PRINT_* / TIME_CALIB / PLATE_SETUP_H); PLATE_TARGET_H, if set, is a hard
             # per-plate cap; empty = fewest plates (least total time) with the hours evened out (pack_parts --balance)
-            args=(); opts=(); hashes=""
+            args=(); opts=(); hashes=""; sstep="$step"
             [ -n "${PRINT_LAYER:-}" ] && opts+=(--layer "$PRINT_LAYER" --line "${PRINT_LINE:-0.42}" --flow "${PRINT_FLOW:-8}" --calib "${TIME_CALIB:-1}")
             [ -n "${PLATE_SETUP_H:-}" ] && opts+=(--setup "$PLATE_SETUP_H")
             [ -n "${PLATE_TARGET_H:-}" ] && opts+=(--max-hours "$PLATE_TARGET_H")
@@ -86,16 +91,18 @@ for st in $STAGES; do
             [ -n "${PRINT_PROFILE:-}" ] && opts+=(--profile "$PRINT_PROFILE")
             opts+=(${lineopts[@]+"${lineopts[@]}"})
             for it in $section; do
+              # rot=N in a section: that section's angle step (square parts need 90, nested arcs 1); the line's rot_step otherwise
+              if [[ "$it" == rot=* ]]; then sstep="${it#rot=}"; continue; fi
               f="$PROJ/exports/$m/${it%%:*}.stl"; args+=("$f${it#"${it%%:*}"}")
               [ -f "$f" ] || { echo "AUTOPACK $name: no $f (run the build stage)"; exit 1; }
               hashes+=" $(basename "$f")${it#"${it%%:*}"}=$(shasum < "$f" | cut -c1-40)"
             done
-            key="$(printf '%s\n' "$BED" "${MAX_Z:-1000}" "$margin" "$gap" "$step" "${opts[@]}" "$hashes" "$packer_hash" | shasum | cut -c1-20)"
+            key="$(printf '%s\n' "$BED" "${MAX_Z:-1000}" "$margin" "$gap" "$sstep" "${opts[@]}" "$hashes" "$packer_hash" | shasum | cut -c1-20)"
             seckeys+=("$key")
             if [ -z "${PACK_FRESH:-}" ] && [ -f "$secstore/$key/done" ]; then continue; fi
             [[ " ${jobkeys[*]:-} " == *" $key "* ]] && continue                     # the same section twice in this line: pack it once
             mkdir -p "$tmp/job_$key"; jobkeys+=("$key")
-            python3 "$HERE/pack_parts.py" --out "$tmp/job_$key" --bed "$BED" --max-z "${MAX_Z:-1000}" --margin "$margin" --gap "$gap" --step "$step" \
+            python3 "$HERE/pack_parts.py" --out "$tmp/job_$key" --bed "$BED" --max-z "${MAX_Z:-1000}" --margin "$margin" --gap "$gap" --step "$sstep" \
               "${opts[@]}" "${args[@]}" > "$tmp/job_$key/report.txt" 2>&1 &
             pids+=($!)
           done <<< "${exp//>>/$'\n'}"
@@ -126,6 +133,7 @@ PY
           bpnames+=" $name"
           python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" --names "$tmp/names.txt" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} "${plates[@]}"
           python3 "$HERE/check3mf.py" "$OUT/$name.3mf" --stl "${plates[@]}"
+          studio_gate "$OUT/$name.3mf"
           awk -v n="$m/$name" -v soft="${PLATE_SOFT_H:-0}" -v cap="${PLATE_TARGET_H:-}" '{ if (match($0, /~[0-9.]+ h/)) { x = substr($0, RSTART + 1, RLENGTH - 3); h += x; k++; if (x > mx) mx = x; if (soft > 0 && x > soft) o++ } }
                END { printf "   %s: %d plates, ~%.1f h in all, longest %.1f h (calibrated model)%s%s\n", n, k, h, mx,
                      (cap != "" ? ", cap " cap " h" : ", no per-plate cap: fewest plates"), (o ? sprintf("; %d plate(s) over the %g h soft limit", o, soft) : "") }' "$tmp/names.txt"
@@ -133,7 +141,7 @@ PY
           # (no associative array: macOS ships bash 3.2, where `declare -A` fails and made the stage exit non-zero)
           sp=""
           while read -r pn n; do sv="SPARE_$pn"; [ -n "${!sv:-}" ] && sp+=" ${!sv} of $n $pn;"; done < <(
-            for tok in ${exp//>>/ }; do [[ "$tok" == --* ]] && continue; pn="${tok%%:*}"; pc="${tok#"$pn"}"; echo "$pn ${pc#:}"; done |
+            for tok in ${exp//>>/ }; do [[ "$tok" == --* || "$tok" == *=* ]] && continue; pn="${tok%%:*}"; pc="${tok#"$pn"}"; echo "$pn ${pc#:}"; done |
             awk '{ c[$1] += ($2 == "" ? 1 : $2) } END { for (k in c) print k, c[k] }')
           [ -z "$sp" ] || echo "   spares included:${sp%;}"
           rm -rf "$tmp"

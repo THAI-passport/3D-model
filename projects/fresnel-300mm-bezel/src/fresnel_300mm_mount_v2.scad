@@ -158,6 +158,8 @@ rail_top_w           = 9.0;
 rail_h               = 3.0;    // 45 deg flanks -> neck = top - 2*h
 dovetail_clearance   = 0.20;   // total horizontal clearance at the fully-seated position (tune with a test print)
 dovetail_taper       = 0.60;   // rail widens by this over its length (self-wedging)
+bracket_jaw_min      = 0.80;   // mm: thinnest root of the slot's inner jaw (bore side) allowed; below ~2 lines Studio drops it (Dec 21)
+bracket_bore_in      = 0.25;   // mm the bracket bore sits inside R_f_in, to thicken that jaw (the rear cover keeps > 0.5 mm)
 leg_arm_t            = 1.8;
 leg_arm_len          = 22.0;
 ret_bump_z0          = 3.0;
@@ -442,6 +444,7 @@ e_end_deg      = (lug_len / 2 + 0.3) * deg_per_mm(R_pin);
 R_rc           = R_pin;                       // rail centre radius
 R_leg_in       = R_outer + fit_clearance;
 R_f_in         = R_pocket + 0.4;
+R_br_bore      = R_f_in - bracket_bore_in;       // the brackets' bore above the flange underside (lens light path stays clear)
 flange_z0      = asm_total_thick + bracket_gap;
 bracket_z_top  = asm_total_thick + bracket_flange_t;
 bracket_angles = [0, 90, 180, 270];           // trunnion, rail, trunnion, tripod
@@ -768,11 +771,15 @@ module dovetail_slot() {
     zb  = asm_total_thick;
     for (i = [0 : n - 1]) {
         se  = s0 + (i + 1) * mm;                     // slice end position from rail centre (mm)
-        tw  = rail_top_w + dovetail_taper * (se + rail_len / 2) / rail_len + dovetail_clearance;
+        // the run-in past the rail's wide end only has to pass that end: it stops widening there (it used to keep the taper for
+        // another 40 mm, which thinned the inner jaw to 0.13 mm at the open end)
+        tw  = rail_top_w + dovetail_taper * (min(se, rail_len / 2) + rail_len / 2) / rail_len + dovetail_clearance;
         h   = tw / 2;
+        // 0.35 mm gap over the rail top; it flares 45 deg on the outer side only: on the inner (bore) side a flare would cut the
+        // jaw's root to 0.3 mm, narrower than one extrusion line, and Studio dropped it ("floating cantilever", Dec 21)
         pts = [[R_rc - (h - rail_h - 0.5), zb - 0.5], [R_rc + (h - rail_h - 0.5), zb - 0.5],
                [R_rc + h, zb + rail_h], [R_rc + h + 0.35, zb + rail_h + 0.35],
-               [R_rc - h - 0.35, zb + rail_h + 0.35], [R_rc - h, zb + rail_h]];
+               [R_rc - h, zb + rail_h + 0.35], [R_rc - h, zb + rail_h]];
         arc_ex(90 + (s0 + i * mm) * deg_per_mm(R_rc), 90 + se * deg_per_mm(R_rc) + 0.02) polygon(pts);
     }
 }
@@ -784,7 +791,7 @@ module bracket_blank() {   // child(0) = 2D footprint
         // cradle around bezel OD (below flange)
         translate([0, 0, -1]) cylinder(r = R_leg_in, h = flange_z0 + 1, $fn = fn_ring);
         // keep lens pocket / light path clear above flange underside
-        translate([0, 0, flange_z0 - 0.01]) cylinder(r = R_f_in, h = bracket_z_top, $fn = fn_ring);
+        translate([0, 0, flange_z0 - 0.01]) cylinder(r = R_br_bore, h = bracket_z_top, $fn = fn_ring);
         dovetail_slot();
         // safety-pin hole + (Mode B) M3 bolt hole in the ear
         translate([0, 0, 0]) ear_holes();
@@ -1170,13 +1177,16 @@ echo(str("COVER: disc D ", 2 * R_cover, " x ", cover_t, " mm | plug D ", 2 * R_c
          round(cl_force * 10) / 10, " N/arm, clear of brackets by ", round((45 - cl_half_deg - br_half_deg) * 10) / 10, " deg"));
 // rear cover = lens_cover turned over (see the REAR COVER note in the parameters)
 rc_rail_in = R_rc - rail_top_w / 2;                          // inner edge of the dovetail rails on the back face
-assert(R_cover < R_f_in - 0.5, "rear cover disc must pass inside the bracket flanges (R_f_in)");
+assert(R_cover < R_br_bore - 0.5, "rear cover disc must pass inside the bracket flanges (R_br_bore)");
+br_jaw_root = R_rc - (rail_top_w + dovetail_taper + dovetail_clearance) / 2 - R_br_bore;   // thinnest root: the slot's wide end
+assert(br_jaw_root >= bracket_jaw_min, str("bracket inner dovetail jaw root ", br_jaw_root, " mm < ", bracket_jaw_min, ": Studio drops it"));
+echo(str("BRACKET JAW: inner jaw root ", round(br_jaw_root * 100) / 100, " mm (min ", bracket_jaw_min, ") | bore R ", R_br_bore));
 assert(R_cover < rc_rail_in - 0.5, "rear cover disc must stay inside the dovetail rails on the back face");
 assert(cover_plug_h < base_thick - 1, "rear cover plug would reach the relief / lens in the rear bore");
 assert(abs((cover_tab_angle % 90) - 45) < 1e-6, "rear cover reuses the front latch layout: latches on the 45 deg diagonals");
 if (cover_latch_n == 0) echo("WARNING: with cover_latch_n = 0 the rear cover has no latch either: it would fall off the back");
 echo(str("REAR COVER: 2nd lens_cover turned over, latches at ", (360 - cover_tab_angle) % 360, " / ", (180 - cover_tab_angle + 360) % 360,
-         " deg | disc R ", R_cover, " vs bracket flange R ", R_f_in, " (", round((R_f_in - R_cover) * 100) / 100, " mm) and rails R ", rc_rail_in,
+         " deg | disc R ", R_cover, " vs bracket flange R ", R_br_bore, " (", round((R_br_bore - R_cover) * 100) / 100, " mm) and rails R ", rc_rail_in,
          " | plug ", cover_plug_h, " of ", base_thick, " mm bore"));
 // ---- ring screws + lens springs (section 7) --------------------------------------
 ring_screw_r      = R_pin;                                                   // centre of the solid band 150.9 .. 162.3
@@ -1473,7 +1483,9 @@ module pivot_puck_local() {
     difference() {
         union() {
             translate([0, 0, -puck_len]) linear_extrude(puck_len) rotate(45) square(puck_s, center = true);
-            cylinder(d = pivot_thread_d, h = stud_thread_z0 + 0.01, $fn = 48);          // plain root through the boss bore
+            cylinder(d = pivot_thread_d, h = stud_thread_z0, $fn = 48);                 // plain root through the boss bore, ending flush with the thread
+            // the join overlaps only inside the thread's minor radius: a full-diameter 0.01 mm overlap left float32 slivers (8 doubled edges, Dec 21)
+            translate([0, 0, stud_thread_z0 - 0.5]) cylinder(r = pivot_minor_r - 0.05, h = 1, $fn = 48);
             translate([0, 0, stud_thread_z0]) thread_rod(stud_len - stud_thread_z0);
         }
         // flat for the keyed washer, from just past the boss to the tip

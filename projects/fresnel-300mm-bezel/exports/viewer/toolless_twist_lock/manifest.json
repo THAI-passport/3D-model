@@ -772,10 +772,10 @@
    "label": "Trunnion 0\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_c042942fce03",
-   "vol": 73666.6,
+   "mesh": "h_0f7d72b7d592",
+   "vol": 73946.2,
    "bbox": [
-    133.606,
+    133.321,
     -71.0,
     0.0,
     189.9,
@@ -783,11 +783,11 @@
     27.15
    ],
    "center": [
-    161.753,
+    161.611,
     -16.0,
     13.575
    ],
-   "tris": 1346,
+   "tris": 1560,
    "source": "bracket:0"
   },
   {
@@ -796,22 +796,22 @@
    "label": "Trunnion 180\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_5e7eecb2a0f0",
-   "vol": 73666.6,
+   "mesh": "h_1be06b768ce5",
+   "vol": 73946.2,
    "bbox": [
     -189.9,
     -39.0,
     0.0,
-    -133.606,
+    -133.321,
     71.0,
     27.15
    ],
    "center": [
-    -161.753,
+    -161.611,
     16.0,
     13.575
    ],
-   "tris": 1346,
+   "tris": 1560,
    "source": "bracket:2"
   },
   {
@@ -820,22 +820,22 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_bb48e501256c",
-   "vol": 76501.5,
+   "mesh": "h_1eb7cb4e14e4",
+   "vol": 76781.1,
    "bbox": [
     -71.0,
     -183.4,
     0.0,
     39.0,
-    -133.606,
+    -133.321,
     27.15
    ],
    "center": [
     -16.0,
-    -158.503,
+    -158.361,
     13.575
    ],
-   "tris": 1688,
+   "tris": 1902,
    "source": "bracket:3"
   },
   {
@@ -1204,8 +1204,8 @@
    "label": "Puck (0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_a0c5ba934fb0",
-   "vol": 4225.6,
+   "mesh": "h_f85ba3cbb691",
+   "vol": 4225.5,
    "bbox": [
     178.2,
     -10.96,
@@ -1219,7 +1219,7 @@
     0.0,
     13.575
    ],
-   "tris": 63636,
+   "tris": 63372,
    "source": "puck:0"
   },
   {
@@ -1228,8 +1228,8 @@
    "label": "Puck (180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_407120633bf7",
-   "vol": 4225.6,
+   "mesh": "h_95003804bc22",
+   "vol": 4225.5,
    "bbox": [
     -221.4,
     -10.96,
@@ -1243,7 +1243,7 @@
     0.0,
     13.575
    ],
-   "tris": 63636,
+   "tris": 63372,
    "source": "puck:1"
   },
   {
@@ -3163,7 +3163,7 @@
    "id": "overlap_bezel",
    "kind": "overlap",
    "text": "bezel: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 533742 mm3, union 533701 mm3, difference +0.008%",
+   "detail": "sum 534581 mm3, union 534540 mm3, difference +0.008%",
    "pass": true
   },
   {
@@ -3184,14 +3184,14 @@
    "id": "contained_pivot",
    "kind": "containment",
    "text": "6 pivot instances are inside the design's own assembly module (pivot_all)",
-   "detail": "worst deviation 0.002%",
+   "detail": "worst deviation 0.001%",
    "pass": true
   },
   {
    "id": "overlap_pivot",
    "kind": "overlap",
    "text": "pivot: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 52460 mm3, union 52460 mm3, difference -0.000%",
+   "detail": "sum 52460 mm3, union 52460 mm3, difference +0.000%",
    "pass": true
   }
  ],
@@ -3207,7 +3207,7 @@
  "pack": "assembly.vpk.gz",
  "sources": {
   "scad_sha1": "753b0f9c7840",
-  "design_sha1": "aa324f83c48d"
+  "design_sha1": "c0e6a512572e"
  },
  "disassembly": {
   "title": "Taking it apart",

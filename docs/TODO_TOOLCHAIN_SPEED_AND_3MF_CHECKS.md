@@ -1,6 +1,15 @@
 # TODO (owner, Dec 21): make packaging fast and make the 3MF gates check what Studio checks (Opus)
 
-> **Status, Dec 21 (Opus): done except the items marked "open" below.**
+> **Status, Dec 21 (Opus): closed.** Later the same day (owner: "fix the CLI and verify stages and do still open as well"):
+> - The Bambu CLI slices headless (only `--load-settings` crashes; AGENTS.md was stale). `tools/studio_slice.py` slices every 3MF the
+>   package stage writes and fails on a slice error, a plate/object count mismatch, an object more than 0.1 mm from its item transform,
+>   or an unaccepted warning; `tools/test_studio_slice.py` (selftest 4e) has the controls. It confirmed Studio places the transform-based
+>   parts exactly (a2l_redo2 41 objects, complete 62, worst 0.000 mm), and it found the one-part 3MFs had no printer (lens cover refused).
+> - Verify stage: OpenSCAD 2026.12 prints `ERROR:` for an empty result, so all 348 EMPTY interference results read RENDER FAILED; fixed.
+> - The open "floating cantilever" on the bracket: a 0.3 mm dovetail jaw, now 0.9 mm (studio_warnings.txt has the detail).
+> - Open items done: per-section `rot=N`; coarse-to-fine angles (default; identical layouts, about 3x faster). Every 3MF that is not
+>   owner-saved was rebuilt, so the older files no longer carry the mesh defect.
+> - Earlier status follows.
 > - 1: `tools/check3mf.py` runs on every 3MF the package stage writes (`--stl` compares part count and volume with the STLs it came from);
 >   `tools/test_check3mf.py` = 13 cases, 11 of them positive controls (selftest 4c), and selftest 4d checks the package stage ran it. Decision:
 >   the writers **log** the triangles the weld dropped ("dropped 54 degenerate triangle(s)" on a2l_redo2) and the gate checks the result,
@@ -13,7 +22,7 @@
 >   was rebuilt from the float32 plate STL; fixed properly: parts are written from their own STL with the placement as the 3MF transform
 >   (`plate_NN.place.json`), weld at float32 in part coordinates, `check3mf.py` also checks after a float32 position weld, `stlcheck.py`
 >   fails a non-manifold STL in the build stage, controls in `test_check3mf.py` (17 cases). Every 3MF of the package stage passes. See LEARNED.md.
->   Not verified: opening the new files in Bambu Studio (rotation now sits in the item transform; the CLI segfaults headless here).
+>   Not verified: opening the new files in Bambu Studio (rotation now sits in the item transform). Verified later the same day by the headless slice: every object where the transform puts it.
 > - 3: stage times in `docs/PIPELINE.md` "Stage times".
 > - 4: check 8 fixed: `validate.mjs` compared `import.meta.url` with `argv[1]`, which differ under macOS's `/var` -> `/private/var`
 >   symlink, so the CLI never ran and exited 0 silently; it now compares real paths, and `export_buildpack.py` + the selftest require

@@ -200,3 +200,44 @@ Viewer-specific rules are in `tools/viewer/AGENTS.md` section 3 ("Lessons from t
   commit 9686562) with fresh packs; caught by comparing part counts against HEAD before committing, and restored. The package stage now
   keeps any 3MF that carries Studio's plate thumbnails (`Metadata/plate_1.png`, which our writers never write) and says so;
   `OVERWRITE_SAVED=1` replaces it. Before committing regenerated exports, diff part counts and placements against HEAD.
+
+## The real slicer as a gate, and tool drift (Dec 21, later)
+- **A stale line in the top document beat a correct line in a lower one.** `docs/BAMBU_3MF.md` found on Dec 20 that plain `--slice 0`
+  works headless, but AGENTS.md still said "the Bambu CLI segfaults headless here, so slicing is unverified", and that is what agents read
+  and repeated, so Studio's own checks never ran as a gate. When you learn something that contradicts a higher-priority document, fix that
+  document in the same commit. Only `--load-settings` crashes;
+  `BambuStudio --slice 0 --outputdir <dir> file.3mf` slices a project 3MF in ~12 s and writes `result.json`: per plate the objects with
+  their world bounding boxes, `warning_message` (the "floating cantilever" text the owner saw), grams. Re-test a "tool X is broken" note
+  with the smallest call before working around it, and write down exactly which flag fails. `tools/studio_slice.py` now runs it on every
+  3MF the package stage writes (cached by file hash): it fails on a slice error, a plate or object count that differs, an object Studio
+  puts more than 0.1 mm from where the 3MF's item transform puts it, or any warning not `accepted` in `verify/studio_warnings.txt`.
+  `tools/test_studio_slice.py` proves it fails on a cantilever and on a transform read transposed (selftest 4e).
+- **Studio's bounding box of a turned part is loose.** It turns the object's own axis-aligned box and boxes the 8 corners again; the tight
+  box of the turned vertices is up to 16 mm smaller for a 30 deg L-plate. Match tools to the slicer's definition, and keep a control (the
+  transposed transform) so a match means the rotation was read.
+- **A wall thinner than one extrusion line is a "floating cantilever" to Studio, and no geometric scan sees it.** The focal-rail bracket's
+  inner dovetail jaw (between the bore and the slot) had a 0.3 mm root, 0.13 mm at the run-in flare. `overhang_scan.py` passed: nothing
+  overhangs. Studio drops regions narrower than a line, so the layers above had nothing under them. Found by slicing clipped copies of the
+  part (bisect z, then x/y) and reading the warning each time, about 20 slices. Rule: any wall or jaw >= 2 lines (0.8 mm) at its thinnest,
+  asserted in the SCAD (`bracket_jaw_min`). Remember it wherever a slot or pocket runs next to a bore.
+- **A tool upgrade turned every passing interference test into a failure.** OpenSCAD snapshot 2026.12.14 prints
+  `ERROR: Current top level object is empty.` for an empty result, the result the interference tests want. `run_interference.sh`
+  grepped `ERROR:` and reported all 348 EMPTY cases as RENDER FAILED. The design was fine. Match the specific message, and keep controls
+  for both outcomes: an overlap that must read non-empty AND a forced assert that must still read RENDER FAILED.
+- **One-part 3MFs had no printer in them.** `make3mf.py` writes a plain core 3MF with no `project_settings.config`; Studio then uses its
+  default printer and refused the 301 mm lens cover as "no object fully inside the plate". The package stage writes single parts with
+  `make_bambu_project.py` too. Found only because the real slicer now runs on every file.
+- **Coarse-to-fine angles (packer default since Dec 21):** every 5 deg first, then 1 deg within 5 deg of the 3 best, and the full 1 deg sweep
+  when nothing fits on the 5 deg grid (a part that fits only near 32 deg; `test_pack_parts.py` 7 has it, and the first version forgot
+  that fallback: the control caught it). Same layouts as the full sweep on every Fresnel section (hash of the placements), 33 s -> 11 s on
+  the 7-plate bezel section. `rot=N` in an AUTOPACK section sets that section's step.
+- **A 0.01 mm "safety overlap" at the same radius is a mesh defect waiting for a new exporter.** The pivot puck's plain root cylinder ran
+  0.01 mm into the thread rod at the thread's major radius with another `$fn`. With the Dec 19 export it passed; OpenSCAD 2026.12's
+  double-precision export turned that ring into 8 doubled edges at float32, and the build gate (`stlcheck` NOT MANIFOLD) stopped the run.
+  Fix: end the root flush and overlap only inside the smaller solid (a core cylinder under the thread's minor radius). Overlap where one
+  solid is clearly inside the other, never along a shared surface.
+- **A positive control must undo itself (Dec 21).** Selftest check 3 adds a slab floating 20 mm up to `part_a` to prove the support gate
+  fails it, and never took it out. Every later check packaged that broken part for months; they tested only bed size and folder names,
+  so none noticed. The new Studio slice gate failed check 5 with "G-code conflicts detected", which looked like a wipe-tower problem
+  and was really the floating slab. Rule: a control that breaks a shared fixture restores it (and rebuilds) right after; a new, stricter
+  gate that fails an old test is a finding about the test before it is a bug in the gate.

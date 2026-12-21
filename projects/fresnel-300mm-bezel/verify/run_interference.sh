@@ -12,7 +12,9 @@ m=$1; tw=$2; shift 2; dd=${DD:-0}
 for t in "$@"; do
  ( f=$OUT/i${GEN}_${m}_${tw}_${dd}_${t}$TAG
    rm -f $f.stl; $OS -o $f.stl -D 'render_part="none"' -D "fastener_mode=\"$m\"" -D "t=\"$t\"" -D "tw=$tw" -D "dd=$dd" -D "zz=${ZZ:-0}" ${GEN:+-D bezel_gen_default=$GEN} $EXTRA "$HERE/interference.scad" > $f.log 2>&1
-   if grep -q "ERROR:\|Assertion" $f.log; then v="RENDER FAILED (assert or error, see $f.log): NOT a result"
+   # OpenSCAD snapshots from 2026.12 print "ERROR: Current top level object is empty." for an empty result (older ones: a WARNING).
+   # That line IS the EMPTY answer, not a failed render: drop it before looking for real errors (Dec 21: every EMPTY read as FAILED).
+   if grep -v "Current top level object is empty" $f.log | grep -q "ERROR:\|Assertion"; then v="RENDER FAILED (assert or error, see $f.log): NOT a result"
    elif [ -s $f.stl ]; then v=$(python3 "$HERE/../../../tools/stlcheck.py" $f.stl | grep -o 'vol=[^m]*'); else v="EMPTY (0)"; fi
    echo "${GEN:+v$GEN }$m tw=$tw dd=$dd${ZZ:+ zz=$ZZ} $t$TAG -> $v" ) &
 done; wait

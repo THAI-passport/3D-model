@@ -16,12 +16,16 @@ python3 tools/pack_parts.py --out /tmp/x --margin 4 --gap 3 --step 2 a.stl:2 b.s
 PACK_OPTS="--tries 4"                                                 # options for every AUTOPACK line
 PACK_GROUPS="stand_knob,stand_pin;tilt_trunnion,safety_pin"           # parts (STL base names) kept together on one plate
 AUTOPACK="print_a2l_brim|3|3|2|@BEZEL @STAND --brim=5"                # an item --opt=value is an option for this line only
+AUTOPACK="kit|3.5|3|1|@RINGS >> rot=90 @TIES"                         # rot=N in a section: that section's angle step (square parts: 90)
 python3 tools/test_pack_parts.py                                      # self-test with positive controls
 ```
 Options: `--tries N` packs N orderings (largest first, then random perturbations, seed 1) and keeps the fewest plates, then the largest
 minimum bed margin. It stops as soon as an ordering reaches the lower bound (total footprint area / usable bed area, and with
 `--max-hours` total hours / cap): no ordering can use fewer plates, and the tidy pass re-lays out each plate anyway (Dec 21: the
-a2l_redo2 sections packed 6 orderings x 60 s each for the same one-plate result; now 7-11 s, identical 3MF). `--groups` makes each group one unit: all of it lands on one plate or it goes to the next plate (a name that is not in
+a2l_redo2 sections packed 6 orderings x 60 s each for the same one-plate result; now 7-11 s, identical 3MF). Angles: `--coarse C` (default 5, `0` = off) tries every C degrees, then every `--step` degrees within C of the 3 best, and falls back
+to the full fine sweep when nothing fits on the coarse grid (a part that slips in only near 32 deg). Dec 21: identical placements to the
+full 1 deg sweep on every Fresnel section, 33 s -> 11 s on the 7-plate bezel section; `test_pack_parts.py` 7 checks both. `rot=N` inside
+an AUTOPACK section overrides the line's `rot_step` for that section only. `--groups` makes each group one unit: all of it lands on one plate or it goes to the next plate (a name that is not in
 the item list is ignored). `--brim B` adds B to the margin (the brim must stay on the bed) and raises the gap to B + 1 (each part's brim
 stays clear of its neighbours; two neighbouring brims may meet, Studio merges them). `--max-z` rejects parts taller than the printer.
 Silhouettes and rotated masks are cached on disk by STL hash in `$PACK_CACHE` (default `~/.cache/3dmodel-pack/`), so a rerun skips the
