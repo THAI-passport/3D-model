@@ -286,6 +286,11 @@ export class AssemblyUI {
       if (st.groupTargets.size) list.append(h('li', { class: 'muted' }, 'The assembled ' + [...st.groupTargets].map((g) => man.groups[g]?.title || g).join(', ') + ' moves as one piece'));
       out.push(h('section', { class: 'card' }, h('h3', {}, kind === 'post_print' ? 'Parts and tools' : 'Parts in this step'), list));
     }
+    // the faint parts in the 3D view are the NEXT step's parts (the "Next step" tool): say so, so they never read as part of this step
+    if (a.opts.ghost && a.nextTargets?.size) {
+      const names = [...new Set([...a.nextTargets].map((id) => man.parts[a.instById.get(id)?.part]?.title).filter(Boolean))];
+      if (names.length) out.push(h('p', { class: 'muted small vpreview' }, `Faint in the 3D view: what the next step adds (${names.join(', ')}). It is not placed yet. Turn it off with the Next step tool (G).`));
+    }
     if (insts.some((i) => i.pose === 'DERIVED'))
       out.push(h('section', { class: 'card note dv' }, h('h3', {}, 'Illustrative position'), 'The CAD does not place this part itself: its position is worked out from the pocket it goes into and checked on the Checks page.'));
     if (raw.verified) out.push(h('section', { class: 'card note ok' }, h('h3', {}, icon('check'), 'Verified in CAD'), raw.verified));

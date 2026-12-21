@@ -89,25 +89,36 @@ export class VisUI {
         onclick: () => (s === 'show' ? this.run(this.scope(id), 'show') : this.setSel(s)) }, icon(STATE_ICON[s]), h('span', {}, s === 'show' ? 'Show' : s === 'fade' ? 'Fade' : 'Hide'))));
   }
 
+  /** which pieces Fade and Hide act on: just the selected one, or every copy of the part (a visible two-way switch, not a hidden toggle) */
+  scopeSeg(n) {
+    return h('div', { class: 'vseg vscope', role: 'group', 'aria-label': 'Fade or hide applies to' },
+      h('button', { type: 'button', class: 'vsb', 'aria-pressed': String(!this.all), ...tip('Fade or hide only the selected piece'), onclick: () => this.setScope(false) }, h('span', {}, 'This piece')),
+      h('button', { type: 'button', class: 'vsb', 'aria-pressed': String(this.all), ...tip(`Fade or hide all ${n} copies of this part together`), onclick: () => this.setScope(true) }, h('span', {}, `All ${n}`)));
+  }
+
   extras(id) {
     const a = this.a, n = this.copies(id).length;
     return [
-      n > 1 ? this.btn(`All ${n} copies`, null, () => this.setScope(!this.all), { pressed: this.all, text: `All ${n} copies` }) : null,
+      n > 1 ? this.scopeSeg(n) : null,
       this.btn('Show only this part', 'isolate', () => this.isolate(), { key: 'I', text: 'Isolate', icon: true }),
       this.btn('Focus on this part', 'focus', () => this.focus(), { key: 'Z', text: 'Focus', icon: true }),
       this.btn('Undo', 'undo', () => this.undo(), { key: 'Ctrl Z', disabled: !a.vis.canUndo, text: 'Undo', icon: true }),
+      this.btn('Redo', 'redo', () => this.redo(), { key: 'Ctrl Shift Z', disabled: !a.vis.canRedo, text: 'Redo', icon: true }),
     ];
   }
 
   sync() {
     if (!this.bar) return;
     const a = this.a, id = this.sel(), c = a.vis.counts();
+    const partNow = id ? a.instById.get(id)?.part : null;
+    if (partNow !== this.scopePart) { this.scopePart = partNow; this.all = false; }   // a new part starts as "this piece"; the choice sticks only while you stay on the same part
     // chip: "2 hidden, 1 faded" + Show all + Undo (words are hidden on a phone, the count stays)
     const parts = [c.hidden ? `${c.hidden} hidden` : null, c.faded ? `${c.faded} faded` : null].filter(Boolean);
     this.chip.hidden = !parts.length;
     this.chip.replaceChildren(h('span', { class: 'vc', role: 'status', 'aria-label': parts.join(', ') }, icon('eyeoff'), h('span', { class: 'vn' }, parts.join(', ')), h('span', { class: 'vtotal', 'aria-hidden': 'true' }, String(c.hidden + c.faded))),
       this.btn('Show all parts', 'eye', () => this.showAll(), { key: 'Shift H', text: 'Show all' }),
-      this.btn('Undo', 'undo', () => this.undo(), { key: 'Ctrl Z', disabled: !a.vis.canUndo, text: 'Undo' }));
+      this.btn('Undo', 'undo', () => this.undo(), { key: 'Ctrl Z', disabled: !a.vis.canUndo, text: 'Undo' }),
+      this.btn('Redo', 'redo', () => this.redo(), { key: 'Ctrl Shift Z', disabled: !a.vis.canRedo, text: 'Redo' }));
     // selection bar
     this.bar.hidden = !id;
     if (id) {
@@ -214,7 +225,7 @@ export class VisUI {
       item(st === 'fade' ? 'Show' : 'Fade', () => this.setSel('fade'), 'T'),
       item('Show only this part', () => this.isolate(), 'I'),
       item('Focus on this part', () => this.focus(), 'Z'),
-      this.copies(id).length > 1 ? item(this.all ? 'Only this copy from now on' : `Apply to all ${this.copies(id).length} copies from now on`, () => this.setScope(!this.all)) : null,
+      this.copies(id).length > 1 ? item(this.all ? 'Fade/hide this piece only' : `Fade/hide all ${this.copies(id).length} copies together`, () => this.setScope(!this.all)) : null,
       item('Show all parts', () => this.showAll(), 'Shift H'));
     m.style.left = Math.min(x - host.left, host.width - 230) + 'px';
     m.style.top = Math.min(y - host.top, host.height - 240) + 'px';
