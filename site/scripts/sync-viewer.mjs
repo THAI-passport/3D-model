@@ -1,5 +1,5 @@
 // Syncs the built viewer engine (tools/viewer/) and project viewer exports (projects/*/exports/viewer/) into site/public/
-// so Astro serves the unmodified three.js viewer at /viewer/ with zero duplication committed to git.
+// (only those listed in site/published.json) so Astro serves the unmodified three.js viewer at /viewer/ with zero duplication committed to git.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +30,23 @@ for (const file of ['printers.json']) {
 }
 // Rewrite Home button link in the deployed viewer copy to point to site root "/"
 const indexHtml = fs.readFileSync(path.join(viewerSrc, 'index.html'), 'utf8')
-  .replace('href="home.html"', 'href="/"');
+  .replace('href="home.html"', 'href="/"')
+  .replace('<title>3MF and STL viewer</title>', '<title>Online 3MF and STL viewer, files stay on your device | vywr.app</title>')
+  .replace('<link rel="icon" href="data:,">', [
+    '<link rel="canonical" href="https://vywr.app/viewer/">',
+    '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
+    '<link rel="icon" href="/brand/vywr-icon-32.png" sizes="32x32" type="image/png">',
+    '<link rel="apple-touch-icon" href="/brand/vywr-icon-180.png">',
+    '<meta property="og:site_name" content="vywr.app">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:title" content="Online 3MF and STL viewer | vywr.app">',
+    '<meta property="og:description" content="Open a 3MF or STL file in your browser: see every part, print plate and assembly step. Files stay on your device.">',
+    '<meta property="og:url" content="https://vywr.app/viewer/">',
+    '<meta property="og:image" content="https://vywr.app/brand/vywr-logo-on-blue.png">',
+  ].join('\n'));
+for (const must of ['rel="canonical"', '| vywr.app</title>', 'id="btnHome" class="icon-b" href="/"']) {
+  if (!indexHtml.includes(must)) throw new Error(`sync-viewer: tools/viewer/index.html changed, "${must}" was not written`);
+}
 fs.writeFileSync(path.join(viewerOut, 'index.html'), indexHtml);
 
 // 3. Copy built project viewer data & rewrite projects.json for root-relative URLs
@@ -40,8 +56,13 @@ const downloadsOut = path.join(pubDir, 'downloads');
 fs.rmSync(projectsOut, { recursive: true, force: true });
 fs.rmSync(downloadsOut, { recursive: true, force: true });
 
+const published = JSON.parse(fs.readFileSync(path.join(siteDir, 'published.json'), 'utf8')).projects;
+const known = new Set((rawProjects.projects || []).map((p) => p.id));
+for (const id of published) if (!known.has(id)) throw new Error(`site/published.json names "${id}", which has no viewer data`);
+
 const siteProjects = [];
 for (const p of rawProjects.projects || []) {
+  if (!published.includes(p.id)) continue;
   const srcData = path.join(repoRoot, 'projects', p.id, 'exports/viewer');
   if (!fs.existsSync(srcData)) continue;
   cpDir(srcData, path.join(projectsOut, p.id, 'exports/viewer'));

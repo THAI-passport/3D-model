@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { importBytes, transferList } from '../importer.mjs';
+import { plateAssigner } from '../bambu.mjs';
 import { inflateRaw } from '../inflate-node.mjs';
 
 globalThis.fetch = () => { throw new Error('network access from the import worker'); };
@@ -23,6 +24,32 @@ test('import fixtures: each opens or fails with its expected code, never an inte
     else assert.ok(!r.ok && r.errors.some((e) => e.code === want), `${f}: wanted ${want}, got ${JSON.stringify(r.errors)}`);
     if (!r.ok) assert.equal(r.meshes.length, 0, `${f}: a refused file hands nothing to the page`);
   }
+});
+
+test('units, copies on two plates and stray bytes: the geometry is right, not only accepted', async () => {
+  const f = (n) => run(path.join(conf, 'import', n));
+  const box = (r, k = 0) => r.items[k].bbox.map((v) => Math.round(v * 100) / 100);
+  const mm = box(await f('zip64_full.3mf')), inch = await f('unit_inch.3mf'), b = box(inch);
+  for (const a of [0, 1, 2]) assert.ok(Math.abs((b[a + 3] - b[a]) - 25.4 * (mm[a + 3] - mm[a])) < 0.02, `inch axis ${a}: ${b} vs ${mm}`);
+  assert.ok(Math.abs(b[0] - 25.4 * (mm[0] + 2)) < 0.02, 'the item translation is in inches too');
+  assert.ok(inch.warnings.some((w) => w.code === 'UNITS'));
+  const two = await f('two_plates_one_object.3mf');
+  assert.deepEqual(two.items.map((i) => i.plate), [1, 2]);
+  assert.deepEqual(two.items.map((_, k) => box(two, k).slice(0, 2)), [[50, 50], [350 - 1.2 * 256, 50].map((v) => Math.round(v * 100) / 100)]);
+  const tr = await f('binary_trailing.stl');
+  assert.equal(tr.stats.triangles, 1);
+  assert.ok(tr.warnings.some((w) => w.code === 'STL_TRAILING'));
+  assert.equal((await f('ascii_name_vertex.stl')).stats.triangles, 2);
+  assert.equal((await f('ascii_one_line.stl')).stats.triangles, 12);
+});
+
+test('plate assignment: missing or repeated instance ids fall back to file order; an unlisted copy is on no plate', () => {
+  const mk = (...l) => plateAssigner(l.map((n) => ({ instances: [{ object: '7', instance: n }] })));
+  const seq = (at) => [at('7'), at('7'), at('7')];
+  assert.deepEqual(seq(mk(1, 0)), [1, 0, -1]);
+  assert.deepEqual(seq(mk(0, 0)), [0, 1, -1]);
+  assert.deepEqual(seq(mk(null, null)), [0, 1, -1]);
+  assert.equal(mk(0)('8'), -1);
 });
 
 test('ignored entries are listed and never read (.vpk gzip bomb, 65535 x 65535 .png, a zip inside a zip)', async () => {

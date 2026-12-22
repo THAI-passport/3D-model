@@ -310,3 +310,13 @@ was mostly real work (repacking and slicing files whose parts changed), and runn
 every identical 3MF and rebuilding every build package. A per-file key (inputs + tools) and the hash of the bytes that passed the gates
 now skip those: 22 s. Also: under `set -o pipefail`, `x="$(cat maybe-missing | shasum)"` ends the script when the file is missing
 (the template project has no studio_warnings.txt; the selftest caught it): write `{ cat ... || true; } | shasum`.
+
+**Test a file reader with other programs' files, not only hostile ones (Dec 22).** The viewer's import passed 73 hostile fixtures and still
+got ordinary files wrong: it ignored the 3MF `unit` (a 10 inch part shown as 10 mm, silently), put every copy of an object on the last
+Bambu plate (plates were looked up by object id, without `instance_id`), and refused ZIP64 3MFs, STLs with 2 stray bytes and a part named
+"vertex guard". All our own files were in mm, one copy per object and written by our tools. Rule: every reader rule gets a "real exporter
+quirk" fixture beside the hostile one (`make_fixtures.py`, `imports()`), and the test checks the size and plate, not only that it opened.
+
+**A file cached "immutable" needs a hash in every URL that asks for it (Dec 22).** `app.js?v=<hash>` was versioned but it started
+`import.worker.js` by a plain URL under the same one-year cache rule, so a returning visitor could keep an old file reader after a security
+fix. The worker URL now takes the page script's own `?v=`. When adding a script, worker or data file under `dist/`, look for who requests it.

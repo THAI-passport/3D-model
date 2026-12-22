@@ -15,7 +15,8 @@ const printerLabel = project.printer ? project.printer.replace(/_/g, ' ').toUppe
 <BaseLayout
   title={project.title}
   description={`Interactive 3D assembly (${project.assembly_steps} steps), disassembly (${project.disassembly_steps} steps) and print plates for ${project.title}. CAD only.`}
-  canonicalPath={`/projects/${project.id}`}
+  canonicalPath={`/projects/${project.id}/`}
+  cadOnly
   ogType="article"
 >
   <section class="s-hero">

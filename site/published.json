@@ -1,0 +1,4 @@
+{
+ "comment": "Project ids (folders under projects/) that vywr.app shows. A project is not on the site until it is listed here.",
+ "projects": []
+}

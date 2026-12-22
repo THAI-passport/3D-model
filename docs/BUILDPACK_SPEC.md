@@ -251,7 +251,7 @@ The validator reports each failure with one of these codes (one rule, one code; 
 | `DUP_ID`, `REF_PART`, `REF_MESH`, `REF_INSTANCE`, `REF_GROUP`, `REF_POSE`, `REF_CONTROL`, `REF_OPTION`, `REF_STAGE`, `REF_STEP`, `REF_OBJECT` | cross references |
 | `QUAT_NORM`, `SAMPLES_ORDER`, `RANGE`, `MISSING_VALUE`, `MISSING_AXIS` | pose and motion rules |
 | `XML_MALFORMED`, `XML_DOCTYPE`, `XML_CDATA`, `XML_PI`, `XML_ENTITY`, `XML_CHARREF`, `XML_DUP_ATTR`, `XML_DEPTH`, `XML_ATTRS`, `XML_TEXT`, `XML_COMMENT` | XML rules |
-| `MF_NO_MODEL`, `MF_PATH`, `MF_OBJECT`, `MF_INDEX`, `MF_TRANSFORM`, `MF_CYCLE`, `MF_DEPTH`, `MF_INSTANCES`, `MF_TRIANGLES`, `MF_VERTICES`, `MF_RENDERED` | 3MF rules |
+| `MF_NO_MODEL`, `MF_PATH`, `MF_OBJECT`, `MF_INDEX`, `MF_TRANSFORM`, `MF_CYCLE`, `MF_DEPTH`, `MF_INSTANCES`, `MF_TRIANGLES`, `MF_VERTICES`, `MF_RENDERED`, `MF_UNIT` | 3MF rules (`MF_UNIT`: a model unit that is not one of the six core units; the others are converted to mm) |
 
 Warnings (the package stays valid): `NO_MESH` (a printed instance without a mesh is not drawn).
 

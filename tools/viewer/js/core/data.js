@@ -139,14 +139,14 @@ export async function findData() {
   if (qs.get('data')) { const u = allowedDataUrl(qs.get('data')); if (u) cands.push(u); else console.warn('?data= ignored: only this site\'s own data can be opened by link'); }
   if (qs.get('project')) cands.push(`../../projects/${qs.get('project')}/exports/viewer`);
   if (!cands.length) {
-    // plain index.html: read the static projects.json manifest first (zero 404s on the dev server and static host),
-    // falling back to ./data only for standalone single-project bundles (--bundle out/)
+    // plain index.html names no project: start empty (null), so a visitor's own file comes first. Projects are opened by link
+    // (?project=) from the landing page. Only a standalone single-project bundle (--bundle out/, no projects list) shows its ./data.
     try {
       const r = await fetch('./projects.json', { cache: 'no-cache' });
       if (r.ok) {
         const j = await r.json();
         if (j.bundled && j.base) cands.push(j.base);
-        else if (Array.isArray(j.projects) && j.projects.length) cands.push(j.projects[0].base);
+        else return null;
       }
     } catch { /* fall back below */ }
     if (!cands.length) cands.push('./data');

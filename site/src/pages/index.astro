@@ -5,18 +5,18 @@ import { getProjects } from '../lib/projects.mjs';
 const projects = getProjects();
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'SoftwareApplication',
+  '@type': 'WebApplication',
   name: 'vywr.app',
   applicationCategory: 'DesignApplication',
   operatingSystem: 'Any (Web Browser)',
-  url: 'https://vywr.app',
-  description: 'See how a 3D-printed build goes together before you print it: every part, assembly step and print plate, in your browser. Open source, nothing uploaded.',
-  codeRepository: 'https://github.com/THAI-passport/3D-model',
+  url: 'https://vywr.app/',
+  description: 'Free online 3MF and STL viewer: see every part, print plate and assembly step in your browser. Files are not uploaded.',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 ---
 <BaseLayout
-  title="See how it goes together before you print it"
-  description="Open a 3MF, STL or build package and step through every part, assembly step and print plate in your browser. Nothing is uploaded. Open source."
+  title="Free online 3MF and STL viewer, no upload"
+  description="Open a 3MF, STL or build package in your browser and see every part, print plate and assembly step. Free, no account, and your file is never uploaded."
   canonicalPath="/"
   jsonLd={jsonLd}
 >
@@ -24,20 +24,20 @@ const jsonLd = {
     <div class="s-wrap">
       <h1>See how it goes together before you print it.</h1>
       <p class="s-lead">
-        Open a <code>.3mf</code>, <code>.stl</code> or <code>.buildpack.zip</code> and step through every part, assembly step and print plate, with the checks that passed and the hours each plate takes. It runs in your browser; nothing is uploaded.
+        A free online 3MF and STL viewer. Open a <code>.3mf</code> or <code>.stl</code> to see every part and print plate, or a <code>.buildpack.zip</code> to step through the assembly. It runs in your browser; nothing is uploaded.
       </p>
       <div class="s-actions">
-        <a class="btn primary" href="/viewer/">Open 3D viewer / drop a file</a>
-        <a class="btn" href="/pipeline">How Prompt-to-3D works</a>
+        <a class="btn primary" href="/viewer/">Open a 3D file</a>
+        <a class="btn" href="/pipeline/">How Prompt-to-3D works</a>
         <a class="btn" href="https://github.com/THAI-passport/3D-model" rel="noopener noreferrer">View open-source repo on GitHub</a>
       </div>
-      <div class="s-notice" role="note">
+      {projects.length > 0 && <div class="s-notice" role="note">
         <strong>CAD only:</strong> clearances, overhang scans, interference checks and print-time models are computed from CAD and slicer profiles. Nothing shown here has been physically print-tested unless an author explicitly records a print test.
-      </div>
+      </div>}
     </div>
   </section>
 
-  <section class="s-sec">
+  {projects.length > 0 && <section class="s-sec">
     <div class="s-wrap">
       <div class="s-sec-head">
         <h2>Featured open-source models</h2>
@@ -47,7 +47,7 @@ const jsonLd = {
         {projects.map((p) => (
           <article class="s-card accent">
             <div class="s-sec-head">
-              <h3><a href={`/projects/${p.id}`}>{p.title}</a></h3>
+              <h3><a href={`/projects/${p.id}/`}>{p.title}</a></h3>
               <span class="chip warn">CAD only</span>
             </div>
             <p class="muted small">
@@ -61,14 +61,14 @@ const jsonLd = {
             <div class="s-card-actions">
               <a class="btn primary small" href={`/viewer/?project=${encodeURIComponent(p.id)}#v=assembly`}>Whole device + instructions</a>
               <a class="btn small" href={`/viewer/?project=${encodeURIComponent(p.id)}#v=plates`}>Print plates only</a>
-              <a class="btn small" href={`/projects/${p.id}`}>Specs &amp; details</a>
+              <a class="btn small" href={`/projects/${p.id}/`}>Specs &amp; details</a>
               {p.buildpack && <a class="btn small" href={p.buildpack} download>Download .zip</a>}
             </div>
           </article>
         ))}
       </div>
     </div>
-  </section>
+  </section>}
 
   <section class="s-sec alt">
     <div class="s-wrap">

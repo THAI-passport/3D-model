@@ -1,6 +1,13 @@
 {
+ "ascii_name_vertex.stl": "OK",
  "ascii_ok.stl": "OK",
+ "ascii_one_line.stl": "OK",
+ "ascii_uppercase.stl": "OK",
+ "binary_count_too_low.stl": "STL_SIZE",
+ "binary_no_triangles.stl": "STL_MALFORMED",
  "binary_ok.stl": "OK",
+ "binary_solid_header_trailing.stl": "OK",
+ "binary_trailing.stl": "OK",
  "doctype.3mf": "XML_DOCTYPE",
  "header_50m_triangles.stl": "STL_SIZE",
  "huge_vertex.stl": "NUM_RANGE",
@@ -12,5 +19,14 @@
  "ppath_escape.3mf": "MF_PATH",
  "studio_style_descriptors.3mf": "OK",
  "third_level_ignored.zip": "OK",
+ "two_plates_one_object.3mf": "OK",
+ "unit_inch.3mf": "OK",
+ "unit_unknown.3mf": "MF_UNIT",
+ "zip64_descriptors.3mf": "OK",
+ "zip64_end_disagrees.3mf": "ZIP_AMBIGUOUS",
+ "zip64_full.3mf": "OK",
+ "zip64_local_only.3mf": "OK",
+ "zip64_no_extra.3mf": "ZIP_ZIP64",
+ "zip64_over_4gb.3mf": "ZIP_ZIP64",
  "zip_with_lying_3mf.zip": "ZIP_SIZE"
 }

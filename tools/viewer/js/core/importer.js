@@ -6,12 +6,19 @@ export class ImportError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
+/** the worker's URL, carrying the page script's own ?v=<build hash>: hosts cache dist/ for a year, and a worker without the hash would
+ *  leave returning visitors on an old file reader after a fix. Run from the sources (no hash) the plain URL is used. */
+export function workerUrl(moduleUrl, base) {
+  const v = new URL(moduleUrl).searchParams.get('v');
+  return new URL('dist/import.worker.js' + (v ? `?v=${encodeURIComponent(v)}` : ''), base).href;
+}
+
 /**
  * @param opts {workerUrl (default dist/import.worker.js next to the page), idleMs, ceilingMs}
  * open(file | {name, bytes}, onProgress) -> Promise<result>; cancel() stops the work at once (the worker is terminated).
  */
 export function createImporter(opts = {}) {
-  const url = opts.workerUrl || new URL('dist/import.worker.js', document.baseURI).href;
+  const url = opts.workerUrl || workerUrl(import.meta.url, document.baseURI);
   const idleMs = opts.idleMs ?? LIMITS.workerIdleMs, ceilingMs = opts.ceilingMs ?? LIMITS.workerCeilingMs;
   let worker = null, job = null, seq = 0;
   const kill = () => { if (worker) { worker.terminate(); worker = null; } };

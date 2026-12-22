@@ -9,7 +9,7 @@ Standalone: nothing here imports from `tools/viewer/` or from any project. The f
 | `limits.mjs` | every numeric cap in one place (shared with the browser reader, ticket B) |
 | `zip.mjs`, `xml.mjs`, `threemf.mjs`, `json.mjs`, `names.mjs`, `crc32.mjs` | strict readers for hostile input (pure ES modules) |
 | `schema.mjs` | the JSON Schema subset the validator needs (refuses any keyword it does not implement) |
-| `importer.mjs` | `importBytes(bytes, name, {inflateRaw})`: what the viewer's import worker runs (package, bare 3MF, STL, plain zip) |
+| `importer.mjs` | `importBytes(bytes, name, {inflateRaw})`: what the viewer's import worker runs (package, bare 3MF, STL, plain zip). A bare file may use ZIP64, any 3MF unit and stray bytes after a binary STL; a package may not use ZIP64 |
 | `stl.mjs`, `mesh.mjs`, `bambu.mjs` | STL reader (byte-streamed ASCII), weld + crease edges with numeric keys, best-effort Bambu plate / printer adapter |
 | `cli.mjs` | the command line behind `node validate.mjs x.zip` (node only, never bundled) |
 | `player.mjs` | the reference evaluation of `assembly.json`: which steps play and where everything is at time T |

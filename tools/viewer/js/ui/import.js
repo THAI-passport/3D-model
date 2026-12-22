@@ -2,7 +2,7 @@
 // the Imported file card (in place of Checks). Parsing happens in the import worker (core/importer.js); this file only shows things.
 // Every string that came from a file is shown as a text node: never as markup, never as a link (brief S.6).
 import { $, h, icon, fmt } from '../core/dom.js';
-import { toast, overlay } from './shell.js';
+import { toast } from './shell.js';
 import { tip } from './tooltip.js';
 import { createImporter } from '../core/importer.js';
 import { toViewerData } from '../core/imported.js';
@@ -84,7 +84,7 @@ export class ImportUI {
     el.replaceChildren(icon(cancelled ? 'info' : 'warn'), h('div', { class: 'msg' }, cancelled ? 'Stopped. Nothing was opened.' : `${name} was not opened`),
       cancelled ? null : h('ul', { class: 'errs' }, errors.slice(0, 6).map((e) => h('li', {}, h('code', {}, e.code), ' ', e.message, e.where ? h('span', { class: 'muted small' }, ` (${e.where})`) : null))),
       cancelled ? null : h('p', { class: 'muted small' }, errors.length > 6 ? `and ${errors.length - 6} more. ` : '', 'Nothing from the file was shown or kept. If it is a build package, run its author\'s validator; a slicer file may open after you save it again from the slicer.'),
-      h('button', { class: 'btn primary', type: 'button', onclick: () => { el.hidden = true; el.classList.remove('error'); if (!this.ctx.hasView()) overlay('Open a file to see it here.'); } }, 'Close'));
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { el.hidden = true; el.classList.remove('error'); if (!this.ctx.hasView()) this.ctx.showEmpty(); } }, 'Close'));
   }
 
   printer() {

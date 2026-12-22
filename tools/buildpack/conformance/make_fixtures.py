@@ -200,6 +200,26 @@ def main():
     imports(hdr, mesh)
     print(len(EXPECT), "package fixtures,", len(IMPORT), "import fixtures")
 
+def zip64zip(files, full, desc=False, lie=None):
+    """a small zip written the way ZIP64 writers do. full: sentinels + extra fields everywhere and a ZIP64 end record (lib3mf);
+    not full: only the local header is ZIP64 (streaming writers), optionally with 64-bit data descriptors. lie: one broken rule."""
+    out, cen, S = bytearray(), b"", 0xffffffff
+    for name, data in files:
+        nm, comp, off = name.encode(), deflate(data), len(out)
+        lx = struct.pack("<HHQQ", 1, 16, 0 if desc else len(data), 0 if desc else len(comp))
+        out += struct.pack("<IHHHHHIIIHH", 0x04034b50, 45, 8 if desc else 0, 8, 0, 0x21, 0 if desc else crc(data), S, S, len(nm), len(lx)) + nm + lx + comp
+        if desc: out += struct.pack("<IIQQ", 0x08074b50, crc(data), len(comp), len(data))
+        cx = struct.pack("<HHQQQ", 1, 24, len(data) + ((1 << 32) if lie == "4gb" else 0), len(comp), off) if full and lie != "noextra" else b""
+        cs, us, o = (S, S, S) if full else (len(comp), len(data), off)
+        cen += struct.pack("<IHHHHHHIIIHHHHHII", 0x02014b50, 0x031e, 45, 8 if desc else 0, 8, 0, 0x21, crc(data), cs, us, len(nm), len(cx), 0, 0, 0, 0o100644 << 16, o) + nm + cx
+    cd, n = len(out), len(files)
+    out += cen
+    if not full: return bytes(out + struct.pack("<IHHHHIIH", 0x06054b50, 0, 0, n, n, len(cen), cd, 0))
+    z = len(out)
+    out += struct.pack("<IQHHIIQQQQ", 0x06064b50, 44, 45, 45, 0, 0, n, n, len(cen), cd) + struct.pack("<IIQI", 0x07064b50, 0, z, 1)
+    m = n + 1 if lie == "end" else 0xffff
+    return bytes(out + struct.pack("<IHHHHIIH", 0x06054b50, 0, 0, m, m, S, S, 0))
+
 IMPORT = {}
 def imp(name, code, data):
     open(os.path.join(HERE, "import", name), "wb").write(data); IMPORT[name] = code
@@ -214,6 +234,16 @@ def imports(hdr, mesh):
     imp("header_50m_triangles.stl", "STL_SIZE", b"\0" * 80 + struct.pack("<I", 50_000_000) + tri)
     imp("nan_vertex.stl", "NUM_NONFINITE", b"\0" * 80 + struct.pack("<I", 1) + struct.pack("<3f", 0, 0, 1) + struct.pack("<f", float("nan")) + struct.pack("<8fH", 0, 0, 10, 0, 0, 0, 10, 0, 0))
     imp("huge_vertex.stl", "NUM_RANGE", b"solid t\nvertex 1e308 0 0\nvertex 0 0 0\nvertex 0 1 0\nendsolid\n")
+    # real exporters' quirks: stray bytes after the triangles, capitals, a part name that contains a keyword, a wrong triangle count
+    good = b"\0" * 80 + struct.pack("<I", 1) + tri
+    imp("binary_trailing.stl", "OK", good + b"\0\0")
+    imp("binary_solid_header_trailing.stl", "OK", b"solid x".ljust(80) + good[80:] + b"\0\0")
+    imp("binary_count_too_low.stl", "STL_SIZE", good + tri * 40)
+    imp("binary_no_triangles.stl", "STL_MALFORMED", b"\0" * 84)
+    one = b"facet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 10 0 0\nvertex 0 10 0\nendloop\nendfacet\n"
+    imp("ascii_uppercase.stl", "OK", (b"solid t\n" + one + b"endsolid t\n").upper())
+    imp("ascii_name_vertex.stl", "OK", b"solid my vertex guard\n" + one + b"endsolid my vertex guard\nsolid second vertex part\n" + one + b"endsolid\n")
+    imp("ascii_one_line.stl", "OK", (b"solid t " + one * 12 + b"endsolid t").replace(b"\n", b" ") + b"\n")
     imp("ok.3mf", "OK", write_3mf([dict(id=1, name="block", verts=v, tris=t)]))
     ok3 = parts3(raw_model=hdr + b'<resources><object id="1" name="block">' + mesh + b'</object></resources><build><item objectid="1"/></build></model>')
     def descs(e):
@@ -225,6 +255,21 @@ def imports(hdr, mesh):
     ents = [dict(name="[Content_Types].xml", data=ct), dict(name="_rels/.rels", data=rels), dict(name="3D/3dmodel.model", data=model)]
     descs(ents)
     imp("studio_style_descriptors.3mf", "OK", rawzip(ents))
+    def quirk(name, code, m, **kw):
+        imp(name, code, zip64zip([("[Content_Types].xml", ct), ("_rels/.rels", rels), ("3D/3dmodel.model", m)], **kw) if kw else parts3(raw_model=m))
+    inch = model.replace(b'unit="millimeter"', b'unit="inch"'); assert inch != model
+    quirk("unit_inch.3mf", "OK", inch.replace(b'<item objectid="1"/>', b'<item objectid="1" transform="1 0 0 0 1 0 0 0 1 2 0 0"/>'))
+    quirk("unit_unknown.3mf", "MF_UNIT", model.replace(b'unit="millimeter"', b'unit="furlong"'))
+    quirk("zip64_full.3mf", "OK", model, full=True)
+    quirk("zip64_local_only.3mf", "OK", model, full=False)
+    quirk("zip64_descriptors.3mf", "OK", model, full=False, desc=True)
+    quirk("zip64_end_disagrees.3mf", "ZIP_AMBIGUOUS", model, full=True, lie="end")
+    quirk("zip64_over_4gb.3mf", "ZIP_ZIP64", model, full=True, lie="4gb")
+    quirk("zip64_no_extra.3mf", "ZIP_ZIP64", model, full=True, lie="noextra")
+    imp("two_plates_one_object.3mf", "OK", rawzip([dict(name="_rels/.rels", data=rels),
+        dict(name="3D/3dmodel.model", data=model.replace(b'<item objectid="1"/>', b"".join(b'<item objectid="1" transform="1 0 0 0 1 0 0 0 1 %d 50 0"/>' % x for x in (50, 350)))),
+        dict(name="Metadata/model_settings.config", data=b'<config>' + b"".join(b'<plate><metadata key="plater_name" value="P%d"/><model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="%d"/></model_instance></plate>' % (i, i) for i in (0, 1)) + b'</config>'),
+        dict(name="Metadata/project_settings.config", data=b'{"printable_area":["0x0","256x0","256x256","0x256"],"printable_height":"256"}')]))
     verts = b"".join(b'<vertex x="%d" y="%d" z="0"/>' % (i % 1000, i // 1000) for i in range(50002))
     tris = b"".join(b'<triangle v1="%d" v2="%d" v3="%d"/>' % (i // 2, i // 2 + 1, i // 2 + 2) for i in range(100000))
     comps = b"".join(b'<component objectid="1"/>' for _ in range(2000))

@@ -4,9 +4,11 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   site: 'https://vywr.app',
   output: 'static',
+  // Cloudflare serves /spec/ and redirects /spec to it: links, canonicals and the sitemap all use the slash form
+  trailingSlash: 'always',
   // Keep all CSS in external files so the strict Content-Security-Policy (style-src 'self') never needs unsafe-inline.
   build: {
     inlineStylesheets: 'never',
   },
-  integrations: [sitemap()],
+  integrations: [sitemap({ customPages: ['https://vywr.app/viewer/'] })],
 });

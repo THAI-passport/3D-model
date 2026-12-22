@@ -8,14 +8,14 @@ import { openZip, readEntry } from './zip.mjs';
 import { extOf, cleanText, foldName } from './names.mjs';
 import { read3mf, compose } from './threemf.mjs';
 import { readStl } from './stl.mjs';
-import { readBambu, plateOffset } from './bambu.mjs';
+import { readBambu, plateAssigner, plateOffset } from './bambu.mjs';
 import { weld, creaseEdges, CREASE_MAX_TRIANGLES } from './mesh.mjs';
 import { validatePackage, fingerprint } from './validate.mjs';
 
 /** a zip starts with a local header or, when empty, an end record; a zip with bytes in front (refused later) still ends with one */
 function isZip(b) {
   if (b.length >= 4 && b[0] === 0x50 && b[1] === 0x4b && (b[2] === 3 || b[2] === 5) && (b[3] === 4 || b[3] === 6)) return true;
-  if (b.length >= 5 && String.fromCharCode(b[0], b[1], b[2], b[3], b[4]) === 'solid') return false;
+  if (b.length >= 5 && String.fromCharCode(b[0], b[1], b[2], b[3], b[4]).toLowerCase() === 'solid') return false;
   for (let i = b.length - 22; i >= Math.max(0, b.length - 22 - 0xffff); i--) if (b[i] === 0x50 && b[i + 1] === 0x4b && b[i + 2] === 5 && b[i + 3] === 6) return true;
   return false;
 }
@@ -38,8 +38,16 @@ function meshOf(id, name, verts, tris, ctx) {
   return { id, name: cleanText(name, 200), positions: verts, index: tris, edges: ce.edges, open: ce.open, triangles: t, bbox: bboxOf(verts) };
 }
 
+function stlOf(bytes, name, ctx) {
+  const s = readStl(bytes, ctx.budget.limits, ctx.budget);
+  if (s.trailing) ctx.warnings.push({ code: 'STL_TRAILING', where: name, message: `${name} has ${s.trailing} extra bytes after its last triangle: they were ignored` });
+  ctx.notes.add('An STL stores no unit: its numbers are read as millimetres.');
+  return s;
+}
+
 async function from3mf(bytes, name, ctx, prefix = '') {
-  const t3 = await read3mf(bytes, { budget: ctx.budget, inflateRaw: ctx.inflateRaw, depth: ctx.depth, name });
+  const t3 = await read3mf(bytes, { budget: ctx.budget, inflateRaw: ctx.inflateRaw, depth: ctx.depth, name, zip64: true });
+  if (t3.units.size) ctx.warnings.push({ code: 'UNITS', where: name, message: `${name} is drawn in ${[...t3.units].join(' and ')} units: sizes are converted to millimetres` });
   ctx.progress('meshes', 0, t3.objects.size);
   let bam = null;
   try { bam = await readBambu(t3, ctx); } catch (e) { if (!(e instanceof PackError)) throw e; ctx.warnings.push({ code: 'BAMBU_UNREAD', where: name, message: `slicer plate data could not be read (${e.code}): shown as one plate` }); }
@@ -50,13 +58,12 @@ async function from3mf(bytes, name, ctx, prefix = '') {
     if (++k % 16 === 0) ctx.progress('meshes', k, t3.objects.size);
   }
   // placements: each build item, expanded through its components, with the Bambu plate it sits on (or plate 1)
-  const plateOf = new Map(), nPlates = bam?.plates.length || 1;
-  if (bam?.plates.length) bam.plates.forEach((p, i) => p.ids.forEach((id) => plateOf.set(id, i)));
+  const nPlates = bam?.plates.length || 1, plateOf = bam?.plates.length ? plateAssigner(bam.plates) : () => 0;
   const bed = ctx.printer?.bed || bam?.printer?.bed || null;
   const items = [];
   for (const it of t3.items) {
-    const pi = plateOf.has(it.objectid) ? plateOf.get(it.objectid) : 0;
-    if (bam?.plates.length && !plateOf.has(it.objectid)) ctx.warnings.push({ code: 'OFF_PLATE', where: name, message: `object ${it.objectid} is on no plate in the slicer data` });
+    const at = plateOf(it.objectid), pi = Math.max(0, at);
+    if (at < 0) ctx.warnings.push({ code: 'OFF_PLATE', where: name, message: `object ${it.objectid} is on no plate in the slicer data` });
     const off = bam?.plates.length && bed ? plateOffset(pi, nPlates, bed) : [0, 0];
     const label = bam?.names.get(it.objectid) || t3.objects.get(it.key)?.name || `object ${it.objectid}`;
     const text = bam?.text.has(it.objectid) || false;
@@ -70,7 +77,7 @@ async function from3mf(bytes, name, ctx, prefix = '') {
     };
     walk(it.key, it.m);
   }
-  const plates = (bam?.plates.length ? bam.plates : [{ index: 1, title: name, ids: [] }]).map((p, i) => ({ index: i + 1, title: cleanText(p.title || `Plate ${i + 1}`, 200) }));
+  const plates = (bam?.plates.length ? bam.plates : [{ index: 1, title: name }]).map((p, i) => ({ index: i + 1, title: cleanText(p.title || `Plate ${i + 1}`, 200) }));
   if (!bam) ctx.notes.add('No slicer plate data in this file: every object is shown on one plate.');
   return { meshes: [...meshes.values()], items, plates, printer: bam?.printer || null, ignored: t3.ignored, stats: t3.stats };
 }
@@ -91,7 +98,7 @@ export async function importBytes(bytes, name, opts) {
     if (bytes.length > limits.compressedInput) throw new PackError('ZIP_TOO_BIG', `the file is over ${limits.compressedInput / 1048576} MB`);
     ctx.progress('reading', 0, 1);
     if (isZip(bytes)) {
-      const zip = openZip(bytes, { limits });
+      const zip = openZip(bytes, { limits, zip64: true });      // a package is opened again by validatePackage, which refuses ZIP64
       if (zip.get('buildpack.json')) {
         res.kind = 'package';
         const v = await validatePackage(bytes, { inflateRaw: opts.inflateRaw, limits });
@@ -146,7 +153,7 @@ export async function importBytes(bytes, name, opts) {
             res.meshes.push(...r.meshes); res.items.push(...r.items); res.ignored.push(...r.ignored.map((n) => `${e.name}:${n}`));
             res.printer ||= r.printer;
           } else {
-            const s = readStl(b, limits, ctx.budget), wv = weld(s.positions);
+            const s = stlOf(b, e.name, ctx), wv = weld(s.positions);
             const m = meshOf(e.name, e.name, wv.positions, wv.index, ctx);
             res.meshes.push(m);
             res.items.push({ mesh: m.id, name: cleanText(e.name, 200), object: e.name, plate: 1, matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], text: false, bbox: m.bbox });
@@ -157,7 +164,7 @@ export async function importBytes(bytes, name, opts) {
       }
     } else {
       res.kind = 'stl';
-      const s = readStl(bytes, limits, ctx.budget), wv = weld(s.positions);
+      const s = stlOf(bytes, res.name, ctx), wv = weld(s.positions);
       const m = meshOf('stl', res.name, wv.positions, wv.index, ctx);
       res.meshes = [m];
       res.items = [{ mesh: 'stl', name: res.name, object: 'stl', plate: 1, matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], text: false, bbox: m.bbox }];

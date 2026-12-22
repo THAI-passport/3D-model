@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="Privacy: your 3D files stay on your device"
+  description="What vywr.app loads, what it keeps in your browser, and what it never does: files you open are read on your device and are not uploaded."
+  canonicalPath="/privacy/"
+>
+  <section class="s-hero">
+    <div class="s-wrap">
+      <h1>Your files stay on your device</h1>
+      <p class="s-lead">When you open a 3D file, your own browser reads it and draws it. The file is not sent to us or to anyone else, and there is no account.</p>
+    </div>
+  </section>
+
+  <section class="s-sec">
+    <div class="s-wrap s-prose">
+      <h2>What is kept in your browser</h2>
+      <ul>
+        <li><strong>Files you open</strong>, with their names, so you can open them again from My files.</li>
+        <li><strong>Your settings</strong>, such as the printer you picked and which tool names are shown.</li>
+        <li><strong>View state for the open tab</strong>, such as which parts you hid.</li>
+        <li><strong>Copies of models this site publishes</strong>, if you open one, so they load faster next time.</li>
+      </ul>
+
+      <h2>How to delete it</h2>
+      <p>Open the viewer, choose My files, then Remove next to a file. To delete everything, clear the site data for vywr.app in your browser settings.</p>
+
+      <h2>What this site does not do</h2>
+      <ul>
+        <li>It does not upload the files you open.</li>
+        <li>It does not use advertising or analytics scripts. The site tells your browser to block scripts from other sites.</li>
+        <li>It does not set cookies of its own.</li>
+      </ul>
+
+      <h2>What our host can see</h2>
+      <p>Cloudflare delivers this site. Like any web host, it receives your IP address and the address of each page you load, and your browser may send it a report when a page fails to load. Neither includes the files you open.</p>
+
+      <h2>Links to other sites</h2>
+      <p>Links to GitHub leave this site, and GitHub has its own privacy policy.</p>
+    </div>
+  </section>
+</BaseLayout>

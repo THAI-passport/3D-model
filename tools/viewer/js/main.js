@@ -32,7 +32,7 @@ const mark = (k) => { if (!(k in S.marks)) S.marks[k] = Math.round(performance.n
 // ---------------------------------------------------------------------------------------------------------------------------------
 async function boot() {
   S.stage = new Stage($('#stage'));
-  S.impUI = new ImportUI({ install, hasView: () => !!S.view, get builtIn() { return S.builtIn; } });
+  S.impUI = new ImportUI({ install, hasView: () => !!S.view, showEmpty, get builtIn() { return S.builtIn; } });
   S.impUI.mount();
   initTooltips();
   overlay('Loading…');
@@ -47,18 +47,13 @@ async function boot() {
       await S.impUI.open({ name: meta.name, bytes }, { fileId });
       return;
     } catch (e) {
-      overlay(`Could not open saved file: ${e.message}`, { error: true, retry: () => { location.href = 'home.html'; } });
+      overlay(`Could not open saved file: ${e.message}`, { error: true, retry: () => { location.href = $('#btnHome').href; } });
       return;
     }
   }
   const found = await findData();
   if (!found) {
-    overlay(null);
-    $('#loading').hidden = false;
-    $('#loading').replaceChildren(h('div', { class: 'empty' }, h('h1', {}, 'Open a model'),
-      h('p', {}, 'Open a build package (.zip, .buildpack.zip), a 3MF or an STL. It stays on this device.'),
-      h('button', { class: 'btn primary', type: 'button', onclick: () => $('#btnOpen').click() }, 'Open a file'),
-      h('p', { class: 'muted small' }, 'To show a project of this repository instead, build its data with ', h('code', {}, 'python3 tools/build_viewer.py projects/<name>'), ' and open ', h('code', {}, 'tools/viewer.sh <name>'), '.')));
+    showEmpty();
     bindChrome();
     return;
   }
@@ -72,6 +67,28 @@ async function boot() {
   mark('index');
   setModes(found.idx);
   bindChrome();
+  bindStage();
+  window.addEventListener('hashchange', () => { if (!S.mem && location.hash.slice(1) !== S.lastHash) applyHash(); });
+  await applyHash(true);
+}
+
+/** nothing open yet: one drop area and no tabs (install() brings them back) */
+function showEmpty() {
+  document.body.dataset.view = 'empty';
+  $('#title').textContent = 'No file open';
+  const el = $('#loading');
+  el.hidden = false; el.classList.remove('error');
+  el.replaceChildren(h('div', { class: 'empty dropzone' }, h('h1', {}, 'Drop a 3D file here'),
+    h('p', {}, '.3mf, .stl, .buildpack.zip, or a .zip with models inside'),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => $('#btnOpen').click() }, 'Choose a file'),
+    h('p', { class: 'muted small' }, 'The file is read on this device. Nothing is uploaded.')));
+}
+
+/** hook the views up to the stage and the keyboard, once: at boot with built-in data, or when the first file opens */
+let stageBound = false;
+function bindStage() {
+  if (stageBound) return;
+  stageBound = true;
   S.stage.onFrame = frame;
   S.stage.onRender = drawLabels;
   S.stage.onUserCamera = () => { const a = cur()?.asm; if (a && a.autoCam && isAsm(S.view)) { a.autoCam = false; S.asmUI?.syncTools(); } };
@@ -79,8 +96,6 @@ async function boot() {
   let rz = 0;
   new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { const a = cur()?.asm; if (a?.tl) { a.refreshCams(); if (isAsm(S.view) && a.autoCam) a.applyCamera(); } }, 120); }).observe($('#stage'));
   window.addEventListener('keydown', onKey);
-  window.addEventListener('hashchange', () => { if (!S.mem && location.hash.slice(1) !== S.lastHash) applyHash(); });
-  await applyHash(true);
 }
 
 /** the version switch in the header, from an index */
@@ -105,9 +120,7 @@ function bindChrome() {
 /** show a file the person opened: replaces the built-in data for this page until they reload or go back from My files */
 async function install(data, info) {
   for (const d of Object.values(S.data)) { d.asm?.setActive(false); d.plv?.setActive(false); }
-  if (!S.stage.onFrame) {
-    S.stage.onFrame = frame; S.stage.onRender = drawLabels; bindPointer(); window.addEventListener('keydown', onKey);
-  }
+  bindStage();
   S.data = {}; S.mode = null; S.view = null; S.selInst = null; S.options = {}; S.pkg = null; S.plate = 'all';
   S.mem = data; S.index = data.index; S.base = 'mem';
   putMeshes(data.meshes, 'mem/mem/plates.vpk.gz');

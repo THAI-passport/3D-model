@@ -12,6 +12,7 @@ import { importBytes } from '../../buildpack/importer.mjs';
 import { inflateRaw } from '../../buildpack/inflate-node.mjs';
 import { toViewerData } from '../js/core/imported.js';
 import { compile, endState, evalState, poseApply, poseId, samplePose } from '../js/anim.js';
+import { workerUrl } from '../js/core/importer.js';
 import { num } from '../js/core/expr.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -24,6 +25,12 @@ test('samplePose clamps and interpolates', () => {
   assert.deepEqual(samplePose(S, -5).p, [0, 0, 0]);
   assert.deepEqual(samplePose(S, 15).p, [10, 0, 0]);
   assert.ok(Math.abs(samplePose(S, 2.5).p[0] - 2.5) < 1e-12);
+});
+
+test('the import worker carries the page script\'s build hash, so a year-long cache cannot keep an old reader', () => {
+  const base = 'https://viewer.example/viewer/';
+  assert.equal(workerUrl(base + 'dist/app.js?v=abc123', base), base + 'dist/import.worker.js?v=abc123');
+  assert.equal(workerUrl(base + 'js/core/importer.js', base), base + 'dist/import.worker.js');
 });
 
 test('a bare STL and the toy package become viewer data with steps', async () => {

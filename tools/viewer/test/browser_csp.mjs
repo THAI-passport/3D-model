@@ -67,6 +67,25 @@ const toy = path.join(repo, 'tools/buildpack/examples/toy_assembly.buildpack.zip
 const xss = path.join(repo, 'tools/buildpack/conformance/import/package_xss_strings.zip');
 const bad = path.join(repo, 'tools/buildpack/conformance/bad/bad_crc.zip');
 
+for (const width of [1440, 390]) {   // no project named: an empty start that opens a file, never somebody's model
+  const { page, log } = await newPage(width);
+  await page.goto(viewerUrl);
+  await page.waitForSelector('#loading .dropzone', { timeout: 15000 }).catch(() => {});
+  const e = await page.evaluate(() => ({ zone: !!document.querySelector('#loading .dropzone'), data: Object.keys(window.__viewer.data).length,
+    tabs: [...document.querySelectorAll('button[data-view]')].filter((x) => x.offsetParent).length, wide: document.documentElement.scrollWidth <= innerWidth }));
+  check(`${width}px: the bare viewer starts empty, without tabs`, e.zone && e.data === 0 && e.tabs === 0 && e.wide, e);
+  if (shots) await page.screenshot({ path: path.join(shots, `empty_${width}.png`) });
+  const x = await openFile(page, bad);
+  await page.evaluate(() => [...document.querySelectorAll('#loading button')].pop()?.click());
+  check(`${width}px: closing a refused file returns to the drop area`, !x.ok && (await page.evaluate(() => !!document.querySelector('#loading:not([hidden]) .dropzone'))), x);
+  const o = await openFile(page, toy);
+  const t = await page.evaluate(() => [...document.querySelectorAll('button[data-view]')].filter((q) => q.offsetParent).length);
+  check(`${width}px: a file opens from the empty start and the tabs appear`, o.ok && t >= 3, { o, t });
+  check(`${width}px: the import worker is requested with the build hash`, log.requests.some((u) => /import\.worker\.js\?v=[0-9a-f]{12}$/.test(u)), log.requests.filter((u) => /worker/.test(u)));
+  check(`${width}px: empty start, no script errors`, log.errors.length === 0, log.errors);
+  await page.close();
+}
+
 for (const width of [1440, 820, 390]) {
   const { page, log } = await newPage(width);
   await page.goto(`${viewerUrl}?project=fresnel-300mm-bezel#v=assembly&m=A`);

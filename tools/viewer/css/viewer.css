@@ -120,8 +120,9 @@ select:hover { border-color: var(--color-ink); }
 #left, #right { background: var(--color-paper-2); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-rule-2) transparent; }
 #left { border-right: var(--rule-hair) solid var(--color-rule); }
 #right { border-left: var(--rule-hair) solid var(--color-rule); padding: var(--space-md) var(--space-md) var(--space-lg); }
-body[data-view=checks] #left, body[data-view=checks] #right { display: none; }
-body[data-view=checks] #main { grid-template-columns: minmax(0, 1fr); }
+body[data-view=empty] .tabs, body[data-view=empty] #tabbar, body[data-view=empty] #btnSteps, body[data-view=empty] #top .badge-cad { display: none; }
+body[data-view=checks] #left, body[data-view=checks] #right, body[data-view=empty] #left, body[data-view=empty] #right { display: none; }
+body[data-view=checks] #main, body[data-view=empty] #main { grid-template-columns: minmax(0, 1fr); }
 /* the drafting grid lives only here, under the drawing */
 #stageWrap { position: relative; min-width: 0; overflow: hidden; background-color: var(--color-paper);
   background-image: linear-gradient(var(--color-grid-2) 1px, transparent 1px), linear-gradient(90deg, var(--color-grid-2) 1px, transparent 1px),
@@ -270,6 +271,7 @@ label.slider .val { grid-row: 1; grid-column: 2; font: 500 var(--text-sm) var(--
 #loading .msg { max-width: 48ch; }
 #loading.error { color: var(--color-ink); }
 #loading.error .ic { width: 32px; height: 32px; color: var(--color-error); }
+#loading .dropzone { display: grid; justify-items: center; gap: var(--space-sm); width: min(560px, 100%); padding: var(--space-2xl) var(--space-lg); border: var(--rule-hair) dashed var(--color-rule); background: var(--color-paper-2); }
 #loading .empty h1 { font-size: var(--text-xl); margin-bottom: var(--space-xs); color: var(--color-ink); }
 .spin { width: 28px; height: 28px; border: var(--rule-hair) solid var(--color-rule-2); border-top: var(--rule-heavy) solid var(--color-accent); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

@@ -34,6 +34,7 @@ site/
       pipeline.astro           /pipeline/      4-stage gated OpenSCAD -> 3MF pipeline guide
       spec.astro               /spec/          open .buildpack.zip 0.1.0 format & security baseline
       projects/[id].astro      /projects/<id>/ dynamic static SEO page per project (auto-generated)
+      privacy.astro            /privacy/       what stays in the browser, what the host sees
       404.astro                /404.html       Blueprint 404 fallback
 ```
 
@@ -42,7 +43,8 @@ site/
 1. Run `tools/viewer/bundle.sh` whenever `tools/viewer/js/` or `projects/*/exports/viewer/` changes. This updates `tools/viewer/dist/` and `tools/viewer/projects.json`.
 2. `npm run sync` (run automatically by `npm run dev` and `npm run build`) executes `site/scripts/sync-viewer.mjs`:
    - Copies `tools/viewer/dist/`, `css/`, `fonts/`, `printers.json`, and `index.html` into `site/public/viewer/` (rewriting the header Home link from `home.html` to `/`).
-   - Copies every `projects/<id>/exports/viewer/` into `site/public/projects/<id>/exports/viewer/` and any published `.buildpack.zip` into `site/public/downloads/<id>/`.
+   - Writes the viewer page's site title, canonical, icons and OpenGraph tags (the script fails if `index.html` no longer matches).
+   - Copies each published (`site/published.json`) `projects/<id>/exports/viewer/` into `site/public/projects/<id>/exports/viewer/` and any published `.buildpack.zip` into `site/public/downloads/<id>/`.
    - Writes `site/public/viewer/projects.json` with root-relative paths (`/projects/<id>/exports/viewer` and `/downloads/...`).
 3. Because `tools/viewer/js/core/data.js` resolves `?project=<id>` as `../../projects/<id>/exports/viewer`, `/viewer/?project=<id>` resolves cleanly to `/projects/<id>/exports/viewer` with **zero 404s** and zero viewer code changes.
 
@@ -58,7 +60,9 @@ npm run preview      # serves site/dist/ locally at http://127.0.0.1:4321
 
 ## 5. Adding new pages or projects
 
-- **New 3D project:** run `python3 tools/build_viewer.py projects/<name>` and `tools/viewer/bundle.sh`. The next `npm run build` in `site/` automatically generates `/projects/<name>/`, adds it to `/` and `sitemap-0.xml`, and makes `/viewer/?project=<name>` work.
+- **A project is published only when its id is in `site/published.json`** (empty since Dec 22: the owner took the Fresnel bezel off the site).
+  Without it, `sync-viewer.mjs` copies none of its data, page or download. The GitHub repo itself is public and still holds every project.
+- **New 3D project:** add its id to `site/published.json`, then run `python3 tools/build_viewer.py projects/<name>` and `tools/viewer/bundle.sh`. The next `npm run build` in `site/` automatically generates `/projects/<name>/`, adds it to `/` and `sitemap-0.xml`, and makes `/viewer/?project=<name>` work.
 - **New marketing / docs page:** add `site/src/pages/<slug>.astro` (or `.md` using `BaseLayout.astro`). Follow `tools/viewer/DESIGN.md` rules: Blueprint CSS tokens only, no emoji, no inline `<style>` or `<script>`, sentence case, honest "CAD only" framing.
 
 ## 6. Deploying to Cloudflare Workers Static Assets (deployed Dec 21)
@@ -76,6 +80,10 @@ npm run preview      # serves site/dist/ locally at http://127.0.0.1:4321
 5. The browser console shows Cloudflare Web Analytics (`static.cloudflareinsights.com/beacon.min.js`) blocked by the CSP: Cloudflare
    injects it when Web Analytics is on for the zone. The block is right (the site promises nothing leaves the device); turn Web Analytics
    off for the zone to stop the injection, never widen `script-src` for it.
+
+### URLs
+Every internal link, canonical and sitemap entry uses the trailing-slash form (`/spec/`): Cloudflare redirects `/spec` to it, and until
+Dec 22 the canonical named the redirecting form while the sitemap named the other. `/viewer/` is in the sitemap through `customPages`.
 
 ## 7. Open items for future passes
 - Add a generated Blueprint OpenGraph social preview image (`public/og-default.png`) and per-project preview renders for richer link previews on GitHub/X/Reddit/Hacker News.

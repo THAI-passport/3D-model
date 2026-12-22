@@ -5,6 +5,10 @@ interface Props {
   canonicalPath?: string;
   ogType?: 'website' | 'article';
   jsonLd?: Record<string, unknown>;
+  /** show the "CAD only" badge: pages about a specific design */
+  cadOnly?: boolean;
+  /** keep the page out of search results (404) */
+  noindex?: boolean;
 }
 
 const {
@@ -13,17 +17,20 @@ const {
   canonicalPath = Astro.url.pathname,
   ogType = 'website',
   jsonLd,
+  cadOnly = false,
+  noindex = false,
 } = Astro.props;
 
 const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://vywr.app';
-const canonical = new URL(canonicalPath, siteUrl).toString();
+const canonical = new URL(canonicalPath.endsWith('/') ? canonicalPath : `${canonicalPath}/`, siteUrl).toString();
 const fullTitle = title.includes('vywr.app') ? title : `${title} | vywr.app`;
 const current = Astro.url.pathname;
+const isCurrent = (href: string) => current === href || (href !== '/' && current.startsWith(href));
 const nav = [
   { href: '/', label: 'Home' },
-  { href: '/pipeline', label: 'Prompt to 3D' },
-  { href: '/spec', label: 'Buildpack spec' },
-  { href: '/viewer/', label: '3D Viewer' },
+  { href: '/viewer/', label: 'Viewer' },
+  { href: '/spec/', label: 'Buildpack spec' },
+  { href: '/pipeline/', label: 'Prompt to 3D' },
 ];
 ---
 <!doctype html>
@@ -35,7 +42,7 @@ const nav = [
   <meta name="theme-color" content="#062f61" />
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
-  <link rel="canonical" href={canonical} />
+  {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/vywr-icon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/vywr-icon-180.png" />
@@ -61,17 +68,25 @@ const nav = [
     <a class="s-brand" href="/">
       <img class="s-brand-mark" src="/brand/vywr-mark.svg" width="28" height="28" alt="" />
       <span class="s-brand-name">vywr</span>
-      <span class="badge-cad">CAD only</span>
+      {cadOnly && <span class="badge-cad">CAD only</span>}
     </a>
     <nav class="s-nav" aria-label="Primary">
       {nav.map((item) => (
-        <a href={item.href} aria-current={current === item.href || (item.href !== '/' && current.startsWith(item.href)) ? 'page' : undefined}>
+        <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
           {item.label}
         </a>
       ))}
     </nav>
     <div class="spacer"></div>
     <a class="btn small primary" href="/viewer/">Open viewer</a>
+    <details class="s-menu">
+      <summary class="btn small">Menu</summary>
+      <nav aria-label="Menu">
+        {[...nav, { href: '/privacy/', label: 'Privacy' }].map((item) => (
+          <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>{item.label}</a>
+        ))}
+      </nav>
+    </details>
   </header>
 
   <main class="s-main">
@@ -84,9 +99,10 @@ const nav = [
         <strong>vywr.app</strong>: see how it goes together before you print it. Open source; files you open stay on your device.
       </div>
       <div class="s-footer-links">
-        <a href="/pipeline">Prompt-to-3D pipeline</a>
-        <a href="/spec">Buildpack 0.1.0</a>
-        <a href="/viewer/">3D Viewer</a>
+        <a href="/pipeline/">Prompt-to-3D pipeline</a>
+        <a href="/spec/">Buildpack 0.1.0</a>
+        <a href="/viewer/">Viewer</a>
+        <a href="/privacy/">Privacy</a>
         <a href="https://github.com/THAI-passport/3D-model" rel="noopener noreferrer">GitHub repo</a>
       </div>
     </div>

@@ -10,6 +10,8 @@ import { checkName, foldName } from './names.mjs';
 
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 const local = (n) => n.slice(n.lastIndexOf(':') + 1);
+/** the 3MF core units, in mm; a model without the attribute is in millimetres */
+const UNIT_MM = new Map([['micron', 0.001], ['millimeter', 1], ['centimeter', 10], ['inch', 25.4], ['foot', 304.8], ['meter', 1000]]);
 const IDENT = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
 
 function num(s, where, lim) {
@@ -18,11 +20,11 @@ function num(s, where, lim) {
   if (Math.abs(v) > lim) fail('NUM_RANGE', `number ${v} is over the ${lim} limit`, where);
   return v;
 }
-function transform(s, where, lim) {
+function transform(s, where, lim, mm = 1) {
   if (s === undefined) return IDENT;
   const p = s.trim().split(/\s+/);
   if (p.length !== 12) fail('MF_TRANSFORM', 'a transform has 12 numbers', where);
-  return p.map((x) => num(x, where, lim));
+  return p.map((x, i) => (i < 9 ? num(x, where, lim) : num(x, where, lim) * mm));
 }
 /** child transform a applied first, then b (3MF row-vector convention v' = v.M + t) */
 export function compose(a, b) {
@@ -48,15 +50,16 @@ function modelPath(raw, where) {
 
 /**
  * @param bytes   the 3MF file
- * @param ctx     {budget, inflateRaw, depth (1 = top level), name}
- * @returns {root, objects: Map(key -> obj), items: [{key, objectid, m}], leaves: [{key, m}], stats, ignored: [names], zip (for adapters)}
+ * @param ctx     {budget, inflateRaw, depth (1 = top level), name, zip64 (true: read ZIP64 records, for a file that is not in a package)}
+ * @returns {root, objects: Map(key -> obj), items: [{key, objectid, m}], leaves: [{key, m}], stats, units: Set of the non-mm units converted, ignored: [names], zip (for adapters)}
+ *          every vertex and translation is returned in millimetres, whatever unit each model file declares
  *          obj = {key, path, id, name, type, verts: Float32Array|null, tris: Uint32Array|null, comps: [{key, m}]}
  */
 export async function read3mf(bytes, ctx) {
   const limits = ctx.budget.limits;
   const name = ctx.name || '3mf';
   if ((ctx.depth || 1) > limits.nesting) fail('PKG_NESTING', 'archive nested too deep', name);
-  const zip = openZip(bytes, { limits });
+  const zip = openZip(bytes, { limits, zip64: ctx.zip64 });
   const text = async (ent) => {
     const b = await readEntry(zip, ent, ctx);
     try { return utf8.decode(b); } catch { fail('XML_MALFORMED', 'not valid UTF-8', `${name}:${ent.name}`); }
@@ -69,7 +72,7 @@ export async function read3mf(bytes, ctx) {
   if (!target) fail('MF_NO_MODEL', 'no 3D model relationship', name);
   const root = modelPath(target.startsWith('/') ? target : '/' + target, `${name}:_rels/.rels`);
   const objects = new Map(), parsed = new Set(), items = [];
-  const stats = { triangles: 0, vertices: 0 };
+  const stats = { triangles: 0, vertices: 0 }, units = new Set();
   const queue = [root];
   while (queue.length) {
     const path = queue.shift();
@@ -78,10 +81,16 @@ export async function read3mf(bytes, ctx) {
     const ent = zip.get(path);
     if (!ent) fail('MF_PATH', `model file ${path} is not in the archive`, name);
     const where = `${name}:${path}`;
-    let obj = null, inMesh = false, inBuild = false, verts = null, tris = null;
+    let mm = 0, obj = null, inMesh = false, inBuild = false, verts = null, tris = null;
     parseXml(await text(ent), {
       onOpen(n, a) {
         const ln = local(n);
+        if (!mm) {                         // the root element: <model unit="...">
+          const u = a.get('unit') || 'millimeter';
+          mm = UNIT_MM.get(u);
+          if (!mm) fail('MF_UNIT', `unknown unit "${u.slice(0, 20)}"`, where);
+          if (mm !== 1) units.add(u);
+        }
         if (ln === 'object') {
           const id = a.get('id');
           if (!id) fail('MF_OBJECT', 'object without id', where);
@@ -91,7 +100,11 @@ export async function read3mf(bytes, ctx) {
           objects.set(key, obj);
         } else if (ln === 'mesh' && obj) { inMesh = true; verts = []; tris = []; }
         else if (ln === 'vertex' && inMesh) {
-          verts.push(num(a.get('x'), where, limits.coordinate), num(a.get('y'), where, limits.coordinate), num(a.get('z'), where, limits.coordinate));
+          for (const k of ['x', 'y', 'z']) {
+            const v = num(a.get(k), where, limits.coordinate) * mm;
+            if (Math.abs(v) > limits.coordinate) fail('NUM_RANGE', `coordinate over ${limits.coordinate} mm`, where);
+            verts.push(v);
+          }
           if (++stats.vertices + ctx.budget.vertices > limits.vertices) fail('MF_VERTICES', 'vertex limit reached', where);
         } else if (ln === 'triangle' && inMesh) {
           for (const k of ['v1', 'v2', 'v3']) {
@@ -105,7 +118,7 @@ export async function read3mf(bytes, ctx) {
           const cpath = pp ? modelPath(a.get(pp), where) : path;
           const cid = a.get('objectid');
           if (!cid) fail('MF_OBJECT', 'component without objectid', where);
-          obj.comps.push({ key: `${cpath}#${cid}`, m: transform(a.get('transform'), where, limits.coordinate) });
+          obj.comps.push({ key: `${cpath}#${cid}`, m: transform(a.get('transform'), where, limits.coordinate, mm) });
           if (cpath !== path) queue.push(cpath);
         } else if (ln === 'build') inBuild = true;
         else if (ln === 'item' && inBuild) {
@@ -113,7 +126,7 @@ export async function read3mf(bytes, ctx) {
           const pp = [...a.keys()].find((k) => local(k) === 'path');
           const ipath = pp ? modelPath(a.get(pp), where) : path;
           if (ipath !== path) queue.push(ipath);
-          items.push({ key: `${ipath}#${a.get('objectid')}`, objectid: a.get('objectid'), m: transform(a.get('transform'), where, limits.coordinate) });
+          items.push({ key: `${ipath}#${a.get('objectid')}`, objectid: a.get('objectid'), m: transform(a.get('transform'), where, limits.coordinate, mm) });
         }
       },
       onClose(n) {
@@ -167,5 +180,5 @@ export async function read3mf(bytes, ctx) {
   stats.rendered = leaves.reduce((s, l) => s + (objects.get(l.key).tris?.length || 0) / 3, 0);
   if (stats.rendered > limits.renderedTriangles) fail('MF_RENDERED', `${stats.rendered} rendered triangles, over the ${limits.renderedTriangles} limit`, name);
   const ignored = zip.entries.filter((e) => !e.dir && !parsed.has(foldName(e.name)) && foldName(e.name) !== foldName('_rels/.rels')).map((e) => e.name);
-  return { root, objects, items, leaves, stats, ignored, zip };
+  return { root, objects, items, leaves, stats, units, ignored, zip };
 }

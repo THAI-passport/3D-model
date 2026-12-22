@@ -8,15 +8,40 @@ import { fail, PackError } from './errors.mjs';
 import { crc32 } from './crc32.mjs';
 import { checkName, foldName } from './names.mjs';
 
-const SIG_LOCAL = 0x04034b50, SIG_CENTRAL = 0x02014b50, SIG_EOCD = 0x06054b50, SIG_Z64LOC = 0x07064b50, SIG_DESC = 0x08074b50;
+const SIG_LOCAL = 0x04034b50, SIG_CENTRAL = 0x02014b50, SIG_EOCD = 0x06054b50, SIG_Z64LOC = 0x07064b50, SIG_Z64END = 0x06064b50, SIG_DESC = 0x08074b50;
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 
 function decodeName(bytes, where) {
   try { return utf8.decode(bytes); } catch { fail('NAME_INVALID', 'entry name is not valid UTF-8', where); }
 }
 
+/** a 64-bit field; everything here is under 4 GB (the input cap is far lower), so a high word is refused */
+function u64(dv, p, where) {
+  if (dv.getUint32(p + 4, true) !== 0) fail('ZIP_ZIP64', 'a ZIP64 field over 4 GB', where);
+  return dv.getUint32(p, true);
+}
+/** the ZIP64 extra field (0x0001) inside [p, end) -> {p, len} or null */
+function z64extra(dv, p, end) {
+  for (let x = p; x + 4 <= end;) {
+    const len = dv.getUint16(x + 2, true);
+    if (dv.getUint16(x, true) === 0x0001) return x + 4 + len <= end ? { p: x + 4, len } : null;
+    x += 4 + len;
+  }
+  return null;
+}
+/** replace each 0xffffffff in vals by the next 64-bit value of the extra field (the order the format fixes) */
+function z64fill(dv, ex, vals, where) {
+  let q = 0;
+  return vals.map((v) => {
+    if (v !== 0xffffffff) return v;
+    if (!ex || q + 8 > ex.len) fail('ZIP_ZIP64', 'ZIP64 size without its extra field', where);
+    q += 8;
+    return u64(dv, ex.p + q - 8, where);
+  });
+}
+
 /** find the end-of-central-directory record; refuse an ambiguous one */
-function findEocd(b, dv, limits) {
+function findEocd(b, dv, limits, zip64) {
   if (b.length < 22) fail('ZIP_EOCD', 'file too short to be a zip');
   // the end record is the last signature whose comment reaches exactly the end of the file; a second signature INSIDE that
   // comment makes it ambiguous (signatures earlier in the file are just entry data, e.g. a stored zip inside the zip)
@@ -31,12 +56,13 @@ function findEocd(b, dv, limits) {
   if (at < 0) fail('ZIP_EOCD', sawAny ? 'end record comment does not reach the end of the file (truncated or padded)' : 'no end-of-central-directory record (not a zip, or truncated)');
   for (let i = at + 22; i + 4 <= b.length; i++) if (dv.getUint32(i, true) === SIG_EOCD) fail('ZIP_AMBIGUOUS', 'a second end-of-central-directory signature inside the archive comment');
   if (dv.getUint16(at + 20, true) > limits.comment) fail('ZIP_COMMENT', 'archive comment over the limit');
-  if (at >= 20 && dv.getUint32(at - 20, true) === SIG_Z64LOC) fail('ZIP_ZIP64', 'ZIP64 archives are not supported');
+  if (!zip64 && at >= 20 && dv.getUint32(at - 20, true) === SIG_Z64LOC) fail('ZIP_ZIP64', 'ZIP64 archives are not supported');
   return at;
 }
 
 /**
- * Parse the structure of a zip. Reads no entry data except the 12/16 bytes of a data descriptor.
+ * Parse the structure of a zip. opts.zip64 reads ZIP64 records too (a bare 3MF: lib3mf and streaming writers use them on small files);
+ * without it they are refused, as the build package format requires. Reads no entry data except the 12/16 bytes of a data descriptor.
  * @returns {entries: [{name, dir, method, crc, csize, usize, dataStart, flags}], byName: Map(fold -> entry)}
  */
 export function openZip(bytes, opts = {}) {
@@ -44,10 +70,22 @@ export function openZip(bytes, opts = {}) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (b.length > limits.compressedInput) fail('ZIP_TOO_BIG', `file is ${b.length} bytes, over the ${limits.compressedInput} limit`);
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  const e = findEocd(b, dv, limits);
+  const zip64 = !!opts.zip64;
+  let e = findEocd(b, dv, limits, zip64);
   const disk = dv.getUint16(e + 4, true), cdDisk = dv.getUint16(e + 6, true);
-  const nDisk = dv.getUint16(e + 8, true), n = dv.getUint16(e + 10, true);
-  const cdSize = dv.getUint32(e + 12, true), cdOff = dv.getUint32(e + 16, true);
+  let nDisk = dv.getUint16(e + 8, true), n = dv.getUint16(e + 10, true);
+  let cdSize = dv.getUint32(e + 12, true), cdOff = dv.getUint32(e + 16, true);
+  if (zip64 && e >= 76 && dv.getUint32(e - 20, true) === SIG_Z64LOC) {
+    // [ZIP64 end record][locator][end record], touching each other; the classic record must agree wherever it is not a sentinel
+    const loc = e - 20, z = u64(dv, loc + 8);
+    if (dv.getUint32(loc + 4, true) !== 0 || dv.getUint32(loc + 16, true) > 1) fail('ZIP_MULTIDISK', 'multi-disk archives are not supported');
+    if (z + 56 > loc || dv.getUint32(z, true) !== SIG_Z64END || z + 12 + u64(dv, z + 4) !== loc) fail('ZIP_ZIP64', 'the ZIP64 end record is missing or damaged');
+    if (dv.getUint32(z + 16, true) !== 0 || dv.getUint32(z + 20, true) !== 0) fail('ZIP_MULTIDISK', 'multi-disk archives are not supported');
+    const big = [u64(dv, z + 24), u64(dv, z + 32), u64(dv, z + 40), u64(dv, z + 48)];
+    [[nDisk, 0xffff], [n, 0xffff], [cdSize, 0xffffffff], [cdOff, 0xffffffff]].forEach(([v, s], i) => { if (v !== s && v !== big[i]) fail('ZIP_AMBIGUOUS', 'the ZIP64 and classic end records disagree'); });
+    [nDisk, n, cdSize, cdOff] = big;
+    e = z;                                // the central directory ends where the ZIP64 end record starts
+  }
   if (n === 0xffff || cdSize === 0xffffffff || cdOff === 0xffffffff) fail('ZIP_ZIP64', 'ZIP64 archives are not supported');
   if (disk !== 0 || cdDisk !== 0 || nDisk !== n) fail('ZIP_MULTIDISK', 'multi-disk archives are not supported');
   if (n > limits.entries) fail('ZIP_TOO_MANY', `${n} entries, over the ${limits.entries} limit`);
@@ -57,18 +95,18 @@ export function openZip(bytes, opts = {}) {
   for (let k = 0; k < n; k++) {
     if (p + 46 > e || dv.getUint32(p, true) !== SIG_CENTRAL) fail('ZIP_TRUNCATED', `central directory entry ${k} is missing or damaged`);
     const made = dv.getUint16(p + 4, true), flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true);
-    const crc = dv.getUint32(p + 16, true), csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+    const crc = dv.getUint32(p + 16, true);
+    let csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
     const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
-    const dstart = dv.getUint16(p + 34, true), ext = dv.getUint32(p + 38, true), loff = dv.getUint32(p + 42, true);
+    const dstart = dv.getUint16(p + 34, true), ext = dv.getUint32(p + 38, true);
+    let loff = dv.getUint32(p + 42, true);
     if (p + 46 + nl + xl + cl > e) fail('ZIP_TRUNCATED', `central directory entry ${k} runs past its end`);
     const nameBytes = b.subarray(p + 46, p + 46 + nl);
     const name = decodeName(nameBytes, `entry ${k}`);
-    // extra fields: refuse ZIP64 (0x0001)
-    for (let x = p + 46 + nl; x + 4 <= p + 46 + nl + xl;) {
-      const id = dv.getUint16(x, true), len = dv.getUint16(x + 2, true);
-      if (id === 0x0001) fail('ZIP_ZIP64', 'ZIP64 extra field', name);
-      x += 4 + len;
-    }
+    // extra fields: ZIP64 (0x0001) is read for a bare 3MF and refused in a build package
+    const cex = z64extra(dv, p + 46 + nl, p + 46 + nl + xl);
+    if (cex && !zip64) fail('ZIP_ZIP64', 'ZIP64 extra field', name);
+    if (zip64) [usize, csize, loff] = z64fill(dv, cex, [usize, csize, loff], name);
     if (csize === 0xffffffff || usize === 0xffffffff || loff === 0xffffffff) fail('ZIP_ZIP64', 'ZIP64 sizes', name);
     if (dstart !== 0) fail('ZIP_MULTIDISK', 'entry on another disk', name);
     if (flags & 0x41) fail('ZIP_ENCRYPTED', 'encrypted entries are not supported', name);
@@ -85,10 +123,13 @@ export function openZip(bytes, opts = {}) {
     // local header
     if (loff + 30 > cdOff || dv.getUint32(loff, true) !== SIG_LOCAL) fail('ZIP_LOCAL', 'local header missing', name);
     const lflags = dv.getUint16(loff + 6, true), lmethod = dv.getUint16(loff + 8, true);
-    const lcrc = dv.getUint32(loff + 14, true), lcs = dv.getUint32(loff + 18, true), lus = dv.getUint32(loff + 22, true);
+    const lcrc = dv.getUint32(loff + 14, true);
+    let lcs = dv.getUint32(loff + 18, true), lus = dv.getUint32(loff + 22, true);
     const lnl = dv.getUint16(loff + 26, true), lxl = dv.getUint16(loff + 28, true);
     if (lnl !== nl || !nameBytes.every((v, i) => b[loff + 30 + i] === v)) fail('ZIP_LOCAL', 'local and central names differ', name);
     if (lmethod !== method) fail('ZIP_LOCAL', 'local and central methods differ', name);
+    const lex = zip64 ? z64extra(dv, loff + 30 + lnl, Math.min(loff + 30 + lnl + lxl, cdOff)) : null;
+    if (zip64) [lus, lcs] = z64fill(dv, lex, [lus, lcs], name);
     const desc = (flags & 8) !== 0;
     if (((lflags & 8) !== 0) !== desc) fail('ZIP_LOCAL', 'local and central disagree on the data descriptor', name);
     if (!desc && (lcrc !== crc || lcs !== csize || lus !== usize)) fail('ZIP_LOCAL', 'local and central sizes or CRC differ', name);
@@ -99,9 +140,11 @@ export function openZip(bytes, opts = {}) {
     if (desc) {
       let q = dataEnd;
       if (q + 4 <= cdOff && dv.getUint32(q, true) === SIG_DESC) q += 4;
-      if (q + 12 > cdOff) fail('ZIP_TRUNCATED', 'data descriptor missing', name);
-      if (dv.getUint32(q, true) !== crc || dv.getUint32(q + 4, true) !== csize || dv.getUint32(q + 8, true) !== usize) fail('ZIP_LOCAL', 'data descriptor disagrees with the central directory', name);
-      end = q + 12;
+      const w = lex ? 8 : 4, len = 4 + 2 * w;       // a ZIP64 entry has 8-byte sizes in its descriptor
+      if (q + len > cdOff) fail('ZIP_TRUNCATED', 'data descriptor missing', name);
+      const size = (at) => (w === 8 ? u64(dv, at, name) : dv.getUint32(at, true));
+      if (dv.getUint32(q, true) !== crc || size(q + 4) !== csize || size(q + 4 + w) !== usize) fail('ZIP_LOCAL', 'data descriptor disagrees with the central directory', name);
+      end = q + len;
     }
     if (method === 0 && csize !== usize) fail('ZIP_LOCAL', 'stored entry with different sizes', name);
     const ent = { name, dir: isDir, method, crc, csize, usize, dataStart, start: loff, end, index: k };
