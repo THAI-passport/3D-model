@@ -1,7 +1,7 @@
 // ui/plates.js - panels for the plates view: packages and plates (left), plate facts, colour legend and objects (right), the layer
 // simulation (dock) and the toolbar.
 import { $, h, fmt, icon } from '../core/dom.js';
-import { toolbar, dock, playButton, setPlaying, speedSelect, setDrawer, summary } from './shell.js';
+import { toolbar, dock, playButton, setPlaying, speedSelect, setDrawer, summary, phoneItems } from './shell.js';
 
 export class PlatesUI {
   /** ctx: {S, stage, index, writeHash, showPlates(), gotoAssemblyPart(part)} */
@@ -19,10 +19,11 @@ export class PlatesUI {
     this.buildDock();
     const st = this.ctx.stage;
     toolbar([
-      { id: 'top', icon: 'top', label: 'Top', phone: true, onClick: () => st.setView({ ...this.p.view(90), az: 0 }, 0.5) },
+      { id: 'top', icon: 'top', label: 'Top', onClick: () => st.setView({ ...this.p.view(90), az: 0 }, 0.5) },
       { id: 'iso', icon: 'iso', label: 'Angled', phone: true, onClick: () => st.setView({ ...this.p.view(45), az: 20 }, 0.5) },
       'sep',
       { id: 'shot', icon: 'shot', label: 'Save a picture', key: 'S', onClick: () => this.ctx.screenshot() },
+      ...phoneItems(this.ctx.setView),
     ]);
   }
 

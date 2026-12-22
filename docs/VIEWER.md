@@ -418,6 +418,7 @@ steps droppable, CAD-pose parts end at their CAD position, cameras valid, the `s
 
 A positive control was run: editing a js source without re-bundling makes the bundle test fail.
 
+The built site (live shape, open from home, offline, Share): `test/browser_site.mjs` after `npm run build` in `site/`.
 Phone speed and memory: `test/phone_bench.mjs` (8.1).
 Opening files (tickets B1 / B2): `tools/viewer/test/imported.test.mjs` (an opened package plays like the viewer data), and two browser
 runs that need `CHROME_PATH` and `PUPPETEER`: `test/browser_import.mjs` (every import and conformance fixture through the worker,
@@ -471,13 +472,34 @@ The address names what is open (`?file=` in this browser's My files, `?sample=`)
 `tools/viewer/samples/`: Dune Sphere, Helix Vase, Moon Garden. `?sample=<id>` opens one by an id in `samples.json`, never by a URL. They are made by
 `make_samples.mjs` (`--pictures` also makes the site's pictures). Closed meshes from formulas; never printed, so do not say they were.
 
+### 8.3 Does it fit the printer? (Dec 22)
+
+`js/core/fit.js` (pure, node-tested) compares every object of an opened file with the printer the person picked, else the one the file names. Answers:
+fits as placed (with the space left on the tightest side), fits when turned by N degrees, fits only on another side, or does not fit (which dimension,
+by how much, and the largest scale that would). It uses the real outline, so a diagonal part counts; a round bed is judged by the circle around the part.
+For several objects it also says when each fits but the arrangement does not. It judges size only: no brim, supports or strength.
+The answer is in the details panel, the File page, the phone's bottom bar ("Does not fit") and one message on opening.
+Plates stay laid out for the printer the file names; an STL is put in the middle of the picked bed.
+
+The list: `printers_known.json` (236 machines, 26 makers, sizes from the machine profiles of Bambu Studio and OrcaSlicer, read Dec 22 2026) merged with
+`printers/*.conf` by `bundle.sh` into `printers.json`; a `.conf` wins. The profile size is what the slicer lets you use, so it can be a few mm less
+than the maker advertises (X1 Carbon: 250 mm high, not 256). Correct or add a machine in `printers_known.json`.
+
+### 8.4 Inside another page, installed, offline (Dec 22)
+
+`?sample=<id>&embed=1` shows the model alone, for the site's own home page only (`frame-ancestors 'self'`): it posts `vywr-ready` to the parent, makes one
+slow turn (none with reduced motion), and leaves scrolling and zoom to the page. `js/site.js` is the site pages' script (live shape, open a file
+from the home page, install button). `js/workers/sw.js` is the service worker: network first, the kept copy only without a connection, and the target
+of Android's Share (`POST /viewer/share/`): the file goes into My files and opens; `&new=1` marks a file nobody has read yet, removed again if it cannot be read.
+`site/scripts/sync-viewer.mjs` writes `/sw.js` with the list of files to keep.
+
 ## 9. Layout
 
 | Width | Layout |
 |---|---|
 | ≥ 1100 px (desktop) | three columns: steps (300 px) · model · details (340 px); tabs in the header |
 | 700–1100 px (tablet) | the step list becomes a drawer opened from the Steps button (closes with Esc or a tap outside); details stay on the right |
-| < 700 px wide or < 480 px high (phone, either way up) | the model gets the screen. Three named tools by the right thumb (Fit, Views, More; items marked `phone: true` in the rail), More opens the rest as a labelled grid. Details are one line (size, objects) above the tab bar: tap or pull up for the sheet, which lies over the model. One opened model has no step list and no timeline |
+| < 700 px wide or < 480 px high (phone, either way up) | the model gets the screen. One bar at the bottom: the size and number of objects on the left (tap or pull up for the details sheet, which lies over the model), Fit and Tools on the right. Tools is a labelled grid with everything else, My files and Help too. One opened model has no tabs, step list or timeline (`body.lone`), and one single object no Hide, X-ray or Explode |
 
 With reduced motion turned on, animations, transitions and camera glides are switched off. The "CAD only" badge is in the header from 860 px up
 and in the footer of every step card.
@@ -489,7 +511,7 @@ tick per step. Amber marks work after printing, design findings and tight plate 
 
 ## 10. Known limits
 
-* Phones: checked in an emulated touch page in Chrome only. Never opened on a real iPhone or Android phone, and never in Safari.
+* Phones: checked in an emulated touch page in Chrome only. The owner opened the first phone version on an Android phone (fast, but too cluttered); not opened on an iPhone or in Safari. Install and Android's Share were tested against the service worker, not from a real share sheet.
 
 * The disassembly of a step is its assembly played backwards; anything that cannot simply be reversed (a part that was hidden after use, a step with drilling) needs an authored step or is left out.
 * Rigid bodies only: no snap flex, no screw threads, no wire. Hardware is shown as simple solids.

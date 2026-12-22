@@ -93,3 +93,39 @@ test('?data= opens only this site\'s own data, except when the page itself runs 
   assert.equal(allowedDataUrl('data:text/plain,x', site), null);
   assert.equal(allowedDataUrl('https://other.example/data', local), 'https://other.example/data');   // CSP connect-src is the second lock
 });
+
+test('fit: a model against a printer, as placed, turned, on its side, too big; round beds; copies are measured once', async () => {
+  const { fitObject, sentence, fitFile } = await import('../js/core/fit.js');
+  const box = (w, d, h) => { const p = []; for (let k = 0; k < 8; k++) p.push(k & 1 ? w : 0, k & 2 ? d : 0, k & 4 ? h : 0); return Float32Array.from(p); };
+  const mini = [180, 180, 180];
+  const a = fitObject(box(100, 60, 170), null, mini);
+  assert.equal(a.how, 'placed'); assert.equal(a.spare, 10);
+  // 230 x 5 bar: 23 % too long, but 235 / sqrt 2 = 166 on the diagonal
+  const b = fitObject(box(230, 5, 20), null, mini);
+  assert.equal(b.how, 'turned'); assert.deepEqual(b.over, ['50.0 mm too wide']); assert.ok(Math.abs(b.angle - 45) < 10 || Math.abs(b.angle - 135) < 10);
+  assert.equal(fitObject(box(300, 250, 40), null, [250, 310, 200]).how, 'turned');
+  const c = fitObject(box(100, 100, 200), null, [250, 210, 150]);
+  assert.equal(c.how, 'side'); assert.match(sentence(c, 'X'), /50\.0 mm too tall/);
+  const d = fitObject(box(360, 360, 360), null, mini);
+  assert.equal(d.how, 'no'); assert.ok(Math.abs(d.scale - 0.5) < 1e-6); assert.match(sentence(d, 'X'), /180\.0 mm too wide, 180\.0 mm too deep and 180\.0 mm too tall.*50%/);
+  // control: exactly the bed fits, a tenth more does not
+  assert.equal(fitObject(box(180, 180, 180), null, mini).how, 'placed'); assert.equal(fitObject(box(180.1, 180.1, 180.1), null, mini).how, 'no');
+  // a round bed judges the circle around the part, not its box
+  assert.equal(fitObject(box(140, 140, 10), null, [200, 200, 200], true).how, 'placed'); assert.equal(fitObject(box(142, 142, 142), null, [200, 200, 200], true).how, 'no');
+  // the placement in the file counts: standing on end by a 90 degree turn about X
+  assert.equal(fitObject(box(20, 170, 5), [1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0], [180, 180, 100]).how, 'side');
+  // unknown height: only the footprint is judged
+  assert.equal(fitObject(box(100, 100, 900), null, [180, 180]).how, 'placed');
+  const I = [1, 0, 0, 0, 1, 0, 0, 0, 1], items = [0, 100, 200].map((x) => ({ mesh: 'm', name: 'cube', plate: 1, matrix: [...I, x, 0, 0], bbox: [x, 0, 0, x + 90, 90, 90] }));
+  const r = fitFile(items, new Map([['m', { positions: box(90, 90, 90) }]]), { name: 'Mini', bed: mini });
+  assert.ok(r.ok && !r.easy); assert.match(r.text, /Every part fits the Mini, but not in this arrangement/);
+});
+
+test('the printer list: many makers, sane sizes, no doubles, and printers/*.conf wins', () => {
+  const list = JSON.parse(fs.readFileSync(new URL('../printers.json', import.meta.url))).printers;
+  assert.ok(list.length > 200 && new Set(list.map((p) => p.brand)).size > 20);
+  assert.equal(new Set(list.map((p) => p.name)).size, list.length);
+  for (const p of list) assert.ok(p.bed.length === 3 && p.bed.every((x) => x >= 90 && x <= 1100) && ['round', 'rectangular'].includes(p.bed_shape) && ['corner', 'centre'].includes(p.origin), p.name);
+  for (const n of ['Bambu Lab A1 mini', 'Prusa MK4S', 'Creality K1 Max', 'Creality Ender-3 V3 SE', 'FlashForge Adventurer 5M', 'Sovol SV08', 'Snapmaker U1', 'ELEGOO Centauri Carbon']) assert.ok(list.some((p) => p.name === n), n);
+  assert.equal(list.find((p) => p.name === 'Bambu Lab A2L').margin_mm, 3);
+});

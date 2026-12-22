@@ -84,6 +84,17 @@ export class Stage {
     this.resize();
   }
 
+  /** for a shape shown inside another page: the page keeps its scroll and its zoom, and the shape makes one slow turn to show it is solid */
+  showcase() {
+    const c = this.controls, stop = () => { c.autoRotate = false; };
+    c.enableZoom = false; c.enablePan = false;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    c.autoRotate = true; c.autoRotateSpeed = 4;
+    c.addEventListener('start', stop);
+    setTimeout(stop, 15000);
+    this.request();
+  }
+
   /** draw again on the next animation frame (cheap to call many times) */
   request() {
     if (this.raf) return;

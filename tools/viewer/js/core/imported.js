@@ -4,6 +4,7 @@
 // A package with assembly.json becomes a manifest (schema 2) with resolved poses; a file without steps becomes a MODEL: one step per
 // plate that brings its objects in. Every string stays plain data; the UI shows it with text nodes only.
 import { cleanText } from '../../../buildpack/names.mjs';
+import { fitFile } from './fit.js';
 import { volumeOf, bboxOf } from '../../../buildpack/mesh.mjs';
 import { css } from './theme.js';
 
@@ -42,9 +43,16 @@ function restMatrix(r) {
 }
 
 /** plates in the shape of the viewer's plates.json (one package: the opened file) */
-function platesDoc(res, title, bed, meshes) {
+function platesDoc(res, title, bed, meshes, printer) {
   const plates = res.plates.map((p) => {
-    const items = res.items.filter((it) => it.plate === p.index).map((it) => {
+    const own = res.items.filter((it) => it.plate === p.index);
+    // on a printer the person picked, an STL (which has no place of its own) goes to the middle, and a bed with 0, 0 at its centre moves over
+    let dx = 0, dy = 0;
+    if (bed && !res.printer && res.kind === 'stl') { dx = (bed[0] - own[0].bbox[0] - own[0].bbox[3]) / 2; dy = (bed[1] - own[0].bbox[1] - own[0].bbox[4]) / 2; }
+    else if (bed && !res.printer && printer.origin === 'centre') { dx = bed[0] / 2; dy = bed[1] / 2; }
+    const items = own.map((o) => {
+      const it = { ...o, matrix: o.matrix.slice(), bbox: [o.bbox[0] + dx, o.bbox[1] + dy, o.bbox[2], o.bbox[3] + dx, o.bbox[4] + dy, o.bbox[5]] };
+      it.matrix[9] += dx; it.matrix[10] += dy;
       const m = meshes.get(it.mesh);
       return { part: it.part || slug(it.name, 0), name: it.name, mesh: it.mesh, m: it.matrix, at: [0, 0], bbox: it.bbox.map((x) => Math.round(x * 100) / 100), vol: Math.round(m.volume * scaleOf(it.matrix) * 10) / 10 };
     });
@@ -132,7 +140,8 @@ function assemblyManifest(pk, res, meshes, parts) {
 
 /**
  * @param res  importBytes() result (ok)
- * @param opts {printer: {name, bed, origin, source}} the printer the person picked, when the file names none
+ * @param opts {printer: {name, bed, bed_shape, origin}} the printer the person picked: the size check uses it. The plates keep the printer
+ *             the file names, because that is what they were laid out for
  */
 export function toViewerData(res, opts = {}) {
   const pk = res.package ? cleanDeep(res.package) : null;
@@ -146,17 +155,19 @@ export function toViewerData(res, opts = {}) {
   const shown = res.items.length || !pk ? res : { ...res, plates: [{ index: 1, title }], items: res.meshes.filter((m) => m.id.startsWith('parts:')).map((m, k) => ({
     mesh: m.id, name: m.name, part: (pk.model?.meshes.objects.find((o) => 'parts:' + o.object === m.id) || {}).part || null, object: String(k), plate: 1, matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], bbox: m.bbox })) };
   const man = pk?.assembly ? assemblyManifest(pk, res, meshes, parts) : shown.items.length ? modelManifest(shown, title, null, meshes, parts) : null;
-  const plates = res.items.length ? platesDoc(res, title, bed, meshes) : { bed: bed || [0, 0], packages: [], default: null };
+  const plates = res.items.length ? platesDoc(res, title, bed, meshes, printer) : { bed: bed || [0, 0], packages: [], default: null };
   const index = { format: 2, project: 'imported', title, imported: true, modes: { A: { label: title, short: title, dir: 'mem', manifest: man ? 'manifest' : null, plates: 'plates' } },
     bed: bed || [0, 0], min_margin: printer?.margin_mm ?? 0, printer: printer?.name || null, notes: pk?.manifest.notes || [], build: null };
   const card = {
     kind: res.kind, name: res.name, size: res.size, title,
     read: [res.kind === 'package' ? `Build package, format ${pk.manifest.version}: ${pk.manifest.capabilities.join(', ')}` : res.kind === '3mf' ? '3MF model' : res.kind === 'stl' ? 'STL mesh' : 'Zip with model files',
       `${res.meshes.length} mesh${res.meshes.length === 1 ? '' : 'es'}, ${res.items.length} placed object${res.items.length === 1 ? '' : 's'} on ${res.plates.length} plate${res.plates.length === 1 ? '' : 's'}`],
-    assumed: [], ignored: res.ignored || [], warnings: [...(res.warnings || []).map((w) => w.message), ...findings(res, bed)], notes: res.notes || [],
+    assumed: [], ignored: res.ignored || [], warnings: [...(res.warnings || []).map((w) => w.message), ...findings(res, res.printer ? bed : null)], notes: res.notes || [],
     printer, package: pk ? { title: pk.manifest.title, version: pk.manifest.version, generator: pk.manifest.generator, created: pk.manifest.created, licence: pk.manifest.licence,
       capabilities: pk.manifest.capabilities, claims: pk.manifest.claims, fingerprint: pk.fingerprint, notes: pk.manifest.notes || [] } : null,
   };
+  const mine = opts.printer || res.printer;
+  card.fit = mine?.bed && res.items.length ? fitFile(res.items, meshes, mine) : null;
   if (!printer) card.assumed.push('No printer named in the file: pick one to check the bed fit.');
   else if (printer.source === 'chosen' && !res.printer) card.assumed.push(`Printer chosen by you: ${printer.name}.`);
   if (!pk?.assembly) card.assumed.push(man ? 'No assembly steps in this file: the Model view shows each plate as it is laid out.' : 'Nothing to place.');

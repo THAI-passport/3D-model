@@ -103,6 +103,9 @@ js/views/assembly.js       3D for the assembly: instances, groups, ghosts/x-ray/
 js/views/plates.js         3D for plates: 3MF transforms, layer clip, picking
 js/core/device.js          isPhone / isTouch and the file picker's filter (none on touch: phone pickers grey out .3mf)
 js/ui/viewcube.js          the cube in the corner and the Views panel; VIEWS is the one list of standard angles
+js/core/fit.js             PURE: does an object fit a printer (as placed, turned, on its side, by how much not)
+printers_known.json        printers from slicer profiles; bundle.sh merges printers/*.conf over it into printers.json
+js/site.js                 script of the site's own pages; js/workers/sw.js the service worker (docs/VIEWER.md 8.4)
 samples/                   the three sample shapes and the scripts that make them (docs/VIEWER.md 8.2)
 js/ui/tooltip.js           one tooltip for every icon button: tip(name, key) gives aria-label + data-tip; hover, focus, long-press
 js/ui/visibility.js        selection bar, hidden chip, parts list with eye toggles, context menu, More sheet (VisUI)

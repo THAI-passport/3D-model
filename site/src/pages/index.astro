@@ -21,37 +21,23 @@ const jsonLd = {
   canonicalPath="/"
   jsonLd={jsonLd}
 >
-  <section class="s-hero">
+  <section class="s-hero s-home">
     <div class="s-wrap">
-      <h1>See how it goes together before you print it.</h1>
-      <p class="s-lead">
-        A free online 3MF and STL viewer. Open a <code>.3mf</code> or <code>.stl</code> to see every part and print plate, or a <code>.buildpack.zip</code> to step through the assembly. It runs in your browser; nothing is uploaded.
-      </p>
-      <div class="s-actions">
-        <a class="btn primary" href="/viewer/">Open a 3D file</a>
-        <a class="btn" href="/pipeline/">How Prompt-to-3D works</a>
-        <a class="btn" href="https://github.com/THAI-passport/3D-model" rel="noopener noreferrer">View open-source repo on GitHub</a>
+      <div class="s-pitch">
+        <h1>See how it goes together before you print it.</h1>
+        <p class="s-lead">Open a 3MF or STL file and turn it over in your browser. Free, no account, nothing uploaded.</p>
+        <div class="s-actions">
+          <a class="btn primary" href="/viewer/" data-pick>Open a 3D file</a>
+        </div>
       </div>
-      {projects.length > 0 && <div class="s-notice" role="note">
-        <strong>CAD only:</strong> clearances, overhang scans, interference checks and print-time models are computed from CAD and slicer profiles. Nothing shown here has been physically print-tested unless an author explicitly records a print test.
-      </div>}
-    </div>
-  </section>
-
-  <section class="s-sec">
-    <div class="s-wrap">
-      <div class="s-sec-head">
-        <h2>Three shapes to turn over</h2>
-        <span class="muted small">No file needed</span>
-      </div>
-      <div class="s-grid-3 s-samples">
-        {samples.map((s) => (
-          <article class="s-card s-sample">
-            <img src={`/viewer/samples/${s.id}.webp`} width="640" height="480" alt={`${s.title} in the 3D viewer`} loading="lazy" decoding="async" />
-            <h3><a href={`/viewer/?sample=${s.id}`}>{s.title}</a></h3>
-            <p class="muted small">{s.text}</p>
-          </article>
-        ))}
+      <div class="s-demo">
+        <div class="s-demo-view">
+          <img src={`/viewer/samples/${samples[0].id}.webp`} width="640" height="480" alt={samples[0].title} />
+        </div>
+        <div class="s-demo-bar">
+          {samples.map((s, i) => <a href={`/viewer/?sample=${s.id}`} data-sample={s.id} aria-current={String(i === 0)}>{s.title}</a>)}
+        </div>
+        <a class="s-demo-full small" href={`/viewer/?sample=${samples[0].id}`}>Open this shape in the full viewer</a>
       </div>
     </div>
   </section>
@@ -89,28 +75,37 @@ const jsonLd = {
     </div>
   </section>}
 
-  <section class="s-sec alt">
-    <div class="s-wrap">
-      <div class="s-sec-head">
-        <h2>Why a gated prompt-to-3D pipeline?</h2>
-        <span class="muted small mono">OpenSCAD + Manifold</span>
+  <section class="s-sec">
+    <div class="s-wrap s-grid-3 s-points">
+      <div>
+        <h2>Your file stays with you</h2>
+        <p class="muted">Your own browser reads and draws it. <a href="/privacy/">What is kept, and where</a>.</p>
       </div>
-      <div class="s-grid-3">
-        <article class="s-card">
-          <span class="s-num">01</span>
-          <h3>Parametric CAD, not black-box meshes</h3>
-          <p class="muted small">Every model is a single parametric OpenSCAD source file built on shared FDM primitives (teardrops, bridged counterbores, snap-strain limits, print-plane flexures).</p>
-        </article>
-        <article class="s-card">
-          <span class="s-num">02</span>
-          <h3>Automated FDM verification gates</h3>
-          <p class="muted small">Every export passes manifold watertight checks, layer-by-layer island/cantilever/lip overhang scans, boolean interference sweeps with positive controls, and multi-plate nesting.</p>
-        </article>
-        <article class="s-card">
-          <span class="s-num">03</span>
-          <h3>Local-first 3D viewer &amp; open package</h3>
-          <p class="muted small">Open any <code>.buildpack.zip</code>, Bambu/standard <code>.3mf</code>, or <code>.stl</code> directly in the browser. Parsing runs inside a strict Web Worker with zero uploads.</p>
-        </article>
+      <div>
+        <h2>Made to work on a phone</h2>
+        <p class="muted">Drag to turn, pinch to zoom, tap a side of the cube to look from there. <a href="/guide/">How to open a file on a phone</a>.</p>
+      </div>
+      <div>
+        <h2>Parts, plates and steps</h2>
+        <p class="muted">Hide parts, cut a model open and check each print plate. A <a href="/spec/">build package</a> also plays its assembly step by step.</p>
+      </div>
+      <div id="install" hidden>
+        <h2>Keep it on this device</h2>
+        <p class="muted">Install vywr to open files without a connection.</p>
+        <button class="btn" type="button">Install vywr</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="s-sec alt">
+    <div class="s-wrap s-more">
+      <div>
+        <h2>Need a part that does not exist yet?</h2>
+        <p class="muted">The same open-source project turns a written request into checked, printable parts.</p>
+      </div>
+      <div class="s-actions">
+        <a class="btn" href="/pipeline/">How Prompt to 3D works</a>
+        <a class="btn" href="https://github.com/THAI-passport/3D-model" rel="noopener noreferrer">Source on GitHub</a>
       </div>
     </div>
   </section>

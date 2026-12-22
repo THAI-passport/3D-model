@@ -12,6 +12,11 @@ mkdir -p dist
 # the landing page controller (home.html)
 "${ESB[@]}" js/home.js --bundle --format=esm --minify --target=es2020,safari16 --legal-comments=none \
   --outfile=dist/home.js --log-level=warning
+# the site's own pages (site/): live shape, open from the home page, install; and its service worker
+"${ESB[@]}" js/site.js --bundle --format=esm --minify --target=es2020,safari16 --legal-comments=none \
+  --outfile=dist/site.js --log-level=warning
+"${ESB[@]}" js/workers/sw.js --bundle --format=iife --minify --target=es2020,safari16 --legal-comments=none \
+  --outfile=dist/sw.js --log-level=warning
 # the import worker: every byte of a file the person opens is parsed here (js/workers/import.worker.js, tools/buildpack)
 "${ESB[@]}" js/workers/import.worker.js --bundle --format=esm --minify --target=es2020,safari16 --legal-comments=none \
   --outfile=dist/import.worker.js --log-level=warning
@@ -94,6 +99,13 @@ for f in sorted(os.listdir("../../printers")):
     w, d = (float(x) for x in bed.split("x"))
     pr.append({"id": f[:-5], "name": name, "bed": [w, d] + ([float(z)] if z else []), "bed_shape": "rectangular", "origin": "corner",
                "margin_mm": float(g("MIN_MARGIN")) if (g("MIN_MARGIN") or "").strip() else None})
-json.dump({"generated_from": "printers/*.conf by tools/viewer/bundle.sh", "printers": pr}, open("printers.json", "w"), indent=1)
+# every other machine comes from printers_known.json (slicer profiles); a printer with its own .conf keeps the .conf's numbers
+own = {p["name"]: p for p in pr}
+for p in pr:
+    p["brand"] = "Bambu Lab" if p["name"].startswith("Bambu Lab") else p["name"].split()[0]
+known = json.load(open("printers_known.json"))["printers"]
+pr = [{**p, **own.pop(p["name"], {})} for p in known] + list(own.values())
+with open("printers.json", "w") as f:
+    f.write('{"generated_from": "printers/*.conf and printers_known.json by tools/viewer/bundle.sh", "printers": [\n' + ",\n".join(json.dumps(p) for p in pr) + "\n]}\n")
 print(f"dist/app.js {os.path.getsize('dist/app.js')} B, dist/home.js {os.path.getsize('dist/home.js')} B, app.js.gz {os.path.getsize('dist/app.js.gz')} B, sources {src}, projects {len(projs)}")
 PY

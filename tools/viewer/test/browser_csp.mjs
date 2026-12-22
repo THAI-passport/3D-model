@@ -113,7 +113,7 @@ for (const width of [1440, 820, 390]) {
     await page.evaluate(() => document.querySelector('#subtitle button')?.click());
     await page.waitForSelector('dialog[open]', { timeout: 5000 }).catch(() => {});
     const pr = await page.evaluate(() => { const d = document.querySelector('dialog[open]'); return d ? d.innerText : ''; });
-    check('printer picker lists the printers and a custom size', /A2L/.test(pr) && /Another size/.test(pr), pr.slice(0, 300));
+    check('printer picker lists the printers and a custom size', /Bambu Lab/.test(pr) && /Prusa/.test(pr) && /Another size/.test(pr), pr.slice(0, 300));
     if (shots) await page.screenshot({ path: path.join(shots, 'printer_picker_1440.png') });
     await page.keyboard.press('Escape');
 
@@ -156,12 +156,12 @@ for (const width of [1440, 820, 390]) {
     const S = window.__viewer, st = S.stage, a = S.data.A.asm, box = a.boundsOf(a.shownIds()), pts = [];
     for (let k = 0; k < 8; k++) pts.push(st.project([0, 1, 2].map((i) => (k >> i & 1 ? box.hi[i] : box.lo[i]))));
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    return { title: document.querySelector('#title').textContent, stage: st.host.clientHeight / innerHeight, tools: seen('#toolbar .tool').map((b) => b.textContent.trim()), dock: seen('#dock').length, right: seen('#right').length,
+    return { title: document.querySelector('#title').textContent, stage: st.host.clientHeight / innerHeight, tools: seen('#toolbar .tool').map((b) => b.textContent.trim()), dock: seen('#dock').length, tabs: seen('#tabbar').length, right: seen('#right').length,
       sum: document.querySelector('#sheetBtn').innerText, fills: (Math.max(...xs) - Math.min(...xs)) / st.host.clientWidth, inside: Math.min(...xs, ...ys) >= 0 && Math.max(...xs) <= st.host.clientWidth && Math.max(...ys) <= st.host.clientHeight,
       meshes: new Set([...a.objs.values()].map((o) => o.mesh.geometry.uuid)).size, objects: a.objs.size, small: seen('button').filter((b) => !b.closest('#cube')).filter((b) => b.getBoundingClientRect().height < 40).map((b) => b.className + b.id) };
   });
   check('phone: a sample opens by its name, on over 70% of the screen height, without a timeline or an open panel', m.title === 'Moon Garden' && m.stage > 0.7 && !m.dock && !m.right, m);
-  check('phone: three named tools, and the size in the details bar', m.tools.join() === 'Fit,Views,More' && /155\.\d × 161\.\d × 28\.\d mm/.test(m.sum), m);
+  check('phone: two named tools beside the size, no tabs for a single model', m.tools.join() === 'Fit,Tools' && !m.tabs && /155\.\d × 161\.\d × 28\.\d mm/.test(m.sum), m);
   check('phone: the model fills the width and stays inside', m.fills > 0.6 && m.inside, m);
   check('phone: copies share their mesh (34 objects, 3 meshes)', m.objects === 34 && m.meshes === 3, m);
   check('phone: no button is under 40 px tall', m.small.length === 0, m.small);
@@ -171,7 +171,8 @@ for (const width of [1440, 820, 390]) {
   const az = await page.evaluate(() => window.__viewer.stage.view());
   check('phone: a tap on the cube looks from that side', Math.abs(az.az - 90) < 0.5 && Math.abs(az.el) < 0.5, az);
   for (const [name, a, e] of [['Top', 0, 89.9], ['Back', 180, 0]]) {
-    await page.tap('[data-tool=views]');
+    await page.tap('[data-tool=more]');
+    await page.evaluate(() => [...document.querySelectorAll('.popover .btn')].find((b) => b.textContent === 'Views').click());
     await page.evaluate((n) => [...document.querySelectorAll('.popover .btn')].find((b) => b.textContent === n).click(), name); await settled();
     const v = await page.evaluate(() => window.__viewer.stage.view());
     check(`phone: Views, ${name}`, Math.abs(Math.abs(v.az) - a) < 0.5 && Math.abs(v.el - e) < 0.5, v);
@@ -195,6 +196,12 @@ for (const width of [1440, 820, 390]) {
   await page.goto(`${viewerUrl}?sample=${encodeURIComponent('../../../projects')}`);
   await page.waitForSelector('#loading .dropzone', { timeout: 5000 }).catch(() => {});
   check('an unknown ?sample= shows the empty start and fetches nothing', (await page.evaluate(() => !!document.querySelector('#loading .dropzone'))) && !log.requests.some((u) => /samples\/.*projects/.test(u)));
+  // the printer: search, pick, and a plain answer for a model that is too big, then for one that is not
+  await page.goto(`${viewerUrl}?sample=moon-garden`); await ready(page);
+  const pick = async (q) => { await page.evaluate(() => window.__viewer.impUI.pickPrinter()); await page.waitForSelector('.pfind'); await page.type('.pfind', q); await page.evaluate(() => document.querySelector('.pgroups .btn').click()); await pause(700); return page.evaluate(() => ({ bar: document.querySelector('#sheetBtn').innerText, card: document.querySelector('.card.fit').textContent, toast: document.querySelector('#toasts').innerText })); };
+  const f1 = await pick('sovol zero'), f2 = await pick('a1 mini');
+  check('phone: a printer that is too small says by what', /Every part fits the Sovol Zero, but not in this arrangement/.test(f1.toast) && /Check fit/.test(f1.bar), f1);
+  check('phone: a printer that is large enough says so, and is remembered', /Every part fits the Bambu Lab A1 mini\./.test(f2.card) && /34 objects/.test(f2.bar), f2);
   check('phone: no script errors, no policy violations', log.errors.length === 0 && (await page.evaluate(() => window.__csp.length)) === 0, log.errors);
   await page.close();
 }

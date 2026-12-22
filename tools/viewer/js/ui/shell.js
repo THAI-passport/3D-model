@@ -45,13 +45,14 @@ const store = {
  * group (a role=group with a name; the name shows when the rail is widened). Every button gets its name as a tooltip (ui/tooltip.js).
  * A "Tool names" switch at the foot widens the rail into icon + name rows; it is remembered in localStorage.
  * On a phone only the items marked `phone` stay on the screen, as icon over name; "More" opens the rest as a labelled grid.
+ * Items marked `more` (what a phone has no room for in its header) are only in that grid.
  * Returns {sync()} to refresh pressed states.
  */
 export function toolbar(items) {
   const bar = $('#toolbar');
   bar.replaceChildren();
   bar.classList.toggle('labelled', store.get('viewer.railLabels') === '1');
-  const btns = [];
+  const btns = [], extra = [];
   let host = bar;
   for (const it of items) {
     if (it === 'sep') { bar.append(h('span', { class: 'sep', role: 'separator' })); host = bar; continue; }
@@ -60,6 +61,7 @@ export function toolbar(items) {
       bar.append(host);
       continue;
     }
+    if (it.more) { extra.push([null, it]); continue; }
     const b = h('button', { class: 'tool' + (it.phone ? ' ph' : ''), 'data-tool': it.id, ...tip(it.label, it.key) }, icon(it.icon), h('span', { class: 'tl', 'aria-hidden': 'true' }, it.label));
     if (it.pressed) b.setAttribute('aria-pressed', String(it.pressed()));
     b.addEventListener('click', (e) => {
@@ -70,10 +72,10 @@ export function toolbar(items) {
     host.append(b);
     btns.push([b, it]);
   }
-  const rest = btns.filter(([, it]) => !it.phone);
+  const rest = [...btns.filter(([, it]) => !it.phone), ...extra];
   if (rest.length) {
-    const more = h('button', { class: 'tool ph tmore', 'data-tool': 'more', ...tip('More tools') }, icon('more'), h('span', { class: 'tl', 'aria-hidden': 'true' }, 'More'));
-    const grid = () => h('div', {}, h('h3', {}, 'More tools'), h('div', { class: 'tgrid wide' }, rest.map(([, it]) => {
+    const more = h('button', { class: 'tool ph tmore', 'data-tool': 'more', ...tip('Tools') }, icon('more'), h('span', { class: 'tl', 'aria-hidden': 'true' }, 'Tools'));
+    const grid = () => h('div', {}, h('div', { class: 'tgrid wide' }, rest.map(([, it]) => {
       const g = h('button', { type: 'button', class: 'btn', 'aria-pressed': it.pressed ? String(it.pressed()) : null, onclick: (e) => {
         if (it.popover) { closePopover(); togglePopover(more, it.popover); return; }
         it.onClick(e); sync();
@@ -142,6 +144,13 @@ export function bindSheet() {
   for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { y0 = null; });
   b.addEventListener('click', () => { if (!dragged) setSheet(!document.body.classList.contains('sheet-open')); dragged = false; });
 }
+
+/** what a phone keeps out of its header */
+export const phoneItems = (setView) => [
+  { id: 'about', icon: 'info', label: 'About this file', more: true, onClick: () => setView('checks') },
+  { id: 'files', icon: 'files', label: 'My files', more: true, onClick: () => $('#btnFiles').click() },
+  { id: 'help', icon: 'help', label: 'Help', more: true, onClick: () => $('#btnHelp').click() },
+];
 
 // ---- dock (bottom transport bar) ---------------------------------------------------------------------------------------------------
 export function dock(...kids) { $('#dock').replaceChildren(...kids); $('#dock').hidden = !kids.length; }

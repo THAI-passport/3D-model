@@ -7,7 +7,7 @@ import { tip } from './tooltip.js';
 import { createImporter } from '../core/importer.js';
 import { toViewerData } from '../core/imported.js';
 import { fileFilter } from '../core/device.js';
-import { addFile, listFiles, getBlob, renameFile, removeFile, usage, askToKeep } from '../core/files.js';
+import { addFile, listFiles, getBlob, describeFile, renameFile, removeFile, usage, askToKeep } from '../core/files.js';
 
 const LOCAL = 'Files you open stay on this device: nothing is uploaded, and this page sends them nowhere.';
 const KB = (n) => (n >= 1048576 ? fmt(n / 1048576, 1) + ' MB' : fmt(n / 1024, 0) + ' KB');
@@ -48,7 +48,7 @@ export class ImportUI {
   }
 
   /** open a File, or {name, bytes: Blob | ArrayBuffer} from My files (fileId) or the site's own samples (keep: false) */
-  async open(file, { fileId = null, keep = true, link = '' } = {}) {
+  async open(file, { fileId = null, keep = true, link = '', fresh = false } = {}) {      // fresh: stored a moment ago, not read yet
     if (this.importer.busy) { toast('Another file is still opening.'); return; }
     const name = String(file.name || 'file');
     const stage = { start: 'Starting', reading: 'Reading', meshes: 'Building meshes' };
@@ -61,9 +61,11 @@ export class ImportUI {
     panel(`Opening ${name}…`);
     try {
       const res = await this.importer.open(file, (p) => panel(`${stage[p.stage] || 'Reading'} ${name}${p.total > 1 ? `: ${Math.round((100 * p.done) / p.total)}%` : '…'}`));
-      if (!res.ok) { this.failed(name, res.errors); return; }
+      if (!res.ok) { if (fresh) await removeFile(fileId).catch(() => {}); this.failed(name, res.errors); return; }
+      if (fresh) describeFile(fileId, { kind: res.kind, title: res.package?.manifest.title, capabilities: res.package?.manifest.capabilities }).catch(() => {});
       const mine = this.current = { res, fileId, name };
       await this.show();
+      this.sayFit();
       this.ctx.opened(fileId ? 'file=' + encodeURIComponent(fileId) : link);
       if (!fileId && keep) {                  // after the model is on screen: storing a large file takes a while on a phone
         try {
@@ -88,11 +90,15 @@ export class ImportUI {
       h('button', { class: 'btn primary', type: 'button', onclick: () => { el.hidden = true; el.classList.remove('error'); if (!this.ctx.hasView()) this.ctx.showEmpty(); } }, 'Close'));
   }
 
+  /** the printer the person picked, remembered in this browser */
   printer() {
-    const res = this.current?.res;
-    if (res?.printer) return res.printer;
     const chosen = store.get('viewer.printer');
     return chosen && chosen.bed ? { ...chosen, source: 'chosen' } : null;
+  }
+  /** a word when the open model does not simply fit; `always` also says so when it does (after picking a printer) */
+  sayFit(always = false) {
+    const f = this.card?.fit;
+    if (f && (always || !f.easy)) toast(f.text, { ms: f.easy ? 4500 : 9000 });
   }
 
   async show() {
@@ -152,23 +158,39 @@ export class ImportUI {
     const d = this.dialog('printerDlg', 'Which printer?');
     const cur = this.printer();
     const res = this.current?.res;
-    const choose = (p) => { store.set('viewer.printer', p); d.close(); this.show(); };
+    const choose = async (p) => { store.set('viewer.printer', p); d.close(); await this.show(); this.sayFit(true); };
     const w = h('input', { type: 'number', min: '10', max: '2000', step: '1', value: cur?.bed?.[0] || '', 'aria-label': 'Bed width in mm' });
     const dd = h('input', { type: 'number', min: '10', max: '2000', step: '1', value: cur?.bed?.[1] || '', 'aria-label': 'Bed depth in mm' });
     const hh = h('input', { type: 'number', min: '10', max: '2000', step: '1', value: cur?.bed?.[2] || '', 'aria-label': 'Build height in mm' });
     const origin = h('select', { 'aria-label': 'Where 0, 0 is' }, h('option', { value: 'corner' }, 'Front-left corner'), h('option', { value: 'centre' }, 'Centre of the bed'));
+    // every word of the search must be in the name; without a search, one closed group per maker
+    const list = h('div', { class: 'pgroups' });
+    const rows = (ps) => h('ul', { class: 'plist' }, ps.map((p) => h('li', {}, h('button', { class: 'btn' + (cur?.name === p.name ? ' primary' : ''), type: 'button', onclick: () => choose(p) },
+      h('span', {}, p.name), h('span', { class: 'muted small' }, (p.bed_shape === 'round' ? `${fmt(p.bed[0], 0)} round × ${fmt(p.bed[2], 0)}` : p.bed.map((x) => fmt(x, 0)).join(' × ')) + ' mm')))));
+    const fill = (q) => {
+      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      if (words.length) {
+        const hit = this.printers.filter((p) => words.every((w) => p.name.toLowerCase().includes(w)));
+        list.replaceChildren(hit.length ? rows(hit.slice(0, 40)) : h('p', { class: 'muted' }, 'Not in the list. Give its size under Another size.'));
+        return;
+      }
+      const by = new Map();
+      for (const p of this.printers) by.set(p.brand, [...(by.get(p.brand) || []), p]);
+      list.replaceChildren(...[...by].map(([b, ps]) => h('details', { open: cur && ps.some((p) => p.name === cur.name) ? '' : null }, h('summary', {}, h('span', {}, b), h('span', { class: 'muted small' }, String(ps.length))), rows(ps))));
+    };
+    fill('');
     d.append(h('div', { class: 'dbody' },
-      res?.printer ? h('p', { class: 'note' }, `The file names its printer: ${res.printer.name}. A printer you pick is used only for files that name none.`) : null,
-      h('ul', { class: 'plist' }, this.printers.map((p) => h('li', {}, h('button', { class: 'btn' + (cur?.name === p.name ? ' primary' : ''), type: 'button', onclick: () => choose(p) },
-        icon('printer'), h('span', {}, p.name), h('span', { class: 'muted small' }, p.bed.map((x) => fmt(x, 0)).join(' × ') + ' mm'))))),
+      res?.printer ? h('p', { class: 'note' }, `The file names its printer: ${res.printer.name}. The plates stay laid out for it; the size check uses the printer you pick.`) : null,
+      h('input', { type: 'search', class: 'pfind', placeholder: 'Search, for example Ender or MK4', 'aria-label': 'Search printers', autocomplete: 'off', oninput: (e) => fill(e.target.value) }),
+      list,
       h('form', { class: 'pcustom', onsubmit: (e) => {
         e.preventDefault();
         const bed = [+w.value, +dd.value].concat(hh.value ? [+hh.value] : []);
         if (!(bed[0] >= 10 && bed[1] >= 10)) { toast('Give the bed width and depth in millimetres.', { kind: 'error' }); return; }
         choose({ name: `Custom ${bed.map((x) => fmt(x, 0)).join(' × ')} mm`, bed, bed_shape: 'rectangular', origin: origin.value });
-      } }, h('h3', {}, 'Another size'), h('div', { class: 'prow' }, h('label', {}, 'Width', w), h('label', {}, 'Depth', dd), h('label', {}, 'Height', hh), h('label', {}, 'Origin', origin)),
-        h('button', { class: 'btn', type: 'submit' }, 'Use this size')),
-      h('div', { class: 'dfoot' }, h('button', { class: 'btn', type: 'button', onclick: () => { store.set('viewer.printer', null); d.close(); this.show(); } }, 'I do not know'))));
+      } }, h('details', {}, h('summary', {}, 'Another size'), h('div', { class: 'prow' }, h('label', {}, 'Width', w), h('label', {}, 'Depth', dd), h('label', {}, 'Height', hh), h('label', {}, 'Origin', origin)),
+        h('button', { class: 'btn', type: 'submit' }, 'Use this size'))),
+      h('div', { class: 'dfoot' }, h('button', { class: 'btn', type: 'button', onclick: () => { store.set('viewer.printer', null); d.close(); this.show(); } }, 'No printer'))));
     if (!d.open) d.showModal();
   }
 
@@ -182,7 +204,8 @@ export class ImportUI {
     el.replaceChildren(h('div', { class: 'wrap' },
       h('h1', {}, 'Imported file'),
       h('p', { class: 'lead' }, `${c.name}, ${KB(c.size)}. ${LOCAL}`),
-      h('div', { class: 'card ctl' }, h('h3', {}, 'Printer'), h('p', {}, c.printer ? `${c.printer.name}: ${c.printer.bed.map((x) => fmt(x, 0)).join(' × ')} mm (${c.printer.source === 'slicer-file' ? 'named in the file' : c.printer.source === 'chosen' ? 'chosen' : 'from the package'})` : 'Bed unknown: no margin warnings.'),
+      h('div', { class: 'card ctl' }, h('h3', {}, 'Printer'), h('p', {}, c.printer ? `${c.printer.name}: ${c.printer.bed.map((x) => fmt(x, 0)).join(' × ')} mm (${c.printer.source === 'slicer-file' ? 'named in the file' : c.printer.source === 'chosen' ? 'chosen' : 'from the package'})` : 'Not known: pick one to see whether the model fits.'),
+        c.fit ? h('p', { class: c.fit.easy ? 'okc' : 'warnc' }, c.fit.text) : null, c.fit?.lines.length ? h('ul', {}, c.fit.lines.map((l) => h('li', {}, l))) : null,
         h('button', { class: 'btn small', type: 'button', onclick: () => this.pickPrinter() }, icon('printer'), c.printer ? 'Change printer' : 'Pick a printer')),
       sec('What was read', c.read), sec('What was assumed', c.assumed), sec('Warnings', c.warnings, 'warnl'), sec('Notes', c.notes),
       c.ignored.length ? [h('h2', {}, 'Ignored (never opened)'), h('p', { class: 'muted small' }, c.ignored.slice(0, 40).join(', ') + (c.ignored.length > 40 ? ` and ${c.ignored.length - 40} more` : ''))] : null,

@@ -1,4 +1,6 @@
 ---
+import build from '../../../tools/viewer/dist/BUILD.json';
+
 interface Props {
   title: string;
   description: string;
@@ -29,6 +31,7 @@ const isCurrent = (href: string) => current === href || (href !== '/' && current
 const nav = [
   { href: '/', label: 'Home' },
   { href: '/viewer/', label: 'Viewer' },
+  { href: '/guide/', label: 'Guide' },
   { href: '/spec/', label: 'Buildpack spec' },
   { href: '/pipeline/', label: 'Prompt to 3D' },
 ];
@@ -46,6 +49,7 @@ const nav = [
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/vywr-icon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/vywr-icon-180.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="referrer" content="no-referrer" />
 
   <meta property="og:site_name" content="vywr.app" />
@@ -61,6 +65,7 @@ const nav = [
   <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/viewer.css" />
   <link rel="stylesheet" href="/css/site.css" />
+  <script is:inline type="module" src={`/viewer/dist/site.js?v=${build.source_sha1}`}></script>
   {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
 </head>
 <body class="site-body">
@@ -78,7 +83,7 @@ const nav = [
       ))}
     </nav>
     <div class="spacer"></div>
-    <a class="btn small primary" href="/viewer/">Open viewer</a>
+    <a class="btn small primary s-open" href="/viewer/">Open viewer</a>
     <details class="s-menu">
       <summary class="btn small">Menu</summary>
       <nav aria-label="Menu">
@@ -102,6 +107,7 @@ const nav = [
         <a href="/pipeline/">Prompt-to-3D pipeline</a>
         <a href="/spec/">Buildpack 0.1.0</a>
         <a href="/viewer/">Viewer</a>
+        <a href="/guide/">Guide</a>
         <a href="/privacy/">Privacy</a>
         <a href="https://github.com/THAI-passport/3D-model" rel="noopener noreferrer">GitHub repo</a>
       </div>

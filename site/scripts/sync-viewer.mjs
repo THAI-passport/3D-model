@@ -2,6 +2,7 @@
 // (only those listed in site/published.json) so Astro serves the unmodified three.js viewer at /viewer/ with zero duplication committed to git.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const siteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,6 +37,7 @@ const indexHtml = fs.readFileSync(path.join(viewerSrc, 'index.html'), 'utf8')
   .replace('href="home.html"', 'href="/"')
   .replace('<title>3MF and STL viewer</title>', '<title>Online 3MF and STL viewer, files stay on your device | vywr.app</title>')
   .replace('<link rel="icon" href="data:,">', [
+    '<link rel="manifest" href="/manifest.webmanifest">',
     '<link rel="canonical" href="https://vywr.app/viewer/">',
     '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
     '<link rel="icon" href="/brand/vywr-icon-32.png" sizes="32x32" type="image/png">',
@@ -51,6 +53,16 @@ for (const must of ['rel="canonical"', '| vywr.app</title>', 'id="btnHome" class
   if (!indexHtml.includes(must)) throw new Error(`sync-viewer: tools/viewer/index.html changed, "${must}" was not written`);
 }
 fs.writeFileSync(path.join(viewerOut, 'index.html'), indexHtml);
+
+// the service worker, with the list of files the viewer needs to open without a connection
+const dist = (f) => fs.readFileSync(path.join(viewerSrc, 'dist', f), 'utf8');
+const hash = JSON.parse(dist('BUILD.json')).source_sha1;
+const css = fs.readFileSync(path.join(viewerSrc, 'css/viewer.css'));
+const urls = ['/', '/viewer/', '/css/viewer.css', '/css/site.css', '/viewer/css/viewer.css', '/viewer/printers.json', '/viewer/samples/samples.json', '/manifest.webmanifest', '/brand/vywr-mark.svg', '/favicon.svg',
+  ...['app.js', 'import.worker.js', 'site.js'].map((f) => `/viewer/dist/${f}?v=${hash}`),
+  ...fs.readdirSync(path.join(viewerSrc, 'fonts')).filter((f) => f.endsWith('.woff2')).flatMap((f) => [`/fonts/${f}`, `/viewer/fonts/${f}`])];
+const v = createHash('sha1').update(hash).update(css).update(indexHtml).update(urls.join()).digest('hex').slice(0, 12);
+fs.writeFileSync(path.join(pubDir, 'sw.js'), `self.__SHELL=${JSON.stringify({ v, urls })};\n${dist('sw.js')}`);
 
 // 3. Copy built project viewer data & rewrite projects.json for root-relative URLs
 const rawProjects = JSON.parse(fs.readFileSync(path.join(viewerSrc, 'projects.json'), 'utf8'));

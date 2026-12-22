@@ -48,6 +48,10 @@ export async function getBlob(id) {
   if (!blob) throw new Error('That file is no longer stored in this browser.');
   return blob;
 }
+/** what the reader found out about a file that was stored before it was read */
+export async function describeFile(id, { kind, title, capabilities }) {
+  await tx(['meta'], 'readwrite', async (t) => { const s = t.objectStore('meta'), m = await req(s.get(id)); if (m) s.put({ ...m, kind, title: String(title || '').slice(0, 200), capabilities: (capabilities || []).slice(0, 8) }); });
+}
 export async function renameFile(id, name) {
   await tx(['meta'], 'readwrite', async (t) => { const s = t.objectStore('meta'), m = await req(s.get(id)); if (m) { m.name = String(name).slice(0, 200); s.put(m); } });
 }

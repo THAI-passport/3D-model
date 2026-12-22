@@ -1,0 +1,48 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="How to open a 3MF or STL file on a phone or computer"
+  description="Open a 3MF or STL file on Android, iPhone or a computer without installing a slicer: pick the file, turn it, check its size and look inside. Free."
+  canonicalPath="/guide/"
+>
+  <section class="s-hero">
+    <div class="s-wrap">
+      <h1>How to open a 3MF or STL file</h1>
+      <p class="s-lead">You do not need a slicer to look at a 3D print file. Your browser can draw it.</p>
+      <div class="s-actions"><a class="btn primary" href="/viewer/" data-pick>Open a 3D file</a></div>
+    </div>
+  </section>
+
+  <section class="s-sec">
+    <div class="s-wrap s-prose">
+      <h2>On a phone</h2>
+      <ol>
+        <li>Save the file to your phone first, for example from a message or a download.</li>
+        <li>Press Open a 3D file above and pick it.</li>
+        <li>Drag to turn it, pinch to zoom, and tap a side of the cube to look from there.</li>
+      </ol>
+      <p>On Android you can also install vywr from your browser's menu (Install app, or Add to Home screen). It then appears when you share a file from another app, and it opens without a connection.</p>
+
+      <h2>On a computer</h2>
+      <p>Open the <a href="/viewer/">viewer</a> and drop the file on the page.</p>
+
+      <h2>Check it before you print</h2>
+      <ul>
+        <li><strong>Size.</strong> The viewer shows width, depth and height in millimetres. An STL has no unit, so a part that looks 25.4 times too small was probably drawn in inches.</li>
+        <li><strong>Inside.</strong> Section, under Tools, cuts the model open so you can see walls and hollow spaces.</li>
+        <li><strong>Plates.</strong> A 3MF saved from a slicer can hold several print plates. Print plates shows each one.</li>
+      </ul>
+      <p>The viewer does not slice a file or judge whether it will print well. Use your slicer for that.</p>
+
+      <h2>3MF or STL?</h2>
+      <p>An STL is only a surface: triangles, with no unit, names or colours. A 3MF is a zip file that keeps the unit, part names and where each copy sits, and slicers add their own settings to it. If you can choose, 3MF is usually the better file to share.</p>
+
+      <h2>What about STEP and other CAD files?</h2>
+      <p>Not yet. STEP files hold exact curves instead of triangles. Export an STL or 3MF from your CAD program and open that.</p>
+
+      <h2>Is my file uploaded?</h2>
+      <p>No. It is read on your device. See <a href="/privacy/">privacy</a>.</p>
+    </div>
+  </section>
+</BaseLayout>

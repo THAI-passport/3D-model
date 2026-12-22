@@ -340,3 +340,12 @@ on its own before calling it load.
 **Two sessions in one checkout: stage files by name (Dec 22).** A print-time commit (bb7331d) also took half of a viewer change that was still
 being written, without its new files, so `main` held a viewer source that could not be bundled until the next commit. Never `git add -A` or
 `git commit -a` here; look at `git status` for files you did not touch and leave them out.
+
+**Moving a control to the bottom of a phone screen is not decluttering (Dec 22).** The first phone layout gave the model 70 % of the height and
+passed its checks, and the owner still called it cluttered: a floating tool box, a details bar, tabs, five header icons and two grids on one
+screen. Count the separate boxes on the screenshot, not only the model's share: for one opened model the answer was one bar and one cube. The home page
+had the sample shapes too, below the first screen, so for the owner they were not there: what must be seen goes on the first screen, and the test measures that.
+
+**Printer sizes: read slicer machine profiles, do not type them from memory (Dec 22).** Bambu Studio's app folder and OrcaSlicer's repo hold
+`printable_area` and `printable_height` for hundreds of machines (follow `inherits`; skip variants such as HF, MMU, copy mode). The two disagree by a few
+mm on some machines (Neptune 4: 225 and 230) because they subtract clips differently.

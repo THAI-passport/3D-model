@@ -1,0 +1,47 @@
+{
+ "name": "vywr: 3MF and STL viewer",
+ "short_name": "vywr",
+ "description": "Open 3MF and STL files on this device. Nothing is uploaded.",
+ "id": "/viewer/",
+ "start_url": "/viewer/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#062f61",
+ "theme_color": "#062f61",
+ "icons": [
+  {
+   "src": "/brand/vywr-icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/brand/vywr-icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ],
+ "share_target": {
+  "action": "/viewer/share/",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "files": [
+    {
+     "name": "file",
+     "accept": [
+      "model/3mf",
+      "model/stl",
+      "application/vnd.ms-package.3dmanufacturing-3dmodel+xml",
+      "application/sla",
+      "application/vnd.ms-pki.stl",
+      "application/zip",
+      "application/octet-stream",
+      ".3mf",
+      ".stl",
+      ".zip"
+     ]
+    }
+   ]
+  }
+ }
+}

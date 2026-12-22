@@ -1,7 +1,7 @@
 // ui/assembly.js - panels for the assembly view: the step list (left), the step card (right), the timeline (dock) and the toolbar.
 // Generic: stage titles, controls (sliders), post-print ops and tags all come from the manifest. No project names in here.
 import { $, $$, h, fmt, icon } from '../core/dom.js';
-import { toolbar, slider, dock, playButton, setPlaying, speedSelect, setDrawer, summary } from './shell.js';
+import { toolbar, slider, dock, playButton, setPlaying, speedSelect, setDrawer, summary, phoneItems } from './shell.js';
 import { viewsPanel } from './viewcube.js';
 import { stepAt, optionValues, partSteps } from '../anim.js';
 import { num } from '../core/expr.js';
@@ -185,24 +185,26 @@ export class AssemblyUI {
 
   // ---- toolbar ---------------------------------------------------------------------------------------------------------------------
   buildToolbar() {
-    const a = this.a;
+    const a = this.a, one = this.single && this.man.instances.length < 2;      // one object: nothing to hide, see through or pull apart
     this.tools = toolbar([
       { group: 'View' },
       ...(this.single ? [] : [{ id: 'auto', icon: 'auto', label: 'Auto camera', pressed: () => a.autoCam, onClick: () => { a.autoCam = !a.autoCam; if (a.autoCam) a.applyCamera(0.5); } }]),
       { id: 'fit', icon: 'focus', label: 'Fit', key: 'F', phone: true, onClick: () => a.fit() },
-      { id: 'views', icon: 'iso', label: 'Views', phone: true, popover: () => viewsPanel(this.ctx.lookFrom) },
+      { id: 'views', icon: 'iso', label: 'Views', popover: () => viewsPanel(this.ctx.lookFrom) },
       { group: 'Show' },
-      { id: 'vis', icon: 'eye', label: 'Hide and fade', key: 'H', pressed: () => a.vis.any, popover: () => this.vis.railPanel() },
-      { id: 'xray', icon: 'xray', label: 'X-ray', key: 'X', pressed: () => a.opts.xray, onClick: () => a.setOption('xray', !a.opts.xray) },
+      ...(one ? [] : [{ id: 'vis', icon: 'eye', label: 'Hide and fade', key: 'H', pressed: () => a.vis.any, popover: () => this.vis.railPanel() },
+      { id: 'xray', icon: 'xray', label: 'X-ray', key: 'X', pressed: () => a.opts.xray, onClick: () => a.setOption('xray', !a.opts.xray) }]),
       ...(this.single ? [] : [{ id: 'ghost', icon: 'nextstep', label: 'Next step', key: 'G', pressed: () => a.opts.ghost, onClick: () => a.setOption('ghost', !a.opts.ghost) }]),
       { id: 'edges', icon: 'edges', label: 'Outlines', pressed: () => a.opts.edges, onClick: () => a.setOption('edges', !a.opts.edges) },
       { group: 'Section' },
-      { id: 'explode', icon: 'explode', label: 'Explode', key: 'E', pressed: () => a.opts.explode > 0, popover: () => h('div', {}, h('h3', {}, 'Explode'),
-        slider({ label: 'Spread', min: 0, max: 1.5, step: 0.05, value: a.opts.explode, digits: 2, oninput: (v) => { a.setOption('explode', v); this.syncTools(); } })) },
+      ...(one ? [] : [{ id: 'explode', icon: 'explode', label: 'Explode', key: 'E', pressed: () => a.opts.explode > 0, popover: () => h('div', {}, h('h3', {}, 'Explode'),
+        slider({ label: 'Spread', min: 0, max: 1.5, step: 0.05, value: a.opts.explode, digits: 2, oninput: (v) => { a.setOption('explode', v); this.syncTools(); } })) }]),
       { id: 'section', icon: 'section', label: 'Section', pressed: () => a.opts.section.on, popover: () => this.sectionPop() },
       { group: 'Capture' },
       { id: 'shot', icon: 'shot', label: 'Picture', key: 'S', onClick: () => this.ctx.screenshot() },
       { id: 'link', icon: 'link', label: 'Copy link', onClick: () => this.ctx.copyLink() },
+      ...(this.man.model ? [{ id: 'printer', icon: 'printer', label: 'Printer', more: true, onClick: () => this.ctx.pickPrinter() }] : []),
+      ...phoneItems(this.ctx.setView),
     ]);
   }
 
@@ -280,6 +282,13 @@ export class AssemblyUI {
       out.push(h('dl', { class: 'kv' }, h('dt', {}, 'Size'), h('dd', {}, size), h('dt', {}, 'Volume'), h('dd', {}, fmt(insts.reduce((s, i) => s + i.vol, 0) / 1000) + ' cm³'),
         h('dt', {}, 'Triangles'), h('dd', {}, insts.reduce((s, i) => s + i.tris, 0).toLocaleString('en'))));
     }
+    const fit = S.mem?.card.fit;
+    if (man.model) {
+      if (fit && !fit.easy) line[1] = fit.ok ? 'Check fit' : 'Does not fit';
+      out.push(h('div', { class: 'card fit' }, h('h3', {}, fit ? 'Printer' : 'Does it fit your printer?'), fit ? h('p', { class: fit.easy ? 'okc' : 'warnc' }, icon(fit.easy ? 'check' : 'warn'), h('span', {}, fit.text)) : null,
+        fit?.lines.length ? h('ul', { class: 'small' }, fit.lines.map((l) => h('li', {}, l))) : null,
+        h('button', { class: 'btn', type: 'button', onclick: () => this.ctx.pickPrinter() }, fit ? 'Change printer' : 'Pick a printer')));
+    }
     const picked = S.selInst && a.instById.get(S.selInst);
     if (picked) line = [picked.label || man.parts[picked.part]?.title || picked.part, picked.bbox.slice(3).map((v, k) => fmt(v - picked.bbox[k])).join(' × ') + ' mm'];
     summary(...line);
@@ -347,7 +356,7 @@ export class AssemblyUI {
           h('dt', {}, 'Copies'), h('dd', {}, String(copies)),
           h('dt', {}, 'On screen'), h('dd', {}, { show: 'Shown', fade: 'Faded', hide: 'Hidden' }[a.userState(i.id)]))));
     }
-    out.push(h('p', { class: 'foot muted small' }, raw.src ? ['From ', h('code', {}, raw.src), '. '] : null, 'CAD only: nothing here has been printed or fit-tested.'));
+    if (!man.model) out.push(h('p', { class: 'foot muted small' }, raw.src ? ['From ', h('code', {}, raw.src), '. '] : null, 'CAD only: nothing here has been printed or fit-tested.'));
     $('#right').replaceChildren(...out.filter(Boolean));
   }
 

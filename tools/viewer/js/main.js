@@ -32,7 +32,9 @@ const mark = (k) => { if (!(k in S.marks)) S.marks[k] = Math.round(performance.n
 // ---------------------------------------------------------------------------------------------------------------------------------
 // boot
 // ---------------------------------------------------------------------------------------------------------------------------------
+const EMBED = new URLSearchParams(location.search).has('embed');      // the model alone, inside one of the site's own pages
 async function boot() {
+  document.body.classList.toggle('embed', EMBED);
   S.stage = new Stage($('#stage'));
   S.impUI = new ImportUI({ install, opened, hasView: () => !!S.view, showEmpty, get builtIn() { return S.builtIn; } });
   S.impUI.mount();
@@ -43,6 +45,7 @@ async function boot() {
     bindChrome();
     const s = (await getSamples()).find((x) => x.id === sample);
     if (s) await openSample(s); else showEmpty();
+    if (EMBED && S.mem) { S.stage.showcase(); if (window.parent !== window) window.parent.postMessage('vywr-ready', location.origin); }
     return;
   }
   if (fileId) {
@@ -52,7 +55,7 @@ async function boot() {
       const meta = files.find((f) => f.id === fileId);
       if (!meta) throw new Error('Saved file not found in this browser.');
       const bytes = await getBlob(fileId);
-      await S.impUI.open({ name: meta.name, bytes }, { fileId });
+      await S.impUI.open({ name: meta.name, bytes }, { fileId, fresh: query.has('new') });
       return;
     } catch (e) {
       overlay(`Could not open saved file: ${e.message}`, { error: true, retry: () => { location.href = $('#btnHome').href; } });
@@ -83,7 +86,7 @@ async function boot() {
 /** keep the address in step with what is open: a phone reloads a page it dropped in the background, and the same model comes back.
  *  Not over a built-in project: there a reload is the way back to it */
 function opened(query) {
-  if (!S.builtIn) history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+  if (!S.builtIn && !EMBED) history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
 }
 
 /** the site's own sample shapes (samples/samples.json); a link can only name one of them by id, never a file elsewhere */
@@ -122,8 +125,7 @@ function bindStage() {
   mountCube(lookFrom);
   bindSheet();
   S.stage.onUserCamera = () => { const a = cur()?.asm; if (a && a.autoCam && isAsm(S.view)) { a.autoCam = false; S.asmUI?.syncTools(); } };
-  bindPointer();
-  if (isTouch()) gestureHint();
+  if (!EMBED) { bindPointer(); if (isTouch()) gestureHint(); }
   let rz = 0;
   new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { const a = cur()?.asm; if (a?.tl) { a.refreshCams(); if (isAsm(S.view) && a.autoCam) a.applyCamera(); } }, 120); }).observe($('#stage'));
   window.addEventListener('keydown', onKey);
@@ -139,7 +141,7 @@ function lookFrom(az, el) {
 /** once per browser, on touch screens: how to move the model */
 function gestureHint() {
   try { if (localStorage.getItem('viewer.hinted')) return; localStorage.setItem('viewer.hinted', '1'); } catch { return; }
-  toast('Drag to turn. Pinch to zoom. Two fingers to move.', { ms: 6000 });
+  toast('Drag to turn, pinch to zoom.', { ms: 4000 });
 }
 
 /** the version switch in the header, from an index */
@@ -173,7 +175,7 @@ async function install(data, info) {
   putMeshes(data.meshes, 'mem/mem/plates.vpk.gz');
   document.title = `${data.index.title}: opened file`;
   $('#title').textContent = data.index.title;
-  const pr = data.card.printer;
+  const pr = S.impUI.printer() || data.card.printer;
   $('#subtitle').replaceChildren(h('button', { class: 'linkb', type: 'button', ...tip(pr ? 'Change the printer' : 'Pick a printer to check the bed fit'), onclick: () => S.impUI.pickPrinter() },
     pr ? `for ${pr.name}` : 'printer not known: pick one'));
   setModes(data.index);
@@ -181,6 +183,8 @@ async function install(data, info) {
   label('assembly', data.man?.model ? 'Model' : 'Assembly');
   label('checks', 'File');
   $$('button[data-view=plates]').forEach((b) => { b.hidden = !data.plates.packages.length || (!data.plates.bed[0] && data.plates.packages[0].plates.length < 2); });      // one plate on no known bed shows nothing the model does not
+  document.body.classList.toggle('model', !!data.man?.model);
+  document.body.classList.toggle('lone', !!data.man?.model && (data.plates.packages[0]?.plates.length ?? 0) < 2 && (!pr || pr.source === 'chosen'));      // nothing to switch between: a phone shows no tabs
   $('#loading').hidden = true;
   await setMode('A', data.man ? 'assembly' : 'checks', { first: false });
   if (data.card.warnings.length) toast(`${data.card.warnings.length} warning${data.card.warnings.length > 1 ? 's' : ''} about this file: see the File tab.`, { action: { label: 'Show', run: () => setView('checks') } });
@@ -357,7 +361,7 @@ async function showPlates() {
 
 function ctx() {
   return {
-    S, lookFrom, stage: S.stage, index: S.index, writeHash, togglePlay, screenshot, showPlates, copyLink,
+    S, lookFrom, setView, pickPrinter: () => S.impUI.pickPrinter(), stage: S.stage, index: S.index, writeHash, togglePlay, screenshot, showPlates, copyLink,
     stepOfPart: (part) => cur().asm?.stepOfPart(part) ?? -1,
     gotoAssemblyPart: async (part, step) => {
       await setView('assembly');

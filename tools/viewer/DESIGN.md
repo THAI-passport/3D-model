@@ -47,8 +47,9 @@ everywhere, `--rule-hair` 1 px, `--rule-heavy` 2 px. Fonts are self-hosted from 
 ### 4.2 Phone and view angles (Dec 22)
 - **View cube** (`#cube`, `ui/viewcube.js`): six flat faces, 1 px rule, turned by CSS with the camera. A tap on a face looks from there. It is
   `aria-hidden`: the Views tool holds the same angles as named buttons for keyboard and screen reader.
-- **Phone tools**: three, icon over name, bottom right within reach of the thumb. A fourth needs a reason; everything else goes in More.
-- **Details bar** (`#sheetBtn`): one 48 px line, the size on the left and the count on the right. Tap or pull. The sheet covers at most 58 %.
+- **One bar on a phone** (owner: the first version was "a bit too cluttered"): 52 px, size and count on the left (tap or pull for the sheet, at most 58 %),
+  Fit and Tools on the right. No floating box over the model except the cube, two icons in the header, no drafting grid behind the floor grid,
+  no tabs when there is nothing to switch to. Anything new goes in Tools, and a tool that does nothing for this file is left out.
 - Popovers on a phone are sheets at the bottom of the 3D view, above any message.
 
 ### 4.1 Components added with hide and fade (Dec 21)
