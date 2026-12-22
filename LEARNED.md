@@ -303,3 +303,10 @@ the big parts in its middle.
 rewrote it; Studio then saved its old copy over the new file before the commit, so the commit and the owner's next `open` both showed the
 old plate. Check: before committing a rebuilt 3MF, read its plate names (`unzip -p f.3mf Metadata/model_settings.config | grep plater_name`)
 and look for `Metadata/plate_1.png` (Studio's save mark). `open -a BambuStudio` on a file Studio already has open only brings that window forward.
+
+**Measure the no-change run before tuning the slow one (Dec 22).** The owner asked for faster builds after a 14 min package run. That run
+was mostly real work (repacking and slicing files whose parts changed), and running Bambu Studio slices side by side gained only 15 %
+(Studio already uses the cores). The waste was elsewhere: with nothing changed the stage still took 226 s, rewriting and re-checking
+every identical 3MF and rebuilding every build package. A per-file key (inputs + tools) and the hash of the bytes that passed the gates
+now skip those: 22 s. Also: under `set -o pipefail`, `x="$(cat maybe-missing | shasum)"` ends the script when the file is missing
+(the template project has no studio_warnings.txt; the selftest caught it): write `{ cat ... || true; } | shasum`.

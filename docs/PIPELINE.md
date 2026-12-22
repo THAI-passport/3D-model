@@ -71,4 +71,12 @@ only when the binary supports it, so plain OpenSCAD 2021 (CGAL) also works, just
 | viewer checks, `build_viewer.py --recheck` | 24 s (was 55 s) | booleans in-process with Manifold (Dec 21 later); plates read 6 s (was 18 s) |
 | package + viewer, every 3MF changed | 9 min 57 s | 44 Studio slices, 12 to 26 s each; this is the cost of any change that touches every file |
 | package + viewer, nothing changed | 2 min 52 s | every Studio slice `[cached]`: the 3MFs are now byte-identical run to run (uuid5, fixed zip dates) |
+| package, nothing changed (Dec 22) | **22 s** (was 226 s) | unchanged print files and build packages are skipped (below) |
+| package + viewer, brackets and covers changed (Dec 22) | 13 min 43 s | ~29 sections repacked, 15 fresh Studio slices; slices run side by side gain little (3 files: 74 s serial, 63 s parallel: Studio already uses the cores) |
 `PACK_FRESH=1` ignores the section cache; the cache key includes the packer's own source, so a packer change repacks everything once.
+**Unchanged files are skipped (Dec 22).** Each print file has a key: its packed section keys (or part STL hashes), plate names, bed,
+profile, and the writer and gate tools (`make_bambu_project.py`, `check3mf.py`, `studio_slice.py`, `verify/studio_warnings.txt`, the
+settings template). After a file passes `check3mf` and the Studio slice, the SHA-256 of its bytes is stored under that key in
+`~/.cache/3dmodel-pack/files`; a later run with the same key and the same bytes on disk prints `unchanged` and does nothing. A build
+package is skipped the same way (key: its 3MF bytes plus the viewer data, viewer spec, design, build.conf and the buildpack tools; stored
+only when VALID). `PACK_FRESH=1` or `STUDIO_SLICE=0` turns skipping off; selftest 4g checks both outcomes (an edited 3MF is rewritten).

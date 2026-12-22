@@ -48,6 +48,12 @@ python3 -I "$HERE/test_check3mf.py" > "$T/c3.log" 2>&1 && say "4c) 3MF mesh gate
 grep -q "^3MF ok print.3mf" "$T/run1.log" && say "4d) package stage runs the 3MF gate" ok || { say "4d) package stage runs the 3MF gate" FAIL; fail=1; }
 python3 -I "$HERE/test_studio_slice.py" > "$T/ss.log" 2>&1 && say "4e) Studio CLI slice gate self-test ($(tail -1 "$T/ss.log" | sed 's/.*: //'))" ok || { say "4e) Studio CLI slice gate self-test (controls fail)" FAIL; cat "$T/ss.log"; fail=1; }
 grep -q "^Studio slice ok print.3mf\|^SKIP print.3mf" "$T/run1.log" && say "4f) package stage runs the Studio slice gate" ok || { say "4f) package stage runs the Studio slice gate" FAIL; grep -i "studio\|skip" "$T/run1.log"; fail=1; }
+# 4g) an unchanged print file is skipped, and a changed one is not (Dec 22; positive control: one byte added to the 3MF)
+f3="$(ls "$P"/exports/*/print.3mf | head -1)"
+PACK_CACHE="$T/pc" "$T/tools/pipeline.sh" "$P" package > /dev/null 2>&1; PACK_CACHE="$T/pc" "$T/tools/pipeline.sh" "$P" package > "$T/run_skip.log" 2>&1
+printf x >> "$f3"; PACK_CACHE="$T/pc" "$T/tools/pipeline.sh" "$P" package > "$T/run_tamper.log" 2>&1
+grep -q "print: unchanged" "$T/run_skip.log" && grep -q "^3MF ok print.3mf" "$T/run_tamper.log" && ! grep -q "print: unchanged" "$T/run_tamper.log" \
+  && say "4g) package skips unchanged files, rewrites a changed one" ok || { say "4g) package skips unchanged files, rewrites a changed one" FAIL; tail -5 "$T/run_skip.log" "$T/run_tamper.log"; fail=1; }
 
 # 5) printer swap (Dec 20).  The template has two small parts; an AUTOPACK line is added so both package paths run.
 printf '\nAUTOPACK="nest|3.5|3|2|part_a part_b"\n' >> "$P/build.conf"

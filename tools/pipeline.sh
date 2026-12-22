@@ -29,6 +29,17 @@ owner_saved() { [ -z "${OVERWRITE_SAVED:-}" ] && [ -f "$1" ] && python3 -c 'impo
 # The real slicer on every written 3MF (tools/studio_slice.py): slices, objects where the file puts them, no slicer warning unless
 # verify/studio_warnings.txt accepts it.  Cached by file hash; SKIP when Bambu Studio is not installed; STUDIO_SLICE=0 turns it off.
 studio_gate() { [ "${STUDIO_SLICE:-1}" = 0 ] || python3 "$HERE/studio_slice.py" "$1" --warnings "$PROJ/verify/studio_warnings.txt"; }
+# Skip unchanged print files (Dec 22: a package run with nothing changed took 226 s, ~150 s of it rewriting and re-checking identical
+# 3MFs and 76 s rebuilding identical build packages). A file whose inputs (packed sections or part STLs, plate names, settings, and the
+# writer / gate tools) hash to a key seen before, and whose bytes on disk are still the ones that passed every gate under that key, is
+# left alone. The stamp is written only after check3mf and the Studio slice pass; PACK_FRESH=1 rewrites everything.
+stampdir="${PACK_CACHE:-$HOME/.cache/3dmodel-pack}/files"
+gatetools="$({ cat "$HERE/make_bambu_project.py" "$HERE/check3mf.py" "$HERE/studio_slice.py" "$PROJ/verify/studio_warnings.txt" \
+  ${BAMBU_SETTINGS:+"$HERE/bambu_templates/$BAMBU_SETTINGS"} 2>/dev/null || true; } | shasum | cut -c1-40)"
+sha_of() { shasum -a 256 < "$1" | cut -c1-64; }
+unchanged() { [ -z "${PACK_FRESH:-}" ] && [ "${STUDIO_SLICE:-1}" != 0 ] && [ -f "$1" ] && [ -f "$stampdir/$2" ] && [ "$(cat "$stampdir/$2")" = "$(sha_of "$1")" ]; }
+stamp() { [ "${STUDIO_SLICE:-1}" = 0 ] || { mkdir -p "$stampdir"; sha_of "$1" > "$stampdir/$2"; }; }
+filekey() { printf '%s\n' "$@" "$BED" "${PRINT_PROFILE:-}" "$gatetools" | shasum | cut -c1-40; }
 for st in $STAGES; do
   echo "######## $st"
   case "$st" in
@@ -49,11 +60,14 @@ for st in $STAGES; do
           if owner_saved "$OUT/$name.3mf"; then echo "== $m/$name: kept, saved from Bambu Studio by the owner (OVERWRITE_SAVED=1 replaces it)"; continue; fi
           bpnames+=" $name"
           files=(); for p in "${parts[@]}"; do files+=("$PROJ/exports/$m/$p.stl"); done
+          fk="$(filekey "$name" $(for f in "${files[@]}"; do shasum < "$f"; done))"
+          if unchanged "$OUT/$name.3mf" "$fk"; then echo "== $m/$name: unchanged (same parts, same tools; every gate passed on these bytes)"; continue; fi
           # one part or several: always a Studio project with the printer's settings (Dec 21: make3mf.py wrote one-part files with no
           # project_settings.config, so Studio took its default printer and refused the 301 mm lens cover as "not inside the plate")
           python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} "${files[@]}"
           python3 "$HERE/check3mf.py" "$OUT/$name.3mf" --stl "${files[@]}"      # the written file, as a slicer reads it
           studio_gate "$OUT/$name.3mf"
+          stamp "$OUT/$name.3mf" "$fk"
         done
         # auto-packed multi-plate files (see build.conf AUTOPACK)
         secstore="${PACK_CACHE:-$HOME/.cache/3dmodel-pack}/sections"
@@ -131,9 +145,14 @@ ims = [cv2.imread(p) for p in sys.argv[2:]]; w = max(i.shape[1] for i in ims)
 cv2.imwrite(sys.argv[1], np.vstack([cv2.copyMakeBorder(i, 0, 6, 0, w - i.shape[1], cv2.BORDER_CONSTANT, value=(255, 255, 255)) for i in ims]))
 PY
           bpnames+=" $name"
+          fk="$(filekey "$name" "${seckeys[@]}" "$(cat "$tmp/names.txt")")"
+          if unchanged "$OUT/$name.3mf" "$fk"; then echo "   3MF unchanged (same sections, same tools; every gate passed on these bytes)"
+          else
           python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" --names "$tmp/names.txt" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} "${plates[@]}"
           python3 "$HERE/check3mf.py" "$OUT/$name.3mf" --stl "${plates[@]}"
           studio_gate "$OUT/$name.3mf"
+          stamp "$OUT/$name.3mf" "$fk"
+          fi
           awk -v n="$m/$name" -v soft="${PLATE_SOFT_H:-0}" -v cap="${PLATE_TARGET_H:-}" '{ if (match($0, /~[0-9.]+ h/)) { x = substr($0, RSTART + 1, RLENGTH - 3); h += x; k++; if (x > mx) mx = x; if (soft > 0 && x > soft) o++ } }
                END { printf "   %s: %d plates, ~%.1f h in all, longest %.1f h (calibrated model)%s%s\n", n, k, h, mx,
                      (cap != "" ? ", cap " cap " h" : ", no per-plate cap: fewest plates"), (o ? sprintf("; %d plate(s) over the %g h soft limit", o, soft) : "") }' "$tmp/names.txt"
@@ -148,7 +167,17 @@ PY
         done <<< "${AUTOPACK:-}"
         # one open build package per print file (only for the project's own printer: a USE_PRINTER run has no matching viewer data)
         if [ "${BUILDPACK:-1}" != 0 ] && [ -z "$OUTSUB" ] && [ -n "${bpnames// /}" ]; then
-          python3 "$HERE/export_buildpack.py" "$PROJ" --mode "$m" --names "$bpnames"
+          # skip a package whose 3MF and viewer inputs are the ones it was last built and validated from
+          bpin="$({ cat "$HERE/export_buildpack.py" "$HERE/build_viewer.py" "$HERE/buildpack_assembly.mjs" "$PROJ/build.conf" "$PROJ/$SCAD" 2>/dev/null || true; } | shasum)"
+          bpin+="$({ find "$PROJ/exports/viewer" "$PROJ/viewer" "$HERE/buildpack" -type f ! -path '*__pycache__*' 2>/dev/null || true; } | sort | xargs cat | shasum)"
+          todo=""; for n in $bpnames; do
+            bk="$(printf '%s\n' bp "$n" "$m" "$bpin" | shasum | cut -c1-40)"
+            if [ -n "${PACK_FRESH:-}" ] || ! [ -f "$OUT/$n.buildpack.zip" ] || ! [ -f "$stampdir/$bk" ] || [ "$(cat "$stampdir/$bk")" != "$(sha_of "$OUT/$n.3mf")" ]; then todo+=" $n"; fi
+          done
+          [ -n "${todo// /}" ] && python3 "$HERE/export_buildpack.py" "$PROJ" --mode "$m" --names "$todo"
+          for n in $todo; do bk="$(printf '%s\n' bp "$n" "$m" "$bpin" | shasum | cut -c1-40)"
+            grep -q '^VALID' "$OUT/$n.buildpack.status" 2>/dev/null && { mkdir -p "$stampdir"; sha_of "$OUT/$n.3mf" > "$stampdir/$bk"; }; done
+          echo "   build packages: $(echo $todo | wc -w | tr -d ' ') rebuilt, $(( $(echo $bpnames | wc -w) - $(echo $todo | wc -w) )) unchanged"
         fi
       done ;;
     viewer)
