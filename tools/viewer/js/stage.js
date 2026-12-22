@@ -4,6 +4,9 @@ import * as THREE from './three.js';
 import { camPos, lerpCam } from './anim.js';
 import { col } from './core/theme.js';
 
+/** outlines are drawn on their own layer, so a slow device can skip them while the view moves */
+export const LINES = 1;
+
 /** three.js geometry for a parsed pack mesh, shared by every object that uses the same mesh id */
 const geoCache = new Map();
 export function geometryOf(m) {
@@ -13,33 +16,48 @@ export function geometryOf(m) {
     const pos = new THREE.BufferAttribute(m.positions, 3);
     geo.setAttribute('position', pos);
     geo.setIndex(new THREE.BufferAttribute(m.indices, 1));
-    geo.computeBoundingSphere();
+    const b = new THREE.Box3(new THREE.Vector3(...m.bbox.slice(0, 3)), new THREE.Vector3(...m.bbox.slice(3)));
+    geo.boundingBox = b;                                    // known already: no pass over a million points here
+    geo.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
     // no normals: materials use flatShading (face normals from screen-space derivatives), which is what a CAD part should look like
     const edges = new THREE.BufferGeometry();
     edges.setAttribute('position', pos);
     edges.setIndex(new THREE.BufferAttribute(m.edges, 1));
+    edges.boundingSphere = geo.boundingSphere;
     g = { geo, edges, bbox: m.bbox, nf: m.nf };
     geoCache.set(m.id, g);
   }
   return g;
 }
 
+/** free every geometry (a new file replaces what was open): the graphics memory is given back, and a repeated mesh id cannot find an old shape */
+export function disposeGeometry() {
+  for (const g of geoCache.values()) { g.geo.dispose(); g.edges.dispose(); }
+  geoCache.clear();
+}
+
+const SLOW_S = 0.034, SLOW_FRAMES = 5;      // this many frames in a row under about 30 a second = a slow device for this model
+
 export class Stage {
   constructor(host) {
     this.host = host;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.sharp = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this.sharp);
+    this.slow = 0; this.heavy = false; this.draft = false;      // see draftMode()
     this.renderer.localClippingEnabled = true;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(this.renderer.domElement);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 5, 12000);
     this.camera.up.set(0, 0, 1);
+    this.camera.layers.enable(LINES);
     this.camera.position.set(600, -900, 700);
     this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.14;
-    this.controls.maxDistance = 6000;
+    this.controls.maxDistance = 60000;
+    this.controls.zoomToCursor = true;          // a pinch or the wheel zooms to what is under it
     this.controls.screenSpacePanning = true;
     this.scene.add(new THREE.HemisphereLight(col('sky', 0xe8eef6), col('ground', 0x30353c), 1.1));
     const sun = new THREE.DirectionalLight(col('sun', 0xffffff), 1.6);
@@ -60,6 +78,8 @@ export class Stage {
     this.last = 0;
     this.controls.addEventListener('start', () => { this.glide = null; if (this.onUserCamera) this.onUserCamera(); this.request(); });
     this.controls.addEventListener('change', () => this.request());
+    // a phone drops the graphics context of a page in the background; three.js restores the data, this draws it again
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => this.request());
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
   }
@@ -84,10 +104,35 @@ export class Stage {
       if (g.t >= 1) this.glide = null; else more = true;
     }
     if (this.controls.update()) more = true;     // damping still settling
+    if (dt > 0) { this.slow = dt > SLOW_S ? this.slow + 1 : 0; if (this.slow >= SLOW_FRAMES) this.heavy = true; }
+    this.draftMode(more && this.heavy);
+    this.fitDepth();
     this.renderer.render(this.scene, this.camera);
     this.frames++;
     if (this.onRender) this.onRender();
     if (more) this.request(); else this.last = 0;
+  }
+
+  /** while a model this device cannot turn smoothly is moving: fewer pixels and no outlines. The full picture returns 120 ms after it stops */
+  draftMode(on) {
+    clearTimeout(this.settle);
+    if (on === this.draft) return;
+    if (!on) { this.settle = setTimeout(() => { this.applyDraft(false); this.request(); }, 120); return; }
+    this.applyDraft(true);
+  }
+  applyDraft(on) {
+    this.draft = on;
+    this.renderer.setPixelRatio(on ? Math.max(1, this.sharp / 2) : this.sharp);
+    if (on) this.camera.layers.disable(LINES); else this.camera.layers.enable(LINES);
+  }
+  /** a new model is open: judge the device's speed again */
+  resetSpeed() { this.slow = 0; this.heavy = false; }
+
+  /** clip planes that follow the distance, so a 5 mm part can be looked at from 10 mm away and a 3 m one from far off */
+  fitDepth() {
+    const c = this.camera, d = c.position.distanceTo(this.controls.target);
+    const near = Math.min(5, Math.max(0.01, d / 200)), far = Math.max(12000, d * 6);
+    if (Math.abs(near - c.near) > near * 0.1 || far !== c.far) { c.near = near; c.far = far; c.updateProjectionMatrix(); }
   }
 
   resize() {
@@ -132,6 +177,7 @@ export class Stage {
 
   /** PNG data URL of the current frame */
   snapshot() {
+    this.applyDraft(false);
     this.renderer.render(this.scene, this.camera);
     return this.renderer.domElement.toDataURL('image/png');
   }

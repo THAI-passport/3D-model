@@ -9,9 +9,11 @@
 // Exit 0 = all green. Without CHROME_PATH / PUPPETEER it says so and exits 0.
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { ball, stl } from '../samples/shapes.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../..');
@@ -139,6 +141,56 @@ for (const width of [1440, 820, 390]) {
   const foreign = log.requests.filter((u) => !u.startsWith(origin + '/') && !u.startsWith('blob:') && !u.startsWith('data:'));
   check(`${width}px: no request left this origin`, foreign.length === 0, foreign);
   check(`${width}px: no script errors`, log.errors.filter((x) => !/favicon/.test(x)).length === 0, log.errors);
+  await page.close();
+}
+
+{   // a phone: the model gets the screen, the tools are few and named, every side is one tap away, and files never mix
+  const { page, log } = await newPage(390);
+  await page.goto(`${viewerUrl}?sample=moon-garden`);
+  await ready(page);
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  await pause(300);
+  const m = await page.evaluate(() => {
+    const seen = (q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent && getComputedStyle(e).visibility === 'visible');
+    const S = window.__viewer, st = S.stage, a = S.data.A.asm, box = a.boundsOf(a.shownIds()), pts = [];
+    for (let k = 0; k < 8; k++) pts.push(st.project([0, 1, 2].map((i) => (k >> i & 1 ? box.hi[i] : box.lo[i]))));
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    return { title: document.querySelector('#title').textContent, stage: st.host.clientHeight / innerHeight, tools: seen('#toolbar .tool').map((b) => b.textContent.trim()), dock: seen('#dock').length, right: seen('#right').length,
+      sum: document.querySelector('#sheetBtn').innerText, fills: (Math.max(...xs) - Math.min(...xs)) / st.host.clientWidth, inside: Math.min(...xs, ...ys) >= 0 && Math.max(...xs) <= st.host.clientWidth && Math.max(...ys) <= st.host.clientHeight,
+      meshes: new Set([...a.objs.values()].map((o) => o.mesh.geometry.uuid)).size, objects: a.objs.size, small: seen('button').filter((b) => !b.closest('#cube')).filter((b) => b.getBoundingClientRect().height < 40).map((b) => b.className + b.id) };
+  });
+  check('phone: a sample opens by its name, on over 70% of the screen height, without a timeline or an open panel', m.title === 'Moon Garden' && m.stage > 0.7 && !m.dock && !m.right, m);
+  check('phone: three named tools, and the size in the details bar', m.tools.join() === 'Fit,Views,More' && /155\.\d × 161\.\d × 28\.\d mm/.test(m.sum), m);
+  check('phone: the model fills the width and stays inside', m.fills > 0.6 && m.inside, m);
+  check('phone: copies share their mesh (34 objects, 3 meshes)', m.objects === 34 && m.meshes === 3, m);
+  check('phone: no button is under 40 px tall', m.small.length === 0, m.small);
+  if (shots) await page.screenshot({ path: path.join(shots, 'phone_model.png') });
+  const face = await page.evaluate(() => { const r = document.querySelector('.cf-right').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await page.touchscreen.tap(...face); await pause(900);
+  const az = await page.evaluate(() => window.__viewer.stage.view());
+  check('phone: a tap on the cube looks from that side', Math.abs(az.az - 90) < 0.5 && Math.abs(az.el) < 0.5, az);
+  for (const [name, a, e] of [['Top', 0, 89.9], ['Back', 180, 0]]) {
+    await page.tap('[data-tool=views]');
+    await page.evaluate((n) => [...document.querySelectorAll('.popover .btn')].find((b) => b.textContent === n).click(), name); await pause(900);
+    const v = await page.evaluate(() => window.__viewer.stage.view());
+    check(`phone: Views, ${name}`, Math.abs(Math.abs(v.az) - a) < 0.5 && Math.abs(v.el - e) < 0.5, v);
+    await page.touchscreen.tap(100, 150); await pause(100);
+  }
+  await page.tap('#sheetBtn'); await pause(400);
+  check('phone: the details bar opens the panel', await page.evaluate(() => getComputedStyle(document.querySelector('#right')).visibility === 'visible' && /Volume/.test(document.querySelector('#right').innerText)));
+  await page.tap('#sheetBtn');
+  // two STLs in a row have the same mesh id: the second must draw its own shape, and the first must be gone from the graphics memory
+  const wide = () => page.evaluate(() => { const o = [...window.__viewer.data.A.asm.objs.values()][0], p = o.mesh.geometry.attributes.position.array; let hi = -1e9, lo = 1e9; for (let i = 0; i < p.length; i += 3) { hi = Math.max(hi, p[i]); lo = Math.min(lo, p[i]); } return { w: hi - lo, geos: window.__viewer.stage.renderer.info.memory.geometries }; });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'two-'));
+  fs.writeFileSync(path.join(dir, 'a.stl'), stl(ball(2000, 10))); fs.writeFileSync(path.join(dir, 'b.stl'), stl(ball(2000, 50)));
+  await openFile(page, path.join(dir, 'a.stl')); await pause(200); const w1 = await wide();
+  await openFile(page, path.join(dir, 'b.stl')); await pause(200); const w2 = await wide();
+  fs.rmSync(dir, { recursive: true, force: true });
+  check('a second STL draws its own shape, and the first is freed', w2.w > 4 * w1.w && w2.geos <= w1.geos, { w1, w2 });
+  await page.goto(`${viewerUrl}?sample=${encodeURIComponent('../../../projects')}`);
+  await page.waitForSelector('#loading .dropzone', { timeout: 5000 }).catch(() => {});
+  check('an unknown ?sample= shows the empty start and fetches nothing', (await page.evaluate(() => !!document.querySelector('#loading .dropzone'))) && !log.requests.some((u) => /samples\/.*projects/.test(u)));
+  check('phone: no script errors, no policy violations', log.errors.length === 0 && (await page.evaluate(() => window.__csp.length)) === 0, log.errors);
   await page.close();
 }
 

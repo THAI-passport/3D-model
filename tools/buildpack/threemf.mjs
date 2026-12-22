@@ -26,6 +26,36 @@ function transform(s, where, lim, mm = 1) {
   if (p.length !== 12) fail('MF_TRANSFORM', 'a transform has 12 numbers', where);
   return p.map((x, i) => (i < 9 ? num(x, where, lim) : num(x, where, lim) * mm));
 }
+/** a typed array that grows by doubling: a million vertices in a plain array cost a phone about four times the memory */
+class Grow {
+  constructor(T) { this.a = new T(3072); this.n = 0; }
+  push3(x, y, z) {
+    if (this.n + 3 > this.a.length) { const b = new this.a.constructor(this.a.length * 2); b.set(this.a); this.a = b; }
+    this.a[this.n++] = x; this.a[this.n++] = y; this.a[this.n++] = z;
+  }
+  done() { return this.a.slice(0, this.n); }
+}
+
+const POW10 = Array.from({ length: 23 }, (_, k) => 10 ** k);
+/** scan ` name="number"` at text[at]; the value goes to scan.v and the index after the closing quote is returned, 0 = anything but a
+ *  plain decimal of up to 15 digits. 15 digits and 10^22 are exact in a double, so one division rounds exactly as Number() does. */
+const scan = { v: 0 };
+function scanAttr(text, at, name, whole) {
+  if (text.charCodeAt(at) !== 32) return 0;
+  let i = at + 1;
+  for (let k = 0; k < name.length; k++) if (text.charCodeAt(i++) !== name.charCodeAt(k)) return 0;
+  if (text.charCodeAt(i++) !== 61 || text.charCodeAt(i++) !== 34) return 0;
+  let c = text.charCodeAt(i), neg = false, m = 0, digits = 0, frac = 0;
+  if (whole) { const d = text.charCodeAt(i + 1); if (c === 48 && d !== 34) return 0; }      // "07" is not a triangle index
+  else if (c === 45) { neg = true; c = text.charCodeAt(++i); }
+  for (; c >= 48 && c <= 57; c = text.charCodeAt(++i)) { m = m * 10 + c - 48; digits++; }
+  if (!digits) return 0;
+  if (c === 46 && !whole) for (c = text.charCodeAt(++i); c >= 48 && c <= 57; c = text.charCodeAt(++i)) { m = m * 10 + c - 48; digits++; frac++; }
+  if (c !== 34 || digits > 15) return 0;
+  scan.v = (neg ? -m : m) / POW10[frac];
+  return i + 1;
+}
+
 /** child transform a applied first, then b (3MF row-vector convention v' = v.M + t) */
 export function compose(a, b) {
   const o = new Array(12);
@@ -50,7 +80,7 @@ function modelPath(raw, where) {
 
 /**
  * @param bytes   the 3MF file
- * @param ctx     {budget, inflateRaw, depth (1 = top level), name, zip64 (true: read ZIP64 records, for a file that is not in a package)}
+ * @param ctx     {progress(stage, done, total) (optional), budget, inflateRaw, depth (1 = top level), name, zip64 (true: read ZIP64 records, for a file that is not in a package)}
  * @returns {root, objects: Map(key -> obj), items: [{key, objectid, m}], leaves: [{key, m}], stats, units: Set of the non-mm units converted, ignored: [names], zip (for adapters)}
  *          every vertex and translation is returned in millimetres, whatever unit each model file declares
  *          obj = {key, path, id, name, type, verts: Float32Array|null, tris: Uint32Array|null, comps: [{key, m}]}
@@ -82,7 +112,44 @@ export async function read3mf(bytes, ctx) {
     if (!ent) fail('MF_PATH', `model file ${path} is not in the archive`, name);
     const where = `${name}:${path}`;
     let mm = 0, obj = null, inMesh = false, inBuild = false, verts = null, tris = null;
+    const vertex = (x, y, z) => {
+      verts.push3(x, y, z);
+      if (++stats.vertices + ctx.budget.vertices > limits.vertices) fail('MF_VERTICES', 'vertex limit reached', where);
+    };
+    const triangle = (a, b, c) => {
+      tris.push3(a, b, c);
+      if (++stats.triangles + ctx.budget.triangles > limits.triangles) fail('MF_TRIANGLES', 'triangle limit reached', where);
+    };
+    let calls = 0;
     parseXml(await text(ent), {
+      // the shape every slicer writes, <vertex x="1.5" y="2" z="3"/> and <triangle v1="0" v2="1" v3="2"/>, read without making strings.
+      // Anything else (more attributes, exponents, odd spacing, a value over a limit) goes through the strict parser below.
+      onFast(s, i) {
+        if (!inMesh) return 0;
+        if (!(++calls & 0xffff)) ctx.progress?.('reading', i, s.length);
+        let from = i, run = 0;
+        for (;;) {
+          const v = s.startsWith('<vertex ', i), t = !v && s.startsWith('<triangle ', i);
+          if (!v && !t) break;
+          let j = scanAttr(s, i + (v ? 7 : 9), v ? 'x' : 'v1', t);
+          const a = scan.v;
+          if (!j || !(j = scanAttr(s, j, v ? 'y' : 'v2', t))) break;
+          const b = scan.v;
+          if (!(j = scanAttr(s, j, v ? 'z' : 'v3', t))) break;
+          const c = scan.v;
+          if (s.charCodeAt(j) === 32) j++;
+          if (s.charCodeAt(j) !== 47 || s.charCodeAt(j + 1) !== 62) break;
+          if (v) {
+            const lim = limits.coordinate / Math.max(1, mm);
+            if (Math.abs(a) > lim || Math.abs(b) > lim || Math.abs(c) > lim) break;
+            vertex(a * mm, b * mm, c * mm);
+          } else triangle(a, b, c);
+          from = i = j + 2;
+          for (let w; (w = s.charCodeAt(i)) === 32 || w === 10 || w === 13 || w === 9;) i++;
+          if (!(++run & 0xffff)) ctx.progress?.('reading', i, s.length);
+        }
+        return from;
+      },
       onOpen(n, a) {
         const ln = local(n);
         if (!mm) {                         // the root element: <model unit="...">
@@ -98,21 +165,21 @@ export async function read3mf(bytes, ctx) {
           if (objects.has(key)) fail('MF_OBJECT', `duplicate object id ${id}`, where);
           obj = { key, path, id, name: (a.get('name') || '').slice(0, limits.string), type: a.get('type') || 'model', verts: null, tris: null, comps: [] };
           objects.set(key, obj);
-        } else if (ln === 'mesh' && obj) { inMesh = true; verts = []; tris = []; }
+        } else if (ln === 'mesh' && obj) { inMesh = true; verts = new Grow(Float32Array); tris = new Grow(Uint32Array); }
         else if (ln === 'vertex' && inMesh) {
-          for (const k of ['x', 'y', 'z']) {
+          const p = ['x', 'y', 'z'].map((k) => {
             const v = num(a.get(k), where, limits.coordinate) * mm;
             if (Math.abs(v) > limits.coordinate) fail('NUM_RANGE', `coordinate over ${limits.coordinate} mm`, where);
-            verts.push(v);
-          }
-          if (++stats.vertices + ctx.budget.vertices > limits.vertices) fail('MF_VERTICES', 'vertex limit reached', where);
+            return v;
+          });
+          vertex(p[0], p[1], p[2]);
         } else if (ln === 'triangle' && inMesh) {
-          for (const k of ['v1', 'v2', 'v3']) {
+          const f = ['v1', 'v2', 'v3'].map((k) => {
             const s = a.get(k), v = Number(s);
-            if (!Number.isInteger(v) || v < 0 || String(v) !== s) fail('MF_INDEX', `bad triangle index ${String(s).slice(0, 12)}`, where);
-            tris.push(v);
-          }
-          if (++stats.triangles + ctx.budget.triangles > limits.triangles) fail('MF_TRIANGLES', 'triangle limit reached', where);
+            if (!Number.isInteger(v) || v < 0 || v > 0xffffffff || String(v) !== s) fail('MF_INDEX', `bad triangle index ${String(s).slice(0, 12)}`, where);
+            return v;
+          });
+          triangle(f[0], f[1], f[2]);
         } else if (ln === 'component' && obj) {
           const pp = [...a.keys()].find((k) => local(k) === 'path');
           const cpath = pp ? modelPath(a.get(pp), where) : path;
@@ -133,9 +200,9 @@ export async function read3mf(bytes, ctx) {
         const ln = local(n);
         if (ln === 'mesh' && obj) {
           inMesh = false;
-          const nv = verts.length / 3;
-          for (const v of tris) if (v >= nv) fail('MF_INDEX', `triangle index ${v} is past the ${nv} vertices`, where);
-          obj.verts = Float32Array.from(verts); obj.tris = Uint32Array.from(tris);
+          const nv = verts.n / 3;
+          obj.verts = verts.done(); obj.tris = tris.done();
+          for (const v of obj.tris) if (v >= nv) fail('MF_INDEX', `triangle index ${v} is past the ${nv} vertices`, where);
         } else if (ln === 'object') obj = null;
         else if (ln === 'build') inBuild = false;
       },

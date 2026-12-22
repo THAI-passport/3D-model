@@ -105,8 +105,8 @@ Kept as it is, separate from the complete edition.
   in that order, with the ring drill jig and 6 lens springs on the cover plates (**~34.1 h**). Already printed the bezel and covers? Print only
   **`fit_kit.3mf`** (1 plate, ~0.8 h: drill jig + 6 lens springs, set s; `lens_spring_large.3mf` ~0.4 h if your lens is 297.4–299 mm).
   The two stand plates run over 6 h: start them in the morning (nothing after 20:00). At one plate a day that is 5 days.
-- Times are Mode A, lean profile, 12 mm³/s: calibrated model = 1.418 x model + 0.18 h per plate, fitted to the owner's Dec 17 Studio slice of
-  the previous 6-plate file (29.3 h; every plate within 8 %). The new layout itself has **not been sliced yet**: read Studio's time per plate.
+- Times are Mode A, lean profile, 8 mm³/s (what the owner's Studio prints at): calibrated model = 0.935 x model + 0.47 h per plate,
+  fitted Dec 22 to 7 Studio plates (±13 %; Dec 17 it was 1.418 x model at 12 + 0.18 h). The new layout itself has **not been sliced yet**: read Studio's time per plate.
   Each part is its own named object with its own walls/infill in the 3MF. Bed margin >= 5.3 mm on every plate, measured from the 3MF;
   `<mode>/print_a2l.layout.png` shows the layout. Per-part settings, the time model and what would make it faster: `docs/PRINT_SETTINGS_AND_LIMITS.md`.
 - `print_a2l_brim.3mf` — 9 plates (~34.7 h) with room for a 5 mm brim round every part (recommended for the PETG half rings). `print_a2l_roomy.3mf` — 9 plates (~34.7 h), >= 9.5 mm margin.

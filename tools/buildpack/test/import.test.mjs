@@ -110,3 +110,23 @@ print(json.dumps(e.plates_doc(${JSON.stringify(path.join(dir, 'complete.3mf'))},
   const broken = r.items.map((x, i) => (i === 3 ? { ...x, matrix: x.matrix.map((v, k) => (k === 9 ? v + 0.05 : v)) } : x));
   assert.ok(cmp(broken) >= 0.01, 'a 0.05 mm shift must be caught');
 });
+
+test('the quick path for plain vertices and triangles reads exactly what the strict one does', async () => {
+  const { read3mf } = await import('../threemf.mjs');
+  const { rawModel } = await import('../../viewer/samples/shapes.mjs');
+  const { newBudget } = await import('../limits.mjs');
+  const nums = ['0', '-0', '1.5', '-12.000001', '0.1', '123456.789', '3.4028', '99999.99999', '-0.3333333333333', '7'];
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 300; i++) nums.push((rnd() * 10 ** Math.floor(rnd() * 6) * (rnd() < 0.5 ? -1 : 1)).toFixed(Math.floor(rnd() * 10)));
+  while (nums.length % 3) nums.push('1');
+  // one file in the slicers' shape, one with an extra attribute on every element so that each goes through the strict parser
+  const zip = (extra) => { const v = []; for (let i = 0; i < nums.length; i += 3) v.push(`<vertex x="${nums[i]}" y="${nums[i + 1]}" z="${nums[i + 2]}"${extra}/>`); return rawModel(`<vertices>${v.join('\n')}</vertices><triangles><triangle v1="0" v2="1" v3="2"${extra}/></triangles>`); };
+  const get = async (b) => [...(await read3mf(new Uint8Array(b), { budget: newBudget(), inflateRaw })).objects.values()][0];
+  const a = await get(zip('')), b = await get(zip(' note="1"'));
+  assert.deepEqual(a.verts, b.verts); assert.deepEqual(a.tris, b.tris);
+  assert.deepEqual([...a.verts], [...Float32Array.from(nums.map(Number))]);
+  for (const bad of ['<triangle v1="0" v2="01" v3="2"/>', '<triangle v1="0" v2="1.0" v3="2"/>', '<triangle v1="0" v2="1" v3="9"/>', '<triangle v1="0" v2="-1" v3="2"/>'])
+    await assert.rejects(get(rawModel(`<vertices>${'<vertex x="0" y="0" z="0"/>'.repeat(3)}</vertices><triangles>${bad}</triangles>`)), { code: 'MF_INDEX' }, bad);
+  await assert.rejects(get(rawModel('<vertices><vertex x="1000001" y="0" z="0"/></vertices><triangles></triangles>')), { code: 'NUM_RANGE' });
+});

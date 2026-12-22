@@ -17,9 +17,10 @@ values. Replace them with measured ones after the first test print (see *Calibra
 ## Print time (`tools/pack_parts.py estimate`, `tools/time_calib.py`)
 - At 8-12 mm³/s the printer is **flow-limited**, so time ≈ extruded volume ÷ flow. Layer height hardly changes the hours. Less plastic
   does: thinner walls, fewer top layers, less infill, smaller parts. A faster filament (higher max volumetric speed) helps too.
-- The model is calibrated against the owner's real Studio slice at 12 mm³/s (`projects/fresnel-300mm-bezel/verify/studio_slices.txt`,
-  Dec 17): Studio hours = **1.418 x model + 0.18 h per plate**, every one of the 6 plates within 8 %. Treat a plate estimate as ±10 %.
-  (The older 8 mm³/s slice is kept in the file as a record.) Add each new Studio slice as a new block; the last block is the calibration.
+- The model is calibrated against the owner's Studio at 8 mm³/s (`projects/fresnel-300mm-bezel/verify/studio_slices.txt`, Dec 22: the
+  owner's Studio syncs Generic PETG at 8 over the 12 the 3MF asks for): Studio hours = **0.935 x model (at 8 mm³/s) + 0.47 h per plate**,
+  7 distinct plates within 13 %. Treat a plate estimate as ±13 %. (Dec 17: 1.418 x model at 12 + 0.18 h, which read 7.9 h for an 8.1 h
+  plate.) The Studio CLI with the owner's saved `project_settings.config` gives the GUI's time to the minute: use it for more data points. Add each new Studio slice as a new block; the last block is the calibration.
 - **Objective (owner, Dec 17): least TOTAL print time for all parts.** 7 h per plate is a soft limit (owner, Dec 20; was 6): a plate may
   run a bit over (it is reported, not split).
 - **Modular parts beat bed-sized parts (owner, Dec 20).** A part sized to fill the 330 x 320 bed takes a plate by itself and wastes the

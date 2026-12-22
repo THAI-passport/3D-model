@@ -1,7 +1,7 @@
 // views/assembly.js - the assembly view: one three.js object per instance, driven by anim.js; meshes stream in from the mode's pack
 // in the order the steps need them. Also draws post-print operations (drill bit, drilled holes, callout labels).
 import * as THREE from '../three.js';
-import { geometryOf } from '../stage.js';
+import { geometryOf, LINES } from '../stage.js';
 import { loadPack, meshById, hasMesh } from '../core/data.js';
 import { col, css } from '../core/theme.js';
 import { compile, endState, evalState, planStepCamera, cameraAt, poseId, V, Q, poseApply, poseMul, stepAt, opsAt } from '../anim.js';
@@ -79,6 +79,12 @@ export class AssemblyView {
       o.mesh = new THREE.Mesh(geo, o.mat);
       o.mesh.userData.instance = inst.id;
       o.lines = new THREE.LineSegments(edges, o.lmat);
+      o.lines.layers.set(LINES);
+      if (inst.m) for (const x of [o.mesh, o.lines]) {      // an opened file: this copy's own place (3MF row matrix), on a shared mesh
+        const q = inst.m;
+        x.matrixAutoUpdate = false;
+        x.matrix.set(q[0], q[3], q[6], q[9], q[1], q[4], q[7], q[10], q[2], q[5], q[8], q[11], 0, 0, 0, 1);
+      }
       o.holder.add(o.mesh, o.lines);
       this.loaded++;
       if (onProgress) onProgress(this.loaded, total);
@@ -168,6 +174,7 @@ export class AssemblyView {
   }
 
   applyCamera(glide = 0) {
+    if (this.m.model) { this.frame(this.shownIds(), 1.18, { az: 38, el: 34 }, glide); return; }      // an opened file: everything on screen, whatever its size
     const c = cameraAt(this.tl, this.cams, this.T, this.instById, {
       state: this.state, opts: this.opts, explodeOff: this.explodeOff, explode: this.opts.explode,
     });
@@ -257,7 +264,7 @@ export class AssemblyView {
     o.mat.opacity = op;
     o.mat.depthWrite = op >= 0.5;
     const hot = id === this.selected || id === this.hover;
-    o.mat.emissiveIntensity = lk.tier === 'preview' ? 0.55 : hot ? 0.35 : lk.tier !== 'fade' && this.state.step?.targets.has(id) ? 0.35 : 0;
+    o.mat.emissiveIntensity = lk.tier === 'preview' ? 0.55 : hot ? 0.35 : lk.tier === 'fade' ? 0 : this.m.model ? 0.14 : this.state.step?.targets.has(id) ? 0.35 : 0;      // a model has no current step to light up: an even lift instead
     const showLines = this.opts.edges && lk.outline > 0 && op > 0.004;
     o.lines.visible = showLines;
     if (showLines) {
@@ -300,22 +307,44 @@ export class AssemblyView {
     if (this.state) { if (prev) this.applyObj(prev); if (id) this.applyObj(id); this.stage.request(); }
   }
 
-  /** frame one instance's own bounds (the camera never looks at what is hidden by accident: only this part) */
-  focus(id) {
-    const inst = this.instById.get(id), s = this.state?.inst[id];
-    if (!inst || !s) return false;
-    const g = this.state.group[inst.group] || poseId();
-    const pose = poseMul(g, s.visible ? s.pose : poseId()), b = inst.bbox;
+  /** world box {lo, hi} of these instances where they are now, or null */
+  boundsOf(ids) {
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-    for (let k = 0; k < 8; k++) {
-      const w = poseApply(pose, [k & 1 ? b[3] : b[0], k & 2 ? b[4] : b[1], k & 4 ? b[5] : b[2]]);
-      for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], w[a]); hi[a] = Math.max(hi[a], w[a]); }
+    for (const id of ids) {
+      const inst = this.instById.get(id), s = this.state?.inst[id];
+      if (!inst || !s) continue;
+      const g = this.state.group[inst.group] || poseId();
+      const pose = poseMul(g, s.visible ? s.pose : poseId()), b = inst.bbox;
+      for (let k = 0; k < 8; k++) {
+        const w = poseApply(pose, [k & 1 ? b[3] : b[0], k & 2 ? b[4] : b[1], k & 4 ? b[5] : b[2]]);
+        for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], w[a]); hi[a] = Math.max(hi[a], w[a]); }
+      }
     }
-    const cam = this.stage.camera, half = Math.min(Math.tan((cam.fov * Math.PI) / 360), Math.tan((cam.fov * Math.PI) / 360) * (cam.aspect || 1));
-    const radius = Math.max(15, V.len(V.sub(hi, lo)) / 2);
-    const v = this.stage.view();
-    this.autoCam = false;
-    this.stage.setView({ ...v, target: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], dist: Math.max(60, (radius / Math.sin(Math.atan(half))) * 1.35) }, 0.45);
+    return lo[0] > hi[0] ? null : { lo, hi };
+  }
+
+  /** the parts on screen now (placed, and not hidden by the person) */
+  shownIds() { return [...this.objs].filter(([, o]) => o.lk?.draw && o.pickable).map(([id]) => id); }
+
+  /** frame everything on screen, from the current angle or from az / el */
+  fit(angle = {}, glide = 0.45) { this.autoCam = false; return this.frame(this.shownIds(), 1.18, angle, glide); }
+
+  /** frame one instance's own bounds (the camera never looks at what is hidden by accident: only this part) */
+  focus(id) { this.autoCam = false; return this.frame([id], 1.5); }
+
+  frame(ids, margin, angle = {}, glide = 0.45) {
+    const box = this.boundsOf(ids);
+    if (!box) return false;
+    // the nearest distance at which all eight corners are inside the view from this angle: fills a tall phone screen as well as a wide one
+    const { lo, hi } = box, cam = this.stage.camera, v = { ...this.stage.view(), ...angle }, az = (v.az * Math.PI) / 180, el = (v.el * Math.PI) / 180;
+    const th = Math.tan((cam.fov * Math.PI) / 360), tw = th * (cam.aspect || 1), h = V.scale(V.sub(hi, lo), 0.5);
+    const right = [Math.cos(az), Math.sin(az), 0], out = [Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el)], up = [-Math.sin(az) * Math.sin(el), Math.cos(az) * Math.sin(el), Math.cos(el)];
+    let dist = this.m.model ? 1 : 60;
+    for (let k = 0; k < 8; k++) {
+      const c = [k & 1 ? h[0] : -h[0], k & 2 ? h[1] : -h[1], k & 4 ? h[2] : -h[2]], on = (a) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+      dist = Math.max(dist, on(out) + margin * Math.max(Math.abs(on(right)) / tw, Math.abs(on(up)) / th));
+    }
+    this.stage.setView({ ...v, target: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], dist }, glide);
     return true;
   }
 

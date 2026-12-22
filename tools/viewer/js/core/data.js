@@ -101,6 +101,9 @@ function deliver(m) {
   waiters.delete(m.id);
 }
 
+/** forget every mesh (a new file replaces what was open): ids like "stl" repeat from file to file, so an old one must never answer */
+export function clearMeshes() { meshes.clear(); waiters.clear(); packs.clear(); }
+
 /** meshes that did not come from a pack (a file the person opened): delivered at once, and `url` is marked as loaded so the views
  *  that would fetch a pack find it done */
 export function putMeshes(list, url = null) {

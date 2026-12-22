@@ -205,7 +205,7 @@ export class VisUI {
       list.append(row);
     }
     return h('section', { class: 'card vparts' }, h('h3', {}, 'On screen'), list,
-      h('p', { class: 'muted small' }, 'The eye cycles shown, faded, hidden. Hiding changes only what you see: the steps, the timeline and the camera stay as they are.'));
+      h('p', { class: 'muted small' }, 'The eye goes from shown to faded to hidden.' + (this.man.model ? '' : ' It changes only what you see: the steps, the timeline and the camera stay as they are.')));
   }
 
   /** "1 active part is hidden. Show": the current step is about a part the user hid or faded */

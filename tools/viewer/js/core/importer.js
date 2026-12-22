@@ -36,7 +36,8 @@ export function createImporter(opts = {}) {
       const m = e.data;
       if (!job || !m || m.id !== job.id) return;
       if (m.type === 'progress') { armIdle(); job.onProgress?.(m); }
-      else if (m.type === 'result') finish('ok', m.result);
+      else if (m.type === 'result') { kill(); finish('ok', m.result); }      // a finished worker keeps its heap: end it, the next file starts a fresh one
+      else if (m.type === 'failed') stop('READ', `The file could not be read (${m.message}). Pick it again, or save it on this device first.`);
     };
     worker.onerror = (e) => { e.preventDefault?.(); stop('WORKER', 'The reader stopped unexpectedly. Nothing was opened.'); };
     worker.onmessageerror = () => stop('WORKER', 'The reader sent something unreadable. Nothing was opened.');
@@ -44,15 +45,16 @@ export function createImporter(opts = {}) {
   return {
     async open(file, onProgress) {
       if (job) throw new ImportError('BUSY', 'Another file is still opening.');
-      if ((file.size ?? file.bytes?.byteLength ?? 0) > LIMITS.compressedInput) throw new ImportError('ZIP_TOO_BIG', `The file is over ${LIMITS.compressedInput / 1048576} MB.`);
-      const bytes = file.bytes ? file.bytes : await file.arrayBuffer();
-      const buf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      if ((file.size ?? file.bytes?.byteLength ?? file.bytes?.size ?? 0) > LIMITS.compressedInput) throw new ImportError('ZIP_TOO_BIG', `The file is over ${LIMITS.compressedInput / 1048576} MB.`);
+      // a picked File goes to the worker as it is and is read there: the page never holds its bytes (a phone tab has little room)
+      const bytes = file instanceof Blob ? file : file.bytes;
+      const buf = bytes instanceof ArrayBuffer || bytes instanceof Blob ? bytes : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       if (!worker) spawn();
       return new Promise((resolve, reject) => {
         job = { id: ++seq, resolve, reject, onProgress };
         armIdle();
         job.ceiling = setTimeout(() => stop('TIMEOUT', 'This file took too long and was stopped. Try a smaller file, or split it.'), ceilingMs);
-        worker.postMessage({ type: 'open', id: job.id, name: String(file.name || ''), bytes: buf }, [buf]);
+        worker.postMessage({ type: 'open', id: job.id, name: String(file.name || ''), bytes: buf }, buf instanceof ArrayBuffer ? [buf] : []);
       });
     },
     cancel() { if (job) stop('CANCELLED', 'Stopped. Nothing was opened.'); },

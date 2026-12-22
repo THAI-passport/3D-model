@@ -1,7 +1,7 @@
 // ui/plates.js - panels for the plates view: packages and plates (left), plate facts, colour legend and objects (right), the layer
 // simulation (dock) and the toolbar.
 import { $, h, fmt, icon } from '../core/dom.js';
-import { toolbar, dock, playButton, setPlaying, speedSelect, setDrawer } from './shell.js';
+import { toolbar, dock, playButton, setPlaying, speedSelect, setDrawer, summary } from './shell.js';
 
 export class PlatesUI {
   /** ctx: {S, stage, index, writeHash, showPlates(), gotoAssemblyPart(part)} */
@@ -19,8 +19,8 @@ export class PlatesUI {
     this.buildDock();
     const st = this.ctx.stage;
     toolbar([
-      { id: 'top', icon: 'top', label: 'Look straight down', onClick: () => st.setView({ ...this.p.view(90), az: 0 }, 0.5) },
-      { id: 'iso', icon: 'iso', label: 'Angled view', onClick: () => st.setView({ ...this.p.view(45), az: 20 }, 0.5) },
+      { id: 'top', icon: 'top', label: 'Top', phone: true, onClick: () => st.setView({ ...this.p.view(90), az: 0 }, 0.5) },
+      { id: 'iso', icon: 'iso', label: 'Angled', phone: true, onClick: () => st.setView({ ...this.p.view(45), az: 20 }, 0.5) },
       'sep',
       { id: 'shot', icon: 'shot', label: 'Save a picture', key: 'S', onClick: () => this.ctx.screenshot() },
     ]);
@@ -34,7 +34,7 @@ export class PlatesUI {
       const objs = pk.plates.reduce((n, p) => n + p.items.length, 0);
       const li = h('li', { class: 'pkg' + (cur ? ' cur' : '') },
         h('button', { class: 'pkg-b', 'aria-current': cur ? 'true' : null, onclick: () => { if (!cur) { S.pkg = pk.id; S.plate = 'all'; this.ctx.showPlates(); setDrawer(false); } } },
-          h('span', { class: 'pt' }, pk.title), h('span', { class: 'ph' }, fmt(pk.hours) + ' h'),
+          h('span', { class: 'pt' }, pk.title), pk.hours != null ? h('span', { class: 'ph' }, fmt(pk.hours) + ' h') : null,
           h('span', { class: 'muted small' }, `${pk.plates.length} plate${pk.plates.length > 1 ? 's' : ''}, ${objs} objects`)));
       if (cur) {
         const chips = h('div', { class: 'plate-chips', role: 'group', 'aria-label': 'Plates' });
@@ -48,7 +48,7 @@ export class PlatesUI {
       }
       list.append(li);
     }
-    $('#left').replaceChildren(h('div', { class: 'panel-head' }, h('div', { class: 'row' }, h('h2', {}, 'Print plates'), h('span', { class: 'muted' }, 'bed ' + doc.bed.join(' × ') + ' mm'))), list);
+    $('#left').replaceChildren(h('div', { class: 'panel-head' }, h('div', { class: 'row' }, h('h2', {}, 'Print plates'), h('span', { class: 'muted' }, doc.bed[0] ? 'bed ' + doc.bed.join(' × ') + ' mm' : 'bed not known'))), list);
   }
 
   buildDock() {
@@ -75,19 +75,20 @@ export class PlatesUI {
     const plates = S.plate === 'all' ? pkg.plates : [pkg.plates[S.plate - 1]];
     const items = plates.flatMap((pl) => pl.items.map((it, idx) => ({ pl, it, idx })));
     const hours = plates.reduce((s, pl) => s + (pl.hours || 0), 0);
-    const marginMin = Math.min(...plates.map((pl) => pl.margin ?? 999));
+    const known = plates.some((pl) => pl.hours != null), margins = plates.map((pl) => pl.margin).filter((m) => m != null), marginMin = margins.length ? Math.min(...margins) : null;
     const tall = Math.max(...items.map((x) => x.it.bbox[5]));
     const minM = this.ctx.index.min_margin || 0;
     const out = [
       h('div', { class: 'card-top' }, h('span', { class: 'pill' }, icon('layers'), pkg.title), S.plate !== 'all' ? h('span', { class: 'muted' }, `plate ${S.plate} of ${pkg.plates.length}`) : null),
       h('h1', { class: 'step-title' }, S.plate === 'all' ? `${pkg.plates.length} plate${pkg.plates.length > 1 ? 's' : ''}` : plates[0].name || `Plate ${S.plate}`),
       h('div', { class: 'stats' },
-        h('div', {}, h('b', {}, fmt(hours) + ' h'), h('span', {}, 'print time')),
+        known ? h('div', {}, h('b', {}, fmt(hours) + ' h'), h('span', {}, 'print time')) : null,
         h('div', {}, h('b', {}, items.length), h('span', {}, 'objects')),
-        h('div', { class: marginMin < minM ? 'bad' : '' }, h('b', {}, fmt(marginMin) + ' mm'), h('span', {}, 'edge margin')),
+        marginMin != null ? h('div', { class: marginMin < minM ? 'bad' : '' }, h('b', {}, fmt(marginMin) + ' mm'), h('span', {}, 'edge margin')) : null,
         h('div', {}, h('b', {}, fmt(tall) + ' mm'), h('span', {}, 'tallest'))),
-      h('p', { class: 'muted small' }, 'Times are the slicer-model estimate (±10 %). Layouts are read from the 3MF files, so this is exactly what the printer gets.'),
+      h('p', { class: 'muted small' }, (known ? 'Times are the slicer-model estimate (±10 %). ' : '') + 'Layouts are read from the 3MF files, so this is exactly what the printer gets.'),
     ];
+    summary(sel ? sel.it.name : S.plate === 'all' && plates.length > 1 ? `${plates.length} plates` : plates[0].name || `Plate ${plates[0].n}`, `${items.length} object${items.length > 1 ? 's' : ''}`);
     // legend: one row per part, with its count; hover highlights every copy
     const byPart = new Map();
     for (const x of items) byPart.set(x.it.part, [...(byPart.get(x.it.part) || []), x]);

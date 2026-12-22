@@ -14,7 +14,7 @@
      (that header can also carry frame-ancestors, which a meta tag cannot). Editing the sources: open dev.html (not deployed). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<script type="module" src="./dist/app.js?v=f40cb07b5331"></script>
+<script type="module" src="./dist/app.js?v=303dd0620cbf"></script>
 </head>
 <body data-view="assembly">
 <header id="top">
@@ -61,6 +61,7 @@
     <div id="checksView" hidden></div>
     <div id="dock" hidden></div>
   </section>
+  <button id="sheetBtn" type="button" aria-expanded="false" aria-controls="right"><span class="sm"></span><span class="ss"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg><span class="sr-only">Details</span></button>
   <aside id="right" aria-label="Details"></aside>
 </main>
 
@@ -75,7 +76,13 @@
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">How to use the viewer</h2>
   <p class="muted">Pick a step on the left, or press play. The parts that move in a step are in colour; the next step’s parts show as faint ghosts. Steps marked <span class="chip post">after printing</span> are fixes you make to printed parts, like drilling.</p>
-  <table>
+  <ul class="touch-help">
+    <li>Drag with one finger to turn the model. Pinch to zoom. Move two fingers to slide it.</li>
+    <li>Tap a side of the cube to look from there, or use Views.</li>
+    <li>Tap a part to select it, tap it twice to zoom to it. Tap twice beside the model to fit it on the screen.</li>
+    <li>Pull up the bar at the bottom for size and details.</li>
+  </ul>
+  <table class="keys">
     <tr><td><kbd>Space</kbd></td><td>Play or pause</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous or next step</td></tr>
     <tr><td><kbd>1</kbd> … <kbd>4</kbd></td><td>The tabs in order: assembly, disassembly (when the model has it), print plates, checks</td></tr>
@@ -89,13 +96,14 @@
     <tr><td><kbd>Shift</kbd> <kbd>H</kbd></td><td>Show every part again</td></tr>
     <tr><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Undo the last hide or fade (<kbd>Shift</kbd> <kbd>Z</kbd> redoes it; on a Mac use <kbd>Cmd</kbd>)</td></tr>
     <tr><td><kbd>Z</kbd></td><td>Focus the camera on the selected part (double-click or tap it twice does the same)</td></tr>
+    <tr><td><kbd>F</kbd></td><td>Fit everything on the screen (double-click beside the model does the same)</td></tr>
     <tr><td><kbd>Alt</kbd> + click</td><td>Click through a faded part to the one behind it</td></tr>
     <tr><td>Right-click</td><td>A menu for the part under the pointer (mouse only)</td></tr>
     <tr><td><kbd>S</kbd></td><td>Save a picture</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Close menus, then clear the selection</td></tr>
   </table>
   <p class="muted">Open your own model with the folder button (or drop a file on the page): a build package (.zip, .buildpack.zip), a 3MF or an STL. It is read on this device and never uploaded; My files keeps it in this browser for next time.</p>
-  <p class="muted">Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom. Moving the camera yourself turns off the automatic camera; the first tool button turns it back on. Click a part to see what it is.</p>
+  <p class="muted keys">Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom. Moving the camera yourself turns off the automatic camera; the Auto camera tool turns it back on. A side of the cube looks at the model from there. Click a part to see what it is.</p>
   <form method="dialog"><button class="btn primary">Got it</button></form>
 </dialog>
 

@@ -1,7 +1,7 @@
 // views/plates.js - the plates view: every object of a package's plate(s) at its exact 3MF position on the printer bed, with a layer
 // simulation. Plate meshes come from <mode>/plates.vpk.gz, downloaded the first time this view opens (not at page load).
 import * as THREE from '../three.js';
-import { geometryOf } from '../stage.js';
+import { geometryOf, LINES } from '../stage.js';
 import { loadPack, meshById } from '../core/data.js';
 import { col, css, prop } from '../core/theme.js';
 
@@ -76,7 +76,7 @@ export class PlatesView {
       const ox = plateSel === 'all' ? (k % cols) * 1.2 * bw : 0;
       const oy = plateSel === 'all' ? -Math.floor(k / cols) * 1.2 * bh : 0;
       this.plateOrigins.push([ox, oy]);
-      this.root.add(this.bedObject(ox, oy, pl, plateSel === 'all'));
+      if (bw) this.root.add(this.bedObject(ox, oy, pl, plateSel === 'all'));
       pl.items.forEach((it, idx) => {
         jobs.push(meshById(it.mesh).then((md) => {
           if (token !== this.token) return;      // a newer show() replaced this one while meshes were arriving
@@ -90,6 +90,7 @@ export class PlatesView {
           mesh.matrix.set(m[0], m[3], m[6], m[9] + it.at[0] + ox, m[1], m[4], m[7], m[10] + it.at[1] + oy, m[2], m[5], m[8], m[11], 0, 0, 0, 1);
           mesh.matrixWorldNeedsUpdate = true;
           const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: col('edge', 0x0a0c0e), transparent: true, opacity: 0.4, clippingPlanes: [this.clip] }));
+          lines.layers.set(LINES);
           lines.matrixAutoUpdate = false;
           lines.matrix.copy(mesh.matrix);
           mesh.userData = { plate: pl.n, idx, item: it, part: it.part };
@@ -136,6 +137,11 @@ export class PlatesView {
   /** default camera: looking down at everything on show */
   view(tilt = 90) {
     const [bw, bh] = this.bed;
+    if (!bw) {      // no printer named: frame the objects themselves
+      const b = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const pl of this.pkg.plates) for (const it of pl.items) { b[0] = Math.min(b[0], it.bbox[0]); b[1] = Math.min(b[1], it.bbox[1]); b[2] = Math.max(b[2], it.bbox[3]); b[3] = Math.max(b[3], it.bbox[4]); }
+      return { target: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 0], az: 0, el: tilt, dist: (Math.hypot(b[2] - b[0], b[3] - b[1]) / 2 / Math.sin((this.stage.camera.fov * Math.PI) / 360) / Math.min(1, this.stage.camera.aspect || 1)) * 1.1 + this.maxZ };
+    }
     const xs = this.plateOrigins.map((o) => o[0]), ys = this.plateOrigins.map((o) => o[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs) + bw, y0 = Math.min(...ys), y1 = Math.max(...ys) + bh;
     const w = x1 - x0, h = y1 - y0;

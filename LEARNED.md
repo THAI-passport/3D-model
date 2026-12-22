@@ -311,6 +311,13 @@ every identical 3MF and rebuilding every build package. A per-file key (inputs +
 now skip those: 22 s. Also: under `set -o pipefail`, `x="$(cat maybe-missing | shasum)"` ends the script when the file is missing
 (the template project has no studio_warnings.txt; the selftest caught it): write `{ cat ... || true; } | shasum`.
 
+**The owner's Studio decides the flow, not our 3MF (Dec 22).** Our template writes 12 mm3/s for Generic PETG; the owner's Studio synced
+the filament on open and sliced at the preset's 8. The time model (12 mm3/s, x1.418) said 7.9 h for a plate Studio put at 8.1 h. How to
+recalibrate quickly: the Studio CLI slicing a 3MF with the owner's saved `Metadata/project_settings.config` put in gives the GUI's time to
+the minute (8:58:43 vs 8:59), so one owner slice plus CLI slices of our other plates gives a real fit (7 distinct plates; two identical
+plates add nothing). Our own 3MFs carry only a short settings list, so a CLI slice of them as written runs at slow defaults (14 h for the
+same plate): never read hours from that. Also: a small part costs far less than the model says in a crowded plate (42 ring pins: +51 min in Studio, model +1.9 h).
+
 **Test a file reader with other programs' files, not only hostile ones (Dec 22).** The viewer's import passed 73 hostile fixtures and still
 got ordinary files wrong: it ignored the 3MF `unit` (a 10 inch part shown as 10 mm, silently), put every copy of an object on the last
 Bambu plate (plates were looked up by object id, without `instance_id`), and refused ZIP64 3MFs, STLs with 2 stray bytes and a part named

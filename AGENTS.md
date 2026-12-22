@@ -112,7 +112,7 @@ Dec 21 later: the Bambu CLI works headless and is a package-stage gate (`tools/s
 lean profile approved (`PRINT_PROFILE_LEAN`), per-object settings kept, the lens cover is a **sun block** (keep it opaque and >= 1.2 mm), 6-12 h of printing a day.
 T6 (headless slice) is still open.
 **Owner, Dec 17 (revised): minimise TOTAL print time for all parts; 6 h per plate is not a hard limit.** Packing = fewest plates (each costs
-`PLATE_SETUP_H`), hours evened out between them, every plate laid out square and centred. Calibrated on the owner's 12 mm3/s Studio slice.
+`PLATE_SETUP_H`), hours evened out between them, every plate laid out square and centred. Calibrated on the owner's Studio at 8 mm3/s (Dec 22; was 12 mm3/s, Dec 17).
 
 ## Toolchain
 - OpenSCAD **snapshot with Manifold** (`brew install --cask openscad@snapshot`; the plain `openscad`

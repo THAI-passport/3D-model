@@ -25,6 +25,9 @@ const viewerOut = path.join(pubDir, 'viewer');
 fs.rmSync(viewerOut, { recursive: true, force: true });
 fs.mkdirSync(viewerOut, { recursive: true });
 for (const sub of ['css', 'dist', 'fonts']) cpDir(path.join(viewerSrc, sub), path.join(viewerOut, sub));
+// the sample shapes (tools/viewer/samples): the files, their pictures and the list; not the scripts that make them
+fs.mkdirSync(path.join(viewerOut, 'samples'));
+for (const f of fs.readdirSync(path.join(viewerSrc, 'samples'))) if (/\.(3mf|webp|json)$/.test(f)) fs.copyFileSync(path.join(viewerSrc, 'samples', f), path.join(viewerOut, 'samples', f));
 for (const file of ['printers.json']) {
   if (fs.existsSync(path.join(viewerSrc, file))) fs.copyFileSync(path.join(viewerSrc, file), path.join(viewerOut, file));
 }

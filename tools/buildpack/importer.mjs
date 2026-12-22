@@ -9,7 +9,7 @@ import { extOf, cleanText, foldName } from './names.mjs';
 import { read3mf, compose } from './threemf.mjs';
 import { readStl } from './stl.mjs';
 import { readBambu, plateAssigner, plateOffset } from './bambu.mjs';
-import { weld, creaseEdges, CREASE_MAX_TRIANGLES } from './mesh.mjs';
+import { weld, creaseEdges, volumeOf, bboxOf, CREASE_MAX_TRIANGLES } from './mesh.mjs';
 import { validatePackage, fingerprint } from './validate.mjs';
 
 /** a zip starts with a local header or, when empty, an end record; a zip with bytes in front (refused later) still ends with one */
@@ -20,22 +20,12 @@ function isZip(b) {
   return false;
 }
 
-function bboxOf(pos, m) {
-  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < pos.length; i += 3) {
-    const x = pos[i], y = pos[i + 1], z = pos[i + 2];
-    const v = m ? [x * m[0] + y * m[3] + z * m[6] + m[9], x * m[1] + y * m[4] + z * m[7] + m[10], x * m[2] + y * m[5] + z * m[8] + m[11]] : [x, y, z];
-    for (let k = 0; k < 3; k++) { if (v[k] < lo[k]) lo[k] = v[k]; if (v[k] > hi[k]) hi[k] = v[k]; }
-  }
-  return [...lo, ...hi];
-}
-
 /** a 3MF object -> transferable mesh record */
 function meshOf(id, name, verts, tris, ctx) {
   const t = tris.length / 3;
   const ce = ctx.edgesLeft >= t ? creaseEdges(verts, tris) : { edges: null, open: null };
   if (ce.edges) ctx.edgesLeft -= t; else ctx.notes.add('Outlines are left off the largest meshes (over 300,000 triangles): everything else works.');
-  return { id, name: cleanText(name, 200), positions: verts, index: tris, edges: ce.edges, open: ce.open, triangles: t, bbox: bboxOf(verts) };
+  return { id, name: cleanText(name, 200), positions: verts, index: tris, edges: ce.edges, open: ce.open, triangles: t, bbox: bboxOf(verts), volume: volumeOf(verts, tris) };
 }
 
 function stlOf(bytes, name, ctx) {
@@ -46,7 +36,7 @@ function stlOf(bytes, name, ctx) {
 }
 
 async function from3mf(bytes, name, ctx, prefix = '') {
-  const t3 = await read3mf(bytes, { budget: ctx.budget, inflateRaw: ctx.inflateRaw, depth: ctx.depth, name, zip64: true });
+  const t3 = await read3mf(bytes, { budget: ctx.budget, inflateRaw: ctx.inflateRaw, depth: ctx.depth, name, zip64: true, progress: ctx.progress });
   if (t3.units.size) ctx.warnings.push({ code: 'UNITS', where: name, message: `${name} is drawn in ${[...t3.units].join(' and ')} units: sizes are converted to millimetres` });
   ctx.progress('meshes', 0, t3.objects.size);
   let bam = null;
@@ -101,7 +91,7 @@ export async function importBytes(bytes, name, opts) {
       const zip = openZip(bytes, { limits, zip64: true });      // a package is opened again by validatePackage, which refuses ZIP64
       if (zip.get('buildpack.json')) {
         res.kind = 'package';
-        const v = await validatePackage(bytes, { inflateRaw: opts.inflateRaw, limits });
+        const v = await validatePackage(bytes, { inflateRaw: opts.inflateRaw, limits, progress: ctx.progress });
         res.ignored = v.ignored;
         if (!v.ok) { res.errors = v.errors; return done(); }
         for (const w of v.warnings) ctx.warnings.push(w);
@@ -153,7 +143,9 @@ export async function importBytes(bytes, name, opts) {
             res.meshes.push(...r.meshes); res.items.push(...r.items); res.ignored.push(...r.ignored.map((n) => `${e.name}:${n}`));
             res.printer ||= r.printer;
           } else {
-            const s = stlOf(b, e.name, ctx), wv = weld(s.positions);
+            const s = stlOf(b, e.name, ctx);
+            ctx.progress('meshes', 0, 1);
+            const wv = weld(s.positions);
             const m = meshOf(e.name, e.name, wv.positions, wv.index, ctx);
             res.meshes.push(m);
             res.items.push({ mesh: m.id, name: cleanText(e.name, 200), object: e.name, plate: 1, matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], text: false, bbox: m.bbox });
@@ -164,7 +156,9 @@ export async function importBytes(bytes, name, opts) {
       }
     } else {
       res.kind = 'stl';
-      const s = stlOf(bytes, res.name, ctx), wv = weld(s.positions);
+      const s = stlOf(bytes, res.name, ctx);
+      ctx.progress('meshes', 0, 1);
+      const wv = weld(s.positions);
       const m = meshOf('stl', res.name, wv.positions, wv.index, ctx);
       res.meshes = [m];
       res.items = [{ mesh: 'stl', name: res.name, object: 'stl', plate: 1, matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], text: false, bbox: m.bbox }];

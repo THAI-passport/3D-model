@@ -1,7 +1,8 @@
 // ui/assembly.js - panels for the assembly view: the step list (left), the step card (right), the timeline (dock) and the toolbar.
 // Generic: stage titles, controls (sliders), post-print ops and tags all come from the manifest. No project names in here.
 import { $, $$, h, fmt, icon } from '../core/dom.js';
-import { toolbar, slider, dock, playButton, setPlaying, speedSelect, setDrawer, closePopover } from './shell.js';
+import { toolbar, slider, dock, playButton, setPlaying, speedSelect, setDrawer, summary } from './shell.js';
+import { viewsPanel } from './viewcube.js';
 import { stepAt, optionValues, partSteps } from '../anim.js';
 import { num } from '../core/expr.js';
 import { VisUI } from './visibility.js';
@@ -10,8 +11,6 @@ import { tip } from './tooltip.js';
 // `stages` is manifest.stages (or manifest.disassembly.stages): {id: "Title" | {title, kind}}
 export const stageTitle = (stages, id) => { const v = stages[id]; return v == null ? id : typeof v === 'string' ? v : v.title || id; };
 export const stageKind = (stages, id) => { const v = stages[id]; return v && typeof v === 'object' ? v.kind || null : null; };
-
-const CAMS = [['iso', 'Iso', 38, 34], ['top', 'Top', 0, 89], ['front', 'Front', 0, 8], ['side', 'Side', 90, 8]];
 
 export class AssemblyUI {
   /** ctx: {S, stage, onChange(), writeHash()} */
@@ -22,11 +21,13 @@ export class AssemblyUI {
     this.dis = asm.seq === 'disassembly' && !!man.disassembly;      // which sequence this panel shows
     this.steps = this.dis ? man.disassembly.steps : man.steps;
     this.stages = this.dis ? man.disassembly.stages : man.stages;
+    this.single = !!man.model && this.steps.length < 2;             // one opened model: nothing to step through, so no list and no timeline
     this.key = '';
     this.vis = new VisUI(ctx, asm, this);
   }
 
   mount() {
+    document.body.classList.toggle('single', this.single);
     this.buildLeft();
     this.buildDock();
     this.vis.mount();
@@ -149,6 +150,7 @@ export class AssemblyUI {
 
   // ---- dock: proportional step segments --------------------------------------------------------------------------------------------
   buildDock() {
+    if (this.single) { dock(); return; }
     const a = this.a, S = this.ctx.S;
     const track = h('div', { class: 'track', role: 'slider', tabindex: 0, 'aria-label': 'Timeline', 'aria-valuemin': 0, 'aria-valuemax': Math.round(a.total) });
     for (const s of a.tl.steps) {
@@ -183,16 +185,16 @@ export class AssemblyUI {
 
   // ---- toolbar ---------------------------------------------------------------------------------------------------------------------
   buildToolbar() {
-    const a = this.a, st = this.ctx.stage;
-    const camBtn = ([id, label, az, el]) => ({ id: 'cam-' + id, icon: id, label: label + ' view', onClick: () => { a.autoCam = false; st.setView({ ...st.view(), az, el }, 0.5); } });
+    const a = this.a;
     this.tools = toolbar([
       { group: 'View' },
-      { id: 'auto', icon: 'auto', label: 'Auto camera', pressed: () => a.autoCam, onClick: () => { a.autoCam = !a.autoCam; if (a.autoCam) a.applyCamera(0.5); } },
-      ...CAMS.map(camBtn),
+      ...(this.single ? [] : [{ id: 'auto', icon: 'auto', label: 'Auto camera', pressed: () => a.autoCam, onClick: () => { a.autoCam = !a.autoCam; if (a.autoCam) a.applyCamera(0.5); } }]),
+      { id: 'fit', icon: 'focus', label: 'Fit', key: 'F', phone: true, onClick: () => a.fit() },
+      { id: 'views', icon: 'iso', label: 'Views', phone: true, popover: () => viewsPanel(this.ctx.lookFrom) },
       { group: 'Show' },
       { id: 'vis', icon: 'eye', label: 'Hide and fade', key: 'H', pressed: () => a.vis.any, popover: () => this.vis.railPanel() },
       { id: 'xray', icon: 'xray', label: 'X-ray', key: 'X', pressed: () => a.opts.xray, onClick: () => a.setOption('xray', !a.opts.xray) },
-      { id: 'ghost', icon: 'nextstep', label: 'Next step', key: 'G', pressed: () => a.opts.ghost, onClick: () => a.setOption('ghost', !a.opts.ghost) },
+      ...(this.single ? [] : [{ id: 'ghost', icon: 'nextstep', label: 'Next step', key: 'G', pressed: () => a.opts.ghost, onClick: () => a.setOption('ghost', !a.opts.ghost) }]),
       { id: 'edges', icon: 'edges', label: 'Outlines', pressed: () => a.opts.edges, onClick: () => a.setOption('edges', !a.opts.edges) },
       { group: 'Section' },
       { id: 'explode', icon: 'explode', label: 'Explode', key: 'E', pressed: () => a.opts.explode > 0, popover: () => h('div', {}, h('h3', {}, 'Explode'),
@@ -206,11 +208,14 @@ export class AssemblyUI {
 
   sectionPop() {
     const a = this.a, sc = a.opts.section;
+    // the slider covers this model along the chosen axis, whatever its size
+    const range = (ax) => { const b = a.boundsOf(a.m.instances.map((i) => i.id)), k = 'xyz'.indexOf(ax); return b ? [Math.floor(b.lo[k] - 1), Math.ceil(b.hi[k] + 1)] : [-400, 700]; };
+    const [lo, hi] = range(sc.axis), at = sc.on && sc.pos >= lo && sc.pos <= hi ? sc.pos : (lo + hi) / 2;
     const set = (p) => { a.setOption('section', { ...a.opts.section, ...p }); this.syncTools(); };
     return h('div', {}, h('h3', {}, 'Section'),
-      h('label', { class: 'row-l' }, h('input', { type: 'checkbox', checked: sc.on, onchange: (e) => set({ on: e.target.checked }) }), 'Cut the model'),
-      h('div', { class: 'seg-ctl' }, ...['x', 'y', 'z'].map((ax) => h('button', { 'aria-pressed': String(sc.axis === ax), onclick: (e) => { set({ axis: ax, on: true }); $$('button', e.target.parentNode).forEach((b) => b.setAttribute('aria-pressed', String(b === e.target))); } }, ax.toUpperCase()))),
-      slider({ label: 'Position', min: -400, max: 700, value: sc.pos, unit: ' mm', oninput: (v) => set({ pos: v, on: true }) }));
+      h('label', { class: 'row-l' }, h('input', { type: 'checkbox', checked: sc.on, onchange: (e) => set({ on: e.target.checked, pos: at }) }), 'Cut the model'),
+      h('div', { class: 'seg-ctl' }, ...['x', 'y', 'z'].map((ax) => h('button', { 'aria-pressed': String(sc.axis === ax), onclick: (e) => { const [l, u] = range(ax); set({ axis: ax, on: true, pos: (l + u) / 2 }); e.target.closest('.popover').replaceChildren(this.sectionPop()); } }, ax.toUpperCase()))),
+      slider({ label: 'Position', min: lo, max: hi, step: (hi - lo) / 200, digits: 1, value: at, unit: ' mm', oninput: (v) => set({ pos: v, on: true }) }));
   }
 
   syncTools() { this.tools?.sync(); }
@@ -267,6 +272,17 @@ export class AssemblyUI {
       h('h1', { class: 'step-title' }, st.title),
       h('p', { class: 'step-text' }, st.text),
     ];
+    let line = [st.title, `step ${st.index + 1} of ${a.tl.steps.length}`];
+    if (man.model) {
+      const b = a.boundsOf(st.targets), size = b ? b.hi.map((v, k) => fmt(v - b.lo[k])).join(' × ') + ' mm' : '';
+      line = [size, insts.length > 1 ? `${insts.length} objects` : ''];
+      if (this.single) out.splice(1, 1);
+      out.push(h('dl', { class: 'kv' }, h('dt', {}, 'Size'), h('dd', {}, size), h('dt', {}, 'Volume'), h('dd', {}, fmt(insts.reduce((s, i) => s + i.vol, 0) / 1000) + ' cm³'),
+        h('dt', {}, 'Triangles'), h('dd', {}, insts.reduce((s, i) => s + i.tris, 0).toLocaleString('en'))));
+    }
+    const picked = S.selInst && a.instById.get(S.selInst);
+    if (picked) line = [picked.label || man.parts[picked.part]?.title || picked.part, picked.bbox.slice(3).map((v, k) => fmt(v - picked.bbox[k])).join(' × ') + ' mm'];
+    summary(...line);
     // sliders from the spec ("controls"): shown in the steps they list
     for (const c of man.controls || []) {
       if (c.show_in && !c.show_in.includes(st.id)) continue;
@@ -289,7 +305,7 @@ export class AssemblyUI {
         h('p', { class: 'muted small' }, 'Drill straight, with the part supported underneath. Clear the chips between holes.')));
     }
     for (const c of ops.filter((o) => o.type === 'callout')) out.push(h('section', { class: 'card op' }, h('h3', {}, icon('info'), 'Note'), c.text));
-    if (byPart.size || st.groupTargets.size) {
+    if (!man.model && (byPart.size || st.groupTargets.size)) {
       const list = h('ul', { class: 'parts' });
       for (const [pid, cnt] of byPart) {
         const p = man.parts[pid] || { title: pid, color: 'var(--color-muted)', kind: 'printed' };

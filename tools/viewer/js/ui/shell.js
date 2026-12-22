@@ -44,6 +44,7 @@ const store = {
  * items: [{id, icon, label, key, pressed?: () => bool, onClick, popover?: () => Element}], 'sep', or {group: 'Name'} which starts a named
  * group (a role=group with a name; the name shows when the rail is widened). Every button gets its name as a tooltip (ui/tooltip.js).
  * A "Tool names" switch at the foot widens the rail into icon + name rows; it is remembered in localStorage.
+ * On a phone only the items marked `phone` stay on the screen, as icon over name; "More" opens the rest as a labelled grid.
  * Returns {sync()} to refresh pressed states.
  */
 export function toolbar(items) {
@@ -59,7 +60,7 @@ export function toolbar(items) {
       bar.append(host);
       continue;
     }
-    const b = h('button', { class: 'tool', 'data-tool': it.id, ...tip(it.label, it.key) }, icon(it.icon), h('span', { class: 'tl', 'aria-hidden': 'true' }, it.label));
+    const b = h('button', { class: 'tool' + (it.phone ? ' ph' : ''), 'data-tool': it.id, ...tip(it.label, it.key) }, icon(it.icon), h('span', { class: 'tl', 'aria-hidden': 'true' }, it.label));
     if (it.pressed) b.setAttribute('aria-pressed', String(it.pressed()));
     b.addEventListener('click', (e) => {
       if (it.popover) { togglePopover(b, it.popover); return; }
@@ -68,6 +69,20 @@ export function toolbar(items) {
     });
     host.append(b);
     btns.push([b, it]);
+  }
+  const rest = btns.filter(([, it]) => !it.phone);
+  if (rest.length) {
+    const more = h('button', { class: 'tool ph tmore', 'data-tool': 'more', ...tip('More tools') }, icon('more'), h('span', { class: 'tl', 'aria-hidden': 'true' }, 'More'));
+    const grid = () => h('div', {}, h('h3', {}, 'More tools'), h('div', { class: 'tgrid' }, rest.map(([, it]) => {
+      const g = h('button', { type: 'button', class: 'btn', 'aria-pressed': it.pressed ? String(it.pressed()) : null, onclick: (e) => {
+        if (it.popover) { closePopover(); togglePopover(more, it.popover); return; }
+        it.onClick(e); sync();
+        if (it.pressed) g.setAttribute('aria-pressed', String(it.pressed())); else closePopover();
+      } }, icon(it.icon), it.label);
+      return g;
+    })));
+    more.addEventListener('click', () => togglePopover(more, grid));
+    bar.append(more);
   }
   if (items.length) {
     const lb = h('button', { class: 'tool', 'data-tool': 'labels', ...tip('Show tool names'), 'aria-pressed': String(bar.classList.contains('labelled')) }, icon('labels'), h('span', { class: 'tl', 'aria-hidden': 'true' }, 'Show tool names'));
@@ -109,6 +124,23 @@ export function slider({ label, min, max, step = 1, value, unit = '', digits = 0
 export function setDrawer(open) {
   document.body.classList.toggle('drawer-open', open);
   $('#btnSteps')?.setAttribute('aria-expanded', String(open));
+}
+
+// ---- details sheet (the right panel on a phone) ------------------------------------------------------------------------------------
+export function setSheet(open) {
+  document.body.classList.toggle('sheet-open', open);
+  $('#sheetBtn')?.setAttribute('aria-expanded', String(open));
+}
+/** the one line a phone shows of the closed sheet: what is open, and its size */
+export function summary(main, side = '') { $('#sheetBtn .sm').textContent = main; $('#sheetBtn .ss').textContent = side; }
+/** tap opens or closes; a drag up opens, a drag down closes */
+export function bindSheet() {
+  const b = $('#sheetBtn');
+  let y0 = null, dragged = false;
+  b.addEventListener('pointerdown', (e) => { y0 = e.clientY; dragged = false; b.setPointerCapture(e.pointerId); });
+  b.addEventListener('pointermove', (e) => { if (y0 != null && Math.abs(e.clientY - y0) > 24) { dragged = true; setSheet(e.clientY < y0); y0 = e.clientY; } });
+  for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { y0 = null; });
+  b.addEventListener('click', () => { if (!dragged) setSheet(!document.body.classList.contains('sheet-open')); dragged = false; });
 }
 
 // ---- dock (bottom transport bar) ---------------------------------------------------------------------------------------------------

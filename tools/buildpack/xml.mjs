@@ -38,7 +38,7 @@ function decodeEntities(s, where) {
 }
 
 export function parseXml(text, handlers = {}, limits = LIMITS, where = '') {
-  const { onOpen = () => {}, onClose = () => {}, onText = null } = handlers;
+  const { onOpen = () => {}, onClose = () => {}, onText = null, onFast = null } = handlers;
   const n = text.length;
   let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
   if (text.startsWith('<?xml', i) && (isWs(text.charCodeAt(i + 5)) || text[i + 5] === '?')) {
@@ -82,6 +82,8 @@ export function parseXml(text, handlers = {}, limits = LIMITS, where = '') {
       stack.pop(); onClose(name);
       i = j + 1; continue;
     }
+    // a reader may take a run of simple elements itself (threemf.mjs: vertices and triangles); 0 = not that simple, parse it here
+    if (onFast && stack.length) { const to = onFast(text, i); if (to > i) { i = to; continue; } }
     // start tag
     if (!isNameStart(c1)) fail('XML_MALFORMED', 'bad "<"', where);
     if (!stack.length && sawRoot) fail('XML_MALFORMED', 'more than one root element', where);

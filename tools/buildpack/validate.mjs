@@ -105,7 +105,7 @@ export function checkAssembly(asm, model, meshNames, err, warn) {
 export async function validatePackage(bytes, opts) {
   const limits = opts.limits || LIMITS;
   const budget = newBudget(limits);
-  const ctx = { budget, inflateRaw: opts.inflateRaw };
+  const ctx = { budget, inflateRaw: opts.inflateRaw, progress: opts.progress };
   const errors = [], warnings = [], ignored = [];
   const out = { ok: false, errors, warnings, ignored, manifest: null, model: null, plates: null, assembly: null, meshes: null, plateFiles: new Map() };
   const err = (code, where, message) => errors.push({ code, where, message });

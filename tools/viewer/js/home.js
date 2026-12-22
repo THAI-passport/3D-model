@@ -2,11 +2,11 @@
 // Generic: reads projects from ./projects.json, saved files from IndexedDB (core/files.js), and validates opened files in the
 // import Web Worker (core/importer.js) before opening index.html?file=<id>. Zero project names hardcoded.
 import { $, h, icon, fmt } from './core/dom.js';
+import { fileFilter } from './core/device.js';
 import { createImporter } from './core/importer.js';
 import { addFile, listFiles, renameFile, removeFile, usage, askToKeep } from './core/files.js';
 import { toast } from './ui/shell.js';
 
-const ACCEPT = '.zip,.3mf,.stl,application/zip,model/3mf,model/stl';
 const KB = (n) => (n >= 1048576 ? fmt(n / 1048576, 1) + ' MB' : fmt(n / 1024, 0) + ' KB');
 
 const importer = createImporter();
@@ -115,7 +115,7 @@ async function renderFiles() {
 
 // ---- open / drop a file -> validate in worker -> store in IndexedDB -> navigate to viewer --------------------------------------
 function bindUpload() {
-  const input = h('input', { type: 'file', accept: ACCEPT, hidden: true, 'aria-hidden': 'true', tabindex: '-1', onchange: () => {
+  const input = h('input', { type: 'file', accept: fileFilter(), hidden: true, 'aria-hidden': 'true', tabindex: '-1', onchange: () => {
     const f = input.files[0]; input.value = '';
     if (f) handleFile(f);
   } });
@@ -158,10 +158,9 @@ async function handleFile(file) {
   };
   showBusy(`Validating ${name}…`);
   try {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const res = await importer.open({ name, bytes: bytes.slice() }, (p) => showBusy(`${stage[p.stage] || 'Reading'} ${name}${p.total > 1 ? ` (${p.done} of ${p.total})` : ''}…`));
+    const res = await importer.open(file, (p) => showBusy(`${stage[p.stage] || 'Reading'} ${name}${p.total > 1 ? `: ${Math.round((100 * p.done) / p.total)}%` : '…'}`));
     if (!res.ok) { showErr(res.errors); return; }
-    const fileId = await addFile({ name, size: bytes.length, kind: res.kind, title: res.package?.manifest.title || '', capabilities: res.package?.manifest.capabilities || [] }, bytes);
+    const fileId = await addFile({ name, size: file.size, kind: res.kind, title: res.package?.manifest.title || '', capabilities: res.package?.manifest.capabilities || [] }, file);
     location.href = `index.html?file=${encodeURIComponent(fileId)}`;
   } catch (e) {
     showErr([{ code: e.code || 'READ', message: e.message || String(e) }]);

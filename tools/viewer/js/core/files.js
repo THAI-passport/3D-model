@@ -28,13 +28,13 @@ const tx = async (stores, mode, fn) => {
 };
 const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 
-/** meta: {name, size, kind, title, capabilities}; bytes: ArrayBuffer -> id */
+/** meta: {name, size, kind, title, capabilities}; bytes: ArrayBuffer | Blob -> id */
 export async function addFile(meta, bytes) {
   const id = (globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random().toString(16).slice(2));
   await tx(['meta', 'bytes'], 'readwrite', (t) => {
     t.objectStore('meta').put({ id, name: String(meta.name || 'file').slice(0, 200), size: meta.size | 0, kind: meta.kind || '', title: String(meta.title || '').slice(0, 200),
       capabilities: (meta.capabilities || []).slice(0, 8), added: Date.now() });
-    t.objectStore('bytes').put(new Blob([bytes]), id);
+    t.objectStore('bytes').put(bytes instanceof Blob ? bytes : new Blob([bytes]), id);
   });
   return id;
 }
@@ -42,10 +42,11 @@ export async function listFiles() {
   const all = await tx(['meta'], 'readonly', (t) => req(t.objectStore('meta').getAll()));
   return (all || []).sort((a, b) => b.added - a.added);
 }
-export async function getBytes(id) {
+/** the stored file as a Blob: nothing is read into memory here */
+export async function getBlob(id) {
   const blob = await tx(['bytes'], 'readonly', (t) => req(t.objectStore('bytes').get(id)));
   if (!blob) throw new Error('That file is no longer stored in this browser.');
-  return new Uint8Array(await blob.arrayBuffer());
+  return blob;
 }
 export async function renameFile(id, name) {
   await tx(['meta'], 'readwrite', async (t) => { const s = t.objectStore('meta'), m = await req(s.get(id)); if (m) { m.name = String(name).slice(0, 200); s.put(m); } });

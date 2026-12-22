@@ -6,9 +6,9 @@ import { toast } from './shell.js';
 import { tip } from './tooltip.js';
 import { createImporter } from '../core/importer.js';
 import { toViewerData } from '../core/imported.js';
-import { addFile, listFiles, getBytes, renameFile, removeFile, usage, askToKeep } from '../core/files.js';
+import { fileFilter } from '../core/device.js';
+import { addFile, listFiles, getBlob, renameFile, removeFile, usage, askToKeep } from '../core/files.js';
 
-const ACCEPT = '.zip,.3mf,.stl,application/zip,model/3mf,model/stl';
 const LOCAL = 'Files you open stay on this device: nothing is uploaded, and this page sends them nowhere.';
 const KB = (n) => (n >= 1048576 ? fmt(n / 1048576, 1) + ' MB' : fmt(n / 1024, 0) + ' KB');
 const store = {
@@ -26,7 +26,7 @@ export class ImportUI {
   }
 
   mount() {
-    this.input = h('input', { type: 'file', accept: ACCEPT, hidden: true, 'aria-hidden': 'true', tabindex: '-1', onchange: () => { const f = this.input.files[0]; this.input.value = ''; if (f) this.open(f); } });
+    this.input = h('input', { type: 'file', accept: fileFilter(), hidden: true, 'aria-hidden': 'true', tabindex: '-1', onchange: () => { const f = this.input.files[0]; this.input.value = ''; if (f) this.open(f); } });
     document.body.append(this.input);
     $('#btnOpen')?.addEventListener('click', () => this.input.click());
     $('#btnFiles')?.addEventListener('click', () => this.showFiles());
@@ -47,8 +47,8 @@ export class ImportUI {
     });
   }
 
-  /** open a File, or {name, bytes, fileId} from My files */
-  async open(file, { fileId = null } = {}) {
+  /** open a File, or {name, bytes: Blob | ArrayBuffer} from My files (fileId) or the site's own samples (keep: false) */
+  async open(file, { fileId = null, keep = true } = {}) {
     if (this.importer.busy) { toast('Another file is still opening.'); return; }
     const name = String(file.name || 'file');
     const stage = { start: 'Starting', reading: 'Reading', meshes: 'Building meshes' };
@@ -59,20 +59,17 @@ export class ImportUI {
         h('button', { class: 'btn', type: 'button', onclick: () => this.importer.cancel() }, icon('close'), 'Cancel'));
     };
     panel(`Opening ${name}…`);
-    let bytes;
     try {
-      bytes = file.bytes instanceof Uint8Array ? file.bytes : new Uint8Array(await file.arrayBuffer());   // Blob has its own bytes() method in new browsers
-      const copy = bytes.slice();             // the worker takes ownership of one copy; My files keeps the other
-      const res = await this.importer.open({ name, bytes: copy }, (p) => panel(`${stage[p.stage] || 'Reading'} ${name}${p.total > 1 ? ` (${p.done} of ${p.total})` : ''}…`));
+      const res = await this.importer.open(file, (p) => panel(`${stage[p.stage] || 'Reading'} ${name}${p.total > 1 ? `: ${Math.round((100 * p.done) / p.total)}%` : '…'}`));
       if (!res.ok) { this.failed(name, res.errors); return; }
-      if (!fileId) {
-        try { fileId = await addFile({ name, size: bytes.length, kind: res.kind, title: res.package?.manifest.title || '', capabilities: res.package?.manifest.capabilities || [] }, bytes); }
-        catch (e) { toast(`Opened, but not kept in My files: ${e.message}`, { kind: 'error' }); }
-      }
       this.current = { res, fileId, name };
       await this.show();
+      if (!fileId && keep) {                  // after the model is on screen: storing a large file takes a while on a phone
+        try { this.current.fileId = await addFile({ name, size: res.size, kind: res.kind, title: res.package?.manifest.title || '', capabilities: res.package?.manifest.capabilities || [] }, file instanceof Blob ? file : file.bytes); }
+        catch (e) { toast(`Opened, but not kept in My files: ${e.message}`, { kind: 'error' }); }
+      }
     } catch (e) {
-      if (e.code === 'CANCELLED' || e.code === 'TIMEOUT' || e.code === 'WORKER' || e.code === 'ZIP_TOO_BIG' || e.code === 'BUSY') this.failed(name, [{ code: e.code, message: e.message }]);
+      if (e.code === 'CANCELLED' || e.code === 'TIMEOUT' || e.code === 'WORKER' || e.code === 'ZIP_TOO_BIG' || e.code === 'BUSY' || e.code === 'READ') this.failed(name, [{ code: e.code, message: e.message }]);
       else { console.error(e); this.failed(name, [{ code: 'READ', message: `The file could not be read (${String(e.message || e).slice(0, 120)}).` }]); }
     }
   }
@@ -121,7 +118,7 @@ export class ImportUI {
       const fill = () => row.replaceChildren(
         h('div', { class: 'fmeta' }, h('b', {}, f.name), h('span', { class: 'muted small' }, `${KB(f.size)} · ${new Date(f.added).toLocaleString()} · ${f.kind === 'package' ? 'build package' : f.kind}${f.capabilities.length ? ' (' + f.capabilities.join(', ') + ')' : ''}`)),
         h('div', { class: 'facts' },
-          h('button', { class: 'btn small primary', type: 'button', onclick: async () => { d.close(); try { await this.open({ name: f.name, bytes: await getBytes(f.id) }, { fileId: f.id }); } catch (e) { toast(e.message, { kind: 'error' }); } } }, 'Open'),
+          h('button', { class: 'btn small primary', type: 'button', onclick: async () => { d.close(); try { await this.open({ name: f.name, bytes: await getBlob(f.id) }, { fileId: f.id }); } catch (e) { toast(e.message, { kind: 'error' }); } } }, 'Open'),
           h('button', { class: 'btn small', type: 'button', onclick: () => rename() }, 'Rename'),
           h('button', { class: 'btn small', type: 'button', onclick: () => askRemove() }, 'Remove')));
       const rename = () => {

@@ -166,7 +166,8 @@ export function openZip(bytes, opts = {}) {
 
 /**
  * Read one entry's bytes. budget: newBudget() shared by the whole open (nested archives included).
- * inflateRaw(data, maxOut) -> Promise<{out: Uint8Array, consumed: number}>; it must stop (and throw) when output passes maxOut.
+ * inflateRaw(data, maxOut, size) -> Promise<{out: Uint8Array, consumed: number}>; it must stop (and throw) when output passes maxOut.
+ * `size` is what the directory claims: a hint for the buffer, never trusted (the real length is checked below).
  */
 export async function readEntry(zip, ent, { budget, inflateRaw }) {
   const limits = budget.limits;
@@ -179,7 +180,7 @@ export async function readEntry(zip, ent, { budget, inflateRaw }) {
     out = data;
   } else {
     let r;
-    try { r = await inflateRaw(data, room); } catch (err) {
+    try { r = await inflateRaw(data, room, ent.usize); } catch (err) {
       if (err instanceof PackError) throw err;
       fail('ZIP_DEFLATE', `deflate stream is damaged (${String(err.message || err).slice(0, 80)})`, ent.name);
     }

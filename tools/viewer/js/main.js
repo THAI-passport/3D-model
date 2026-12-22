@@ -1,17 +1,19 @@
 // main.js - the controller: boots the page, owns the state (S), switches modes and views, runs playback, keyboard and the URL hash.
 // Views (views/*) draw; panels (ui/*) build the DOM; core/* fetch and parse. See tools/viewer/AGENTS.md for the map.
 import { $, $$, h } from './core/dom.js';
-import { findData, getJson, setBuild, putMeshes } from './core/data.js';
-import { Stage } from './stage.js';
+import { findData, getJson, setBuild, putMeshes, clearMeshes } from './core/data.js';
+import { isTouch } from './core/device.js';
+import { Stage, disposeGeometry } from './stage.js';
 import { AssemblyView } from './views/assembly.js';
 import { PlatesView } from './views/plates.js';
 import { AssemblyUI } from './ui/assembly.js';
 import { PlatesUI } from './ui/plates.js';
 import { renderChecks } from './ui/checks.js';
-import { overlay, progress, toast, setDrawer, closePopover, setPlaying, dock, toolbar } from './ui/shell.js';
+import { overlay, progress, toast, setDrawer, closePopover, setPlaying, dock, toolbar, setSheet, bindSheet } from './ui/shell.js';
+import { mountCube, turnCube } from './ui/viewcube.js';
 import { initTooltips, tip } from './ui/tooltip.js';
 import { ImportUI } from './ui/import.js';
-import { listFiles, getBytes } from './core/files.js';
+import { listFiles, getBlob } from './core/files.js';
 
 const S = {
   stage: null, index: null, base: '', mode: null, view: null,
@@ -36,14 +38,20 @@ async function boot() {
   S.impUI.mount();
   initTooltips();
   overlay('Loading…');
-  const fileId = new URLSearchParams(location.search).get('file');
+  const query = new URLSearchParams(location.search), fileId = query.get('file'), sample = query.get('sample');
+  if (sample) {
+    bindChrome();
+    const s = (await getSamples()).find((x) => x.id === sample);
+    if (s) await openSample(s); else showEmpty();
+    return;
+  }
   if (fileId) {
     bindChrome();
     try {
       const files = await listFiles();
       const meta = files.find((f) => f.id === fileId);
       if (!meta) throw new Error('Saved file not found in this browser.');
-      const bytes = await getBytes(fileId);
+      const bytes = await getBlob(fileId);
       await S.impUI.open({ name: meta.name, bytes }, { fileId });
       return;
     } catch (e) {
@@ -72,16 +80,30 @@ async function boot() {
   await applyHash(true);
 }
 
+/** the site's own sample shapes (samples/samples.json); a link can only name one of them by id, never a file elsewhere */
+async function getSamples() {
+  try { const r = await fetch('samples/samples.json', { cache: 'no-cache' }); return r.ok ? (await r.json()).samples : []; } catch { return []; }
+}
+async function openSample(s) {
+  try {
+    const r = await fetch(`samples/${s.id}.3mf`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    await S.impUI.open({ name: s.title, bytes: await r.blob() }, { keep: false });
+  } catch (e) { overlay(`${s.title} did not load: ${e.message}`, { error: true, retry: () => openSample(s) }); }
+}
+
 /** nothing open yet: one drop area and no tabs (install() brings them back) */
 function showEmpty() {
   document.body.dataset.view = 'empty';
   $('#title').textContent = 'No file open';
   const el = $('#loading');
   el.hidden = false; el.classList.remove('error');
-  el.replaceChildren(h('div', { class: 'empty dropzone' }, h('h1', {}, 'Drop a 3D file here'),
+  const tries = h('div', { class: 'tries', hidden: true }, h('p', { class: 'muted small' }, 'No file at hand? Try one of these.'));
+  getSamples().then((list) => { if (list.length) { tries.append(h('div', { class: 'tgrid' }, list.map((s) => h('button', { class: 'btn', type: 'button', onclick: () => openSample(s) }, s.title)))); tries.hidden = false; } });
+  el.replaceChildren(h('div', { class: 'empty dropzone' }, h('h1', {}, isTouch() ? 'Open a 3D file' : 'Drop a 3D file here'),
     h('p', {}, '.3mf, .stl, .buildpack.zip, or a .zip with models inside'),
     h('button', { class: 'btn primary', type: 'button', onclick: () => $('#btnOpen').click() }, 'Choose a file'),
-    h('p', { class: 'muted small' }, 'The file is read on this device. Nothing is uploaded.')));
+    h('p', { class: 'muted small' }, 'The file is read on this device. Nothing is uploaded.'), tries));
 }
 
 /** hook the views up to the stage and the keyboard, once: at boot with built-in data, or when the first file opens */
@@ -90,12 +112,28 @@ function bindStage() {
   if (stageBound) return;
   stageBound = true;
   S.stage.onFrame = frame;
-  S.stage.onRender = drawLabels;
+  S.stage.onRender = () => { drawLabels(); turnCube(S.stage.view()); };
+  mountCube(lookFrom);
+  bindSheet();
   S.stage.onUserCamera = () => { const a = cur()?.asm; if (a && a.autoCam && isAsm(S.view)) { a.autoCam = false; S.asmUI?.syncTools(); } };
   bindPointer();
+  if (isTouch()) gestureHint();
   let rz = 0;
   new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { const a = cur()?.asm; if (a?.tl) { a.refreshCams(); if (isAsm(S.view) && a.autoCam) a.applyCamera(); } }, 120); }).observe($('#stage'));
   window.addEventListener('keydown', onKey);
+}
+
+/** turn the camera to a standard view; an opened model is framed again too */
+function lookFrom(az, el) {
+  const a = cur()?.asm;
+  if (isAsm(S.view) && a) { a.autoCam = false; S.asmUI?.syncTools(); if (S.mem && a.fit({ az, el })) return; }
+  S.stage.setView({ ...S.stage.view(), az, el }, 0.45);
+}
+
+/** once per browser, on touch screens: how to move the model */
+function gestureHint() {
+  try { if (localStorage.getItem('viewer.hinted')) return; localStorage.setItem('viewer.hinted', '1'); } catch { return; }
+  toast('Drag to turn. Pinch to zoom. Two fingers to move.', { ms: 6000 });
 }
 
 /** the version switch in the header, from an index */
@@ -119,7 +157,10 @@ function bindChrome() {
 
 /** show a file the person opened: replaces the built-in data for this page until they reload or go back from My files */
 async function install(data, info) {
-  for (const d of Object.values(S.data)) { d.asm?.setActive(false); d.plv?.setActive(false); }
+  for (const d of Object.values(S.data)) { d.asm?.setActive(false); d.plv?.setActive(false); d.asm?.dispose(); d.plv?.dispose(); }
+  clearMeshes(); disposeGeometry();
+  S.stage.resetSpeed();
+  S.asmUI = null;
   bindStage();
   S.data = {}; S.mode = null; S.view = null; S.selInst = null; S.options = {}; S.pkg = null; S.plate = 'all';
   S.mem = data; S.index = data.index; S.base = 'mem';
@@ -133,7 +174,7 @@ async function install(data, info) {
   const label = (v, text) => $$(`button[data-view=${v}]`).forEach((b) => { const sp = b.querySelector('span'); (sp || b).textContent = text; });
   label('assembly', data.man?.model ? 'Model' : 'Assembly');
   label('checks', 'File');
-  $$('button[data-view=plates]').forEach((b) => { b.hidden = !data.plates.packages.length; });
+  $$('button[data-view=plates]').forEach((b) => { b.hidden = !data.plates.packages.length || (!data.plates.bed[0] && data.plates.packages[0].plates.length < 2); });      // one plate on no known bed shows nothing the model does not
   $('#loading').hidden = true;
   await setMode('A', data.man ? 'assembly' : 'checks', { first: false });
   if (data.card.warnings.length) toast(`${data.card.warnings.length} warning${data.card.warnings.length > 1 ? 's' : ''} about this file: see the File tab.`, { action: { label: 'Show', run: () => setView('checks') } });
@@ -264,6 +305,7 @@ async function setView(v, force) {
   S.playing = S.printing = false;
   closePopover();
   setDrawer(false);
+  setSheet(false);
   document.body.dataset.view = v;
   $$('button[data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === v)));
   if (isAsm(v) && d.asm) { if (d.asm.seq !== v) S.selInst = null; d.asm.setSequence(v); }
@@ -309,7 +351,7 @@ async function showPlates() {
 
 function ctx() {
   return {
-    S, stage: S.stage, index: S.index, writeHash, togglePlay, screenshot, showPlates, copyLink,
+    S, lookFrom, stage: S.stage, index: S.index, writeHash, togglePlay, screenshot, showPlates, copyLink,
     stepOfPart: (part) => cur().asm?.stepOfPart(part) ?? -1,
     gotoAssemblyPart: async (part, step) => {
       await setView('assembly');
@@ -423,7 +465,8 @@ function bindPointer() {
         d.asm.focus(id); S.asmUI.syncTools();
         return;
       }
-      last = id ? { id, t: now, x: e.clientX, y: e.clientY } : null;
+      if (!id && !S.selInst && last && !last.id && now - last.t < 380 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24) { last = null; d.asm.fit(); S.asmUI.syncTools(); return; }
+      last = { id, t: now, x: e.clientX, y: e.clientY };
       S.selInst = id; d.asm.select(S.selInst); S.asmUI.update(true);
     }
     else if (S.view === 'plates') { const o = d.plv.pick(ndc(e)); if (o) S.plUI.select(o); else { d.plv.select(null); S.plUI.buildRight(); } }
@@ -469,7 +512,7 @@ function onKey(e) {
   else if (k === 'arrowright' && isAsm(S.view) && !e.target.matches('input, select')) S.asmUI.stepBy(1);
   else if (k === 'arrowleft' && isAsm(S.view) && !e.target.matches('input, select')) S.asmUI.stepBy(-1);
   else if (/^[1-4]$/.test(k)) { const tab = $$('nav.tabs [data-view]').filter((b) => !b.hidden)[+k - 1]; if (tab && (d.man || tab.dataset.view !== 'assembly')) setView(tab.dataset.view); }
-  else if (/^[a-f]$/.test(k) && k !== 'e' && S.index.modes[k.toUpperCase()]) setMode(k.toUpperCase(), S.view);
+  else if (/^[a-d]$/.test(k) && S.index.modes[k.toUpperCase()]) setMode(k.toUpperCase(), S.view);
   else if (k === 'x' && isAsm(S.view)) { d.asm.setOption('xray', !d.asm.opts.xray); S.asmUI.syncTools(); }
   else if (k === 'g' && isAsm(S.view)) { d.asm.setOption('ghost', !d.asm.opts.ghost); S.asmUI.syncTools(); }
   else if (k === 'e' && isAsm(S.view)) { d.asm.setOption('explode', d.asm.opts.explode > 0 ? 0 : 1); S.asmUI.syncTools(); }
@@ -477,6 +520,7 @@ function onKey(e) {
   else if (k === 't' && isAsm(S.view)) S.asmUI.vis.toggleKey('fade');
   else if (k === 'i' && isAsm(S.view)) S.asmUI.vis.isolate();
   else if (k === 'z' && isAsm(S.view)) S.asmUI.vis.focus();
+  else if (k === 'f' && isAsm(S.view)) { d.asm.fit(); S.asmUI.syncTools(); }
   else if (k === 's') screenshot();
   else if (k === 'escape') {
     if ($('.popover')) closePopover();

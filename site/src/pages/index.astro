@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getProjects } from '../lib/projects.mjs';
+import { samples } from '../../../tools/viewer/samples/samples.json';
 
 const projects = getProjects();
 const jsonLd = {
@@ -34,6 +35,24 @@ const jsonLd = {
       {projects.length > 0 && <div class="s-notice" role="note">
         <strong>CAD only:</strong> clearances, overhang scans, interference checks and print-time models are computed from CAD and slicer profiles. Nothing shown here has been physically print-tested unless an author explicitly records a print test.
       </div>}
+    </div>
+  </section>
+
+  <section class="s-sec">
+    <div class="s-wrap">
+      <div class="s-sec-head">
+        <h2>Three shapes to turn over</h2>
+        <span class="muted small">No file needed</span>
+      </div>
+      <div class="s-grid-3">
+        {samples.map((s) => (
+          <article class="s-card s-sample">
+            <img src={`/viewer/samples/${s.id}.webp`} width="640" height="480" alt={`${s.title} in the 3D viewer`} loading="lazy" decoding="async" />
+            <h3><a href={`/viewer/?sample=${s.id}`}>{s.title}</a></h3>
+            <p class="muted small">{s.text}</p>
+          </article>
+        ))}
+      </div>
     </div>
   </section>
 

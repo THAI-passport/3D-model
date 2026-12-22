@@ -30,3 +30,18 @@ settings: layer=0.20 line=0.42 flow=12 mode=toolless_twist_lock profile=build.co
 settings: layer=0.20 line=0.42 flow=12 mode=toolless_twist_lock profile=build.conf:PRINT_PROFILE_LEAN printer=bambu_p2s
 5:07  pivot_knob rear_quarter tilt_trunnion_v3 lens_spring_v3_firm front_quarter:4 pivot_washer:3
 4:55  pivot_puck:3 pivot_knob:2 rear_quarter:3 tilt_trunnion_v3 lens_spring_v3:10 lens_spring_v3_soft seam_key:10
+
+# Fourth real slice (owner, Dec 22): exports/toolless_twist_lock/a2l_fix_then_covers.3mf as the owner saved it in Studio (commit 944126c
+# layout + 42 ring pins the owner added in the middle of plate 1, 48 in all), brim 5 mm auto.  Studio GUI: plate 1 8:59.  The owner's
+# Studio synced Generic PETG at 8 mm3/s (the 3MF asks 12; Studio's filament sync put the preset's 8 back), global 15 % grid infill, lean
+# profile per object.  The Studio CLI on that saved file gave the same 8:59 (8:58:43), and 4:43 for each lens cover plate; so the other
+# plates below are CLI slices (total estimated time) of our own 3MFs (commit 944126c) with the owner's saved project_settings.config put in.
+# Fitted at flow 8 (worst plate 12.6 %) rather than 12 (14.4 %, and 0.92 h a plate of setup).  THIS block is the current A2L calibration.
+settings: layer=0.20 line=0.42 flow=8 mode=toolless_twist_lock profile=build.conf:PRINT_PROFILE_LEAN printer=bambu_a2l
+8:59  lens_spring_ring front_quarter:2 rear_quarter:2 tilt_trunnion_v3:2 flower_knob:2 seam_key_v4:10 ring_pin:48
+4:43  lens_cover
+8:07  lens_spring_ring front_quarter:2 rear_quarter:2 tilt_trunnion_v3:2 flower_knob:2 seam_key_v4:10 ring_pin:6
+3:23  lens_spring_ring flower_knob:3 lens_spring_v4:2 ring_pin:6 seam_key_v4:10
+5:38  stand_half_tie_v4:4 tie_key_v4:3
+6:30  front_quarter:4 rear_quarter:4
+3:21  lens_spring_ring lens_spring_v4:2 ring_pin:6 seam_key_v4:10 tilt_trunnion_v3:2
