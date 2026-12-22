@@ -1,12 +1,17 @@
 ---
 import build from '../../../tools/viewer/dist/BUILD.json';
+import search from '../../search.json';
+import { pageDates } from '../lib/dates.mjs';
 
 interface Props {
   title: string;
   description: string;
   canonicalPath?: string;
   ogType?: 'website' | 'article';
-  jsonLd?: Record<string, unknown>;
+  /** extra schema.org nodes for this page */
+  jsonLd?: Record<string, unknown>[];
+  /** picture for shared links: a name in public/og/ (scripts/make_share.py) */
+  share?: string;
   /** show the "CAD only" badge: pages about a specific design */
   cadOnly?: boolean;
   /** keep the page out of search results (404) */
@@ -18,7 +23,8 @@ const {
   description,
   canonicalPath = Astro.url.pathname,
   ogType = 'website',
-  jsonLd,
+  jsonLd = [],
+  share = canonicalPath.replace(/^\/|\/$/g, '') || 'home',
   cadOnly = false,
   noindex = false,
 } = Astro.props;
@@ -26,6 +32,21 @@ const {
 const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://vywr.app';
 const canonical = new URL(canonicalPath.endsWith('/') ? canonicalPath : `${canonicalPath}/`, siteUrl).toString();
 const fullTitle = title.includes('vywr.app') ? title : `${title} | vywr.app`;
+const image = `${siteUrl}/og/${share}.png`;
+const isHome = canonicalPath === '/';
+// One graph per page. Home names the site and its logo for search results; the other pages say where they sit, and articles carry their dates.
+const org = { '@type': 'Organization', '@id': `${siteUrl}/#org`, name: 'vywr', url: `${siteUrl}/`,
+  logo: { '@type': 'ImageObject', url: `${siteUrl}/brand/vywr-icon-512.png`, width: 512, height: 512 }, sameAs: ['https://github.com/THAI-passport/vywr'] };
+const dates = pageDates(canonicalPath);
+const graph = [
+  org,
+  ...(isHome ? [{ '@type': 'WebSite', '@id': `${siteUrl}/#site`, name: 'vywr', alternateName: ['vywr.app', 'vywr 3D file viewer'], url: `${siteUrl}/`, inLanguage: 'en', publisher: { '@id': org['@id'] } }] : [
+    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'vywr', item: `${siteUrl}/` }, { '@type': 'ListItem', position: 2, name: title, item: canonical }] },
+  ]),
+  ...(ogType === 'article' ? [{ '@type': 'TechArticle', headline: title, description, url: canonical, image, inLanguage: 'en', datePublished: dates.published, dateModified: dates.modified,
+    author: { '@id': org['@id'] }, publisher: { '@id': org['@id'] } }] : []),
+  ...jsonLd,
+];
 const current = Astro.url.pathname;
 const isCurrent = (href: string) => current === href || (href !== '/' && current.startsWith(href));
 const nav = [
@@ -45,20 +66,29 @@ const nav = [
   <meta name="theme-color" content="#062f61" />
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
-  {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+  <meta name="robots" content={noindex ? 'noindex' : 'max-image-preview:large'} />
+  {!noindex && <link rel="canonical" href={canonical} />}
+  {isHome && search.google && <meta name="google-site-verification" content={search.google} />}
+  {isHome && search.bing && <meta name="msvalidate.01" content={search.bing} />}
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="icon" href="/brand/vywr-icon-32.png" sizes="32x32" type="image/png" />
+  <link rel="icon" href="/brand/vywr-icon-96.png" sizes="96x96" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/vywr-icon-180.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="referrer" content="no-referrer" />
 
-  <meta property="og:site_name" content="vywr.app" />
+  <meta property="og:site_name" content="vywr" />
   <meta property="og:type" content={ogType} />
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonical} />
-  <meta property="og:image" content="https://vywr.app/brand/vywr-logo-on-blue.png" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:image" content={image} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={`vywr: ${title}`} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content={image} />
   <meta name="twitter:title" content={fullTitle} />
   <meta name="twitter:description" content={description} />
 
@@ -66,7 +96,7 @@ const nav = [
   <link rel="stylesheet" href="/css/viewer.css" />
   <link rel="stylesheet" href="/css/site.css" />
   <script is:inline type="module" src={`/viewer/dist/site.js?v=${build.source_sha1}`}></script>
-  {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
+  {!noindex && <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')} />}
 </head>
 <body class="site-body">
   <header class="s-header">

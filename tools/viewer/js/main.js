@@ -38,7 +38,7 @@ const mark = (k) => { if (!(k in S.marks)) S.marks[k] = Math.round(performance.n
 const EMBED = new URLSearchParams(location.search).has('embed');      // the model alone, inside one of the site's own pages
 async function boot() {
   document.body.classList.toggle('embed', EMBED);
-  S.stage = new Stage($('#stage'));
+  try { S.stage = new Stage($('#stage')); } catch (e) { if (!/webgl/i.test(e.message)) throw e; console.warn(e.message); showNo3D(); return; }
   S.impUI = new ImportUI({ install, opened, hasView: () => !!S.view, showEmpty, about: () => setView('checks'), stage: () => S.stage, get builtIn() { return S.builtIn; } });
   S.impUI.mount();
   initTooltips();
@@ -148,6 +148,18 @@ function showEmpty() {
     h('p', {}, '3MF, STL, STEP, IGES, OBJ, PLY, GLB, AMF, FreeCAD and more, or a zip of them'),
     h('button', { class: 'btn primary', type: 'button', onclick: () => $('#btnOpen').click() }, 'Choose a file'),
     h('p', { class: 'muted small' }, 'The file is read on this device. Nothing is uploaded.'), tries));
+}
+
+/** the browser draws no 3D (WebGL is off, or a search engine reads the page): say what this is and what to do */
+function showNo3D() {
+  document.body.dataset.view = 'empty';
+  $('#title').textContent = 'Viewer';
+  const el = $('#loading');
+  el.hidden = false;
+  el.replaceChildren(h('div', { class: 'empty' }, h('h1', {}, 'Open a 3D file'),
+    h('p', {}, '3MF, STL, STEP, IGES, OBJ, PLY, GLB, AMF, FreeCAD and more, read on this device. Nothing is uploaded.'),
+    h('p', {}, 'This browser is not drawing 3D at the moment. Turn on graphics (hardware) acceleration in its settings, or open this page in another browser.'),
+    h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'Try again')));
 }
 
 /** hook the views up to the stage and the keyboard, once: at boot with built-in data, or when the first file opens */

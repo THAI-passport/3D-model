@@ -1,20 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'TechArticle',
-  headline: 'Prompt to 3D-printable Model Pipeline (OpenSCAD to 3MF)',
-  url: 'https://vywr.app/pipeline/',
-  description: 'How the pipeline converts a mechanical prompt into verified parametric OpenSCAD parts, multi-plate 3MFs, and interactive 3D build packages.',
-};
 ---
 <BaseLayout
-  title="Prompt to 3D-printable model pipeline"
+  title="Prompt to 3D-printable model with OpenSCAD"
   description="How our OpenSCAD pipeline turns a text prompt into checked STLs, overhang-verified multi-plate 3MF files, and interactive 3D assembly instructions."
   canonicalPath="/pipeline/"
   ogType="article"
-  jsonLd={jsonLd}
 >
   <section class="s-hero">
     <div class="s-wrap">
@@ -70,7 +61,7 @@ tools/new_project.sh my-enclosure "Weatherproof sensor box for Bambu A2L" bambu_
 # Run spec -> build -> verify -> package
 tools/pipeline.sh projects/my-enclosure
 
-# Build interactive 3D viewer data and run all 66 verification tests
+# Build interactive 3D viewer data and run its tests
 tools/pipeline.sh projects/my-enclosure viewer</code></pre>
     </div>
   </section>

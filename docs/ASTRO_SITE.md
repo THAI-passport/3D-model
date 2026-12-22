@@ -65,6 +65,7 @@ npm run preview      # serves site/dist/ locally at http://127.0.0.1:4321
 - **Service worker and manifest:** `/sw.js` is written at build time (docs/VIEWER.md 8.4), `public/manifest.webmanifest` is by hand. Test: `tools/viewer/test/browser_site.mjs`.
 - **Sample shapes:** the home page shows, live, the three in `tools/viewer/samples/samples.json`, linking to `/viewer/?sample=<id>`; `sync-viewer.mjs` copies them.
 - **New 3D project:** add its id to `site/published.json`, then run `python3 tools/build_viewer.py projects/<name>` and `tools/viewer/bundle.sh`. The next `npm run build` in `site/` automatically generates `/projects/<name>/`, adds it to `/` and `sitemap-0.xml`, and makes `/viewer/?project=<name>` work.
+- **Search and share tags:** docs/SEARCH_CONSOLE.md. `npm run build` ends with `scripts/check-seo.mjs` and fails on a missing picture, a cut-off title, a dead link.
 - **New marketing / docs page:** add `site/src/pages/<slug>.astro` (or `.md` using `BaseLayout.astro`). Follow `tools/viewer/DESIGN.md` rules: Blueprint CSS tokens only, no emoji, no inline `<style>` or `<script>`, sentence case, honest "CAD only" framing.
 
 ## 6. Deploying to Cloudflare Workers Static Assets (deployed Dec 21)
@@ -88,6 +89,6 @@ Every internal link, canonical and sitemap entry uses the trailing-slash form (`
 Dec 22 the canonical named the redirecting form while the sitemap named the other. `/viewer/` is in the sitemap through `customPages`.
 
 ## 7. Open items for future passes
-- Add a generated Blueprint OpenGraph social preview image (`public/og-default.png`) and per-project preview renders for richer link previews on GitHub/X/Reddit/Hacker News.
+- Share pictures for project pages (they use the home page's; every other page has its own, docs/SEARCH_CONSOLE.md).
 - Wire `tools/viewer/home.html` vs. `site/src/pages/index.astro` (currently both exist: `home.html` for standalone `tools/viewer.sh` without Node/Astro, and `site/` for `vywr.app`).
 - Licence remains undecided (owner's call).

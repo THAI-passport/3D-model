@@ -37,21 +37,31 @@ for (const file of ['printers.json']) {
 // Rewrite Home button link in the deployed viewer copy to point to site root "/"
 const indexHtml = fs.readFileSync(path.join(viewerSrc, 'index.html'), 'utf8')
   .replace('href="home.html"', 'href="/"')
-  .replace('<title>3D file viewer</title>', '<title>Online 3D file viewer: STL, 3MF, STEP, OBJ, GLB | vywr.app</title>')
+  .replace('<title>3D file viewer</title>', '<title>Open a 3D file: STL, 3MF, STEP, OBJ, GLB | vywr.app</title>')
   .replace('<link rel="icon" href="data:,">', [
     '<link rel="manifest" href="/manifest.webmanifest">',
     '<link rel="canonical" href="https://vywr.app/viewer/">',
+    '<meta name="robots" content="max-image-preview:large">',
+    '<link rel="icon" href="/favicon.ico" sizes="48x48">',
     '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
-    '<link rel="icon" href="/brand/vywr-icon-32.png" sizes="32x32" type="image/png">',
+    '<link rel="icon" href="/brand/vywr-icon-96.png" sizes="96x96" type="image/png">',
     '<link rel="apple-touch-icon" href="/brand/vywr-icon-180.png">',
-    '<meta property="og:site_name" content="vywr.app">',
+    '<meta property="og:site_name" content="vywr">',
     '<meta property="og:type" content="website">',
-    '<meta property="og:title" content="Online 3D file viewer: STL, 3MF, STEP, OBJ, GLB | vywr.app">',
+    '<meta property="og:title" content="Open a 3D file: STL, 3MF, STEP, OBJ, GLB | vywr.app">',
     '<meta property="og:description" content="Open a 3MF, STL, STEP, OBJ or GLB file in your browser: see every part, print plate and assembly step. Files stay on your device.">',
     '<meta property="og:url" content="https://vywr.app/viewer/">',
-    '<meta property="og:image" content="https://vywr.app/brand/vywr-logo-on-blue.png">',
-  ].join('\n'));
-for (const must of ['rel="canonical"', '| vywr.app</title>', 'id="btnHome" class="icon-b" href="/"']) {
+    '<meta property="og:locale" content="en_US">',
+    '<meta property="og:image" content="https://vywr.app/og/viewer.png">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta property="og:image:alt" content="vywr: open a 3D file in your browser">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:image" content="https://vywr.app/og/viewer.png">',
+  ].join('\n'))
+  // the page is drawn by script: this is what it says without one
+  .replace('<div class="msg">Loading…</div>', '<div class="msg">Loading…</div><noscript><h1>Open a 3D file</h1><p>The viewer needs JavaScript to read 3MF, STL, STEP, OBJ and GLB files on your device. <a href="/formats/">All file types</a>, <a href="/guide/">how it works</a>.</p></noscript>');
+for (const must of ['rel="canonical"', '| vywr.app</title>', 'og/viewer.png', '<noscript>', 'id="btnHome" class="icon-b" href="/"']) {
   if (!indexHtml.includes(must)) throw new Error(`sync-viewer: tools/viewer/index.html changed, "${must}" was not written`);
 }
 fs.writeFileSync(path.join(viewerOut, 'index.html'), indexHtml);

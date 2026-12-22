@@ -1,0 +1,5 @@
+{
+ "comment": "Verification codes for the search consoles: paste only the content=\"...\" value. Empty = no tag. Not needed when the domain is verified by DNS (docs/SEARCH_CONSOLE.md).",
+ "google": "",
+ "bing": ""
+}

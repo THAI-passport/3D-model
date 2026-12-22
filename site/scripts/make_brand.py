@@ -7,10 +7,11 @@ Blueprint line style of the viewer (white ink on the prussian-blue sheet, tools/
 lifted out of its assembly so you can see how it goes together) and it reads at 16 px. The wordmark is "vywr" in Chakra Petch 600,
 the viewer's display face, converted to outlines so the files need no font.
 
-Needs fontTools + brotli (to read the woff2) and, for the PNGs, rsvg-convert (brew install librsvg).
+Needs Pillow, fontTools + brotli (to read the woff2) and, for the PNGs, rsvg-convert (brew install librsvg).
 usage: python3 site/scripts/make_brand.py
 """
-import math, os, shutil, subprocess
+import math, os, shutil, subprocess, tempfile
+from PIL import Image
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.boundsPen import BoundsPen
@@ -140,9 +141,17 @@ def main():
     shutil.copy(os.path.join(OUT, "vywr-icon.svg"), os.path.join(SITE, "public", "favicon.svg"))
     rsvg = shutil.which("rsvg-convert")
     if rsvg:
-        for px in (32, 180, 192, 512):
+        for px in (32, 48, 96, 180, 192, 512):
             subprocess.run([rsvg, "-w", str(px), "-h", str(px), "-o", os.path.join(OUT, "vywr-icon-%d.png" % px),
                             os.path.join(OUT, "vywr-icon.svg")], check=True)
+        # favicon.ico for programs that ask for it by name; Google wants a square icon of 48 px or a multiple
+        with tempfile.TemporaryDirectory() as tmp:
+            ims = []
+            for px in (16, 32, 48):
+                p = os.path.join(tmp, "%d.png" % px)
+                subprocess.run([rsvg, "-w", str(px), "-h", str(px), "-o", p, os.path.join(OUT, "vywr-icon.svg")], check=True)
+                ims.append(Image.open(p).convert("RGB"))
+            ims[-1].save(os.path.join(SITE, "public", "favicon.ico"), sizes=[i.size for i in ims], append_images=ims[:-1])
         subprocess.run([rsvg, "-w", "1200", "-o", os.path.join(OUT, "vywr-logo-on-blue.png"), os.path.join(OUT, "vywr-logo-on-blue.svg")], check=True)
     else:
         print("rsvg-convert not found: SVGs written, PNGs skipped")

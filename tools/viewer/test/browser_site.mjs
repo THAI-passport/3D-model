@@ -5,12 +5,23 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ball, stl } from '../samples/shapes.mjs';
-import { root, shots, origin, check, b, errors, open, pause, stop, server } from './site_server.mjs';
+import { root, shots, origin, check, b, errors, open, pause, puppeteer, stop, server } from './site_server.mjs';
 
 const live = (p) => p.waitForSelector('.s-demo iframe.ready', { timeout: 20000 });
 const model = (p) => p.waitForFunction(() => window.__viewer?.mem && document.querySelector('#loading').hidden, { timeout: 20000 });
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
 try {
+  {      // what a search engine may see: no WebGL, or no script at all. The viewer once answered with "Something went wrong"
+    const g = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, headless: true, args: ['--disable-gpu', '--disable-3d-apis'] });
+    for (const js of [true, false]) for (const u of ['/', '/viewer/']) {
+      const p = await g.newPage(); await p.setJavaScriptEnabled(js); await p.setViewport({ width: 390, height: 780 }); await p.goto(origin + u);
+      if (js && u === '/viewer/') await p.waitForSelector('#loading .empty', { timeout: 5000 }).catch(() => {});
+      const t = await p.$$eval('h1', (l) => l.map((x) => x.textContent)), said = await p.$eval('body', (x) => x.innerText);
+      check(`without WebGL, script ${js ? 'on' : 'off'}: ${u} has one heading and no error`, t.length === 1 && !/went wrong/.test(said), [t, said.slice(0, 200)]);
+      if (shots) { fs.mkdirSync(shots, { recursive: true }); await p.screenshot({ path: path.join(shots, `no3d_${js ? 'js' : 'nojs'}_${u === '/' ? 'home' : 'viewer'}.png`) }); }
+    }
+    await g.close();
+  }
   for (const [w, h, phone] of [[1440, 900, false], [820, 1100, true], [288, 560, true], [390, 780, true]]) {
     const p = await open(w, h, phone);
     await p.goto(origin + '/'); await live(p); await pause(700);

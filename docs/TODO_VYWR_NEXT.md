@@ -200,11 +200,11 @@ Run each new engine once under the real CSP before building on it. `/formats/` n
 
 ## 7. The site
 
-- **S.1 Search Console (owner):** add `vywr.app`, submit `sitemap-index.xml`. Without it we are guessing about search. Whether this was done is not recorded.
+- **S.1 Search Console (owner):** the site is ready (Dec 22); follow `docs/SEARCH_CONSOLE.md`. Without it we are guessing about search.
 - **S.2 Pages that answer one question, and only after the feature exists:** `/step-to-stl/` (after 2.1), `/measure-stl/` (after 1.1), `/3mf-viewer/`
   (after 1.3). Each needs its own working sample and text that is true only there. No page per file type with the words swapped: search engines treat those
   as spam, and `/formats/` already covers the list.
-- **S.3 Share picture:** links show the logo today. Make one 1200 x 630 picture per page from the viewer at build time.
+- **S.3 Share picture:** done Dec 22, one per page (`site/scripts/make_share.py`).
 - **S.4 Safari and Firefox:** run `browser_site.mjs` in WebKit and Firefox too (needs a download, ask first). It is not the same as a real iPhone, but it finds
   most faults. Until then the site has only been tested in Chrome.
 - **S.5 Tests on every push:** a GitHub Action for the node tests, the site build and the browser tests. Today they run only when an agent remembers.

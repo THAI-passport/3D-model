@@ -51,6 +51,12 @@ The full stories are in `LEARNED.md`; how this site works is in `docs/VIEWER.md`
 | Work that cannot report progress looks hung to a watchdog | Announce it first, then only a long limit and Cancel apply |
 | Large models filled a phone's memory | Share repeated geometry, free what a closed file used, draw only when something moves |
 
+### Search engines
+| What happened | Rule |
+|---|---|
+| Without WebGL the viewer page said only "Something went wrong", and a search engine may have no WebGL | Open every page with WebGL off and with script off: one heading, no error |
+| Titles over 60 characters, one share picture for all pages, no 48 px icon: nobody saw it, because the pages looked right | Check the head of every built page in the build (`site/scripts/check-seo.mjs`) |
+
 ### Tests
 | What happened | Rule |
 |---|---|
@@ -78,6 +84,7 @@ The full stories are in `LEARNED.md`; how this site works is in `docs/VIEWER.md`
 | Live demo inside a page | `js/site.js`, `embedded()` in `js/main.js` | picture first, frame later, split between turning and scrolling |
 | Offline, install, Android "Share" | `js/workers/sw.js`, `site/public/manifest.webmanifest`, end of step 2 in `site/scripts/sync-viewer.mjs` | change the list of files to keep |
 | Security headers | `site/public/_headers` | strict CSP; test the site with these headers on, as `browser_site.mjs` does |
+| Check titles, share pictures, links and the sitemap at every build | `site/scripts/check-seo.mjs`, `make_share.py` | no dependencies; has its own positive controls |
 | Site frame: menu, search and share tags | `site/src/layouts/BaseLayout.astro` | Astro 5, static, on Cloudflare Workers |
 | Browser tests without a framework | `tools/viewer/test/browser_site.mjs` | serves the build with its real headers; real touch drags, offline, file picker, 288 px checks, screenshots |
 | Front-end rules as a test | `tools/viewer/test/frontend.test.mjs` | no emoji, no inline script, tokens only, no native `title` |

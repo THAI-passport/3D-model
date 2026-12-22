@@ -22,9 +22,10 @@ oklch to sRGB: sheet `#0d3970` (`--color-paper`), ink `#eef6fd` (`--color-ink`),
 |---|---|
 | `vywr-mark.svg` | the mark alone, white ink, transparent: page header, on the blue sheet |
 | `vywr-icon.svg` (= `site/public/favicon.svg`) | mark on a blue square: favicon, app icon |
-| `vywr-icon-32/180/192/512.png` | PNG favicon, Apple touch icon, PWA icons |
+| `vywr-icon-32/48/96/180/192/512.png`, `site/public/favicon.ico` | search result and tab icon (48, 96, ico), Apple touch icon (180), PWA icons (192, 512), logo for search engines (512) |
+| `site/public/og/<page>.png` (1200 x 630) | picture shown when that page is shared (`site/scripts/make_share.py`) |
 | `vywr-logo.svg` | mark + wordmark, white ink, transparent: on dark grounds |
-| `vywr-logo-on-blue.svg` / `.png` (1200 px) | the lock-up on its own sheet: social preview (`og:image`), slides |
+| `vywr-logo-on-blue.svg` / `.png` (1200 px) | the lock-up on its own sheet: slides, profiles |
 | `vywr-logo-whiteprint.svg`, `vywr-mark-whiteprint.svg` | blue ink on white: README, print, light pages |
 
 Clear space around the lock-up: half the mark's height. Smallest size: mark 16 px, lock-up 80 px wide. Do not recolour beyond the two

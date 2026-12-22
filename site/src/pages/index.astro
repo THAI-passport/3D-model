@@ -4,20 +4,24 @@ import { getProjects } from '../lib/projects.mjs';
 import { samples } from '../../../tools/viewer/samples/samples.json';
 
 const projects = getProjects();
-const jsonLd = {
-  '@context': 'https://schema.org',
+const jsonLd = [{
   '@type': 'WebApplication',
-  name: 'vywr.app',
+  '@id': 'https://vywr.app/#app',
+  name: 'vywr',
   applicationCategory: 'DesignApplication',
-  operatingSystem: 'Any (Web Browser)',
-  url: 'https://vywr.app/',
+  operatingSystem: 'Any (web browser)',
+  browserRequirements: 'JavaScript and WebGL',
+  url: 'https://vywr.app/viewer/',
+  image: 'https://vywr.app/og/viewer.png',
   description: 'Free online 3D file viewer for STL, 3MF, STEP, OBJ and GLB: see every part, print plate and assembly step in your browser. Files are not uploaded.',
+  featureList: ['Open 3MF, STL, STEP, IGES, BREP, FreeCAD, OBJ, PLY, OFF, AMF and GLB files', 'Measure distances and holes', 'Cut a model open', 'Find steep overhangs, thin walls and gaps before printing', 'Show each print plate of a 3MF', 'Works offline once installed'],
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-};
+  publisher: { '@id': 'https://vywr.app/#org' },
+}];
 ---
 <BaseLayout
   title="Free online STL, 3MF and STEP viewer, no upload"
-  description="Open an STL, 3MF, STEP, OBJ or GLB file in your browser and see every part and print plate. Free, no account, and your file is never uploaded."
+  description="Open an STL, 3MF, STEP, OBJ or GLB file in your browser: measure it, look inside and check it before you print. Free, no account, never uploaded."
   canonicalPath="/"
   jsonLd={jsonLd}
 >
@@ -32,7 +36,7 @@ const jsonLd = {
       </div>
       <div class="s-demo">
         <div class="s-demo-view">
-          <img src={`/viewer/samples/${samples[0].id}.webp`} width="640" height="480" alt={samples[0].title} />
+          <img src={`/viewer/samples/${samples[0].id}.webp`} width="640" height="480" alt={`${samples[0].title}, a sample 3D model in the vywr viewer`} />
         </div>
         <div class="s-demo-bar">
           {samples.map((s, i) => <a href={`/viewer/?sample=${s.id}`} data-sample={s.id} aria-current={String(i === 0)}>{s.title}</a>)}
@@ -90,8 +94,8 @@ const jsonLd = {
         <p class="muted">3MF and STL, but also STEP, IGES, FreeCAD, OBJ, PLY, GLB and more. <a href="/formats/">All file types</a>.</p>
       </div>
       <div>
-        <h2>Parts, plates and steps</h2>
-        <p class="muted">Hide parts, cut a model open and check each print plate. A <a href="/spec/">build package</a> also plays its assembly step by step.</p>
+        <h2>Measure and check it first</h2>
+        <p class="muted">Measure, cut a model open, look at each print plate, and find steep overhangs and thin walls. A <a href="/spec/">build package</a> also plays its assembly step by step.</p>
       </div>
       <div id="install" hidden>
         <h2>Keep it on this device</h2>

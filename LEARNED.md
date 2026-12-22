@@ -386,3 +386,7 @@ two files in a row caught it. Decide for each control whether it belongs to the 
 **Chrome refuses an upload path containing `..` (Dec 22)** with "file could not be read ... permission problems". Resolve the path first; the file was there all along.
 **A rule written for one thing was reused for another (Dec 22).** "Turn the model" borrowed the test for files without a unit (`isLoose`), which leaves out every 3MF, so a plain 3MF
 from a CAD program could not be turned. The first turn test compared text that differed for other reasons and hid it; comparing the real sizes before and after showed it at once.
+
+**A page can look right and still read as an error to a search engine (Dec 22).** With WebGL off, `/viewer/` showed only "Something went wrong", because the 3D stage was made before anything else. Every
+browser test had WebGL. `browser_site.mjs` now opens the site without WebGL and without script. Site dates (sitemap, articles) come from git, so commit first, then build and deploy.
+**An odd HTTP answer may come from the network you are on (Dec 22).** `http://vywr.app` gave 503 with a "Web Page Blocked" body: the local web filter, not the site. Read the body before blaming the host.

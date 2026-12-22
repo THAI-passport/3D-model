@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { pageDates } from './src/lib/dates.mjs';
 
 export default defineConfig({
   site: 'https://vywr.app',
@@ -10,5 +11,8 @@ export default defineConfig({
   build: {
     inlineStylesheets: 'never',
   },
-  integrations: [sitemap({ customPages: ['https://vywr.app/viewer/'] })],
+  integrations: [sitemap({
+    customPages: ['https://vywr.app/viewer/'],
+    serialize: (item) => ({ ...item, lastmod: pageDates(new URL(item.url).pathname).modified }),
+  })],
 });
