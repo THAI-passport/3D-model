@@ -298,3 +298,8 @@ design fault: read the traceback before re-reading the design.
 corners, which looks like a waste of the ring's middle; it is not (the corners are free space too). The middle pays when there are big
 parts to go there: 4 bezel quarters and 2 trunnions fit inside the 304 mm ring on the same plate. Before splitting a plate with a ring, try
 the big parts in its middle.
+
+**Close a print file in Bambu Studio before rebuilding it (Dec 22).** `a2l_fix_then_covers.3mf` was open in Studio while the pipeline
+rewrote it; Studio then saved its old copy over the new file before the commit, so the commit and the owner's next `open` both showed the
+old plate. Check: before committing a rebuilt 3MF, read its plate names (`unzip -p f.3mf Metadata/model_settings.config | grep plater_name`)
+and look for `Metadata/plate_1.png` (Studio's save mark). `open -a BambuStudio` on a file Studio already has open only brings that window forward.
