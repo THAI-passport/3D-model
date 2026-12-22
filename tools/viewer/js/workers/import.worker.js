@@ -27,7 +27,7 @@ async function inflateRaw(data, maxOut, size) {
 }
 
 const ENGINE = '../vendor/occt-0.0.23/';
-/** the CAD engine, with progress while it comes in (about 2 MB over the line, 7.6 MB unpacked) */
+/** the CAD engine, with progress while it comes in (about 3 MB over the line, 7.6 MB unpacked) */
 const loadCad = (onProgress) => async () => {
   const at = (f) => new URL(ENGINE + f, self.location.href).href, SIZE = 7604031;
   let make, wasmBinary;
