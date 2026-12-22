@@ -359,3 +359,13 @@ test only read `touch-action` from the CSS, and full-page screenshots do not scr
 wide, not 390. Cropped rows, a cut-off size and a one-column tool list all came from that. Every phone check now also runs at 288.
 
 **DOM `replaceChildren(null)` writes the word "null" (Dec 22).** Our `h()` skips null children, the browser's own methods do not. Filter first.
+
+**"No eval in it" was read from the text and was wrong (Dec 22).** occt-import-js (Open CASCADE for the browser) has no `new Function` in its script,
+but Emscripten's embind calls `newFunc(Function, ...)`. Node and the test page without headers were fine; the built site with its real CSP refused
+the engine. `vendor/occt-0.0.23/make_module.py` writes the two functions out, so the worker needs only `'wasm-unsafe-eval'`. Rule: first run a new
+library under the real headers (`test/browser_site.mjs`).
+
+**CAD files in the browser (Dec 22).** Finer curves cost more than they show: a deflection of 0.0005 took 4.9 s and 100,000 triangles on one engine-block part,
+0.001 took 1.4 s and 45,000. Keep the angle step under the viewer's 30 degree outline threshold, or every cylinder gets lines. A FreeCAD file is a zip of
+BREP shapes; its assemblies are `App::Link` objects that point at hidden originals, its buildings have 1,700 entries, and a stored shape already
+stands at its object's own place. Make test files with `cadquery-ocp`: it gives the exact volume to compare with.

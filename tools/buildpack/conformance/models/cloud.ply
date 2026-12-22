@@ -1,0 +1,18 @@
+ply
+format ascii 1.0
+comment made by hand
+element vertex 8
+property float x
+property float y
+property float z
+element face 0
+property list uchar int vertex_indices
+end_header
+0 0 0
+40 0 0
+0 30 0
+40 30 0
+0 0 10
+40 0 10
+0 30 10
+40 30 10

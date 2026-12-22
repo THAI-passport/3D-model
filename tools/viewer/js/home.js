@@ -79,7 +79,7 @@ async function renderFiles() {
   if (!files.length) {
     host.replaceChildren(h('div', { class: 'h-empty' },
       h('p', {}, 'No files saved in this browser yet.'),
-      h('p', { class: 'muted small' }, 'Open a .buildpack.zip, .3mf or .stl above and it will appear here for offline access next time.')));
+      h('p', { class: 'muted small' }, 'Open a file above and it will appear here for offline access next time.')));
     return;
   }
   const rows = files.map((f) => {

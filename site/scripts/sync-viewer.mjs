@@ -26,6 +26,8 @@ const viewerOut = path.join(pubDir, 'viewer');
 fs.rmSync(viewerOut, { recursive: true, force: true });
 fs.mkdirSync(viewerOut, { recursive: true });
 for (const sub of ['css', 'dist', 'fonts']) cpDir(path.join(viewerSrc, sub), path.join(viewerOut, sub));
+// the CAD engine: one folder per version, fetched by the import worker when the first CAD file is opened
+for (const d of fs.readdirSync(path.join(viewerSrc, 'vendor')).filter((d) => d.startsWith('occt-'))) cpDir(path.join(viewerSrc, 'vendor', d), path.join(viewerOut, 'vendor', d));
 // the sample shapes (tools/viewer/samples): the files, their pictures and the list; not the scripts that make them
 fs.mkdirSync(path.join(viewerOut, 'samples'));
 for (const f of fs.readdirSync(path.join(viewerSrc, 'samples'))) if (/\.(3mf|webp|json)$/.test(f)) fs.copyFileSync(path.join(viewerSrc, 'samples', f), path.join(viewerOut, 'samples', f));
@@ -35,7 +37,7 @@ for (const file of ['printers.json']) {
 // Rewrite Home button link in the deployed viewer copy to point to site root "/"
 const indexHtml = fs.readFileSync(path.join(viewerSrc, 'index.html'), 'utf8')
   .replace('href="home.html"', 'href="/"')
-  .replace('<title>3MF and STL viewer</title>', '<title>Online 3MF and STL viewer, files stay on your device | vywr.app</title>')
+  .replace('<title>3D file viewer</title>', '<title>Online 3D file viewer: STL, 3MF, STEP, OBJ, GLB | vywr.app</title>')
   .replace('<link rel="icon" href="data:,">', [
     '<link rel="manifest" href="/manifest.webmanifest">',
     '<link rel="canonical" href="https://vywr.app/viewer/">',
@@ -44,8 +46,8 @@ const indexHtml = fs.readFileSync(path.join(viewerSrc, 'index.html'), 'utf8')
     '<link rel="apple-touch-icon" href="/brand/vywr-icon-180.png">',
     '<meta property="og:site_name" content="vywr.app">',
     '<meta property="og:type" content="website">',
-    '<meta property="og:title" content="Online 3MF and STL viewer | vywr.app">',
-    '<meta property="og:description" content="Open a 3MF or STL file in your browser: see every part, print plate and assembly step. Files stay on your device.">',
+    '<meta property="og:title" content="Online 3D file viewer: STL, 3MF, STEP, OBJ, GLB | vywr.app">',
+    '<meta property="og:description" content="Open a 3MF, STL, STEP, OBJ or GLB file in your browser: see every part, print plate and assembly step. Files stay on your device.">',
     '<meta property="og:url" content="https://vywr.app/viewer/">',
     '<meta property="og:image" content="https://vywr.app/brand/vywr-logo-on-blue.png">',
   ].join('\n'));

@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/home.css">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<script type="module" src="./dist/home.js?v=002fc36ebe5d"></script>
+<script type="module" src="./dist/home.js?v=2cb5f2f29f69"></script>
 </head>
 <body class="home-body">
 <header id="top">
@@ -42,7 +42,7 @@
         <div class="h-drop-inner">
           <svg class="h-drop-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3zM12 17v-6M9 14l3-3 3 3"/></svg>
           <h2>Open a file</h2>
-          <p class="muted small">Drop a <code>.buildpack.zip</code>, <code>.zip</code>, <code>.3mf</code> or <code>.stl</code> here, or choose one from disk.</p>
+          <p class="muted small">Drop a a build package, 3MF, STL, STEP, OBJ, GLB or a zip of them here, or choose one from disk.</p>
           <div class="h-drop-actions">
             <button id="btnPickFile" class="btn primary" type="button">Choose file</button>
           </div>
@@ -117,7 +117,7 @@
   </div>
   <div class="dbody">
     <p>This site is a static, offline-capable 3D viewer for printable mechanical designs. Every project and every file you open runs in the same generic three.js engine.</p>
-    <p class="muted small">Supported files: <code>.buildpack.zip</code> (open build package), <code>.zip</code> containing 3MF/STL files, Bambu Studio / standard <code>.3mf</code>, and binary or ASCII <code>.stl</code>.</p>
+    <p class="muted small">Supported files: <code>.buildpack.zip</code> (open build package), Bambu Studio / standard <code>.3mf</code>, <code>.stl</code>, CAD files (<code>.step</code>, <code>.iges</code>, <code>.brep</code>, <code>.FCStd</code>), <code>.obj</code>, <code>.ply</code>, <code>.off</code>, <code>.amf</code>, <code>.glb</code>, and a <code>.zip</code> of these.</p>
     <p class="muted small">Everything shown is CAD only unless an author explicitly records a physical print test. Never rely on unverified clearances or print-time estimates without slicing for your own machine.</p>
     <div class="dfoot">
       <form method="dialog"><button class="btn primary">Got it</button></form>

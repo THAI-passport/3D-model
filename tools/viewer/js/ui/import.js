@@ -7,7 +7,7 @@ import { tip } from './tooltip.js';
 import { createImporter } from '../core/importer.js';
 import { toViewerData } from '../core/imported.js';
 import { fileFilter } from '../core/device.js';
-import { addFile, listFiles, getBlob, describeFile, renameFile, removeFile, usage, askToKeep } from '../core/files.js';
+import { addFile, listFiles, getBlob, describeFile, setUnit, unitOf, renameFile, removeFile, usage, askToKeep } from '../core/files.js';
 
 const LOCAL = 'Files you open stay on this device: nothing is uploaded, and this page sends them nowhere.';
 const KB = (n) => (n >= 1048576 ? fmt(n / 1048576, 1) + ' MB' : fmt(n / 1024, 0) + ' KB');
@@ -31,7 +31,7 @@ export class ImportUI {
     $('#btnOpen')?.addEventListener('click', () => this.input.click());
     $('#btnFiles')?.addEventListener('click', () => this.showFiles());
     this.drop = h('div', { id: 'drop', hidden: true, 'aria-hidden': 'true' }, h('div', { class: 'dropin' }, icon('open'), h('b', {}, 'Drop the file to open it'),
-      h('span', {}, '.zip, .buildpack.zip, .3mf or .stl'), h('span', { class: 'muted small' }, LOCAL)));
+      h('span', {}, '3MF, STL, STEP, OBJ, GLB and more, or a zip'), h('span', { class: 'muted small' }, LOCAL)));
     document.body.append(this.drop);
     let depth = 0;
     const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
@@ -51,7 +51,7 @@ export class ImportUI {
   async open(file, { fileId = null, keep = true, link = '', fresh = false } = {}) {      // fresh: stored a moment ago, not read yet
     if (this.importer.busy) { toast('Another file is still opening.'); return; }
     const name = String(file.name || 'file');
-    const stage = { start: 'Starting', reading: 'Reading', meshes: 'Building meshes' };
+    const stage = { start: 'Starting', reading: 'Reading', meshes: 'Building meshes', cad: 'Turning curves into a shape for' };
     const panel = (text) => {
       const el = $('#loading');
       el.hidden = false; el.classList.remove('error');
@@ -60,12 +60,12 @@ export class ImportUI {
     };
     panel(`Opening ${name}…`);
     try {
-      const res = await this.importer.open(file, (p) => panel(`${stage[p.stage] || 'Reading'} ${name}${p.total > 1 ? `: ${Math.round((100 * p.done) / p.total)}%` : '…'}`));
+      const res = await this.importer.open(file, (p) => panel(p.stage === 'engine' ? `Getting the CAD reader, once: ${p.done}%` : p.stage === 'cad' ? `${stage.cad} ${name}. A large one can take a minute or more.` : `${stage[p.stage] || 'Reading'} ${name}${p.total > 1 ? `: ${Math.round((100 * p.done) / p.total)}%` : '…'}`));
       if (!res.ok) { if (fresh) await removeFile(fileId).catch(() => {}); this.failed(name, res.errors); return; }
       if (fresh) describeFile(fileId, { kind: res.kind, title: res.package?.manifest.title, capabilities: res.package?.manifest.capabilities }).catch(() => {});
-      const mine = this.current = { res, fileId, name };
+      const mine = this.current = { res, fileId, name, unit: fileId ? await unitOf(fileId).catch(() => null) : null };
       await this.show();
-      this.sayFit();
+      this.sayFit(); this.sayUnit();
       this.ctx.opened(fileId ? 'file=' + encodeURIComponent(fileId) : link);
       if (!fileId && keep) {                  // after the model is on screen: storing a large file takes a while on a phone
         try {
@@ -85,8 +85,8 @@ export class ImportUI {
     el.hidden = false; el.classList.add('error');
     const cancelled = errors[0]?.code === 'CANCELLED';
     el.replaceChildren(icon(cancelled ? 'info' : 'warn'), h('div', { class: 'msg' }, cancelled ? 'Stopped. Nothing was opened.' : `${name} was not opened`),
-      cancelled ? null : h('ul', { class: 'errs' }, errors.slice(0, 6).map((e) => h('li', {}, h('code', {}, e.code), ' ', e.message, e.where ? h('span', { class: 'muted small' }, ` (${e.where})`) : null))),
-      cancelled ? null : h('p', { class: 'muted small' }, errors.length > 6 ? `and ${errors.length - 6} more. ` : '', 'Nothing from the file was shown or kept. If it is a build package, run its author\'s validator; a slicer file may open after you save it again from the slicer.'),
+      cancelled ? null : h('ul', { class: 'errs' }, errors.slice(0, 6).map((e) => h('li', {}, /^FORMAT_/.test(e.code) ? null : h('code', {}, e.code), ' ', e.message, e.where ? h('span', { class: 'muted small' }, ` (${e.where})`) : null))),
+      cancelled ? null : h('p', { class: 'muted small' }, errors.length > 6 ? `and ${errors.length - 6} more. ` : '', /^(FORMAT|CAD)_/.test(errors[0]?.code) ? 'Nothing from the file was shown or kept.' : 'Nothing from the file was shown or kept. If it is a build package, run its author\'s validator; a slicer file may open after you save it again from the slicer.'),
       h('button', { class: 'btn primary', type: 'button', onclick: () => { el.hidden = true; el.classList.remove('error'); if (!this.ctx.hasView()) this.ctx.showEmpty(); } }, 'Close'));
   }
 
@@ -101,8 +101,20 @@ export class ImportUI {
     if (f && (always || !f.easy)) toast(f.text, { ms: f.easy ? 4500 : 9000 });
   }
 
+  /** a file without a unit whose size is hard to believe: say so once */
+  sayUnit() {
+    const u = this.card?.unit, big = u && Math.max(...u.size);
+    if (!u || this.current.unit || (big >= 3 && big <= 3000)) return;
+    toast(`This model is ${big < 3 ? 'only ' : ''}${fmt(big, big < 3 ? 2 : 0)} mm across. If that looks wrong, change its unit.`, { ms: 9000, action: { label: 'Change', run: () => this.ctx.about() } });
+  }
+  async useUnit(unit) {
+    this.current.unit = unit;
+    if (this.current.fileId) setUnit(this.current.fileId, unit).catch(() => {});
+    await this.show(); this.ctx.about(); this.sayFit();
+  }
+
   async show() {
-    const data = toViewerData(this.current.res, { printer: this.printer() });
+    const data = toViewerData(this.current.res, { printer: this.printer(), unit: this.current.unit });
     this.card = data.card;
     await this.ctx.install(data, this.current);
   }
@@ -144,7 +156,7 @@ export class ImportUI {
       return row;
     });
     body.replaceChildren(
-      files.length ? h('ul', { class: 'flist' }, rows) : h('div', { class: 'empty' }, h('p', {}, 'No files yet.'), h('p', { class: 'muted' }, 'Open a .zip, .buildpack.zip, .3mf or .stl and it is kept here for next time.')),
+      files.length ? h('ul', { class: 'flist' }, rows) : h('div', { class: 'empty' }, h('p', {}, 'No files yet.'), h('p', { class: 'muted' }, 'Open a 3D file and it is kept here for next time.')),
       h('div', { class: 'dfoot' },
         h('button', { class: 'btn primary', type: 'button', onclick: () => { d.close(); this.input.click(); } }, icon('open'), 'Open a file'),
         this.ctx.builtIn ? h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, `Back to ${this.ctx.builtIn.title}`) : null,
@@ -207,6 +219,8 @@ export class ImportUI {
       h('div', { class: 'card ctl' }, h('h3', {}, 'Printer'), h('p', {}, c.printer ? `${c.printer.name}: ${c.printer.bed.map((x) => fmt(x, 0)).join(' × ')} mm (${c.printer.source === 'slicer-file' ? 'named in the file' : c.printer.source === 'chosen' ? 'chosen' : 'from the package'})` : 'Not known: pick one to see whether the model fits.'),
         c.fit ? h('p', { class: c.fit.easy ? 'okc' : 'warnc' }, c.fit.text) : null, c.fit?.lines.length ? h('ul', {}, c.fit.lines.map((l) => h('li', {}, l))) : null,
         h('button', { class: 'btn small', type: 'button', onclick: () => this.pickPrinter() }, icon('printer'), c.printer ? 'Change printer' : 'Pick a printer')),
+      c.unit ? h('div', { class: 'card ctl', id: 'unitCard' }, h('h3', {}, 'Unit'), h('p', {}, `Now ${c.unit.size.map((x) => fmt(x, x < 10 ? 2 : 1)).join(' × ')} mm. This kind of file does not reliably say its unit, so pick another if the size is wrong.`),
+        h('select', { 'aria-label': 'Unit of the file', onchange: (e) => this.useUnit(e.target.value) }, [['mm', 'Millimetres'], ['cm', 'Centimetres'], ['in', 'Inches'], ['m', 'Metres']].map(([v, t]) => h('option', { value: v, selected: v === c.unit.now ? '' : null }, t)))) : null,
       sec('What was read', c.read), sec('What was assumed', c.assumed), sec('Warnings', c.warnings, 'warnl'), sec('Notes', c.notes),
       c.ignored.length ? [h('h2', {}, 'Ignored (never opened)'), h('p', { class: 'muted small' }, c.ignored.slice(0, 40).join(', ') + (c.ignored.length > 40 ? ` and ${c.ignored.length - 40} more` : ''))] : null,
       pk ? [h('h2', {}, 'Package'),

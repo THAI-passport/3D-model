@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="File types: open STEP, IGES, OBJ, GLB, STL and 3MF online"
+  description="Which 3D files open in your browser with vywr: 3MF, STL, STEP, IGES, BREP, FreeCAD, OBJ, PLY, OFF, AMF and GLB. No upload. What to do with SolidWorks or Fusion files."
+  canonicalPath="/formats/"
+>
+  <section class="s-hero">
+    <div class="s-wrap">
+      <h1>Files you can open</h1>
+      <p class="s-lead">Pick a file and your own browser reads it. Nothing is uploaded, and there is nothing to install.</p>
+      <div class="s-actions"><a class="btn primary" href="/viewer/" data-pick>Open a 3D file</a></div>
+    </div>
+  </section>
+
+  <section class="s-sec">
+    <div class="s-wrap s-prose">
+      <h2>3D print files</h2>
+      <ul>
+        <li><strong>3MF</strong> (.3mf), with its print plates, copies and part names.</li>
+        <li><strong>STL</strong> (.stl), binary or text.</li>
+        <li><strong>AMF</strong> (.amf), with its unit and copies.</li>
+        <li><strong>Build package</strong> (.buildpack.zip), with <a href="/spec/">assembly steps</a>.</li>
+      </ul>
+
+      <h2>CAD files</h2>
+      <ul>
+        <li><strong>STEP</strong> (.step, .stp, .stpz), with part names, colours and assemblies.</li>
+        <li><strong>IGES</strong> (.iges, .igs) and <strong>BREP</strong> (.brep, .brp).</li>
+        <li><strong>FreeCAD</strong> (.FCStd). You see what was visible when the file was saved.</li>
+      </ul>
+      <p>These hold exact curves. Your browser turns them into a shape made of small flat faces, so sizes of round parts are very close, not exact. The first CAD file you open also fetches the CAD reader, about 2 MB. Large assemblies take a while and may need a computer.</p>
+
+      <h2>Other 3D models</h2>
+      <ul>
+        <li><strong>OBJ</strong> (.obj), <strong>PLY</strong> (.ply) and <strong>OFF</strong> (.off).</li>
+        <li><strong>glTF</strong> (.glb, .gltf). Files packed with Draco or meshopt do not open: export them without compression.</li>
+      </ul>
+      <p>You see the shape, not its pictures or materials. A <strong>.zip</strong> with any of these inside opens too.</p>
+
+      <h2>If the size looks wrong</h2>
+      <p>STL, OBJ, PLY, OFF and BREP files do not say whether they are in millimetres or inches, and many GLB files get it wrong. The viewer reads GLB as metres and the others as millimetres. Change the unit under About this file, or on a computer in the File tab.</p>
+
+      <h2>SolidWorks, Fusion, Inventor and other programs</h2>
+      <p>Files such as .sldprt, .f3d, .ipt, .catpart and .3dm can only be read well by the program that made them. In that program choose Export or Save as, pick STEP, and open the STEP file here.</p>
+      <p>Drawings (.dxf, .dwg) and printer movements (.gcode) are not 3D shapes, so they do not open.</p>
+
+      <h2>Credits</h2>
+      <p>CAD files are read by <a href="https://dev.opencascade.org" rel="noopener noreferrer">Open CASCADE Technology</a> through <a href="https://github.com/kovacsv/occt-import-js" rel="noopener noreferrer">occt-import-js</a> 0.0.23. Both are free software under the LGPL 2.1: <a href="/viewer/vendor/occt-0.0.23/license.occt.txt">Open CASCADE licence</a>, <a href="/viewer/vendor/occt-0.0.23/license.occt-import-js.txt">occt-import-js licence</a>. Their source code is at those two links.</p>
+    </div>
+  </section>
+</BaseLayout>

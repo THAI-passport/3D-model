@@ -11,8 +11,8 @@ import { ball, stl } from '../samples/shapes.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../site/dist'), shots = process.argv[2];
 const puppeteer = createRequire(import.meta.url)(path.resolve(process.env.PUPPETEER));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const rules = []; for (const l of fs.readFileSync(path.join(root, '_headers'), 'utf8').split('\n')) { if (/^\//.test(l)) rules.push([l.trim().replace(/\*$/, ''), l.trim().endsWith('*'), {}]); else if (/^\s+\S/.test(l)) { const i = l.indexOf(':'); rules.at(-1)[2][l.slice(0, i).trim()] = l.slice(i + 1).trim(); } }
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.mjs': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const rules = []; for (const l of fs.readFileSync(path.join(root, '_headers'), 'utf8').split('\n')) { if (/^\//.test(l)) rules.push([l.trim().replace(/\*$/, ''), l.trim().endsWith('*'), {}]); else if (/^\s+! /.test(l)) rules.at(-1)[2][l.trim().slice(2)] = null; else if (/^\s+\S/.test(l)) { const i = l.indexOf(':'); rules.at(-1)[2][l.slice(0, i).trim()] = l.slice(i + 1).trim(); } }
 const server = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x').pathname;
   let p = path.join(root, u); if (p.endsWith('/')) p += 'index.html';
@@ -54,6 +54,7 @@ try {
       check(`${w}px: a drag beside the shape, or on the text, scrolls the page`, y2 > 60 && (await at()) > 50, [y2, await at()]);
       await p.evaluate(() => scrollTo(0, 0));
     }
+    if (w === 288 || w === 1440) for (const u of ['/formats/', '/guide/']) { await p.goto(origin + u); await pause(200); check(`${w}px: ${u} has nothing off the side`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (shots) await p.screenshot({ path: path.join(shots, `${u.slice(1, -1)}_${w}.png`), fullPage: true }); }
     if (w === 288) {      // the owner's phone: large display size, so 288 px across
       const over = (q) => p.evaluate((q) => [...document.querySelectorAll(q)].filter((x) => x.clientWidth && x.scrollWidth > x.clientWidth + 1).map((x) => x.id || x.className || x.textContent), q);
       await p.goto(origin + '/viewer/'); await p.waitForSelector('.shapes img'); await pause(400);
@@ -93,12 +94,29 @@ try {
     const kept = () => p.evaluate(async () => new Promise((r) => { const q = indexedDB.open('viewer-files', 1); q.onsuccess = () => { const g = q.result.transaction('meta').objectStore('meta').getAll(); g.onsuccess = () => r(g.result.map((x) => x.name + ':' + x.kind).sort()); }; }));
     await p.goto(await post('junk.stl', 'not a model')); await p.waitForSelector('#loading.error:not([hidden])', { timeout: 15000 });
     check('a shared file that cannot be read says so and is not kept', JSON.stringify(await kept()) === JSON.stringify(['pebble.stl:stl', 'shared.stl:stl']), await kept());
+    // CAD: the engine comes only now, runs in the worker under the worker's own policy, and the page itself may not start one
+    const conf = path.resolve(root, '../../tools/buildpack/conformance/models'), asked = []; p.on('request', (r) => asked.push(r.url()));
+    const pick = async (name) => { await (await p.$('input[type=file]')).uploadFile(path.join(conf, name)); await p.waitForFunction((n) => document.querySelector('#title').textContent === n && document.querySelector('#loading').hidden, { timeout: 30000 }, name); await pause(300); };
+    const size = () => p.evaluate(() => { const b = window.__viewer.mem.plates.packages[0].plates[0].items.map((i) => i.bbox); return [0, 1, 2].map((k) => Math.round(Math.max(...b.map((x) => x[k + 3])) - Math.min(...b.map((x) => x[k])))); });
+    await p.goto(origin + '/viewer/'); await p.waitForSelector('#loading .dropzone');
+    check('the page itself cannot start WebAssembly', await p.evaluate(() => WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])).then(() => false, () => true))); errors.length = 0;
+    await pick('block.obj'); check('an OBJ opens without fetching the CAD engine', !asked.some((u) => /occt/.test(u)) && String(await size()) === '40,30,10', await size());
+    await pick('assembly.step'); check('a STEP assembly opens on the built site, with its names and colours', String(await size()) === '70,30,30' && (await p.evaluate(() => Object.values(window.__viewer.mem.man.parts).map((x) => x.title + x.color).join())) === 'Plate#ff0000,Pin#0000ff', await p.evaluate(() => JSON.stringify(window.__viewer.mem.man.parts)));
+    await pause(1500); if (shots) await p.screenshot({ path: path.join(shots, 'step.png') });
+    // a file without a unit: read in inches instead, and remembered with the file
+    await pick('block.obj'); await p.evaluate(() => window.__viewer.impUI.ctx.about()); await pause(200);
+    await p.select('#unitCard select', 'in'); await pause(600);
+    const inch = await size(); if (shots) await p.screenshot({ path: path.join(shots, 'unit.png'), fullPage: true });
+    await p.reload(); await model(p); check('a file without a unit can be read in inches, and stays so', String(inch) === '1016,762,254' && String(await size()) === '1016,762,254', [inch, await size()]);
+    await (await p.$('input[type=file]')).uploadFile(path.join(conf, 'part.sldprt')); await p.waitForSelector('#loading.error:not([hidden])'); if (shots) await p.screenshot({ path: path.join(shots, 'solidworks.png') });
+    check('a SolidWorks file is answered with what to do', await p.evaluate(() => /SolidWorks.*STEP/.test(document.querySelector('#loading').innerText)));
     // no connection
     const n = errors.length;
     server.closeAllConnections(); await new Promise((r) => server.close(r));
     await p.goto(origin + '/viewer/'); await p.waitForSelector('#loading .dropzone', { timeout: 10000 });
     const input = await p.$('input[type=file]'); await input.uploadFile(f); await model(p);
     check('without a connection the viewer still starts and opens a file', (await p.evaluate(() => document.querySelector('#title').textContent)) === 'pebble.stl');
+    await pick('plate.step'); check('without a connection a CAD file opens too, once the engine was here', String(await size()) === '40,30,10', await size());
     errors.length = n;
   }
   const m = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest')));

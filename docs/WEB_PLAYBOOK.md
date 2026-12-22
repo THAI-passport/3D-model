@@ -32,6 +32,11 @@ The full stories are in `LEARNED.md`; how this site works is in `docs/VIEWER.md`
 | The second file showed the first one's shape | Every file test opens two files in a row |
 | Any file may be hostile | Read it in a worker, with limits on size and count and a time limit; never `innerHTML`; CSP without inline script |
 | Files stay on the device, and we say so | Then nothing may send them: no upload path, and a CSP `connect-src 'self'` that enforces it |
+| A library "without eval" still built functions from text (`newFunc(Function, ...)`), and only the built site with its real headers showed it | Run a new library once under the real CSP before building on it; searching its text proves nothing |
+| WebAssembly needs `'wasm-unsafe-eval'` | Give it to the worker alone: a worker file has its own CSP from its own response headers |
+| Other programs write a corner point once per face | Join equal points before counting open edges or volume |
+| A file type that cannot be read | Say what to do instead ("export it as STEP"), not "unsupported" |
+| STL, OBJ and PLY name no unit, and GLB often names a wrong one | Show the size, warn when it is hard to believe, let the person pick the unit and keep it with the file |
 
 ### Speed, caching, deploying
 | What happened | Rule |
@@ -39,6 +44,8 @@ The full stories are in `LEARNED.md`; how this site works is in `docs/VIEWER.md`
 | A worker file cached for ever kept its old version | "Immutable" needs a content hash in **every** address that asks for the file, workers too |
 | Service workers can serve an old site | Network first, the kept copy only without a connection; delete old caches on activate |
 | Cloudflare adds a script that our CSP blocks | Check the live page's console, not only the local one |
+| A 7.6 MB engine that few visitors need | Fetch it on first use, show the progress, keep it in a cache of its own that site updates do not clear |
+| Work that cannot report progress looks hung to a watchdog | Announce it first, then only a long limit and Cancel apply |
 | Large models filled a phone's memory | Share repeated geometry, free what a closed file used, draw only when something moves |
 
 ### Tests
@@ -59,6 +66,7 @@ The full stories are in `LEARNED.md`; how this site works is in `docs/VIEWER.md`
 | Bottom details sheet | `bindSheet()`, `summary()` in `js/ui/shell.js` | tap or pull |
 | Files kept in the browser | `js/core/files.js` | IndexedDB; list, rename, remove |
 | Read a file safely in a worker | `js/core/importer.js`, `tools/buildpack/*.mjs` | limits, time limit, plain error messages |
+| Open STEP, IGES, BREP, FreeCAD, OBJ, PLY, OFF, AMF, glTF | `tools/buildpack/{formats,meshfiles,cad}.mjs`, `tools/viewer/vendor/occt-*`, `loadCad` in `js/workers/import.worker.js` | the engine is LGPL: keep it a separate file, with its licence and a link to its source |
 | Live demo inside a page | `js/site.js`, `embedded()` in `js/main.js` | picture first, frame later, split between turning and scrolling |
 | Offline, install, Android "Share" | `js/workers/sw.js`, `site/public/manifest.webmanifest`, end of step 2 in `site/scripts/sync-viewer.mjs` | change the list of files to keep |
 | Security headers | `site/public/_headers` | strict CSP; test the site with these headers on, as `browser_site.mjs` does |

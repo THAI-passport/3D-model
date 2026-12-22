@@ -57,6 +57,7 @@ a.btn { text-decoration: none; }
 .s-demo-bar a:hover { color: var(--color-ink); }
 .s-demo-bar a[aria-current=true] { color: var(--color-ink); border-bottom-color: var(--color-accent); }
 .s-demo-full { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-muted); }
+.s-points { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .s-points h2, .s-more h2 { font-size: var(--text-lg); margin-bottom: var(--space-xs); }
 .s-points #install { grid-column: 1 / -1; }
 .s-points .btn { margin-top: var(--space-sm); }

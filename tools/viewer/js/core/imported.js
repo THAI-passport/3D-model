@@ -1,11 +1,13 @@
 // core/imported.js - turn what the import worker returns (buildpack/importer.mjs) into the viewer's own data shapes, so a file the
 // person opened plays through the same views as the built-in projects (brief B2: "a seam, not a fork"). Pure: no DOM, node-testable.
-//   toViewerData(result, {printer}) -> {index, man (null without steps), plates, meshes: [viewer mesh records], card}
+//   toViewerData(result, {printer, unit}) -> {index, man (null without steps), plates, meshes: [viewer mesh records], card}
 // A package with assembly.json becomes a manifest (schema 2) with resolved poses; a file without steps becomes a MODEL: one step per
 // plate that brings its objects in. Every string stays plain data; the UI shows it with text nodes only.
 import { cleanText } from '../../../buildpack/names.mjs';
 import { fitFile } from './fit.js';
 import { volumeOf, bboxOf } from '../../../buildpack/mesh.mjs';
+import { MM } from '../../../buildpack/meshfiles.mjs';
+import { labelOf } from '../../../buildpack/formats.mjs';
 import { css } from './theme.js';
 
 /** every string of a package as display-safe text (control / bidi characters out, capped); numbers and arrays as they are */
@@ -42,17 +44,26 @@ function restMatrix(r) {
   return [...ex, ...ey, ...ez, ...r.position];
 }
 
+/** one model with no place of its own on a bed: anything but a slicer's 3MF, a package or a zip of files */
+const isLoose = (res) => !['3mf', 'package', 'zip'].includes(res.kind);
+const around = (items) => items.reduce((b, i) => [Math.min(b[0], i.bbox[0]), Math.min(b[1], i.bbox[1]), Math.min(b[2], i.bbox[2]), Math.max(b[3], i.bbox[3]), Math.max(b[4], i.bbox[4]), Math.max(b[5], i.bbox[5])], [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
+/** the same result with the objects whose file names no unit read in `unit` instead */
+function inUnit(res, unit) {
+  if (!MM[unit]) return res;
+  return { ...res, items: res.items.map((it) => { if (!it.unit || it.unit === unit) return it; const k = MM[unit] / MM[it.unit]; return { ...it, unit, matrix: it.matrix.map((v) => v * k), bbox: it.bbox.map((v) => v * k) }; }) };
+}
+
 /** plates in the shape of the viewer's plates.json (one package: the opened file) */
 function platesDoc(res, title, bed, meshes, printer) {
   const plates = res.plates.map((p) => {
     const own = res.items.filter((it) => it.plate === p.index);
-    // on a printer the person picked, an STL (which has no place of its own) goes to the middle, and a bed with 0, 0 at its centre moves over
-    let dx = 0, dy = 0;
-    if (bed && !res.printer && res.kind === 'stl') { dx = (bed[0] - own[0].bbox[0] - own[0].bbox[3]) / 2; dy = (bed[1] - own[0].bbox[1] - own[0].bbox[4]) / 2; }
+    // on a printer the person picked, a single model (which has no place of its own) goes to the middle, standing on the bed, and a bed with 0, 0 at its centre moves over
+    let dx = 0, dy = 0, dz = 0;
+    if (bed && !res.printer && isLoose(res)) { const b = around(own); dx = (bed[0] - b[0] - b[3]) / 2; dy = (bed[1] - b[1] - b[4]) / 2; dz = -b[2]; }
     else if (bed && !res.printer && printer.origin === 'centre') { dx = bed[0] / 2; dy = bed[1] / 2; }
     const items = own.map((o) => {
-      const it = { ...o, matrix: o.matrix.slice(), bbox: [o.bbox[0] + dx, o.bbox[1] + dy, o.bbox[2], o.bbox[3] + dx, o.bbox[4] + dy, o.bbox[5]] };
-      it.matrix[9] += dx; it.matrix[10] += dy;
+      const it = { ...o, matrix: o.matrix.slice(), bbox: [o.bbox[0] + dx, o.bbox[1] + dy, o.bbox[2] + dz, o.bbox[3] + dx, o.bbox[4] + dy, o.bbox[5] + dz] };
+      it.matrix[9] += dx; it.matrix[10] += dy; it.matrix[11] += dz;
       const m = meshes.get(it.mesh);
       return { part: it.part || slug(it.name, 0), name: it.name, mesh: it.mesh, m: it.matrix, at: [0, 0], bbox: it.bbox.map((x) => Math.round(x * 100) / 100), vol: Math.round(m.volume * scaleOf(it.matrix) * 10) / 10 };
     });
@@ -85,7 +96,7 @@ function modelManifest(res, title, bed, meshes, parts) {
   const nameToPart = new Map();
   res.items.forEach((it, k) => {
     let pid = it.part && ID.test(it.part) ? it.part : slug(it.name, nameToPart.size);
-    if (!parts[pid]) parts[pid] = { title: it.part ? it.part.replace(/_/g, ' ') : String(it.name).replace(/\s+\d+$/, ''), kind: 'printed', color: pal(Object.keys(parts).length) };
+    if (!parts[pid]) parts[pid] = { title: it.part ? it.part.replace(/_/g, ' ') : String(it.name).replace(/\s+\d+$/, ''), kind: 'printed', color: okColor(it.color) || pal(Object.keys(parts).length) };
     nameToPart.set(it.name, pid);
     const dx = (it.plate - 1) * pitch, mat = it.matrix.slice(), rec = meshes.get(it.mesh); mat[9] += dx;
     const bbox = [it.bbox[0] + dx, it.bbox[1], it.bbox[2], it.bbox[3] + dx, it.bbox[4], it.bbox[5]];
@@ -142,8 +153,10 @@ function assemblyManifest(pk, res, meshes, parts) {
  * @param res  importBytes() result (ok)
  * @param opts {printer: {name, bed, bed_shape, origin}} the printer the person picked: the size check uses it. The plates keep the printer
  *             the file names, because that is what they were laid out for
+ *             {unit} the unit the person picked for a file that names none
  */
 export function toViewerData(res, opts = {}) {
+  res = inUnit(res, opts.unit);
   const pk = res.package ? cleanDeep(res.package) : null;
   const printer = res.printer || opts.printer || null;
   const bed = printer?.bed ? printer.bed.slice(0, 2) : null;
@@ -160,12 +173,14 @@ export function toViewerData(res, opts = {}) {
     bed: bed || [0, 0], min_margin: printer?.margin_mm ?? 0, printer: printer?.name || null, notes: pk?.manifest.notes || [], build: null };
   const card = {
     kind: res.kind, name: res.name, size: res.size, title,
-    read: [res.kind === 'package' ? `Build package, format ${pk.manifest.version}: ${pk.manifest.capabilities.join(', ')}` : res.kind === '3mf' ? '3MF model' : res.kind === 'stl' ? 'STL mesh' : 'Zip with model files',
+    read: [res.kind === 'package' ? `Build package, format ${pk.manifest.version}: ${pk.manifest.capabilities.join(', ')}` : labelOf(res.kind),
       `${res.meshes.length} mesh${res.meshes.length === 1 ? '' : 'es'}, ${res.items.length} placed object${res.items.length === 1 ? '' : 's'} on ${res.plates.length} plate${res.plates.length === 1 ? '' : 's'}`],
     assumed: [], ignored: res.ignored || [], warnings: [...(res.warnings || []).map((w) => w.message), ...findings(res, res.printer ? bed : null)], notes: res.notes || [],
     printer, package: pk ? { title: pk.manifest.title, version: pk.manifest.version, generator: pk.manifest.generator, created: pk.manifest.created, licence: pk.manifest.licence,
       capabilities: pk.manifest.capabilities, claims: pk.manifest.claims, fingerprint: pk.fingerprint, notes: pk.manifest.notes || [] } : null,
   };
+  const free = res.items.find((i) => i.unit), b = free ? around(res.items) : null;
+  card.unit = free ? { now: free.unit, size: [b[3] - b[0], b[4] - b[1], b[5] - b[2]] } : null;
   const mine = opts.printer || res.printer;
   card.fit = mine?.bed && res.items.length ? fitFile(res.items, meshes, mine) : null;
   if (!printer) card.assumed.push('No printer named in the file: pick one to check the bed fit.');

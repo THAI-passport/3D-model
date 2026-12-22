@@ -40,6 +40,17 @@ for (const [f, want] of Object.entries(imp)) {
   const s = await run(`${conf}/import/${f}`);
   check(f, !s.internal && (want === 'OK' ? s.ok && s.typed : !s.ok && s.codes.includes(want) && s.meshes === 0), s);
 }
+// every other file type (conformance/make_models.py), the CAD ones through the engine in vendor/
+const models = JSON.parse(fs.readFileSync(path.join(repo, conf, 'expected_models.json'), 'utf8'));
+let cadMs = 0;
+for (const [f, want] of Object.entries(models)) {
+  const s = await run(`${conf}/models/${f}`);
+  check(f, !s.internal && (want.kind ? s.ok && s.typed && s.kind === want.kind && s.items === want.parts : !s.ok && s.codes.includes(want.code) && s.meshes === 0), s);
+  if (f === 'plate.step') cadMs = s.ms;
+}
+console.log(`plate.step opened in ${cadMs} ms, engine included`);
+const slow = await run(`${conf}/models/plate.step`, { longCeilingMs: 5, again: `${conf}/models/block.obj` });
+check('a CAD file past its own time limit is stopped, and the next file opens', slow.thrown === 'TIMEOUT' && slow.again === true, slow);
 const exp = JSON.parse(fs.readFileSync(path.join(repo, conf, 'expected.json'), 'utf8'));
 for (const [n, want] of Object.entries(exp)) {
   const s = await run(`${conf}/${want === 'VALID' ? 'good' : 'bad'}/${n}.zip`);
@@ -60,6 +71,6 @@ check('a string from a file never ran as code', (await page.evaluate(() => windo
 const foreign = requests.filter((u) => !u.startsWith(origin + '/'));
 check('no request leaves the page origin', foreign.length === 0, foreign);
 check('no console or page errors', errors.length === 0, errors);
-console.log(`browser_import: ${Object.keys(imp).length + Object.keys(exp).length + 7} checks, ${fails} failed, ${requests.length} same-origin requests`);
+console.log(`browser_import: ${Object.keys(imp).length + Object.keys(models).length + Object.keys(exp).length + 8} checks, ${fails} failed, ${requests.length} same-origin requests`);
 await b.close(); server.close();
 process.exit(fails ? 1 : 0);

@@ -1,0 +1,364 @@
+{
+ "all_hidden.FCStd": {
+  "code": "CAD_EMPTY"
+ },
+ "assembly.step": {
+  "colors": [
+   "#ff0000",
+   "#0000ff",
+   "#0000ff"
+  ],
+  "kind": "step",
+  "names": [
+   "Plate",
+   "Pin",
+   "Pin"
+  ],
+  "parts": 3,
+  "size": [
+   70,
+   30,
+   30
+  ],
+  "volume": 13873.274122871833
+ },
+ "bent_outline.obj": {
+  "kind": "obj",
+  "parts": 1,
+  "size": [
+   20,
+   20,
+   5
+  ],
+  "volume": 1500
+ },
+ "bin_missing.gltf": {
+  "code": "GLTF_PARTS"
+ },
+ "block.amf": {
+  "kind": "amf",
+  "names": [
+   "Block"
+  ],
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 12000
+ },
+ "block.obj": {
+  "kind": "obj",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 12000
+ },
+ "block.off": {
+  "kind": "off",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 12000
+ },
+ "block_ascii.ply": {
+  "kind": "ply",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 12000
+ },
+ "block_big.ply": {
+  "kind": "ply",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 12000
+ },
+ "block_colours.off": {
+  "kind": "off",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 12000
+ },
+ "block_inch.amf": {
+  "kind": "amf",
+  "parts": 1,
+  "size": [
+   1016,
+   762,
+   254
+  ],
+  "volume": 196644767.99999997
+ },
+ "block_little.ply": {
+  "kind": "ply",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 12000
+ },
+ "blocks.glb": {
+  "kind": "gltf",
+  "names": [
+   "Left",
+   "Right"
+  ],
+  "parts": 2,
+  "size": [
+   180,
+   30,
+   10
+  ],
+  "volume": 36000
+ },
+ "blocks_inside.gltf": {
+  "kind": "gltf",
+  "parts": 2,
+  "size": [
+   180,
+   30,
+   10
+  ],
+  "volume": 36000
+ },
+ "blocks_with_bin.zip": {
+  "ignored": [
+   "m/wood.png"
+  ],
+  "kind": "zip",
+  "parts": 2,
+  "size": [
+   180,
+   30,
+   10
+  ],
+  "volume": 36000
+ },
+ "cloud.ply": {
+  "code": "MESH_EMPTY"
+ },
+ "copies_turned.amf": {
+  "kind": "amf",
+  "parts": 2,
+  "size": [
+   100,
+   40,
+   10
+  ],
+  "volume": 24000
+ },
+ "cut_short.ply": {
+  "code": "MESH_SHORT"
+ },
+ "cut_short.step": {
+  "code": "CAD_READ"
+ },
+ "draco.glb": {
+  "code": "GLTF_PACKED"
+ },
+ "entity.amf": {
+  "code": "XML_DOCTYPE"
+ },
+ "fusion.f3d": {
+  "code": "FORMAT_OTHER"
+ },
+ "header_only.step": {
+  "code": "CAD_READ"
+ },
+ "holiday.jpg": {
+  "code": "FORMAT_UNKNOWN"
+ },
+ "huge_list.ply": {
+  "code": "PLY_LIST"
+ },
+ "huge_number.obj": {
+  "code": "NUM_RANGE"
+ },
+ "index_past_end.obj": {
+  "code": "MESH_INDEX"
+ },
+ "index_zero.obj": {
+  "code": "MESH_INDEX"
+ },
+ "loop.amf": {
+  "code": "MF_DEPTH"
+ },
+ "mixed.zip": {
+  "kind": "zip",
+  "parts": 2,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 24000
+ },
+ "no_extension_hint": {
+  "kind": "obj",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 12000
+ },
+ "nodes_loop.glb": {
+  "code": "GLTF_DEPTH"
+ },
+ "not_a_number.obj": {
+  "code": "NUM_NONFINITE"
+ },
+ "not_brep.brep": {
+  "code": "CAD_READ"
+ },
+ "not_iges.igs": {
+  "code": "CAD_READ"
+ },
+ "not_step.step": {
+  "code": "CAD_READ"
+ },
+ "one_line.step": {
+  "code": "CAD_EMPTY"
+ },
+ "part.sldprt": {
+  "code": "FORMAT_OTHER"
+ },
+ "past_the_end.glb": {
+  "code": "MESH_SHORT"
+ },
+ "path.gcode": {
+  "code": "FORMAT_OTHER"
+ },
+ "plate.brep": {
+  "kind": "brep",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 10731.68146928204
+ },
+ "plate.igs": {
+  "kind": "iges",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 10731.68146928204
+ },
+ "plate.step": {
+  "kind": "step",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 10731.68146928204
+ },
+ "plate.stpz": {
+  "kind": "step",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 10731.68146928204
+ },
+ "plate_and_link.FCStd": {
+  "kind": "fcstd",
+  "names": [
+   "Plate",
+   "Copy"
+  ],
+  "parts": 2,
+  "size": [
+   170,
+   40,
+   10
+  ],
+  "volume": 21463.36293856408
+ },
+ "plate_in_a.zip": {
+  "kind": "zip",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 10731.68146928204
+ },
+ "plate_inch.stp": {
+  "kind": "step",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 10731.68146928204
+ },
+ "points_only.obj": {
+  "code": "MESH_EMPTY"
+ },
+ "says_two_billion.ply": {
+  "code": "MESH_POINTS"
+ },
+ "short.off": {
+  "code": "MESH_SHORT"
+ },
+ "two_objects_slashes.obj": {
+  "kind": "obj",
+  "names": [
+   "Lid",
+   "Base"
+  ],
+  "parts": 2,
+  "size": [
+   90.1,
+   30,
+   10
+  ],
+  "volume": 24000
+ },
+ "web_address.gltf": {
+  "code": "GLTF_PARTS"
+ },
+ "zipped.amf": {
+  "kind": "zip",
+  "parts": 1,
+  "size": [
+   40,
+   30,
+   10
+  ],
+  "volume": 12000
+ }
+}

@@ -36,7 +36,7 @@ const EMBED = new URLSearchParams(location.search).has('embed');      // the mod
 async function boot() {
   document.body.classList.toggle('embed', EMBED);
   S.stage = new Stage($('#stage'));
-  S.impUI = new ImportUI({ install, opened, hasView: () => !!S.view, showEmpty, get builtIn() { return S.builtIn; } });
+  S.impUI = new ImportUI({ install, opened, hasView: () => !!S.view, showEmpty, about: () => setView('checks'), get builtIn() { return S.builtIn; } });
   S.impUI.mount();
   initTooltips();
   overlay('Loading…');
@@ -142,7 +142,7 @@ function showEmpty() {
   const tries = h('div', { class: 'tries', hidden: true }, h('p', { class: 'muted small' }, 'No file at hand? Try one of these.'));
   getSamples().then((list) => { if (list.length) { tries.append(h('div', { class: 'shapes' }, list.map((s) => h('button', { class: 'btn', type: 'button', onclick: () => openSample(s) }, h('img', { src: `samples/${s.id}.webp`, alt: '', width: '640', height: '480' }), h('span', {}, s.title))))); tries.hidden = false; } });
   el.replaceChildren(h('div', { class: 'empty dropzone' }, h('h1', {}, isTouch() ? 'Open a 3D file' : 'Drop a 3D file here'),
-    h('p', {}, '.3mf, .stl, .buildpack.zip, or a .zip with models inside'),
+    h('p', {}, '3MF, STL, STEP, IGES, OBJ, PLY, GLB, AMF, FreeCAD and more, or a zip of them'),
     h('button', { class: 'btn primary', type: 'button', onclick: () => $('#btnOpen').click() }, 'Choose a file'),
     h('p', { class: 'muted small' }, 'The file is read on this device. Nothing is uploaded.'), tries));
 }

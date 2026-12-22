@@ -4,6 +4,7 @@
 export const LIMITS = Object.freeze({
   compressedInput: 100 * 1024 * 1024,   // bytes of the file the user opened
   entries: 500,                         // central-directory entries per archive (nested archives counted separately)
+  looseEntries: 5000,                   // the same for a zip that is not a package: a FreeCAD building has 1,700
   entryBytes: 50 * 1024 * 1024,         // decompressed bytes of one entry
   sessionBytes: 150 * 1024 * 1024,      // decompressed bytes across the whole open, nested archives included
   expansionRatio: 100,                  // decompressed / compressed, enforced only past expansionFloor
@@ -28,6 +29,9 @@ export const LIMITS = Object.freeze({
   workerIdleMs: 10000,                  // ticket B: no progress message for this long -> terminate
   workerCeilingMs: 45000,               // ticket B: hard ceiling
   progressEveryMs: 100,
+  cadInput: 40 * 1024 * 1024,           // bytes of one STEP / IGES / BREP shape: the CAD engine needs many times that in memory
+  cadBodies: 2000,                      // more bodies than this are drawn as one
+  longCeilingMs: 300000,                // the CAD engine cannot report progress while it works: only this ceiling and Cancel stop it
 });
 
 /** a session-wide byte budget: one per open, passed into every nested read */

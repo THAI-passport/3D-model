@@ -11,13 +11,13 @@ const jsonLd = {
   applicationCategory: 'DesignApplication',
   operatingSystem: 'Any (Web Browser)',
   url: 'https://vywr.app/',
-  description: 'Free online 3MF and STL viewer: see every part, print plate and assembly step in your browser. Files are not uploaded.',
+  description: 'Free online 3D file viewer for STL, 3MF, STEP, OBJ and GLB: see every part, print plate and assembly step in your browser. Files are not uploaded.',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 ---
 <BaseLayout
-  title="Free online 3MF and STL viewer, no upload"
-  description="Open a 3MF, STL or build package in your browser and see every part, print plate and assembly step. Free, no account, and your file is never uploaded."
+  title="Free online STL, 3MF and STEP viewer, no upload"
+  description="Open an STL, 3MF, STEP, OBJ or GLB file in your browser and see every part and print plate. Free, no account, and your file is never uploaded."
   canonicalPath="/"
   jsonLd={jsonLd}
 >
@@ -25,7 +25,7 @@ const jsonLd = {
     <div class="s-wrap">
       <div class="s-pitch">
         <h1>See how it goes together before you print it.</h1>
-        <p class="s-lead">Open a 3MF or STL file and turn it over in your browser. Free, no account, nothing uploaded.</p>
+        <p class="s-lead">Open an STL, 3MF, STEP or other 3D file and turn it over in your browser. Free, no account, nothing uploaded.</p>
         <div class="s-actions">
           <a class="btn primary" href="/viewer/" data-pick>Open a 3D file</a>
         </div>
@@ -84,6 +84,10 @@ const jsonLd = {
       <div>
         <h2>Made to work on a phone</h2>
         <p class="muted">Drag to turn, pinch to zoom, tap a side of the cube to look from there. <a href="/guide/">How to open a file on a phone</a>.</p>
+      </div>
+      <div>
+        <h2>Print files and CAD files</h2>
+        <p class="muted">3MF and STL, but also STEP, IGES, FreeCAD, OBJ, PLY, GLB and more. <a href="/formats/">All file types</a>.</p>
       </div>
       <div>
         <h2>Parts, plates and steps</h2>

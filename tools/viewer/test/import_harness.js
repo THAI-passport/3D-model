@@ -9,7 +9,7 @@ const summary = (r, ms) => ({ ok: r.ok, kind: r.kind, codes: r.errors.map((e) =>
 
 window.harness = {
   async open(url, o = {}) {
-    const imp = createImporter({ workerUrl: new URL(o.workerUrl || '../dist/import.worker.js', location.href).href, idleMs: o.idleMs, ceilingMs: o.ceilingMs });
+    const imp = createImporter({ workerUrl: new URL(o.workerUrl || '../dist/import.worker.js', location.href).href, idleMs: o.idleMs, ceilingMs: o.ceilingMs, longCeilingMs: o.longCeilingMs });
     const bytes = await (await fetch(url)).arrayBuffer();
     const t0 = performance.now();
     let progress = 0;

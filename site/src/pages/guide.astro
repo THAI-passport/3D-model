@@ -2,14 +2,14 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 <BaseLayout
-  title="How to open a 3MF or STL file on a phone or computer"
-  description="Open a 3MF or STL file on Android, iPhone or a computer without installing a slicer: pick the file, turn it, check its size and look inside. Free."
+  title="How to open an STL, 3MF or STEP file on a phone or computer"
+  description="Open an STL, 3MF or STEP file on Android, iPhone or a computer without a slicer or CAD program: pick it, turn it, check its size and look inside. Free."
   canonicalPath="/guide/"
 >
   <section class="s-hero">
     <div class="s-wrap">
-      <h1>How to open a 3MF or STL file</h1>
-      <p class="s-lead">You do not need a slicer to look at a 3D print file. Your browser can draw it.</p>
+      <h1>How to open an STL, 3MF or STEP file</h1>
+      <p class="s-lead">You do not need a slicer or a CAD program to look at a 3D file. Your browser can draw it.</p>
       <div class="s-actions"><a class="btn primary" href="/viewer/" data-pick>Open a 3D file</a></div>
     </div>
   </section>
@@ -29,7 +29,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
       <h2>Check it before you print</h2>
       <ul>
-        <li><strong>Size.</strong> The viewer shows width, depth and height in millimetres. An STL has no unit, so a part that looks 25.4 times too small was probably drawn in inches.</li>
+        <li><strong>Size.</strong> The viewer shows width, depth and height in millimetres. An STL has no unit, so a part that looks 25.4 times too small was probably drawn in inches: change its unit under About this file or the File tab.</li>
         <li><strong>Inside.</strong> Section, under Tools, cuts the model open so you can see walls and hollow spaces.</li>
         <li><strong>Plates.</strong> A 3MF saved from a slicer can hold several print plates. Print plates shows each one.</li>
       </ul>
@@ -39,7 +39,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <p>An STL is only a surface: triangles, with no unit, names or colours. A 3MF is a zip file that keeps the unit, part names and where each copy sits, and slicers add their own settings to it. If you can choose, 3MF is usually the better file to share.</p>
 
       <h2>What about STEP and other CAD files?</h2>
-      <p>Not yet. STEP files hold exact curves instead of triangles. Export an STL or 3MF from your CAD program and open that.</p>
+      <p>They open too: STEP, IGES, BREP and FreeCAD files. They hold exact curves instead of triangles, so your browser first turns the curves into a shape. The first time, it fetches a CAD reader of about 2 MB. A large assembly can take a minute or more, and may be too much for a phone. See <a href="/formats/">all file types</a>, and what to do with a SolidWorks or Fusion file.</p>
 
       <h2>Is my file uploaded?</h2>
       <p>No. It is read on your device. See <a href="/privacy/">privacy</a>.</p>

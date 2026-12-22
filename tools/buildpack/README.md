@@ -10,6 +10,9 @@ Standalone: nothing here imports from `tools/viewer/` or from any project. The f
 | `zip.mjs`, `xml.mjs`, `threemf.mjs`, `json.mjs`, `names.mjs`, `crc32.mjs` | strict readers for hostile input (pure ES modules) |
 | `schema.mjs` | the JSON Schema subset the validator needs (refuses any keyword it does not implement) |
 | `importer.mjs` | `importBytes(bytes, name, {inflateRaw})`: what the viewer's import worker runs (package, bare 3MF, STL, plain zip). A bare file may use ZIP64, any 3MF unit and stray bytes after a binary STL; a package may not use ZIP64 |
+| `formats.mjs` | every file type that opens, how its bytes are recognised, and what to tell someone with a type that does not |
+| `meshfiles.mjs`, `scan.mjs` | OBJ, PLY, OFF, AMF and glTF readers; numbers read straight from bytes |
+| `cad.mjs` | STEP, IGES, BREP and FreeCAD through the Open CASCADE engine that the caller hands in (`cad()`; `tools/viewer/vendor/occt-*`) |
 | `stl.mjs`, `mesh.mjs`, `bambu.mjs` | STL reader (byte-streamed ASCII), weld + crease edges with numeric keys, best-effort Bambu plate / printer adapter |
 | `cli.mjs` | the command line behind `node validate.mjs x.zip` (node only, never bundled) |
 | `player.mjs` | the reference evaluation of `assembly.json`: which steps play and where everything is at time T |
@@ -17,8 +20,9 @@ Standalone: nothing here imports from `tools/viewer/` or from any project. The f
 | `write.py` | a small writer (Python standard library only): zip, core 3MF, manifest with hashes |
 | `examples/` | `model_only`, `print_only`, `toy_assembly` packages + `make_examples.py` |
 | `conformance/` | `good/` and `bad/` packages, `expected.json` (the error code each bad one must give), `make_fixtures.py` |
-| `test/buildpack.test.mjs`, `test/import.test.mjs` | `node --test tools/buildpack/test/*.test.mjs` (also run by `tools/selftest.sh`) |
+| `test/buildpack.test.mjs`, `test/import.test.mjs`, `test/models.test.mjs` | `node --test tools/buildpack/test/*.test.mjs` (also run by `tools/selftest.sh`) |
 | `conformance/import/`, `expected_import.json` | bare 3MF / STL / zip files a person might open, with the result the importer must give |
+| `conformance/models/`, `expected_models.json` | every other file type, with the size, volume, parts and names it must give; `make_models.py` (its CAD files need `cadquery-ocp`) |
 
 In the browser the same importer runs inside `tools/viewer/js/workers/import.worker.js` (bundled to `tools/viewer/dist/import.worker.js`);
 `tools/viewer/test/browser_import.mjs` runs every fixture there (`CHROME_PATH=... PUPPETEER=.../puppeteer-core`).

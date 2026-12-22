@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#062f61">
-<meta name="description" content="Open a 3MF or STL file in your browser: see every part, print plate and assembly step. Files stay on your device.">
-<title>3MF and STL viewer</title>
+<meta name="description" content="Open a 3MF, STL, STEP, OBJ or GLB file in your browser: see every part, print plate and assembly step. Files stay on your device.">
+<title>3D file viewer</title>
 <link rel="icon" href="data:,">
 <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/viewer.css">
@@ -14,7 +14,7 @@
      (that header can also carry frame-ancestors, which a meta tag cannot). Editing the sources: open dev.html (not deployed). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<script type="module" src="./dist/app.js?v=002fc36ebe5d"></script>
+<script type="module" src="./dist/app.js?v=2cb5f2f29f69"></script>
 </head>
 <body data-view="assembly">
 <header id="top">
@@ -39,7 +39,7 @@
     <span class="vlabel only-wide">Version</span>
     <div class="seg" id="modeSeg" role="radiogroup" aria-label="Design version"></div>
   </div>
-  <button id="btnOpen" class="icon-b" aria-label="Open a file (.zip, .3mf, .stl)" data-tip="Open a file (.zip, .3mf, .stl): it stays on this device" data-key="Ctrl O">
+  <button id="btnOpen" class="icon-b" aria-label="Open a 3D file" data-tip="Open a 3D file (3MF, STL, STEP, OBJ and more): it stays on this device" data-key="Ctrl O">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3zM12 17v-6M9 14l3-3 3 3"/></svg>
   </button>
   <button id="btnFiles" class="icon-b" aria-label="My files" data-tip="My files: files you opened before">
@@ -102,7 +102,7 @@
     <tr><td><kbd>S</kbd></td><td>Save a picture</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Close menus, then clear the selection</td></tr>
   </table>
-  <p class="muted">Open your own model with the folder button (or drop a file on the page): a build package (.zip, .buildpack.zip), a 3MF or an STL. It is read on this device and never uploaded; My files keeps it in this browser for next time.</p>
+  <p class="muted">Open your own model with the folder button (or drop a file on the page): a 3MF, STL, CAD (STEP, IGES, BREP, FreeCAD), OBJ, PLY, OFF, AMF or GLB file, a zip of them, or a build package. It is read on this device and never uploaded; My files keeps it in this browser for next time.</p>
   <p class="muted keys">Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom. Moving the camera yourself turns off the automatic camera; the Auto camera tool turns it back on. A side of the cube looks at the model from there. Click a part to see what it is.</p>
   <form method="dialog"><button class="btn primary">Got it</button></form>
 </dialog>

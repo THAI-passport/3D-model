@@ -57,7 +57,7 @@ tools/                      generic helpers, project-independent
   viewer.sh                 serve the repo on 127.0.0.1 and print the viewer URL (tools/viewer.sh <project>)
   buildpack/                the open build package format (docs/BUILDPACK_SPEC.md): schemas, validate.mjs, examples, conformance; standalone
   export_buildpack.py       print file + viewer data -> <name>.buildpack.zip (run by the package stage; validated through tools/node.sh)
-  viewer/                   the web viewer engine (three.js vendored; bundle.sh -> dist/app.js.gz, commit dist/): assembly, plates, checks,
+  viewer/                   the web viewer engine (three.js and the CAD engine for STEP/IGES/BREP/FreeCAD vendored; bundle.sh -> dist/app.js.gz, commit dist/): assembly, plates, checks,
                             post-print fix steps; schema/viewer.schema.json; AGENTS.md = how to plug a model in; test/ = node tests
   selftest.sh               whole-toolchain self-test in a temp copy (template project end to end + gate positive controls)
   bambu_templates/          project_settings_a2l.json (PETG, supports off) + set_filament.py

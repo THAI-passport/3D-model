@@ -14,7 +14,7 @@ export function workerUrl(moduleUrl, base) {
 }
 
 /**
- * @param opts {workerUrl (default dist/import.worker.js next to the page), idleMs, ceilingMs}
+ * @param opts {workerUrl (default dist/import.worker.js next to the page), idleMs, ceilingMs, longCeilingMs}
  * open(file | {name, bytes}, onProgress) -> Promise<result>; cancel() stops the work at once (the worker is terminated).
  */
 export function createImporter(opts = {}) {
@@ -29,13 +29,19 @@ export function createImporter(opts = {}) {
     fn === 'ok' ? j.resolve(v) : j.reject(v);
   };
   const stop = (code, message) => { kill(); finish('err', new ImportError(code, message)); };
-  const armIdle = () => { clearTimeout(job.idle); job.idle = setTimeout(() => stop('TIMEOUT', 'This file took too long and was stopped. Try a smaller file, or split it.'), idleMs); };
+  const late = () => stop('TIMEOUT', job?.long ? 'This CAD file took too long and was stopped. Try it on a computer, or export an STL or 3MF from your CAD program.' : 'This file took too long and was stopped. Try a smaller file, or split it.');
+  const armIdle = (times = 1) => { clearTimeout(job.idle); job.idle = setTimeout(late, idleMs * times); };
   const spawn = () => {
     worker = new Worker(url, { type: 'module', name: 'import' });
     worker.onmessage = (e) => {
       const m = e.data;
       if (!job || !m || m.id !== job.id) return;
-      if (m.type === 'progress') { armIdle(); job.onProgress?.(m); }
+      if (m.type === 'progress') {
+        // the CAD engine comes over the line first, then works without a word: only the long ceiling and Cancel stop it
+        if ((m.stage === 'engine' || m.stage === 'cad') && !job.long) { job.long = true; clearTimeout(job.ceiling); job.ceiling = setTimeout(late, opts.longCeilingMs ?? LIMITS.longCeilingMs); }
+        if (m.stage === 'cad') clearTimeout(job.idle); else armIdle(job.long ? 3 : 1);
+        job.onProgress?.(m);
+      }
       else if (m.type === 'result') { kill(); finish('ok', m.result); }      // a finished worker keeps its heap: end it, the next file starts a fresh one
       else if (m.type === 'failed') stop('READ', `The file could not be read (${m.message}). Pick it again, or save it on this device first.`);
     };
@@ -53,7 +59,7 @@ export function createImporter(opts = {}) {
       return new Promise((resolve, reject) => {
         job = { id: ++seq, resolve, reject, onProgress };
         armIdle();
-        job.ceiling = setTimeout(() => stop('TIMEOUT', 'This file took too long and was stopped. Try a smaller file, or split it.'), ceilingMs);
+        job.ceiling = setTimeout(late, ceilingMs);
         worker.postMessage({ type: 'open', id: job.id, name: String(file.name || ''), bytes: buf }, buf instanceof ArrayBuffer ? [buf] : []);
       });
     },
