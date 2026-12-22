@@ -282,3 +282,8 @@ off": two latches 180 deg apart act as a hinge, and a 40 x 2.5 mm arm twists unt
 mm arms, 1.6 mm catch, ~19 N to open each (was 4 N). Rule in `docs/DESIGN_RULES_A2L.md` (Strength). Check how a part comes off, not only
 that it fits. Same day: an always-failing gate (intended press-fit overlaps with no allowlist) hid real failures; intended overlaps are
 now tagged and range-checked.
+
+
+**Combine print files through the pack cache, not by hand (Dec 22).** The owner wanted the bezel-fix plate and the two cover plates in
+one file. An AUTOPACK line chaining the existing groups with `>>` reuses both cached sections: 23 s for a checked, Studio-sliced 3-plate
+3MF, against minutes of copying plates between projects in Studio. Recipe in `docs/PIPELINE.md`.

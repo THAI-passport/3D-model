@@ -41,6 +41,9 @@ model and the 3MF project template come from `printers/<id>.conf`, and the plate
 viewer data keeps using the project's own printer). In `build.conf`, `AUTOPACK_<id>="name|margin|gap|step|items"` replaces `AUTOPACK` for that
 printer, so a smaller bed can carry a different part set (leave out what cannot fit, e.g. a 301 mm cover); with none defined the normal AUTOPACK
 lines run and the packer errors on any part that does not fit (run `tools/fit_report.py projects/<p> <id>` first to see which). Add `PACK_ONLY=<name>` / `PACK_MODES=<mode>` to pack just one line.
+**Combining plates from several print files (Dec 22):** never merge 3MFs by hand. Add an AUTOPACK line that chains their groups with
+`>>` (e.g. `a2l_fix_then_covers|3.5|3|1|@BEZEL_FIX --max-hours=7 >> @COVER`) and run `PACK_ONLY=<name> tools/pipeline.sh projects/<p> package`.
+With the same margin/gap/step/options each section hits the pack cache, so the combined 3MF (3 plates, Studio-sliced, checked) takes ~23 s.
 `PRINT_PROFILE_<id>="part:walls:top/bottom:infill% ..."` likewise replaces `PRINT_PROFILE` for that printer. A "printer" id may also stand for a filament on the same machine: `printers/bambu_a2l_pla.conf` is the A2L loaded with PLA (template `project_settings_a2l_pla.json`: Generic PLA @BBL A2L, gyroid 25 % infill), so `USE_PRINTER=bambu_a2l_pla tools/pipeline.sh projects/<p> package` writes `exports/<mode>/a2l_pla/`. Its TIME_CALIB is the PETG one (not calibrated for PLA).
 To add a printer: copy `printers/bambu_p2s.conf`, set BED/MAX_Z, and make its template with
 `tools/bambu_templates/set_printer.py "<machine preset>" "<process preset>" "<filament preset>" --template project_settings_a2l.json --out project_settings_<id>.json`
