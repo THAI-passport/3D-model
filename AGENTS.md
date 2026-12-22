@@ -119,6 +119,8 @@ T6 (headless slice) is still open.
   cask is disabled). Always call it through `tools/scad.sh`, which finds the binary (`$OPENSCAD`, the macOS app,
   `openscad-nightly`, `openscad`) and adds `--backend=manifold` when supported. Plain OpenSCAD 2021 (CGAL) works, slower.
 - Python 3 + numpy for `tools/stlcheck.py`; the plate packer and `overhang_scan.py` also need opencv-python (+ matplotlib for layout PNGs).
+  The Fresnel checks also need scipy, trimesh and manifold3d. Homebrew Python lost all of them on Dec 22: use the venv `~/.venvs/3dmodel`
+  (`PATH=~/.venvs/3dmodel/bin:$PATH`; how to rebuild it: `LEARNED.md`).
 - After changing anything under `tools/`, `lib/`, `printers/` or `templates/`, run `tools/selftest.sh`.
 - OpenSCAD PNG export needs a GL context and fails headless — verify numerically, not by screenshot.
 

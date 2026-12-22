@@ -53,9 +53,12 @@ The inner jaw of the bracket dovetail (between the slot and the bore) was 0.3 mm
 the owner welded the printed trunnions with an ultrasonic knife, and they have held since. Studio's "floating cantilever" warning pointed at
 it on Dec 20, the fix on Dec 21 made the root 0.9 mm, but by then plate 1 of `a2l_redo2` was already printed with the old jaw.
 Cost: every printed trunnion needs the weld, and a reprint. Rule (owner): **never a thin dovetail jaw again, or give it good support**;
->= 3 lines (1.3 mm) by design (`docs/DESIGN_RULES_A2L.md`). Open: the current jaw is still 0.9 mm (2 lines). It cannot grow here without
-moving something else: the bore (R 151.05) keeps the rear lens cover disc (R 150.5) 0.55 mm clear, and the dovetail rails start at R 152.35.
-Reaching 1.3 mm needs a smaller cover disc or the rails moved out; owner's call. Until then the weld is the accepted fix.
+>= 3 lines (1.3 mm) by design (`docs/DESIGN_RULES_A2L.md`). Dec 21 the fixed jaw was still 0.9 mm (2 lines): the bore (R 151.05) kept
+the rear lens cover disc (R 150.5) 0.55 mm clear and the dovetail rails start at R 152.35. **Closed Dec 22:** the new covers were not printed
+yet, so the cover disc's overlap on the bezel face went 5.0 -> 4.5 mm (disc D 300), the bracket bore moved 0.45 mm in (R 150.6, 0.6 mm
+clear of the rear cover) and the jaw root is **1.35 mm** (asserted >= 1.3, `bracket_jaw_min`). Lesson: a dimension that blocks a rule is
+cheapest to move while the part on the other side is still unprinted; look for that before calling it the owner's call.
+Trunnions printed before Dec 22 keep the weld; the new ones are on the ring plate (`a2l_ring_plate.3mf`).
 2 fixed trunnions do not fit beside a lens cover (packer: 3 plates even at 2 mm margin); they fit plate 2 of `a2l_redo2`:
 `a2l_plate2_trunnions.3mf`, 1 plate, ~8.8 h.
 

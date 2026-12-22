@@ -5,7 +5,7 @@
  "fastener_mode": "toolless_twist_lock",
  "label": "Twist lock",
  "short": "twist lock",
- "checks_key": "ddd93298845de4e8",
+ "checks_key": "78f81cec1392538a",
  "params": {
   "twist_angle": 12.0,
   "asm_total_thick": 17.15,
@@ -814,10 +814,10 @@
    "label": "Trunnion 0\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_0f7d72b7d592",
-   "vol": 73946.2,
+   "mesh": "h_f0c9010d11d2",
+   "vol": 74441.1,
    "bbox": [
-    133.321,
+    132.807,
     -71.0,
     0.0,
     189.9,
@@ -825,7 +825,7 @@
     27.15
    ],
    "center": [
-    161.611,
+    161.353,
     -16.0,
     13.575
    ],
@@ -838,18 +838,18 @@
    "label": "Trunnion 180\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1be06b768ce5",
-   "vol": 73946.2,
+   "mesh": "h_04b0fb840207",
+   "vol": 74441.1,
    "bbox": [
     -189.9,
     -39.0,
     0.0,
-    -133.321,
+    -132.807,
     71.0,
     27.15
    ],
    "center": [
-    -161.611,
+    -161.353,
     16.0,
     13.575
    ],
@@ -862,19 +862,19 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1eb7cb4e14e4",
-   "vol": 76781.1,
+   "mesh": "h_dcf38a4b4721",
+   "vol": 77276.0,
    "bbox": [
     -71.0,
     -183.4,
     0.0,
     39.0,
-    -133.321,
+    -132.807,
     27.15
    ],
    "center": [
     -16.0,
-    -158.361,
+    -158.103,
     13.575
    ],
    "tris": 1902,
@@ -1030,8 +1030,8 @@
    "label": "Cover (front)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_43a977d3fbb7",
-   "vol": 109025.4,
+   "mesh": "h_6938820dd920",
+   "vol": 108552.6,
    "bbox": [
     -150.55,
     -150.55,
@@ -1045,7 +1045,7 @@
     0.0,
     9.375
    ],
-   "tris": 5234,
+   "tris": 5226,
    "source": "cover_front:0"
   },
   {
@@ -1054,8 +1054,8 @@
    "label": "Cover (back)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_80fec45bb8db",
-   "vol": 109025.4,
+   "mesh": "h_b05ddc8339bc",
+   "vol": 108552.7,
    "bbox": [
     -150.55,
     -150.55,
@@ -1069,7 +1069,7 @@
     0.0,
     7.775
    ],
-   "tris": 5234,
+   "tris": 5226,
    "source": "cover_rear:0"
   },
   {
@@ -2891,7 +2891,7 @@
    "id": "overlap_bezel",
    "kind": "overlap",
    "text": "bezel: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 534877 mm3, union 534836 mm3, difference +0.008%",
+   "detail": "sum 536361 mm3, union 536320 mm3, difference +0.008%",
    "pass": true
   },
   {
@@ -2935,7 +2935,7 @@
  "pack": "assembly.vpk.gz",
  "sources": {
   "scad_sha1": "c9b437a904a3",
-  "design_sha1": "3677c2e3e4a0"
+  "design_sha1": "7a153f03aaec"
  },
  "disassembly": {
   "title": "Taking it apart",

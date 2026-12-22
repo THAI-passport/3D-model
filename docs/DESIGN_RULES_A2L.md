@@ -79,7 +79,7 @@ Name every clearance as a parameter (`snap_clearance`, `dovetail_clearance`, ...
 - **Never design a thin dovetail jaw (owner, Dec 21).** The wall between a dovetail slot and a bore, edge or another slot is >= 3 lines
   (1.3 mm) at its thinnest root, by design and asserted in the SCAD; if the geometry cannot give that, move the slot or the bore, or plan
   real support for the jaw. Never ship a jaw at the 2-line minimum and trust the slicer: the Fresnel trunnion jaw (0.3 mm, then 0.9 mm)
-  printed badly from the first print and the owner had to weld it with an ultrasonic knife.
+  printed badly from the first print and the owner had to weld it with an ultrasonic knife (1.35 mm since Dec 22).
 - Minimum wall = 2 lines (0.84 mm) for walls that carry nothing (never a joint). Structural walls ≥ 4 lines (≈ 1.7 mm). Screw bosses ≥ 2× the screw diameter outside.
 - Layer lines are the weak direction (about 50 % of in-plane strength). Orient parts so the main load runs along the layers.
 - Snap/flexure arms are 2D XY profiles extruded along Z, so they flex in the print plane. Check strain with

@@ -259,6 +259,12 @@ parts, ~3.7 h; complete edition 7 plates ~38.6 h (bezel = 8 quarters ~5.8 h, the
 that nest in it. **Not verified:** how a 304 mm, 0.9 mm wide ring sticks to the bed and shrinks on a real print.
 
 
+## 14. Trunnion jaw 1.35 mm, cover disc D 300 (Dec 22)
+`cover_overlap` 5.0 -> 4.5 mm (disc D 301 -> D 300, still 4.5 mm onto the bezel face past the R 145.5 opening), `bracket_bore_in`
+0.25 -> 0.70 (every bracket's bore R 151.05 -> 150.6, rear cover 0.6 mm clear), `bracket_jaw_min` 0.8 -> 1.3: trunnion / bracket inner jaw
+root 0.9 -> **1.35 mm** (3 lines, owner's rule). Verified: all project checks (rear cover vs brackets EMPTY, its controls non-empty), Studio
+slice of every rebuilt 3MF. The pivot puck and the diamond socket are unchanged. Not printed.
+
 ## 13. Lens cover lock v2 (Dec 22, owner: "the cover would just fall off, I want a more secured lock")
 Only the cover changes; the bezel, brackets and every printed ring take it as they are (v3 quarters and v2 rings, both checked).
 

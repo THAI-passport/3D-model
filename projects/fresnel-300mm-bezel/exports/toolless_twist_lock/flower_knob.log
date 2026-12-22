@@ -8,9 +8,9 @@ ECHO: "R_pin 156.85 | rail centre R_rail 180.6 | nearest rail face to cone edge 
 ECHO: "STANDGEN 3"
 ECHO: "STANDNUM 280 13.575 180.6 369.975 207.4 150 235 205 50 0.6 17 8.5"
 ECHO: "STAND: pivot h 280 | upright faces |x| 193.4..207.4 | rail tip clearance @60 deg 30.6 | collar 39.7 | ring vs ties 81.6"
-ECHO: "COVER: disc D 301 x 1.2 mm | plug D 290.2 x 4 | 4 latches from 36 deg every 90, arm 3 x 21.15 x 34 mm, hook 1.6 mm, snap strain 0.86 % (limit 2.5), force 18.7 N/arm, clear of brackets by 4.2 deg, front/rear tips 10.1 mm apart"
-ECHO: "BRACKET JAW: inner jaw root 0.9 mm (min 0.8) | bore R 151.05"
-ECHO: "REAR COVER: 2nd lens_cover turned over, latches at [324, 234, 144, 54] deg | disc R 150.5 vs bracket flange R 151.05 (0.55 mm) and rails R 152.35 | plug 4 of 6 mm bore"
+ECHO: "COVER: disc D 300 x 1.2 mm | plug D 290.2 x 4 | 4 latches from 36 deg every 90, arm 3 x 21.15 x 34 mm, hook 1.6 mm, snap strain 0.86 % (limit 2.5), force 18.7 N/arm, clear of brackets by 4.2 deg, front/rear tips 10.1 mm apart"
+ECHO: "BRACKET JAW: inner jaw root 1.35 mm (min 1.3) | bore R 150.6"
+ECHO: "REAR COVER: 2nd lens_cover turned over, latches at [324, 234, 144, 54] deg | disc R 150 vs bracket flange R 150.6 (0.6 mm) and rails R 152.35 | plug 4 of 6 mm bore"
 ECHO: "RING SCREWS: 4x M3 x 12 at [31, 121, 211, 301] deg, R 156.85 | holes printed in the rings | drill 2.5 mm to 25 mm below the jig top; jig off, then 3.4 mm through the rear ring only (7 mm from the back face)"
 ECHO: "LENS SPRINGS: set for lens OD 296: 6 x 144 mm wave strips, 1.3 x 2.8 mm, wave 36 mm, free gap 3.85 mm | fits lens OD 294.9 .. 297.5 (bare pocket: up to 301.4)"
 ECHO: "LENS SPRINGS v3: 8 x 102 mm wave strips (3 waves, 0.9 x 2.8 mm, test 0.8 / 1.1), end tabs in wall slots, 0.7 mm lead-in | fits lens OD 295 .. 298.4 (bare pocket up to 301.4)"
@@ -24,7 +24,7 @@ Geometries in cache: 58
 Geometry cache size in bytes: 6062192
 CGAL Polyhedrons in cache: 19
 CGAL cache size in bytes: 101868500
-Total rendering time: 0:00:00.463
+Total rendering time: 0:00:01.079
    Top level object is a 3D object (manifold):
    Status:     NoError
    Genus:      0

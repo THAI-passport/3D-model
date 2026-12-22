@@ -159,8 +159,9 @@ rail_top_w           = 9.0;
 rail_h               = 3.0;    // 45 deg flanks -> neck = top - 2*h
 dovetail_clearance   = 0.20;   // total horizontal clearance at the fully-seated position (tune with a test print)
 dovetail_taper       = 0.60;   // rail widens by this over its length (self-wedging)
-bracket_jaw_min      = 0.80;   // mm: thinnest root of the slot's inner jaw (bore side) allowed; below ~2 lines Studio drops it (Dec 21)
-bracket_bore_in      = 0.25;   // mm the bracket bore sits inside R_f_in, to thicken that jaw (the rear cover keeps > 0.5 mm)
+bracket_jaw_min      = 1.30;   // mm: thinnest root of the slot's inner jaw (bore side): >= 3 lines (owner's rule, Dec 21: never a thin dovetail jaw;
+                               // 0.3 mm printed badly, 0.9 mm = 2 lines was still below the rule; Dec 22: 1.35 mm)
+bracket_bore_in      = 0.70;   // mm the bracket bore sits inside R_f_in, to thicken that jaw (the rear cover keeps > 0.5 mm); was 0.25 (jaw 0.9)
 leg_arm_t            = 1.8;
 leg_arm_len          = 22.0;
 ret_bump_z0          = 3.0;
@@ -261,7 +262,8 @@ infill_factor        = 0.6;    // printed mass ~= solid volume x 1.27 g/cm3 x th
 // cannot form a hot spot; dark colours heat up in front of the lens (see docs/PRINT_SETTINGS_AND_LIMITS.md).
 cover_t              = 1.2;    // disc thickness (6 layers at 0.20 mm, all solid). Owner, Dec 17: the cover is there to stop the lens
                                 // burning things when not in use, so it must block light: do not thin it (opaque light PETG only)
-cover_overlap        = 5.0;    // disc reaches this far past the opening onto the front face
+cover_overlap        = 4.5;    // disc reaches this far past the opening onto the front face (was 5.0; 4.5 lets the bracket bore move in
+                               // so the trunnion jaw reaches 1.35 mm, Dec 22)
 cover_plug_h         = 4.0;    // plug ring depth into the opening (opening is base_thick deep, lens sits behind it)
 cover_plug_w         = 1.6;    // plug ring wall (flexes in the print plane)
 cover_clear          = 0.40;   // radial clearance, plug ring vs opening

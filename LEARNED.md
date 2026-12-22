@@ -287,3 +287,14 @@ now tagged and range-checked.
 **Combine print files through the pack cache, not by hand (Dec 22).** The owner wanted the bezel-fix plate and the two cover plates in
 one file. An AUTOPACK line chaining the existing groups with `>>` reuses both cached sections: 23 s for a checked, Studio-sliced 3-plate
 3MF, against minutes of copying plates between projects in Studio. Recipe in `docs/PIPELINE.md`.
+
+**The Python packages can vanish between runs; keep a venv (Dec 22).** numpy, OpenCV, trimesh and manifold3d were gone from every
+Homebrew Python on the owner's Mac between two runs on the same day (the build stage died in stlcheck.py). Fix: a venv at `~/.venvs/3dmodel`
+(`python3.12 -m venv ~/.venvs/3dmodel && ~/.venvs/3dmodel/bin/pip install numpy opencv-python-headless matplotlib scipy trimesh manifold3d`)
+and `PATH=~/.venvs/3dmodel/bin:$PATH` before `tools/pipeline.sh`. A `ModuleNotFoundError` in the log is an environment fault, not a
+design fault: read the traceback before re-reading the design.
+
+**A big ring part leaves its inside to the packer (Dec 22).** On the one-piece spring ring plate the packer put the small parts in the
+corners, which looks like a waste of the ring's middle; it is not (the corners are free space too). The middle pays when there are big
+parts to go there: 4 bezel quarters and 2 trunnions fit inside the 304 mm ring on the same plate. Before splitting a plate with a ring, try
+the big parts in its middle.
