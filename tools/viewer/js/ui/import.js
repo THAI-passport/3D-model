@@ -165,8 +165,8 @@ export class ImportUI {
     const origin = h('select', { 'aria-label': 'Where 0, 0 is' }, h('option', { value: 'corner' }, 'Front-left corner'), h('option', { value: 'centre' }, 'Centre of the bed'));
     // every word of the search must be in the name; without a search, one closed group per maker
     const list = h('div', { class: 'pgroups' });
-    const rows = (ps) => h('ul', { class: 'plist' }, ps.map((p) => h('li', {}, h('button', { class: 'btn' + (cur?.name === p.name ? ' primary' : ''), type: 'button', onclick: () => choose(p) },
-      h('span', {}, p.name), h('span', { class: 'muted small' }, (p.bed_shape === 'round' ? `${fmt(p.bed[0], 0)} round × ${fmt(p.bed[2], 0)}` : p.bed.map((x) => fmt(x, 0)).join(' × ')) + ' mm')))));
+    const rows = (ps, brand) => h('ul', { class: 'plist' }, ps.map((p) => h('li', {}, h('button', { class: 'btn' + (cur?.name === p.name ? ' primary' : ''), type: 'button', onclick: () => choose(p) },
+      h('span', {}, brand && p.name.startsWith(brand + ' ') ? p.name.slice(brand.length + 1) : p.name), h('span', { class: 'muted small' }, (p.bed_shape === 'round' ? `${fmt(p.bed[0], 0)} round × ${fmt(p.bed[2], 0)}` : p.bed.map((x) => fmt(x, 0)).join(' × ')) + ' mm')))));
     const fill = (q) => {
       const words = q.toLowerCase().split(/\s+/).filter(Boolean);
       if (words.length) {
@@ -176,13 +176,12 @@ export class ImportUI {
       }
       const by = new Map();
       for (const p of this.printers) by.set(p.brand, [...(by.get(p.brand) || []), p]);
-      list.replaceChildren(...[...by].map(([b, ps]) => h('details', { open: cur && ps.some((p) => p.name === cur.name) ? '' : null }, h('summary', {}, h('span', {}, b), h('span', { class: 'muted small' }, String(ps.length))), rows(ps))));
+      list.replaceChildren(...[...by].map(([b, ps]) => h('details', { open: cur && ps.some((p) => p.name === cur.name) ? '' : null }, h('summary', {}, h('span', {}, b), h('span', { class: 'muted small' }, String(ps.length))), rows(ps, b))));
     };
     fill('');
     d.append(h('div', { class: 'dbody' },
       res?.printer ? h('p', { class: 'note' }, `The file names its printer: ${res.printer.name}. The plates stay laid out for it; the size check uses the printer you pick.`) : null,
-      h('input', { type: 'search', class: 'pfind', placeholder: 'Search, for example Ender or MK4', 'aria-label': 'Search printers', autocomplete: 'off', oninput: (e) => fill(e.target.value) }),
-      list,
+      h('input', { type: 'search', class: 'pfind', placeholder: 'Search printers', 'aria-label': 'Search printers', autocomplete: 'off', oninput: (e) => fill(e.target.value) }),
       h('form', { class: 'pcustom', onsubmit: (e) => {
         e.preventDefault();
         const bed = [+w.value, +dd.value].concat(hh.value ? [+hh.value] : []);
@@ -190,7 +189,8 @@ export class ImportUI {
         choose({ name: `Custom ${bed.map((x) => fmt(x, 0)).join(' × ')} mm`, bed, bed_shape: 'rectangular', origin: origin.value });
       } }, h('details', {}, h('summary', {}, 'Another size'), h('div', { class: 'prow' }, h('label', {}, 'Width', w), h('label', {}, 'Depth', dd), h('label', {}, 'Height', hh), h('label', {}, 'Origin', origin)),
         h('button', { class: 'btn', type: 'submit' }, 'Use this size'))),
-      h('div', { class: 'dfoot' }, h('button', { class: 'btn', type: 'button', onclick: () => { store.set('viewer.printer', null); d.close(); this.show(); } }, 'No printer'))));
+      h('div', { class: 'dfoot' }, h('button', { class: 'btn', type: 'button', onclick: () => { store.set('viewer.printer', null); d.close(); this.show(); } }, 'No printer')),
+      list));
     if (!d.open) d.showModal();
   }
 

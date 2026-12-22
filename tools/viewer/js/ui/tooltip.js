@@ -8,7 +8,7 @@ const HOVER_MS = 250, HOLD_MS = 400, MOVE_PX = 8, GRACE_MS = 400, TOUCH_SHOW_MS 
 let el = null, owner = null, timer = 0, hold = 0, shownAt = 0, press = null, swallow = null, touchHide = 0;
 
 /** attributes that give a button its name and its tooltip from one string (use instead of title=) */
-export const tip = (name, key) => ({ 'aria-label': name, 'data-tip': name, 'data-key': key || null });
+export const tip = (name, key, what) => ({ 'aria-label': name, 'data-tip': name, 'data-key': key || null, 'data-what': what || null });
 
 function ensure() {
   if (!el) { el = h('div', { id: 'tt', role: 'tooltip', hidden: true }); document.body.append(el); }
@@ -30,7 +30,8 @@ export function showTip(b) {
   const t = ensure();
   if (owner && owner !== b) owner.removeAttribute('aria-describedby');
   owner = b;
-  t.replaceChildren(h('span', { class: 'tt-n' }, b.dataset.tip), b.dataset.key ? h('kbd', {}, b.dataset.key) : null);
+  t.replaceChildren(...[h('span', { class: 'tt-n' }, b.dataset.tip), b.dataset.key ? h('kbd', {}, b.dataset.key) : null,
+    b.dataset.what && !b.closest('.labelled') ? h('span', { class: 'tt-w' }, b.dataset.what) : null].filter(Boolean));
   t.hidden = false;
   b.setAttribute('aria-describedby', 'tt');
   const r = b.getBoundingClientRect(), w = t.getBoundingClientRect();

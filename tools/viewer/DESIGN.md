@@ -50,6 +50,9 @@ everywhere, `--rule-hair` 1 px, `--rule-heavy` 2 px. Fonts are self-hosted from 
 - **One bar on a phone** (owner: the first version was "a bit too cluttered"): 52 px, size and count on the left (tap or pull for the sheet, at most 58 %),
   Fit and Tools on the right. No floating box over the model except the cube, two icons in the header, no drafting grid behind the floor grid,
   no tabs when there is nothing to switch to. Anything new goes in Tools, and a tool that does nothing for this file is left out.
+- **Check at 288 px too**: the owner's phone has a large display size, so 390 px is not the narrow case. One scroller at a time: a list inside a dialog
+  has no scroll of its own, and nothing scrolls sideways.
+- **Tools on a phone**: three tiles across, icon over name; "What do these do?" turns them into a list with one sentence each (remembered).
 - Popovers on a phone are sheets at the bottom of the 3D view, above any message.
 
 ### 4.1 Components added with hide and fade (Dec 21)
@@ -57,8 +60,8 @@ everywhere, `--rule-hair` 1 px, `--rule-heavy` 2 px. Fonts are self-hosted from 
   `kbd` key cap. Shows after about 250 ms of hover, at once on keyboard focus, with no delay when moving between neighbouring tools;
   `Esc` hides it; on touch a 400 ms long-press shows it without running the tool. Buttons get `data-tip` and `aria-label` from one
   call, `tip(name, key)`; never a native `title`. It sits on `--z-tooltip` and takes no pointer events.
-- **Rail groups and tool names**: the rail is four named groups (View, Show, Section, Capture) parted by a hairline. The "Show tool
-  names" switch at its foot widens the rail into icon + name rows (remembered per browser); a phone has no rail (4.2).
+- **Rail groups and tool names**: the rail is four named groups (View, Show, Section, Capture) parted by a hairline. "Explain
+  the tools" at its foot widens the rail into icon + name + one sentence each (remembered per browser); a phone has no rail (4.2).
 - **Three-state eye toggle** (`button.eye` in the parts list): shown, faded, hidden. One press moves to the next state; the accessible
   name says the state and the next action, and a word chip repeats it so state is never colour alone. `aria-pressed` is true when the
   part is not shown. Hit area 36 px, 44 px on touch.

@@ -95,6 +95,13 @@ export class Stage {
     this.request();
   }
 
+  /** showcase(): turn by a drag seen outside this page, in degrees */
+  turn(az, el) {
+    this.controls.autoRotate = false;
+    const v = this.view();
+    this.setView({ ...v, az: v.az + az, el: Math.max(-85, Math.min(85, v.el + el)) });
+  }
+
   /** draw again on the next animation frame (cheap to call many times) */
   request() {
     if (this.raf) return;

@@ -277,7 +277,9 @@ export class AssemblyUI {
     let line = [st.title, `step ${st.index + 1} of ${a.tl.steps.length}`];
     if (man.model) {
       const b = a.boundsOf(st.targets), size = b ? b.hi.map((v, k) => fmt(v - b.lo[k])).join(' × ') + ' mm' : '';
-      line = [size, insts.length > 1 ? `${insts.length} objects` : ''];
+      // the bar has room for whole millimetres; the details have the decimals
+      const short = b ? b.hi.map((v, k) => { const x = v - b.lo[k]; return fmt(x, x < 10 ? 1 : 0); }).join(' × ') + ' mm' : '';
+      line = [short, insts.length > 1 ? `${insts.length} objects` : ''];
       if (this.single) out.splice(1, 1);
       out.push(h('dl', { class: 'kv' }, h('dt', {}, 'Size'), h('dd', {}, size), h('dt', {}, 'Volume'), h('dd', {}, fmt(insts.reduce((s, i) => s + i.vol, 0) / 1000) + ' cm³'),
         h('dt', {}, 'Triangles'), h('dd', {}, insts.reduce((s, i) => s + i.tris, 0).toLocaleString('en'))));

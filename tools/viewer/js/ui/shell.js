@@ -2,6 +2,7 @@
 // timeline dock. Nothing here knows about assemblies or plates.
 import { $, h, icon } from '../core/dom.js';
 import { tip } from './tooltip.js';
+import { TOOL_HELP } from './toolhelp.js';
 
 // ---- loading -----------------------------------------------------------------------------------------------------------------------
 /** full-stage overlay (only until something can be drawn); text null hides it */
@@ -43,7 +44,7 @@ const store = {
 /**
  * items: [{id, icon, label, key, pressed?: () => bool, onClick, popover?: () => Element}], 'sep', or {group: 'Name'} which starts a named
  * group (a role=group with a name; the name shows when the rail is widened). Every button gets its name as a tooltip (ui/tooltip.js).
- * A "Tool names" switch at the foot widens the rail into icon + name rows; it is remembered in localStorage.
+ * "Explain the tools" at the foot widens the rail into icon + name + what it does (ui/toolhelp.js); it is remembered in localStorage.
  * On a phone only the items marked `phone` stay on the screen, as icon over name; "More" opens the rest as a labelled grid.
  * Items marked `more` (what a phone has no room for in its header) are only in that grid.
  * Returns {sync()} to refresh pressed states.
@@ -62,7 +63,7 @@ export function toolbar(items) {
       continue;
     }
     if (it.more) { extra.push([null, it]); continue; }
-    const b = h('button', { class: 'tool' + (it.phone ? ' ph' : ''), 'data-tool': it.id, ...tip(it.label, it.key) }, icon(it.icon), h('span', { class: 'tl', 'aria-hidden': 'true' }, it.label));
+    const b = h('button', { class: 'tool' + (it.phone ? ' ph' : ''), 'data-tool': it.id, ...tip(it.label, it.key, TOOL_HELP[it.id]) }, icon(it.icon), h('span', { class: 'tl', 'aria-hidden': 'true' }, it.label, h('small', { class: 'tw' }, TOOL_HELP[it.id])));
     if (it.pressed) b.setAttribute('aria-pressed', String(it.pressed()));
     b.addEventListener('click', (e) => {
       if (it.popover) { togglePopover(b, it.popover); return; }
@@ -75,19 +76,28 @@ export function toolbar(items) {
   const rest = [...btns.filter(([, it]) => !it.phone), ...extra];
   if (rest.length) {
     const more = h('button', { class: 'tool ph tmore', 'data-tool': 'more', ...tip('Tools') }, icon('more'), h('span', { class: 'tl', 'aria-hidden': 'true' }, 'Tools'));
-    const grid = () => h('div', {}, h('div', { class: 'tgrid wide' }, rest.map(([, it]) => {
+    const grid = () => {
+      const box = h('div', { class: 'tools' + (store.get('viewer.toolHelp') === '1' ? ' explained' : '') });
+      const ask = h('button', { type: 'button', class: 'task', 'aria-expanded': String(box.classList.contains('explained')), onclick: () => {
+        const on = box.classList.toggle('explained');
+        ask.setAttribute('aria-expanded', String(on));
+        store.set('viewer.toolHelp', on ? '1' : '0');
+      } }, h('span', {}, 'What do these do?'), icon('down'));
+      box.append(ask, h('div', { class: 'tgrid tiles' }, rest.map(([, it]) => {
       const g = h('button', { type: 'button', class: 'btn', 'aria-pressed': it.pressed ? String(it.pressed()) : null, onclick: (e) => {
         if (it.popover) { closePopover(); togglePopover(more, it.popover); return; }
         it.onClick(e); sync();
         if (it.pressed) g.setAttribute('aria-pressed', String(it.pressed())); else closePopover();
-      } }, icon(it.icon), it.label);
+      } }, icon(it.icon), h('span', { class: 'tn' }, it.label), h('small', { class: 'tw' }, TOOL_HELP[it.id]));
       return g;
     })));
+      return box;
+    };
     more.addEventListener('click', () => togglePopover(more, grid));
     bar.append(more);
   }
   if (items.length) {
-    const lb = h('button', { class: 'tool', 'data-tool': 'labels', ...tip('Show tool names'), 'aria-pressed': String(bar.classList.contains('labelled')) }, icon('labels'), h('span', { class: 'tl', 'aria-hidden': 'true' }, 'Show tool names'));
+    const lb = h('button', { class: 'tool', 'data-tool': 'labels', ...tip('Explain the tools', null, 'Shows the name of every tool and what it does.'), 'aria-pressed': String(bar.classList.contains('labelled')) }, icon('labels'), h('span', { class: 'tl', 'aria-hidden': 'true' }, 'Explain the tools'));
     lb.addEventListener('click', () => {
       const on = bar.classList.toggle('labelled');
       lb.setAttribute('aria-pressed', String(on));

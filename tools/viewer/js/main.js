@@ -45,7 +45,7 @@ async function boot() {
     bindChrome();
     const s = (await getSamples()).find((x) => x.id === sample);
     if (s) await openSample(s); else showEmpty();
-    if (EMBED && S.mem) { S.stage.showcase(); if (window.parent !== window) window.parent.postMessage('vywr-ready', location.origin); }
+    if (EMBED && S.mem) { S.stage.showcase(); if (window.parent !== window) embedded(); }
     return;
   }
   if (fileId) {
@@ -89,6 +89,38 @@ function opened(query) {
   if (!S.builtIn && !EMBED) history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
 }
 
+/** inside the site's own page: the page catches the drag (js/site.js), so that a drag on the shape turns it and a drag beside it scrolls the
+ *  page. This tells the page where the shape is, as fractions of the frame, and turns it when asked. */
+function embedded() {
+  const st = S.stage, objs = [...cur().asm.objs.values()].map((o) => o.mesh), v = objs[0].position.clone();
+  const step = Math.max(1, Math.ceil(objs.reduce((n, m) => n + m.geometry.attributes.position.count, 0) / 3000));
+  const floor = [];
+  st.scene.traverse((o) => { if (o.type === 'GridHelper') floor.push(o); });
+  const tell = (ready) => {
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    st.camera.updateMatrixWorld();
+    for (const m of objs) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i += step) {
+        v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).project(st.camera);
+        const x = (v.x + 1) / 2, y = (1 - v.y) / 2;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+    }
+    window.parent.postMessage({ vywr: ready ? 'ready' : 'at', at: [x0, y0, x1, y1] }, location.origin);
+  };
+  window.addEventListener('message', (e) => {
+    if (e.source !== window.parent || e.origin !== location.origin || !Array.isArray(e.data?.turn)) return;
+    const [az, el] = e.data.turn.map(Number);
+    if (!Number.isFinite(az) || !Number.isFinite(el)) return;
+    st.turn(az, el);
+    for (const g of floor) g.visible = st.view().el > 0;      // from below the floor would lie over the shape
+    tell();
+  });
+  new ResizeObserver(() => requestAnimationFrame(() => tell())).observe($('#stage'));
+  requestAnimationFrame(() => tell(true));
+}
+
 /** the site's own sample shapes (samples/samples.json); a link can only name one of them by id, never a file elsewhere */
 async function getSamples() {
   try { const r = await fetch('samples/samples.json', { cache: 'no-cache' }); return r.ok ? (await r.json()).samples : []; } catch { return []; }
@@ -104,11 +136,11 @@ async function openSample(s) {
 /** nothing open yet: one drop area and no tabs (install() brings them back) */
 function showEmpty() {
   document.body.dataset.view = 'empty';
-  $('#title').textContent = 'No file open';
+  $('#title').textContent = 'Viewer';
   const el = $('#loading');
   el.hidden = false; el.classList.remove('error');
   const tries = h('div', { class: 'tries', hidden: true }, h('p', { class: 'muted small' }, 'No file at hand? Try one of these.'));
-  getSamples().then((list) => { if (list.length) { tries.append(h('div', { class: 'tgrid' }, list.map((s) => h('button', { class: 'btn', type: 'button', onclick: () => openSample(s) }, s.title)))); tries.hidden = false; } });
+  getSamples().then((list) => { if (list.length) { tries.append(h('div', { class: 'shapes' }, list.map((s) => h('button', { class: 'btn', type: 'button', onclick: () => openSample(s) }, h('img', { src: `samples/${s.id}.webp`, alt: '', width: '640', height: '480' }), h('span', {}, s.title))))); tries.hidden = false; } });
   el.replaceChildren(h('div', { class: 'empty dropzone' }, h('h1', {}, isTouch() ? 'Open a 3D file' : 'Drop a 3D file here'),
     h('p', {}, '.3mf, .stl, .buildpack.zip, or a .zip with models inside'),
     h('button', { class: 'btn primary', type: 'button', onclick: () => $('#btnOpen').click() }, 'Choose a file'),

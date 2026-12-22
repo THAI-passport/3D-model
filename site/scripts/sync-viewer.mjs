@@ -58,7 +58,7 @@ fs.writeFileSync(path.join(viewerOut, 'index.html'), indexHtml);
 const dist = (f) => fs.readFileSync(path.join(viewerSrc, 'dist', f), 'utf8');
 const hash = JSON.parse(dist('BUILD.json')).source_sha1;
 const css = fs.readFileSync(path.join(viewerSrc, 'css/viewer.css'));
-const urls = ['/', '/viewer/', '/css/viewer.css', '/css/site.css', '/viewer/css/viewer.css', '/viewer/printers.json', '/viewer/samples/samples.json', '/manifest.webmanifest', '/brand/vywr-mark.svg', '/favicon.svg',
+const urls = ['/', '/viewer/', '/css/viewer.css', '/css/site.css', '/viewer/css/viewer.css', '/viewer/printers.json', '/viewer/samples/samples.json', ...fs.readdirSync(path.join(viewerSrc, 'samples')).filter((f) => f.endsWith('.webp')).map((f) => `/viewer/samples/${f}`), '/manifest.webmanifest', '/brand/vywr-mark.svg', '/favicon.svg',
   ...['app.js', 'import.worker.js', 'site.js'].map((f) => `/viewer/dist/${f}?v=${hash}`),
   ...fs.readdirSync(path.join(viewerSrc, 'fonts')).filter((f) => f.endsWith('.woff2')).flatMap((f) => [`/fonts/${f}`, `/viewer/fonts/${f}`])];
 const v = createHash('sha1').update(hash).update(css).update(indexHtml).update(urls.join()).digest('hex').slice(0, 12);

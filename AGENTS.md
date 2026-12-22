@@ -94,6 +94,9 @@ assembly should also have a `disassembly` block (a step with `undo: "<assembly s
 you add or change an assembly step, add or check its disassembly step in the same change. Any change under
 `tools/viewer/js/` needs `tools/viewer/bundle.sh` re-run and `dist/` committed (a test fails on a stale bundle).
 
+**Any web page or site work: read `docs/WEB_PLAYBOOK.md` first** (owner, Dec 22): the order of work, the lessons (test at 288 px, send real swipes, look at the
+screenshots) and which files to reuse. Add to it when a web task teaches something.
+
 ## Open TODO briefs
 `docs/TODO_STRICT_OVERHANG_GATE.md` (owner, Dec 20: Studio flagged a 0.9 mm lip the 2 mm gate passed; **done Dec 20** except item E: strict 0.6 mm outside-lip tier with `LIP_EXCEPTIONS`, accidental lips fixed, slicer-warning log, per-printer time calibration, `tools/fit_report.py`, printer-swap selftest, spare counts, layout labels).
 `docs/TODO_VIEWER_HIDE_PARTS.md` (owner, Dec 21: hide / fade the selected part in the assembly view, undoable, the part keeps its pose and steps; tool names on hover; a UX pass; **revision 3 Dec 21 after two outside reviews; A, B and the do-first part of C built Dec 21 (`js/core/visibility.js`, `ui/visibility.js`, `ui/tooltip.js`), see docs/VIEWER.md 3.8; C5, C9, C10 left; no real-device touch test**).

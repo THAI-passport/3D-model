@@ -185,3 +185,11 @@ test('index.html and home.html are strict pages: CSP meta, no inline script, no 
     assert.ok(!/\sstyle\s*=/i.test(html), `${page}: no inline style attributes`);
   }
 });
+
+test('every tool says what it does (ui/toolhelp.js), in one short sentence', async () => {
+  const { TOOL_HELP } = await import('../js/ui/toolhelp.js');
+  const src = ['assembly', 'plates', 'shell'].map((f) => fs.readFileSync(new URL(`../js/ui/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  const ids = [...src.matchAll(/\{ id: '([a-z]+)', icon: '/g)].map((m) => m[1]);
+  assert.ok(ids.length >= 15);
+  for (const id of ids) assert.ok(TOOL_HELP[id]?.length > 15 && TOOL_HELP[id].length < 95 && TOOL_HELP[id].endsWith('.'), id);
+});

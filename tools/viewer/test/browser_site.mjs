@@ -33,16 +33,50 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const model = (p) => p.waitForFunction(() => window.__viewer?.mem && document.querySelector('#loading').hidden, { timeout: 20000 });
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
 try {
-  for (const [w, h, phone] of [[1440, 900, false], [820, 1100, true], [390, 780, true]]) {
+  for (const [w, h, phone] of [[1440, 900, false], [820, 1100, true], [288, 560, true], [390, 780, true]]) {
     const p = await open(w, h, phone);
     await p.goto(origin + '/'); await live(p); await pause(700);
     const r = await p.evaluate(() => { const v = document.querySelector('.s-demo-view').getBoundingClientRect(); return { top: v.top, seen: (Math.min(innerHeight, v.bottom) - v.top) / v.height, wide: document.documentElement.scrollWidth - innerWidth }; });
-    check(`${w}px: the live shape is on the first screen and nothing runs off the side`, r.seen > 0.85 && r.wide <= 0, r);
+    check(`${w}px: the live shape is on the first screen and nothing runs off the side`, r.seen > (w === 288 ? 0.7 : 0.85) && r.wide <= 0, r);
     if (shots) { fs.mkdirSync(shots, { recursive: true }); await p.screenshot({ path: path.join(shots, `home_${w}.png`) }); await p.screenshot({ path: path.join(shots, `home_${w}_full.png`), fullPage: true }); }
-    if (w !== 390) { await p.close(); continue; }
     const frame = () => p.frames().find((f) => /embed=1/.test(f.url()));
-    const e = await frame().evaluate(() => ({ chrome: [...document.querySelectorAll('#top, #toolbar, #tabbar, #sheetBtn, #cube, #right')].filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.id), touch: getComputedStyle(document.querySelector('#stage canvas')).touchAction, zoom: window.__viewer.stage.controls.enableZoom }));
-    check('the shape is alone in its frame, and a drag up or down still scrolls the page', !e.chrome.length && e.touch === 'pan-y' && !e.zoom, e);
+    if (phone) {      // real touch drags, not the CSS: on a phone the first version could not be scrolled at all
+      const cdp = await p.createCDPSession(), ready = await p.evaluate(() => { const g = document.querySelector('.s-demo-grab').getBoundingClientRect(), v = document.querySelector('.s-demo-view').getBoundingClientRect(); return { x: g.x + g.width / 2, y: g.y + g.height / 2, sx: v.x + 8, sy: v.y + 30 }; });
+      const at = () => p.evaluate(() => scrollY), cam = () => frame().evaluate(() => window.__viewer.stage.view());
+      const drag = async (x, y, dx, dy) => {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 10, y: y + (dy * i) / 10 }] }); await pause(16); }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await pause(250);
+      };
+      const c0 = await cam(); await drag(ready.x, ready.y, 0, -60); const c1 = await cam(), y1 = await at(); await drag(ready.x, ready.y, 60, 0); const c2 = await cam();
+      check(`${w}px: a drag on the shape turns it up, down and sideways, and the page stays still`, c1.el < c0.el - 20 && Math.abs(c2.az - c1.az) > 20 && y1 === 0 && (await at()) === 0, { c0, c1, c2, y1 });
+      await drag(ready.sx, ready.sy, 0, -120); const y2 = await at(); await p.evaluate(() => scrollTo(0, 0)); await drag(w / 2, 150, 0, -100);
+      check(`${w}px: a drag beside the shape, or on the text, scrolls the page`, y2 > 60 && (await at()) > 50, [y2, await at()]);
+      await p.evaluate(() => scrollTo(0, 0));
+    }
+    if (w === 288) {      // the owner's phone: large display size, so 288 px across
+      const over = (q) => p.evaluate((q) => [...document.querySelectorAll(q)].filter((x) => x.clientWidth && x.scrollWidth > x.clientWidth + 1).map((x) => x.id || x.className || x.textContent), q);
+      await p.goto(origin + '/viewer/'); await p.waitForSelector('.shapes img'); await pause(400);
+      check('288px: the start page shows the shapes as pictures and its title whole', (await p.evaluate(() => [...document.querySelectorAll('.shapes img')].filter((i) => i.naturalWidth > 100).length)) === 3 && !(await over('#title, .shapes .btn span, #loading')).length, await over('#title, .shapes .btn span, #loading'));
+      if (shots) await p.screenshot({ path: path.join(shots, 'n_empty.png') });
+      await p.goto(origin + '/viewer/?sample=moon-garden'); await model(p); await pause(4500);
+      check('288px: the size in the bar is whole', !(await over('#sheetBtn, #sheetBtn .sm, #sheetBtn .ss')).length, await over('#sheetBtn, #sheetBtn .sm, #sheetBtn .ss'));
+      if (shots) await p.screenshot({ path: path.join(shots, 'n_model.png') });
+      await p.click('[data-tool=more]'); await pause(200);
+      const o1 = await over('.popover, .popover .btn'); if (shots) await p.screenshot({ path: path.join(shots, 'n_tools.png') });
+      await p.click('.task'); await pause(200);
+      const said = await p.evaluate(() => [...document.querySelectorAll('.tiles .btn')].every((x) => x.querySelector('.tw').offsetHeight > 10));
+      if (shots) await p.screenshot({ path: path.join(shots, 'n_explained.png') });
+      check('288px: the tools fit, and "What do these do?" explains every one', !o1.length && said && !(await over('.popover, .popover .btn')).length, [o1, said]);
+      await p.evaluate(() => { document.body.click(); window.__viewer.impUI.pickPrinter(); }); await p.waitForSelector('.pgroups summary'); await p.evaluate(() => document.querySelector('.pgroups details').setAttribute('open', '')); await pause(200);
+      if (shots) { await p.evaluate(() => { document.querySelector('#printerDlg').scrollTop = 200; }); await p.screenshot({ path: path.join(shots, 'n_printer.png') }); }
+      const inner = await p.evaluate(() => [...document.querySelectorAll('#printerDlg *')].filter((x) => x.scrollHeight > x.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(x).overflowY)).length);
+      check('288px: the printer list is not cropped, and only the dialog scrolls', !(await over('#printerDlg, #printerDlg *')).filter((x) => x !== 'pfind').length && !inner, [await over('#printerDlg, #printerDlg *'), inner]);
+    }
+    if (w === 1440) { await p.goto(origin + '/viewer/?sample=moon-garden'); await model(p); await p.click('[data-tool=labels]'); await pause(300); if (shots) await p.screenshot({ path: path.join(shots, 'd_rail.png') }); await p.click('[data-tool=labels]'); await p.hover('[data-tool=section]'); await pause(600); const t = await p.evaluate(() => document.querySelector('#tt').innerText.split(/\n+/)); check('desktop: hovering a tool says its name and what it does', t.length === 2 && t[0] === 'Section' && /^Cuts/.test(t[1]), t); if (shots) await p.screenshot({ path: path.join(shots, 'd_tip.png') }); }
+    if (w !== 390) { await p.close(); continue; }
+    const e = await frame().evaluate(() => ({ chrome: [...document.querySelectorAll('#top, #toolbar, #tabbar, #sheetBtn, #cube, #right')].filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.id), zoom: window.__viewer.stage.controls.enableZoom }));
+    check('the shape is alone in its frame', !e.chrome.length && !e.zoom, e);
     const before = await p.evaluate(() => history.length);
     await p.evaluate(() => document.querySelector('[data-sample=helix-vase]').click()); await pause(200); await live(p);
     check('another shape: shown, and the back button still leaves the page', (await frame().evaluate(() => document.querySelector('#title').textContent)) === 'Helix Vase' && (await p.evaluate(() => history.length)) === before);

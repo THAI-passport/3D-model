@@ -349,3 +349,13 @@ had the sample shapes too, below the first screen, so for the owner they were no
 **Printer sizes: read slicer machine profiles, do not type them from memory (Dec 22).** Bambu Studio's app folder and OrcaSlicer's repo hold
 `printable_area` and `printable_height` for hundreds of machines (follow `inherits`; skip variants such as HF, MMU, copy mode). The two disagree by a few
 mm on some machines (Neptune 4: 225 and 230) because they subtract clips differently.
+
+**The site could not be scrolled by a swipe, and the check said it could (Dec 22).** `site.css` gave `body` its own `overflow-y: auto` on top of
+`overscroll-behavior: none` from the viewer's stylesheet: body became a scroll box with nothing to scroll that kept every swipe from the window. The
+test only read `touch-action` from the CSS, and full-page screenshots do not scroll. Rule: test a gesture by sending the gesture (CDP
+`Input.dispatchTouchEvent`) and measuring `scrollY`; `test/browser_site.mjs` does so for drags on and beside the shape.
+
+**Work out the real screen width from the owner's screenshot (Dec 22).** Known heights in it (the 50 px header) gave a scale of 2, so the phone is 288 CSS px
+wide, not 390. Cropped rows, a cut-off size and a one-column tool list all came from that. Every phone check now also runs at 288.
+
+**DOM `replaceChildren(null)` writes the word "null" (Dec 22).** Our `h()` skips null children, the browser's own methods do not. Filter first.

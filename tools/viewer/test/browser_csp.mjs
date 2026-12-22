@@ -156,12 +156,12 @@ for (const width of [1440, 820, 390]) {
     const S = window.__viewer, st = S.stage, a = S.data.A.asm, box = a.boundsOf(a.shownIds()), pts = [];
     for (let k = 0; k < 8; k++) pts.push(st.project([0, 1, 2].map((i) => (k >> i & 1 ? box.hi[i] : box.lo[i]))));
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    return { title: document.querySelector('#title').textContent, stage: st.host.clientHeight / innerHeight, tools: seen('#toolbar .tool').map((b) => b.textContent.trim()), dock: seen('#dock').length, tabs: seen('#tabbar').length, right: seen('#right').length,
+    return { title: document.querySelector('#title').textContent, stage: st.host.clientHeight / innerHeight, tools: seen('#toolbar .tool').map((b) => b.innerText.trim()), dock: seen('#dock').length, tabs: seen('#tabbar').length, right: seen('#right').length,
       sum: document.querySelector('#sheetBtn').innerText, fills: (Math.max(...xs) - Math.min(...xs)) / st.host.clientWidth, inside: Math.min(...xs, ...ys) >= 0 && Math.max(...xs) <= st.host.clientWidth && Math.max(...ys) <= st.host.clientHeight,
       meshes: new Set([...a.objs.values()].map((o) => o.mesh.geometry.uuid)).size, objects: a.objs.size, small: seen('button').filter((b) => !b.closest('#cube')).filter((b) => b.getBoundingClientRect().height < 40).map((b) => b.className + b.id) };
   });
   check('phone: a sample opens by its name, on over 70% of the screen height, without a timeline or an open panel', m.title === 'Moon Garden' && m.stage > 0.7 && !m.dock && !m.right, m);
-  check('phone: two named tools beside the size, no tabs for a single model', m.tools.join() === 'Fit,Tools' && !m.tabs && /155\.\d × 161\.\d × 28\.\d mm/.test(m.sum), m);
+  check('phone: two named tools beside the size, no tabs for a single model', m.tools.join() === 'Fit,Tools' && !m.tabs && /155 × 16[12] × 29 mm/.test(m.sum), m);
   check('phone: the model fills the width and stays inside', m.fills > 0.6 && m.inside, m);
   check('phone: copies share their mesh (34 objects, 3 meshes)', m.objects === 34 && m.meshes === 3, m);
   check('phone: no button is under 40 px tall', m.small.length === 0, m.small);
@@ -172,7 +172,7 @@ for (const width of [1440, 820, 390]) {
   check('phone: a tap on the cube looks from that side', Math.abs(az.az - 90) < 0.5 && Math.abs(az.el) < 0.5, az);
   for (const [name, a, e] of [['Top', 0, 89.9], ['Back', 180, 0]]) {
     await page.tap('[data-tool=more]');
-    await page.evaluate(() => [...document.querySelectorAll('.popover .btn')].find((b) => b.textContent === 'Views').click());
+    await page.evaluate(() => [...document.querySelectorAll('.popover .btn')].find((b) => b.innerText.trim() === 'Views').click());
     await page.evaluate((n) => [...document.querySelectorAll('.popover .btn')].find((b) => b.textContent === n).click(), name); await settled();
     const v = await page.evaluate(() => window.__viewer.stage.view());
     check(`phone: Views, ${name}`, Math.abs(Math.abs(v.az) - a) < 0.5 && Math.abs(v.el - e) < 0.5, v);

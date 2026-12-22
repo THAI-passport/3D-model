@@ -332,7 +332,7 @@ changes the model, the steps, the timeline or the camera.
 * **Picking**: a hidden part is not picked at all; a faded one is picked only with `Alt`-click or from the parts list, so it never gets
   in the way. The selection survives a hide ("Hidden" state on the bar).
 * **Drilling and callouts** follow the group rule: when an op is about a group, hiding any member of that group hides the op's marker.
-* **Tooltips and rail**: every tool has a name (`ui/tooltip.js`); "Show tool names" widens the rail. See DESIGN.md 4.1.
+* **Tooltips and rail**: every tool has a name (`ui/tooltip.js`) and one sentence on what it does (`ui/toolhelp.js`, a test asks for one per tool): in the tooltip, in the rail after "Explain the tools", and on a phone in Tools after "What do these do?". See DESIGN.md 4.1.
 * **Tests**: `test/visibility.test.mjs` (state, undo, serialisation, precedence, invariance of poses and timeline against the real
   exported data, key handling order in `main.js`), `test/frontend.test.mjs` (tooltip tokens, no native `title`, rail names).
 * **Not verified**: a real touch device (long-press, the phone rail and sheet were checked in an emulated 390 px viewport only).
@@ -487,8 +487,9 @@ than the maker advertises (X1 Carbon: 250 mm high, not 256). Correct or add a ma
 
 ### 8.4 Inside another page, installed, offline (Dec 22)
 
-`?sample=<id>&embed=1` shows the model alone, for the site's own home page only (`frame-ancestors 'self'`): it posts `vywr-ready` to the parent, makes one
-slow turn (none with reduced motion), and leaves scrolling and zoom to the page. `js/site.js` is the site pages' script (live shape, open a file
+`?sample=<id>&embed=1` shows the model alone, for the site's own home page only (`frame-ancestors 'self'`): it makes one slow turn (none with reduced
+motion) and tells the parent where the shape is. The frame takes no touches: `js/site.js` lays an oval over the shape; a drag that starts on it turns the
+shape every way (posted as `{turn: [az, el]}`), a drag anywhere else scrolls the page. `js/site.js` is the site pages' script (live shape, open a file
 from the home page, install button). `js/workers/sw.js` is the service worker: network first, the kept copy only without a connection, and the target
 of Android's Share (`POST /viewer/share/`): the file goes into My files and opens; `&new=1` marks a file nobody has read yet, removed again if it cannot be read.
 `site/scripts/sync-viewer.mjs` writes `/sw.js` with the list of files to keep.

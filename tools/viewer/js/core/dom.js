@@ -79,6 +79,7 @@ const ICONS = {
   redo: P('M15 5l5 5-5 5M20 10h-9a6 6 0 0 0 0 10h2'),
   nextstep: '<rect x="4.5" y="4.5" width="15" height="15" stroke-dasharray="3 3"/>' + P('M8.5 12h7M12.5 9l3 3-3 3'),
   link: P('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'),
+  down: P('M6 9l6 6 6-6'),
   labels: P('M4 6h4M4 12h4M4 18h4M11 6h9M11 12h9M11 18h9'),
   more: '<circle cx="5" cy="12" r="1.6" class="fill"/><circle cx="12" cy="12" r="1.6" class="fill"/><circle cx="19" cy="12" r="1.6" class="fill"/>',
   open: P('M3 7h7l2 2h9v10H3zM12 17v-6M9 14l3-3 3 3'),
