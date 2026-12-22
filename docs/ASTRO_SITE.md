@@ -77,7 +77,7 @@ npm run preview      # serves site/dist/ locally at http://127.0.0.1:4321
    npx wrangler deploy
    ```
 3. The custom domain `vywr.app` is in `wrangler.jsonc` (`routes`, `custom_domain: true`), so `wrangler deploy` attaches it; no dashboard step.
-   A `www.vywr.app` redirect is not set up.
+   `www.vywr.app` is a Worker of its own (`site/www/`, Dec 22) that sends every address to `https://vywr.app` with a 301: `npx wrangler deploy -c www/wrangler.jsonc`.
 4. Verify response headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Cache-Control`) on `https://vywr.app/` and `https://vywr.app/viewer/` (checked Dec 21: CSP, nosniff and a 404 page served).
 5. The browser console shows Cloudflare Web Analytics (`static.cloudflareinsights.com/beacon.min.js`) blocked by the CSP: Cloudflare
    injects it when Web Analytics is on for the zone. The block is right (the site promises nothing leaves the device); turn Web Analytics

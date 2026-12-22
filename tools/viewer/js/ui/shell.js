@@ -42,7 +42,7 @@ const store = {
 };
 
 /**
- * items: [{id, icon, label, key, pressed?: () => bool, onClick, popover?: () => Element}], 'sep', or {group: 'Name'} which starts a named
+ * items: [{id, icon, label, key, pressed?: () => bool, onClick, popover?: () => Element, closes?: true = the phone's Tools panel goes away}], 'sep', or {group: 'Name'} which starts a named
  * group (a role=group with a name; the name shows when the rail is widened). Every button gets its name as a tooltip (ui/tooltip.js).
  * "Explain the tools" at the foot widens the rail into icon + name + what it does (ui/toolhelp.js); it is remembered in localStorage.
  * On a phone only the items marked `phone` stay on the screen, as icon over name; "More" opens the rest as a labelled grid.
@@ -87,7 +87,7 @@ export function toolbar(items) {
       const g = h('button', { type: 'button', class: 'btn', 'aria-pressed': it.pressed ? String(it.pressed()) : null, onclick: (e) => {
         if (it.popover) { closePopover(); togglePopover(more, it.popover); return; }
         it.onClick(e); sync();
-        if (it.pressed) g.setAttribute('aria-pressed', String(it.pressed())); else closePopover();
+        if (it.pressed && !it.closes) g.setAttribute('aria-pressed', String(it.pressed())); else closePopover();
       } }, icon(it.icon), h('span', { class: 'tn' }, it.label), h('small', { class: 'tw' }, TOOL_HELP[it.id]));
       return g;
     })));

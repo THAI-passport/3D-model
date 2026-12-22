@@ -434,16 +434,21 @@ export class AssemblyView {
   }
 
   /** instance under a pointer (ndc) or null */
-  pick(ndc, { through = false } = {}) {
-    const rc = new THREE.Raycaster();
-    rc.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), this.stage.camera);
+  pick(ndc, opts) { return this.hit(ndc, opts)?.object.userData.instance ?? null; }
+  hit(ndc, { through = false } = {}) {
     const meshes = [];
     // hidden parts are never hit; faded ones are click-through unless `through` (Alt-click); the next-step preview never is
     for (const o of this.objs.values()) if (o.holder.visible && o.mesh && (o.pickable || (through && o.lk?.tier === 'fade'))) meshes.push(o.mesh);
     this.root.updateMatrixWorld(true);
-    const hit = rc.intersectObjects(meshes, false)[0];
-    return hit ? hit.object.userData.instance : null;
+    return this.stage.hit(meshes, ndc);
   }
+  /** the place under a pointer, for Measure (core/measure.js) */
+  pickPoint(ndc) {
+    const q = this.hit(ndc);
+    return q && { positions: q.object.geometry.attributes.position.array, index: q.object.geometry.index.array, matrix: q.object.matrixWorld.elements.slice(), triangle: q.faceIndex, point: q.point.toArray(), distance: q.distance };
+  }
+  /** changes whenever a part may have moved */
+  get poseKey() { return `${this.T.toFixed(4)}|${this.opts.explode}|${JSON.stringify(this.opts.vars)}|${this.seq}`; }
 
   /** first step index in which any instance of a part moves; -1 if none */
   stepOfPart(partId) {

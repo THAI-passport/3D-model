@@ -161,11 +161,16 @@ export class PlatesView {
 
   // ---- picking -----------------------------------------------------------------------------------------------------------------
   pick(ndc) {
-    const rc = new THREE.Raycaster();
-    rc.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), this.stage.camera);
-    const hit = rc.intersectObjects(this.items.map((i) => i.mesh), false)[0];
+    const hit = this.stage.hit(this.items.map((i) => i.mesh), ndc);
     return hit ? this.items.find((i) => i.mesh === hit.object) : null;
   }
+
+  /** the place under a pointer, for Measure (core/measure.js) */
+  pickPoint(ndc) {
+    const q = this.stage.hit(this.items.map((i) => i.mesh), ndc);
+    return q && { positions: q.object.geometry.attributes.position.array, index: q.object.geometry.index.array, matrix: q.object.matrixWorld.elements.slice(), triangle: q.faceIndex, point: q.point.toArray(), distance: q.distance, plate: q.object.userData.plate };
+  }
+  get poseKey() { return `${this.pkg?.id}|${this.plateSel}`; }
 
   highlight(obj, hover = false) {
     for (const i of this.items) i.mat.emissiveIntensity = i === this.selected ? 0.5 : i === obj ? 0.28 : 0;

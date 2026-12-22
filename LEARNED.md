@@ -369,3 +369,10 @@ library under the real headers (`test/browser_site.mjs`).
 0.001 took 1.4 s and 45,000. Keep the angle step under the viewer's 30 degree outline threshold, or every cylinder gets lines. A FreeCAD file is a zip of
 BREP shapes; its assemblies are `App::Link` objects that point at hidden originals, its buildings have 1,700 entries, and a stored shape already
 stands at its object's own place. Make test files with `cadquery-ocp`: it gives the exact volume to compare with.
+
+**Picking through a cut (Dec 22).** three.js `Raycaster` ignores clipping planes: it hits the half a section removed. Filter hits by every plane (`Stage.hit()`).
+
+**A hole seen from above shows its far rim too (Dec 22).** The first Measure took whichever rim was nearest the tap, so a tap into a hole often gave the bottom one: right diameter, wrong
+centre, and a slanted distance between two holes. The unit test tapped rims only and passed; the browser test tapped into the opening and checked the centre's height.
+Now the wall is followed to the rim that faces the person, and two parallel holes are measured along their direction. Fit circles through mesh corners: they lie on
+the true circle, side midpoints read small.

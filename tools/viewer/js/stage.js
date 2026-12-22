@@ -126,6 +126,7 @@ export class Stage {
     this.draftMode(more && this.heavy);
     this.fitDepth();
     this.renderer.render(this.scene, this.camera);
+    if (this.lens) this.drawLens();
     this.frames++;
     if (this.onRender) this.onRender();
     if (more) this.request(); else this.last = 0;
@@ -186,6 +187,27 @@ export class Stage {
 
   setClip(planes) { this.renderer.clippingPlanes = planes || []; this.request(); }
 
+  /** the first surface a ray meets that is not cut away. ndc = {x, y}; three.js itself also reports what a section has removed */
+  hit(meshes, ndc) {
+    const rc = (this.rc ||= new THREE.Raycaster());
+    rc.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), this.camera);
+    return rc.intersectObjects(meshes, false).find((q) => [...this.renderer.clippingPlanes, ...(q.object.material.clippingPlanes || [])].every((pl) => pl.distanceToPoint(q.point) >= -1e-6)) || null;
+  }
+  /** the ray through a pixel of the host */
+  ray(x, y) {
+    const v = new THREE.Vector3((x / this.host.clientWidth) * 2 - 1, 1 - (y / this.host.clientHeight) * 2, 0.5).unproject(this.camera), o = this.camera.position;
+    return { origin: o.toArray(), dir: v.sub(o).normalize().toArray() };
+  }
+  /** a second, enlarged picture of the place at lens.x, lens.y in a corner of the canvas */
+  drawLens() {
+    const { x, y, left, top, size, zoom } = this.lens, r = this.renderer, c = this.camera, w = this.host.clientWidth, hh = this.host.clientHeight, s = size / zoom;
+    c.setViewOffset(w, hh, x - s / 2, y - s / 2, s, s);
+    r.setViewport(left, hh - top - size, size, size); r.setScissor(left, hh - top - size, size, size); r.setScissorTest(true);
+    r.render(this.scene, c);
+    r.setScissorTest(false); r.setViewport(0, 0, w, hh);
+    c.clearViewOffset();
+  }
+
   /** world point -> CSS pixel position in the host (null when behind the camera) */
   project(v) {
     const p = new THREE.Vector3(v[0], v[1], v[2]).project(this.camera);
@@ -193,10 +215,15 @@ export class Stage {
     return [(p.x * 0.5 + 0.5) * this.host.clientWidth, (-p.y * 0.5 + 0.5) * this.host.clientHeight];
   }
 
-  /** PNG data URL of the current frame */
-  snapshot() {
+  /** PNG data URL of the current frame; over(context, pixels per CSS pixel) may draw on top of it */
+  snapshot(over = null) {
     this.applyDraft(false);
     this.renderer.render(this.scene, this.camera);
-    return this.renderer.domElement.toDataURL('image/png');
+    const cv = this.renderer.domElement;
+    if (!over) return cv.toDataURL('image/png');
+    const out = document.createElement('canvas'), g = out.getContext('2d');
+    out.width = cv.width; out.height = cv.height;
+    g.drawImage(cv, 0, 0); over(g, cv.width / this.host.clientWidth);
+    return out.toDataURL('image/png');
   }
 }

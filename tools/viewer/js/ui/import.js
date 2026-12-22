@@ -7,6 +7,7 @@ import { tip } from './tooltip.js';
 import { createImporter } from '../core/importer.js';
 import { toViewerData } from '../core/imported.js';
 import { fileFilter } from '../core/device.js';
+import { reportText } from '../core/report.js';
 import { addFile, listFiles, getBlob, describeFile, setUnit, unitOf, renameFile, removeFile, usage, askToKeep } from '../core/files.js';
 
 const LOCAL = 'Files you open stay on this device: nothing is uploaded, and this page sends them nowhere.';
@@ -59,12 +60,15 @@ export class ImportUI {
         h('button', { class: 'btn', type: 'button', onclick: () => this.importer.cancel() }, icon('close'), 'Cancel'));
     };
     panel(`Opening ${name}…`);
+    const run = this.run = { name, size: file.size ?? file.bytes?.size ?? file.bytes?.byteLength ?? 0 }, t0 = performance.now();
     try {
       const res = await this.importer.open(file, (p) => panel(p.stage === 'engine' ? `Getting the CAD reader, once: ${p.done}%` : p.stage === 'cad' ? `${stage.cad} ${name}. A large one can take a minute or more.` : `${stage[p.stage] || 'Reading'} ${name}${p.total > 1 ? `: ${Math.round((100 * p.done) / p.total)}%` : '…'}`));
+      run.res = res; run.readMs = performance.now() - t0;
       if (!res.ok) { if (fresh) await removeFile(fileId).catch(() => {}); this.failed(name, res.errors); return; }
       if (fresh) describeFile(fileId, { kind: res.kind, title: res.package?.manifest.title, capabilities: res.package?.manifest.capabilities }).catch(() => {});
       const mine = this.current = { res, fileId, name, unit: fileId ? await unitOf(fileId).catch(() => null) : null };
       await this.show();
+      requestAnimationFrame(() => requestAnimationFrame(() => { run.showMs = performance.now() - t0 - run.readMs; }));
       this.sayFit(); this.sayUnit();
       this.ctx.opened(fileId ? 'file=' + encodeURIComponent(fileId) : link);
       if (!fileId && keep) {                  // after the model is on screen: storing a large file takes a while on a phone
@@ -84,10 +88,28 @@ export class ImportUI {
     const el = $('#loading');
     el.hidden = false; el.classList.add('error');
     const cancelled = errors[0]?.code === 'CANCELLED';
+    if (this.run) this.run.errors = errors;
     el.replaceChildren(icon(cancelled ? 'info' : 'warn'), h('div', { class: 'msg' }, cancelled ? 'Stopped. Nothing was opened.' : `${name} was not opened`),
       cancelled ? null : h('ul', { class: 'errs' }, errors.slice(0, 6).map((e) => h('li', {}, /^FORMAT_/.test(e.code) ? null : h('code', {}, e.code), ' ', e.message, e.where ? h('span', { class: 'muted small' }, ` (${e.where})`) : null))),
       cancelled ? null : h('p', { class: 'muted small' }, errors.length > 6 ? `and ${errors.length - 6} more. ` : '', /^(FORMAT|CAD)_/.test(errors[0]?.code) ? 'Nothing from the file was shown or kept.' : 'Nothing from the file was shown or kept. If it is a build package, run its author\'s validator; a slicer file may open after you save it again from the slicer.'),
-      h('button', { class: 'btn primary', type: 'button', onclick: () => { el.hidden = true; el.classList.remove('error'); if (!this.ctx.hasView()) this.ctx.showEmpty(); } }, 'Close'));
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { el.hidden = true; el.classList.remove('error'); if (!this.ctx.hasView()) this.ctx.showEmpty(); } }, 'Close'),
+      cancelled || /^FORMAT_/.test(errors[0]?.code) ? null : this.reportButton());
+  }
+
+  /** for "it is slow" or "it does not open": the facts to send, shown before they are copied */
+  reportButton() { return h('button', { class: 'btn small', type: 'button', onclick: () => this.showReport() }, icon('copy'), 'Copy details'); }
+  showReport() {
+    const gl = this.ctx.stage()?.renderer.getContext(), ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    const text = reportText(this.run || {}, { build: new URL(import.meta.url).searchParams.get('v'), agent: navigator.userAgent, screen: `${innerWidth} × ${innerHeight}, density ${+devicePixelRatio.toFixed(2)}`,
+      memory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, gpu: ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)).slice(0, 120) : '', slow: this.ctx.stage()?.heavy });
+    const d = this.dialog('reportDlg', 'Details to copy');
+    d.append(h('div', { class: 'dbody' }, h('p', {}, 'Send this when a file is slow or does not open. The name of the file and what is in it are left out. Nothing is sent from here: you paste it yourself.'),
+      h('pre', { class: 'report', tabindex: '0' }, text),
+      h('div', { class: 'dfoot' }, h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+        try { await navigator.clipboard.writeText(text); d.close(); toast('Details copied.'); }
+        catch { const r = document.createRange(); r.selectNodeContents(d.querySelector('.report')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Copying was not allowed: the text is selected, copy it from there.'); }
+      } }, icon('copy'), 'Copy'))));
+    if (!d.open) d.showModal();
   }
 
   /** the printer the person picked, remembered in this browser */
@@ -235,6 +257,7 @@ export class ImportUI {
             h('td', {}, r.scope, h('div', { class: 'muted small' }, r.method.replace(/_/g, ' '))), h('td', { class: 'muted small' }, r.summary)))))) : h('p', {}, 'No checks recorded.'),
         sec('Not verified (says the author)', pk.claims.not_verified),
         printed ? null : h('p', { class: 'note' }, 'CAD only: no physical print test recorded.')] : null,
-      h('h2', {}, 'Not checked by this viewer'), h('p', {}, 'Fit, strength, printability, and whether parts overlap. CAD only: nothing here was printed.')));
+      h('h2', {}, 'Not checked by this viewer'), h('p', {}, 'Fit, strength, printability, and whether parts overlap. CAD only: nothing here was printed.'),
+      h('h2', {}, 'Slow, or something wrong?'), h('p', {}, this.reportButton())));
   }
 }

@@ -87,6 +87,7 @@ function findings(res, bed) {
     if (b[2] < -0.01) out.push(`${it.name} (plate ${it.plate}) goes below the bed.`);
   }
   for (const m of res.meshes) if (m.open) out.push(`${m.name || m.id}: ${m.open} open edge${m.open > 1 ? 's' : ''}: the mesh is not closed (may slice badly).`);
+  for (const m of res.meshes) if (m.over) out.push(`${m.name || m.id}: ${m.over} edge${m.over > 1 ? 's' : ''} shared by more than two faces: shapes touch or overlap there (a slicer may call it non-manifold).`);
   return out;
 }
 

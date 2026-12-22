@@ -4,14 +4,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'TechArticle',
-  headline: 'Open-source Prompt to 3D-printable Model Pipeline (OpenSCAD to 3MF)',
+  headline: 'Prompt to 3D-printable Model Pipeline (OpenSCAD to 3MF)',
   url: 'https://vywr.app/pipeline/',
-  description: 'How the open-source pipeline converts a mechanical prompt into verified parametric OpenSCAD parts, multi-plate 3MFs, and interactive 3D build packages.',
+  description: 'How the pipeline converts a mechanical prompt into verified parametric OpenSCAD parts, multi-plate 3MFs, and interactive 3D build packages.',
 };
 ---
 <BaseLayout
   title="Prompt to 3D-printable model pipeline"
-  description="How our open-source OpenSCAD pipeline turns a text prompt into checked STLs, overhang-verified multi-plate 3MF files, and interactive 3D assembly instructions."
+  description="How our OpenSCAD pipeline turns a text prompt into checked STLs, overhang-verified multi-plate 3MF files, and interactive 3D assembly instructions."
   canonicalPath="/pipeline/"
   ogType="article"
   jsonLd={jsonLd}
@@ -20,7 +20,7 @@ const jsonLd = {
     <div class="s-wrap">
       <h1>Prompt to verified 3MF in four gated stages</h1>
       <p class="s-lead">
-        AI-generated 3D meshes rarely print cleanly. This open-source repository treats 3D printing like software engineering: parametric OpenSCAD source code, deterministic geometry gates, positive controls, and calibrated plate packing.
+        AI-generated 3D meshes rarely print cleanly. This public repository treats 3D printing like software engineering: parametric OpenSCAD source code, deterministic geometry gates, positive controls, and calibrated plate packing.
       </p>
       <div class="s-actions">
         <a class="btn primary" href="https://github.com/THAI-passport/vywr" rel="noopener noreferrer">Clone the repo on GitHub</a>

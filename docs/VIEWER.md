@@ -340,6 +340,17 @@ changes the model, the steps, the timeline or the camera.
 **Next (not built, from the brief):** a section-cut line in the 3D view that ignores hidden parts' caps (C5), looping or holding a step
 (C9) and the step-card shortcuts header (C10). Opening user-brought files must never restore a previous file silently (C8).
 
+### 3.9 Measure (Dec 22)
+`js/core/measure.js` (pure geometry), `js/ui/measure.js` (panel, points, enlarged view). Works in the Model / Assembly view and on Print plates.
+- A tap takes the nearest of: a round rim, a corner (24 px), a straight edge (12 px, so a face beside it can still be tapped), a flat face, the bare point. It walks the
+  triangles joined to the tapped one that face the same way, so nothing hidden is picked, and it needs no outlines.
+- A rim is round when at least 8 corners lie within 1 % of the radius on a circle through the corners. Below 24 sides the size between flats is given too. In a hole the
+  rim facing the person is taken, whichever end was tapped.
+- Two taps: square to a face or an edge when one is involved, along the holes for two holes, the angle for two faces that are not parallel, else straight.
+- Everything is cleared when a part may have moved (`poseKey` of the view), on another file, view or unit. Explode is switched off. Two plates cannot be measured across.
+- `Stage.hit()` skips what a section or the print height has cut away; ordinary selection uses it too.
+- Numbers are measured on the mesh: exact for flat parts, for curved CAD faces as good as the triangles.
+
 ## 4. Motion model (`anim.js`)
 
 Pure functions, no three.js, so they run in node and in the tests.

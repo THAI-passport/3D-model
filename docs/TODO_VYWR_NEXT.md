@@ -1,6 +1,6 @@
 # TODO: what vywr.app can add next (Dec 22)
 
-**Status:** plan only, nothing here is built. Written after CAD and mesh files went live. **Pick up:** batch 1, top to bottom.
+**Status (Dec 22):** batch 0 done except the licence (0.1, owner), 1.1 Measure done (`docs/VIEWER.md` 3.9). Neither was tried on a real phone. **Pick up:** 1.2 Print check.
 **Read first:** `docs/WEB_PLAYBOOK.md`, `tools/viewer/AGENTS.md` section 7, `tools/viewer/DESIGN.md`. Older plans that still hold:
 `docs/VYWR_SITE_DESIGN_PLAN.md` (pages), `docs/TODO_BYOK_AGENT_PIPELINE.md` (prompt to 3D; not repeated here).
 
@@ -51,26 +51,28 @@ Size is relative: S = a few files, M = a new module with interface and tests, L 
 ## 3. Batch 0: fix first
 
 **0.1 Licence (owner decides).** The site says "open source" on several pages, but the repo has no `LICENSE`, so legally nobody may reuse it.
-Recommendation: MIT for code, CC BY 4.0 for models. The CAD engine stays LGPL in its own folder with its own notice either way. Until then
-change "open source" to "source on GitHub".
+Recommendation: MIT for code, CC BY 4.0 for models. The CAD engine stays LGPL in its own folder with its own notice either way. The site now says
+"source on GitHub" (Dec 22); put "open source" back once the licence is in.
 
-**0.2 `www.vywr.app` does not open** (checked Dec 22: the name does not exist in DNS). Add the hostname in Cloudflare with a permanent redirect to `https://vywr.app`.
+**0.2 `www.vywr.app` does not open** (**done:** Worker `vywr-www`, `site/www/`; was checked Dec 22: the name does not exist in DNS). Add the hostname in Cloudflare with a permanent redirect to `https://vywr.app`.
 *Done when* `curl -I https://www.vywr.app/guide/` gives 301 to the same path.
 
-**0.3 Mesh faults that go unnoticed.** `creaseEdges()` in `tools/buildpack/mesh.mjs` has two gaps:
+**0.3 Mesh faults that go unnoticed (done:** `edgeFaults()`, up to 1 million triangles, half a second each million on the Mac**).** `creaseEdges()` in `tools/buildpack/mesh.mjs` has two gaps:
 - above 300,000 triangles it returns `open: null`, so a large broken model gets no open-edge warning;
 - an edge shared by three or more faces is skipped, so that fault is never reported.
 
 Split counting from outlines: `edgeFaults(index)` returns open and over-shared edges for every size. If it is too slow above 1 million triangles, say
 "not checked". *Test:* a large sheet with one triangle removed; two cubes sharing one edge.
 
-**0.4 "Copy details" for problems.** The owner tests on a real phone and we only see screenshots. Add a button on the error panel and in About this
+**0.4 "Copy details" for problems (done).** The owner tests on a real phone and we only see screenshots. Add a button on the error panel and in About this
 file that copies: browser, screen size, file type, size and triangle count, time to read and to first picture, error code. Never the file name or
 its contents; the person sees the text before pasting it. Every later item gets real phone numbers from this.
 
 ## 4. Batch 1: answer the maker's questions
 
-### 1.1 Measure
+### 1.1 Measure (done Dec 22)
+Changed from the plan: works without outlines on any size, straight edges snap at 12 px and not 24, and the wording for angles is plain.
+
 **What the person does:** Tools, Measure, tap two points. A line and "24.60 mm" appear, with the X, Y and Z parts below. Tap the rim of a hole:
 "Hole, 5.02 mm across". Tap two flat faces: the angle, or the distance if they are parallel.
 

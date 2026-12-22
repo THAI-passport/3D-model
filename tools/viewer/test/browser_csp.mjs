@@ -78,7 +78,7 @@ for (const width of [1440, 390]) {   // no project named: an empty start that op
   check(`${width}px: the bare viewer starts empty, without tabs`, e.zone && e.data === 0 && e.tabs === 0 && e.wide, e);
   if (shots) await page.screenshot({ path: path.join(shots, `empty_${width}.png`) });
   const x = await openFile(page, bad);
-  await page.evaluate(() => [...document.querySelectorAll('#loading button')].pop()?.click());
+  await page.evaluate(() => [...document.querySelectorAll('#loading button')].find((b) => b.textContent === 'Close')?.click());
   check(`${width}px: closing a refused file returns to the drop area`, !x.ok && (await page.evaluate(() => !!document.querySelector('#loading:not([hidden]) .dropzone'))), x);
   const o = await openFile(page, toy);
   const t = await page.evaluate(() => [...document.querySelectorAll('button[data-view]')].filter((q) => q.offsetParent).length);
@@ -132,7 +132,7 @@ for (const width of [1440, 820, 390]) {
 
     const e = await openFile(page, bad);
     check('a broken package is refused with its error code', !e.ok && e.err.includes('ZIP_CRC'), e);
-    await page.evaluate(() => [...document.querySelectorAll('#loading button')].pop()?.click());
+    await page.evaluate(() => [...document.querySelectorAll('#loading button')].find((b) => b.textContent === 'Close')?.click());
     const again = await openFile(page, toy);
     check('the page still opens a file after a refusal', again.ok, again);
   }

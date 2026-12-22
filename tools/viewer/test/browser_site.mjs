@@ -55,6 +55,49 @@ try {
       await p.evaluate(() => scrollTo(0, 0));
     }
     if (w === 288 || w === 1440) for (const u of ['/formats/', '/guide/']) { await p.goto(origin + u); await pause(200); check(`${w}px: ${u} has nothing off the side`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (shots) await p.screenshot({ path: path.join(shots, `${u.slice(1, -1)}_${w}.png`), fullPage: true }); }
+    if (w === 288 || w === 1440) {      // Measure, with real taps (or clicks) on a CAD plate whose sizes are known: 40 x 30 x 10, a 12 mm hole
+      await p.goto(origin + '/viewer/'); await p.waitForSelector('#loading .dropzone');
+      const load = async (n) => { await (await p.$('input[type=file]')).uploadFile(path.resolve(root, '../../tools/buildpack/conformance/models', n)); await p.waitForFunction((n) => document.querySelector('#title').textContent === n && document.querySelector('#loading').hidden, { timeout: 30000 }, n); await pause(phone ? 4600 : 700); };
+      await load('plate.step');
+      // a place on the model, as fractions of its box plus millimetres -> pixels on the page
+      const px = (f, d = [0, 0, 0]) => p.evaluate((f, d) => { const v = window.__viewer, b = v.data.A.asm.boundsOf(v.data.A.man.instances.map((i) => i.id)), q = v.stage.project([0, 1, 2].map((k) => b.lo[k] + (b.hi[k] - b.lo[k]) * f[k] + d[k])), r = document.querySelector('#stage').getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }, f, d);
+      const at = async (f, d) => { const [x, y] = await px(f, d); if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await pause(120); };
+      const says = () => p.evaluate(() => document.querySelector('#mpanel .msay')?.innerText.replace(/\s+/g, ' ') || '');
+      const name = `${w}px: Measure`, pic = async (n) => { if (shots) await p.screenshot({ path: path.join(shots, `m_${n}_${w}.png`) }); };
+      await p.evaluate(() => window.__viewer.stage.setView({ ...window.__viewer.stage.view(), az: 20, el: 55 })); await pause(300);
+      if (phone) { await p.click('[data-tool=more]'); await pause(150); await p.evaluate(() => [...document.querySelectorAll('.tiles .btn')].find((x) => /^Measure/.test(x.textContent)).click()); } else await p.click('[data-tool=measure]');
+      await pause(200); await pic('start');
+      check(`${name} starts with one small panel, and the tools panel is gone`, /two points/.test(await says()) && !(await p.$('.popover')) && (await p.evaluate(() => { const r = document.querySelector('#mpanel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.height < 130 && document.querySelector('#mpanel').scrollWidth <= document.querySelector('#mpanel').clientWidth; })), await says());
+      await at([0.5, 0.5, 1], [6, 0, 0]); const hole = await says();
+      check(`${name}: a tap on the rim gives the hole`, /^Hole, 1[12]\.\d\d mm across/.test(hole) && Math.abs(parseFloat(hole.slice(6)) - 12) < 0.12, hole); await pic('hole');
+      await at([0.5, 0, 0.5], [9, 0, 0]); const wall = await says();
+      check(`${name}: from the hole to a side`, /^15\.0\d mm From the hole centre straight to the face/.test(wall), wall); await pic('wall');
+      await p.evaluate(() => [...document.querySelectorAll('#mpanel .btn')].find((x) => x.textContent === 'Clear').click());
+      await at([0.5, 0.5, 1]); { const z = await p.evaluate(() => { const v = window.__viewer; return [v.measure.first?.point[2], v.data.A.asm.boundsOf(v.data.A.man.instances.map((i) => i.id)).hi[2]]; }); check(`${name}: a tap into the open hole finds its near rim`, /^Hole, /.test(await says()) && Math.abs(z[0] - z[1]) < 0.01, [await says(), z]); }
+      // drag the point to another place: the numbers follow, the model stays still, a phone shows the enlarged view
+      const cam = () => p.evaluate(() => JSON.stringify(window.__viewer.stage.view(), (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))), c0 = await cam(), [fx, fy] = await px([0.5, 0.5, 1]), [tx, ty] = await px([0.5, 0.9, 1], [12, 0, 0]);
+      let lens = null;
+      if (phone) {
+        const cdp = await p.createCDPSession(), send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] });
+        await send('touchStart', fx, fy); for (let i = 1; i <= 8; i++) { await send('touchMove', fx + ((tx - fx) * i) / 8, fy + ((ty - fy) * i) / 8); await pause(30); }
+        lens = await p.evaluate(() => { const l = document.querySelector('.mlens')?.getBoundingClientRect(); return l && l.width === 112 && l.left >= 0 && l.right <= innerWidth && !!window.__viewer.stage.lens; }); await pic('lens'); await send('touchEnd'); await pause(200);
+      } else { await p.mouse.move(fx, fy); await p.mouse.down(); await p.mouse.move(tx, ty, { steps: 8 }); await pause(100); await p.mouse.up(); await pause(100); }
+      check(`${name}: a point can be dragged${phone ? ', with an enlarged view beside the finger' : ''}`, !/Hole/.test(await says()) && (await cam()) === c0 && (!phone || (lens && !(await p.$('.mlens')))), [await says(), lens]);
+      // a cut: the half that is gone cannot be measured, and the picture that is saved has the numbers in it
+      await p.evaluate(() => { const v = window.__viewer; v.measure.clear(); v.data.A.asm.setOption('section', { on: true, axis: 'x', pos: v.data.A.asm.boundsOf(v.data.A.man.instances.map((i) => i.id)).lo[0] + 12 }); }); await pause(200);
+      await at([0.85, 0.3, 1]); const gone = await says();
+      check(`${name}: what a section has cut away cannot be tapped`, /two points|Nothing there/.test(gone) && !/Flat|Corner|Edge/.test(gone), gone);
+      await p.evaluate(() => { const v = window.__viewer; v.data.A.asm.setOption('section', { on: false, axis: 'x', pos: 0 }); }); await at([0.5, 0.5, 1], [6, 0, 0]); await at([0, 0.5, 0.5]); await pause(100);
+      const inked = await p.evaluate(async () => { const v = window.__viewer, load = (u) => new Promise((r) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); r(g.getImageData(0, 0, c.width, c.height).data); }; i.src = u; }); const a = await load(v.stage.snapshot()), b = await load(v.stage.snapshot((g, k) => v.measure.paint(g, k))); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 3] - b[i + 3]) > 40) n++; return n; });
+      check(`${name}: a saved picture has the numbers in it`, inked > 500, inked);
+      await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); check(`${name}: Escape clears, then leaves`, !(await p.evaluate(() => window.__viewer.measure.on || document.body.classList.contains('measuring') || document.querySelector('.mpoint'))));
+      // the next file starts clean, and the details to send never hold its name
+      await load('block.obj'); await p.evaluate(() => window.__viewer.impUI.showReport()); await pause(200); await pic('report');
+      const rep = await p.evaluate(() => document.querySelector('.report').textContent);
+      check(`${name.split(':')[0]}: Copy details has the facts and not the file's name`, /File: obj, 1 KB/.test(rep) && /First picture: /.test(rep) && /Browser: /.test(rep) && !/block/.test(rep), rep);
+      check(`${name.split(':')[0]}: the details fit the screen`, await p.evaluate(() => { const d = document.querySelector('#reportDlg'); return d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= innerWidth; }));
+      await p.evaluate(() => document.querySelector('#reportDlg').close());
+    }
     if (w === 288) {      // the owner's phone: large display size, so 288 px across
       const over = (q) => p.evaluate((q) => [...document.querySelectorAll(q)].filter((x) => x.clientWidth && x.scrollWidth > x.clientWidth + 1).map((x) => x.id || x.className || x.textContent), q);
       await p.goto(origin + '/viewer/'); await p.waitForSelector('.shapes img'); await pause(400);
@@ -93,7 +136,7 @@ try {
     check('a file shared from another app opens', (await p.evaluate(() => document.querySelector('#title').textContent)) === 'shared.stl', p.url());
     const kept = () => p.evaluate(async () => new Promise((r) => { const q = indexedDB.open('viewer-files', 1); q.onsuccess = () => { const g = q.result.transaction('meta').objectStore('meta').getAll(); g.onsuccess = () => r(g.result.map((x) => x.name + ':' + x.kind).sort()); }; }));
     await p.goto(await post('junk.stl', 'not a model')); await p.waitForSelector('#loading.error:not([hidden])', { timeout: 15000 });
-    check('a shared file that cannot be read says so and is not kept', JSON.stringify(await kept()) === JSON.stringify(['pebble.stl:stl', 'shared.stl:stl']), await kept());
+    check('a shared file that cannot be read says so and is not kept', !(await kept()).some((x) => /junk/.test(x)) && (await kept()).includes('shared.stl:stl'), await kept());
     // CAD: the engine comes only now, runs in the worker under the worker's own policy, and the page itself may not start one
     const conf = path.resolve(root, '../../tools/buildpack/conformance/models'), asked = []; p.on('request', (r) => asked.push(r.url()));
     const pick = async (name) => { await (await p.$('input[type=file]')).uploadFile(path.join(conf, name)); await p.waitForFunction((n) => document.querySelector('#title').textContent === n && document.querySelector('#loading').hidden, { timeout: 30000 }, name); await pause(300); };

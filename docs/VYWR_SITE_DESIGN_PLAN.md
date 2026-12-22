@@ -2,7 +2,7 @@
 
 Domain: **vywr.app**, bought by the owner on Dec 21 and held in his Cloudflare account. Recorded here, in `site/astro.config.mjs`
 (`site`), `site/wrangler.jsonc`, `AGENTS.md`, `docs/ASTRO_SITE.md`, `docs/VIEWER.md` and `tools/viewer/AGENTS.md`. Deployed Dec 21 at the
-owner's request (`docs/ASTRO_SITE.md` section 6); P2 is done except the `www` redirect. Logo and tagline: `docs/BRAND.md`.
+owner's request (`docs/ASTRO_SITE.md` section 6); P2 is done, the `www` redirect too (Dec 22). Logo and tagline: `docs/BRAND.md`.
 
 This is the plan for what the site looks like and says. The build already exists (Astro 5 in `site/`, the viewer engine in
 `tools/viewer/`, `docs/VIEWER_SITE.md`); this page decides the design on top of it. Design rules that already bind every page:

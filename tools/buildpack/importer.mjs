@@ -13,7 +13,7 @@ import { readObj, readPly, readOff, readAmf, readGltf, ID, MM } from './meshfile
 import { readCad, readFreecad } from './cad.mjs';
 import { sniff, kindOfName, otherAdvice } from './formats.mjs';
 import { readBambu, plateAssigner, plateOffset } from './bambu.mjs';
-import { weld, creaseEdges, volumeOf, bboxOf, CREASE_MAX_TRIANGLES } from './mesh.mjs';
+import { weld, creaseEdges, edgeFaults, volumeOf, bboxOf, CREASE_MAX_TRIANGLES, FAULTS_MAX_TRIANGLES } from './mesh.mjs';
 import { validatePackage, fingerprint } from './validate.mjs';
 
 /** a zip starts with a local header or, when empty, an end record; a zip with bytes in front (refused later) still ends with one */
@@ -27,9 +27,13 @@ function isZip(b) {
 /** a 3MF object -> transferable mesh record */
 function meshOf(id, name, verts, tris, ctx) {
   const t = tris.length / 3;
-  const ce = ctx.edgesLeft >= t ? creaseEdges(verts, tris) : { edges: null, open: null };
+  const ce = ctx.edgesLeft >= t ? creaseEdges(verts, tris) : { edges: null, open: null, over: null };
   if (ce.edges) ctx.edgesLeft -= t; else ctx.notes.add('Outlines are left off the largest meshes (over 300,000 triangles): everything else works.');
-  return { id, name: cleanText(name, 200), positions: verts, index: tris, edges: ce.edges, open: ce.open, triangles: t, bbox: bboxOf(verts), volume: volumeOf(verts, tris) };
+  if (!ce.edges) {
+    if ((ctx.faultsLeft ??= FAULTS_MAX_TRIANGLES) >= t) { ctx.faultsLeft -= t; Object.assign(ce, edgeFaults(tris)); }
+    else ctx.notes.add('The largest meshes (over 1 million triangles) were not checked for holes.');
+  }
+  return { id, name: cleanText(name, 200), positions: verts, index: tris, edges: ce.edges, open: ce.open, over: ce.over, triangles: t, bbox: bboxOf(verts), volume: volumeOf(verts, tris) };
 }
 
 /** STL as the other readers give it (meshfiles.mjs) */

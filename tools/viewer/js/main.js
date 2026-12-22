@@ -13,6 +13,7 @@ import { overlay, progress, toast, setDrawer, closePopover, setPlaying, dock, to
 import { mountCube, turnCube } from './ui/viewcube.js';
 import { initTooltips, tip } from './ui/tooltip.js';
 import { ImportUI } from './ui/import.js';
+import { Measure } from './ui/measure.js';
 import { listFiles, getBlob } from './core/files.js';
 
 const S = {
@@ -36,7 +37,7 @@ const EMBED = new URLSearchParams(location.search).has('embed');      // the mod
 async function boot() {
   document.body.classList.toggle('embed', EMBED);
   S.stage = new Stage($('#stage'));
-  S.impUI = new ImportUI({ install, opened, hasView: () => !!S.view, showEmpty, about: () => setView('checks'), get builtIn() { return S.builtIn; } });
+  S.impUI = new ImportUI({ install, opened, hasView: () => !!S.view, showEmpty, about: () => setView('checks'), stage: () => S.stage, get builtIn() { return S.builtIn; } });
   S.impUI.mount();
   initTooltips();
   overlay('Loading…');
@@ -153,7 +154,14 @@ function bindStage() {
   if (stageBound) return;
   stageBound = true;
   S.stage.onFrame = frame;
-  S.stage.onRender = () => { drawLabels(); turnCube(S.stage.view()); };
+  S.measure = new Measure({ stage: S.stage, view: () => (isAsm(S.view) ? cur()?.asm : S.view === 'plates' ? cur()?.plv : null),
+    before: () => {      // nothing may move while it is measured, and a pulled-apart model would give wrong distances
+      S.playing = S.printing = false; setPlaying('play', false); closePopover(); setSheet(false);
+      const a = cur()?.asm;
+      if (isAsm(S.view) && a) { a.select(S.selInst = null); if (a.opts.explode > 0) { a.setOption('explode', 0); toast('Explode is off while you measure.'); } S.asmUI.update(true); }
+    },
+    changed: () => (isAsm(S.view) ? S.asmUI?.syncTools() : S.plUI?.tools?.sync()) });
+  S.stage.onRender = () => { drawLabels(); S.measure.draw(); turnCube(S.stage.view()); };
   mountCube(lookFrom);
   bindSheet();
   S.stage.onUserCamera = () => { const a = cur()?.asm; if (a && a.autoCam && isAsm(S.view)) { a.autoCam = false; S.asmUI?.syncTools(); } };
@@ -197,6 +205,7 @@ function bindChrome() {
 
 /** show a file the person opened: replaces the built-in data for this page until they reload or go back from My files */
 async function install(data, info) {
+  S.measure?.toggle(false);
   for (const d of Object.values(S.data)) { d.asm?.setActive(false); d.plv?.setActive(false); d.asm?.dispose(); d.plv?.dispose(); }
   clearMeshes(); disposeGeometry();
   S.stage.resetSpeed();
@@ -343,6 +352,7 @@ function prefetchOthers() {
 async function setView(v, force) {
   if (!force && S.view === v) return;
   const d = cur();
+  S.measure?.toggle(false);
   S.view = v;
   S.playing = S.printing = false;
   closePopover();
@@ -393,7 +403,7 @@ async function showPlates() {
 
 function ctx() {
   return {
-    S, lookFrom, setView, pickPrinter: () => S.impUI.pickPrinter(), stage: S.stage, index: S.index, writeHash, togglePlay, screenshot, showPlates, copyLink,
+    S, lookFrom, setView, pickPrinter: () => S.impUI.pickPrinter(), stage: S.stage, index: S.index, writeHash, togglePlay, screenshot, measure: S.measure, showPlates, copyLink,
     stepOfPart: (part) => cur().asm?.stepOfPart(part) ?? -1,
     gotoAssemblyPart: async (part, step) => {
       await setView('assembly');
@@ -497,6 +507,7 @@ function bindPointer() {
       return;
     }
     if (btn !== 0) return;
+    if (S.measure.on) { S.measure.tap(e.clientX, e.clientY); return; }
     if (isAsm(S.view)) {
       // a faded part is not in the way of a click; hold Alt to click through to it
       const id = d.asm.pick(ndc(e), { through: e.altKey });
@@ -523,7 +534,8 @@ function bindPointer() {
       pending = false;
       const tip = $('#tip'), d = cur();
       let text = null;
-      if (isAsm(S.view) && d?.asm) {
+      if (S.measure.on) text = S.measure.hover(ev.clientX, ev.clientY);
+      else if (isAsm(S.view) && d?.asm) {
         const id = d.asm.pick(ndc(ev));
         if (id) { const i = d.asm.instById.get(id), p = d.man.parts[i.part]; const nm = i.label || p?.title || i.part; text = nm + (p?.kind === 'hardware' && !/\bbought\b/i.test(nm) ? ' (bought part)' : ''); }
       } else if (S.view === 'plates' && d?.plv) {
@@ -564,8 +576,10 @@ function onKey(e) {
   else if (k === 'z' && isAsm(S.view)) S.asmUI.vis.focus();
   else if (k === 'f' && isAsm(S.view)) { d.asm.fit(); S.asmUI.syncTools(); }
   else if (k === 's') screenshot();
+  else if (k === 'm' && (isAsm(S.view) || S.view === 'plates')) S.measure.toggle();
   else if (k === 'escape') {
     if ($('.popover')) closePopover();
+    else if (S.measure.on) S.measure.back();
     else if (isAsm(S.view) && S.selInst) S.asmUI.vis.deselect();
     setDrawer(false);
   }
@@ -594,7 +608,7 @@ async function copyLink() {
 }
 
 function screenshot() {
-  const url = S.stage.snapshot();
+  const url = S.stage.snapshot(S.measure.on ? (g, k) => S.measure.paint(g, k) : null);
   const a = cur()?.asm;
   const el = h('a', { href: url, download: `${S.index.project}-${S.mode}-${S.view}${isAsm(S.view) && a?.step ? '-' + a.step.id : ''}.png` });
   document.body.append(el); el.click(); el.remove();

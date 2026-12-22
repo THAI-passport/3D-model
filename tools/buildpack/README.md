@@ -20,7 +20,7 @@ Standalone: nothing here imports from `tools/viewer/` or from any project. The f
 | `write.py` | a small writer (Python standard library only): zip, core 3MF, manifest with hashes |
 | `examples/` | `model_only`, `print_only`, `toy_assembly` packages + `make_examples.py` |
 | `conformance/` | `good/` and `bad/` packages, `expected.json` (the error code each bad one must give), `make_fixtures.py` |
-| `test/buildpack.test.mjs`, `test/import.test.mjs`, `test/models.test.mjs` | `node --test tools/buildpack/test/*.test.mjs` (also run by `tools/selftest.sh`) |
+| `test/buildpack.test.mjs`, `test/import.test.mjs`, `test/models.test.mjs`, `test/mesh.test.mjs` | `node --test tools/buildpack/test/*.test.mjs` (also run by `tools/selftest.sh`) |
 | `conformance/import/`, `expected_import.json` | bare 3MF / STL / zip files a person might open, with the result the importer must give |
 | `conformance/models/`, `expected_models.json` | every other file type, with the size, volume, parts and names it must give; `make_models.py` (its CAD files need `cadquery-ocp`) |
 

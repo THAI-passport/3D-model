@@ -24,6 +24,9 @@ The full stories are in `LEARNED.md`; how this site works is in `docs/VIEWER.md`
 | The printer list scrolled inside a dialog, both ways, with cropped text | One scroller at a time, never sideways. On a narrow screen put the second value under the first |
 | A 3D object that turns up and down also scrolled the page | Split the area: a drag on the object turns it (`touch-action: none` there), a drag beside it scrolls |
 | Icons with a name only on hover | Touch has no hover: a visible "What do these do?" that adds one sentence per tool |
+| One reach for every snap (24 px): on a phone each face lay within reach of an edge, so no face could be tapped | Give small targets (corner, rim) the finger's reach and lines half of it; test at 288 px with a small model |
+| Eight extra looks per tap were free on a small file and 0.8 s on 1 million triangles | Give repeated work a time budget taken from its first run, not a fixed count |
+| A new button at the end of a panel broke two tests that clicked "the last button" | Tests click a control by its name, never by its position |
 
 ### Files people open
 | What happened | Rule |
@@ -67,6 +70,9 @@ The full stories are in `LEARNED.md`; how this site works is in `docs/VIEWER.md`
 | Files kept in the browser | `js/core/files.js` | IndexedDB; list, rename, remove |
 | Read a file safely in a worker | `js/core/importer.js`, `tools/buildpack/*.mjs` | limits, time limit, plain error messages |
 | Open STEP, IGES, BREP, FreeCAD, OBJ, PLY, OFF, AMF, glTF | `tools/buildpack/{formats,meshfiles,cad}.mjs`, `tools/viewer/vendor/occt-*`, `loadCad` in `js/workers/import.worker.js` | the engine is LGPL: keep it a separate file, with its licence and a link to its source |
+| Tap to measure on a 3D model | `tools/viewer/js/core/measure.js`, `js/ui/measure.js`, `drawLens()` in `js/stage.js` | snapping, circle fit, draggable points, enlarged view under a finger |
+| Facts for a problem report | `tools/viewer/js/core/report.js` | shown before copying, never the file's name |
+| `www` to the bare name | `site/www/` | a Worker of eight lines, so the site stays static |
 | Live demo inside a page | `js/site.js`, `embedded()` in `js/main.js` | picture first, frame later, split between turning and scrolling |
 | Offline, install, Android "Share" | `js/workers/sw.js`, `site/public/manifest.webmanifest`, end of step 2 in `site/scripts/sync-viewer.mjs` | change the list of files to keep |
 | Security headers | `site/public/_headers` | strict CSP; test the site with these headers on, as `browser_site.mjs` does |
