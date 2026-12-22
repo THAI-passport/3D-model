@@ -400,3 +400,8 @@ correct. Two suites failed the same way in every run: a failure that repeats is 
 **"Diameter" of a shape that is not round has several right answers (Dec 22).** Give the smallest circle around it as the headline, and name the others (circle inside, widest, narrowest) instead of choosing silently.
 **Browser tests must not wait on redraws (Dec 22).** Puppeteer's `waitForFunction` polls on animation frames, which Chrome pauses in a tab behind another one, so a suite with three pages timed out now and
 then. Pass `polling: 100`.
+**A wait loop that greps for a command finds itself (Dec 22).** `while pgrep -f "tools/pipeline.sh ... package viewer"; do sleep 10; done` never ends:
+the loop's own shell command line contains that text, so `pgrep -f` always matches it. The package run finished in 9.5 min; three such waiters
+sat idle for 5 h until the owner asked why a command was still running. Rule: wait on a background job through the harness's completion
+notice, or by its PID (`wait $pid`, `kill -0 $pid`), never by searching for its command text. If you must match text, make the pattern
+not match itself (`pgrep -f "[t]ools/pipeline.sh"`) and give the loop a timeout.
