@@ -126,7 +126,18 @@ export function togglePopover(btn, make) {
 document.addEventListener('pointerdown', (e) => { if (pop && !pop.el.contains(e.target) && !pop.btn.contains(e.target)) closePopover(); });
 
 /** a labelled range row for popovers and cards */
-export function slider({ label, min, max, step = 1, value, unit = '', digits = 0, oninput, id }) {
+export function slider({ label, min, max, step = 1, value, unit = '', digits = 0, oninput, id, exact = false }) {
+  if (exact) {      // the same range with its number to type, and a button either side for one step
+    const clamp = (v) => Math.max(min, Math.min(max, v)), show = (v) => { num.value = Number(v).toFixed(digits); range.value = v; }, set = (v) => { if (!Number.isFinite(v)) { show(now); return; } now = clamp(v); show(now); oninput(now); };
+    let now = value;
+    const num = h('input', { type: 'number', inputmode: 'decimal', min, max, step: 'any', 'aria-label': `${label}, ${unit}`, onchange: () => set(parseFloat(num.value)) });
+    const range = h('input', { type: 'range', min, max, step: 'any', 'aria-label': label, oninput: () => { now = clamp(Math.round(+range.value / step) * step); num.value = now.toFixed(digits); oninput(now); } });
+    const by = (d, name, ic) => h('button', { class: 'icon-b', type: 'button', ...tip(name), onclick: () => set(Math.round((now + d * step) / step) * step) }, icon(ic));
+    show(value);
+    const el = h('div', { class: 'xslider' }, h('span', { class: 'lbl' }, label), h('div', { class: 'xnum' }, by(-1, 'Less', 'minus'), num, h('span', { class: 'muted' }, unit), by(1, 'More', 'plus')), range);
+    el.set = set;
+    return el;
+  }
   const out = h('output', { class: 'val' }, Number(value).toFixed(digits) + unit);
   const inp = h('input', { type: 'range', min, max, step, value, id, 'aria-label': label, oninput: (e) => { out.textContent = Number(e.target.value).toFixed(digits) + unit; oninput(+e.target.value); } });
   return h('label', { class: 'slider' }, h('span', { class: 'lbl' }, label), inp, out);

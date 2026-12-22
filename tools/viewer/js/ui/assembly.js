@@ -1,5 +1,6 @@
 // ui/assembly.js - panels for the assembly view: the step list (left), the step card (right), the timeline (dock) and the toolbar.
 // Generic: stage titles, controls (sliders), post-print ops and tags all come from the manifest. No project names in here.
+import * as THREE from '../three.js';
 import { $, $$, h, fmt, icon } from '../core/dom.js';
 import { toolbar, slider, dock, playButton, setPlaying, speedSelect, setDrawer, summary, phoneItems } from './shell.js';
 import { viewsPanel } from './viewcube.js';
@@ -199,8 +200,10 @@ export class AssemblyUI {
       { group: 'Section' },
       { id: 'measure', icon: 'measure', label: 'Measure', key: 'M', closes: true, pressed: () => this.ctx.measure.on, onClick: () => this.ctx.measure.toggle() },
       ...(this.man.model || this.ctx.hasPlates() ? [{ id: 'check', icon: 'overhang', label: 'Print check', key: 'P', closes: true, pressed: () => this.ctx.check.on, onClick: () => this.ctx.startCheck() }] : []),
-      ...(one ? [] : [{ id: 'explode', icon: 'explode', label: 'Explode', key: 'E', pressed: () => a.opts.explode > 0, popover: () => h('div', {}, h('h3', {}, 'Explode'),
-        slider({ label: 'Spread', min: 0, max: 1.5, step: 0.05, value: a.opts.explode, digits: 2, oninput: (v) => { a.setOption('explode', v); this.syncTools(); } })) }]),
+      ...(one ? [] : [{ id: 'explode', icon: 'explode', label: 'Explode', key: 'E', pressed: () => a.opts.explode > 0, popover: () => {
+        const s = slider({ label: 'Spread', min: 0, max: 150, step: 5, value: a.opts.explode * 100, unit: '%', exact: true, oninput: (v) => { a.setOption('explode', v / 100); this.syncTools(); } });
+        return h('div', {}, h('h3', {}, 'Explode'), s, h('div', { class: 'mbtns' }, h('button', { class: 'btn small', type: 'button', onclick: () => s.set(0) }, 'Put back together'), h('button', { class: 'btn small', type: 'button', onclick: () => s.set(100) }, 'Full')));
+      } }]),
       { id: 'section', icon: 'section', label: 'Section', pressed: () => a.opts.section.on, popover: () => this.sectionPop() },
       { group: 'Capture' },
       { id: 'shot', icon: 'shot', label: 'Picture', key: 'S', onClick: () => this.ctx.screenshot() },
@@ -212,14 +215,19 @@ export class AssemblyUI {
 
   sectionPop() {
     const a = this.a, sc = a.opts.section;
-    // the slider covers this model along the chosen axis, whatever its size
-    const range = (ax) => { const b = a.boundsOf(a.m.instances.map((i) => i.id)), k = 'xyz'.indexOf(ax); return b ? [Math.floor(b.lo[k] - 1), Math.ceil(b.hi[k] + 1)] : [-400, 700]; };
+    // the slider covers this model along the chosen axis, whatever its size, and counts from its own edge
+    const range = (ax) => { const b = a.boundsOf(a.m.instances.map((i) => i.id)), k = 'xyz'.indexOf(ax); return b ? [b.lo[k], b.hi[k]] : [-400, 700]; };
     const [lo, hi] = range(sc.axis), at = sc.on && sc.pos >= lo && sc.pos <= hi ? sc.pos : (lo + hi) / 2;
-    const set = (p) => { a.setOption('section', { ...a.opts.section, ...p }); this.syncTools(); };
+    const set = (p) => { a.setOption('section', { ...a.opts.section, ...p }); box.checked = a.opts.section.on; this.syncTools(); };
+    const box = h('input', { type: 'checkbox', checked: sc.on, onchange: (e) => set({ on: e.target.checked, pos: at }) });
+    const place = slider({ label: { x: 'From the left', y: 'From the front', z: 'From the bottom' }[sc.axis], min: 0, max: hi - lo, step: 0.5, digits: 2, value: at - lo, unit: 'mm', exact: true, oninput: (v) => set({ pos: lo + v, on: true }) });
+    const all = a.boundsOf(a.m.instances.map((i) => i.id));      // on a phone the panel would hide what is being cut
+    if (all) requestAnimationFrame(() => { const el = place.closest('.popover'); if (el) this.ctx.stage.makeRoom(el, new THREE.Box3(new THREE.Vector3(...all.lo), new THREE.Vector3(...all.hi))); });
     return h('div', {}, h('h3', {}, 'Section'),
-      h('label', { class: 'row-l' }, h('input', { type: 'checkbox', checked: sc.on, onchange: (e) => set({ on: e.target.checked, pos: at }) }), 'Cut the model'),
-      h('div', { class: 'seg-ctl' }, ...['x', 'y', 'z'].map((ax) => h('button', { 'aria-pressed': String(sc.axis === ax), onclick: (e) => { const [l, u] = range(ax); set({ axis: ax, on: true, pos: (l + u) / 2 }); e.target.closest('.popover').replaceChildren(this.sectionPop()); } }, ax.toUpperCase()))),
-      slider({ label: 'Position', min: lo, max: hi, step: (hi - lo) / 200, digits: 1, value: at, unit: ' mm', oninput: (v) => set({ pos: v, on: true }) }));
+      h('label', { class: 'row-l' }, box, 'Cut the model'),
+      h('div', { class: 'seg-ctl' }, ...[['x', 'across the width'], ['y', 'across the depth'], ['z', 'level']].map(([ax, name]) => h('button', { type: 'button', ...tip(`Cut ${name}`), 'aria-pressed': String(sc.axis === ax), onclick: (e) => { const [l, u] = range(ax); set({ axis: ax, on: true, pos: (l + u) / 2 }); e.target.closest('.popover').replaceChildren(this.sectionPop()); } }, ax.toUpperCase()))),
+      place, h('div', { class: 'mbtns' }, h('button', { class: 'btn small', type: 'button', onclick: () => place.set((hi - lo) / 2) }, 'Middle'),
+        h('button', { class: 'btn small', type: 'button', onclick: () => set({ flip: !a.opts.section.flip, on: true, pos: a.opts.section.on ? a.opts.section.pos : at }) }, 'Other half')));
   }
 
   syncTools() { this.tools?.sync(); }

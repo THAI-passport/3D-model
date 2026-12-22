@@ -198,8 +198,8 @@ function* undersides(s, angle, bed, rest) {
   return { areas, bridges, contact };
 }
 
-/** upright walls thinner than THIN: from each face straight in, how soon is the opposite face? Flat sheets lying down are no trouble */
-function* thinWalls(s) {
+/** upright walls thinner than the limit: from each face straight in, how soon is the opposite face? Flat sheets lying down are no trouble */
+function* thinWalls(s, limit) {
   const list = [], link = [], tree = s.tree;
   yield;
   for (let t = 0; t < s.n; t++) {
@@ -209,7 +209,7 @@ function* thinWalls(s) {
     let hit = 0, all = 0, other = -1;
     for (const p of s.spots(t, a < 1 ? 1 : a < 16 ? 2 : 4)) {
       all++;
-      const o = tree.cast(p[0], p[1], p[2], -x, -y, -z, THIN - 0.02, t);
+      const o = tree.cast(p[0], p[1], p[2], -x, -y, -z, limit - 0.02, t);
       if (o < 0) continue;
       s.face(o);
       if (s.nrm[0] * x + s.nrm[1] * y + s.nrm[2] * z < -0.9) { hit++; other = o; }      // the far side of a wall, not the slope of an edge that runs out
@@ -242,7 +242,7 @@ function shapeOf(e) {
 }
 function* once(s, key, make) { if (!s.results.has(key)) s.results.set(key, yield* make()); return s.results.get(key); }
 
-export function* check(items, { angle = ANGLE } = {}) {
+export function* check(items, { angle = ANGLE, thin = THIN } = {}) {
   const res = { overhangs: [], thin: [], bridges: 0, open: [], openCount: 0, shared: 0, contact: 0, low: [], unchecked: 0 };
   const on = [], bed = new Map();
   for (const e of items) {
@@ -262,7 +262,7 @@ export function* check(items, { angle = ANGLE } = {}) {
     const u = under.length ? yield* undersides(s, angle, z, rest) : yield* once(s, `u${angle}|${z.toFixed(3)}`, () => undersides(s, angle, z, own));
     res.overhangs.push(...placed(i, u.areas)); res.bridges += u.bridges; res.contact += u.contact;
     if (u.contact < Math.min(20, 0.02 * (i.hi[0] - i.lo[0]) * (i.hi[1] - i.lo[1])) && i.lo[2] < bed.get(e.plate) + NEAR_BED) res.low.push(e.id);
-    res.thin.push(...placed(i, yield* once(s, 'thin', () => thinWalls(s))));
+    res.thin.push(...placed(i, yield* once(s, `thin${thin}`, () => thinWalls(s, thin))));
     if (e.open !== 0) { const edges = yield* once(s, 'open', () => openEdges(s)); if (edges.length) { res.open.push({ item: e.id, edges, at: [...s.P.subarray(edges[0] * 3, edges[0] * 3 + 3)].map((v, k) => v + at[k]) }); res.openCount += edges.length / 2; } }
     res.shared += e.over || 0;
   }

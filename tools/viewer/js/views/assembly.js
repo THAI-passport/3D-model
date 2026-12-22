@@ -26,7 +26,7 @@ export class AssemblyView {
     this.root.visible = false;
     stage.scene.add(this.root);
     this.seq = 'assembly';            // 'assembly' | 'disassembly' (manifest.disassembly, when the spec has one)
-    this.opts = { xray: false, ghost: false, explode: 0, edges: true, section: { on: false, axis: 'x', pos: 0 }, optional: {}, options: {}, vars: {} };
+    this.opts = { xray: false, ghost: false, explode: 0, edges: true, section: { on: false, axis: 'x', pos: 0, flip: false }, optional: {}, options: {}, vars: {} };
     this.objs = new Map();
     this.groups = new Map();
     this.T = 0;
@@ -206,9 +206,9 @@ export class AssemblyView {
   applyClip() {
     const sc = this.opts.section;
     if (this.root.visible && sc.on) {
-      const n = { x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1] }[sc.axis];
-      this.clipPlane.normal.set(n[0], n[1], n[2]);
-      this.clipPlane.constant = sc.pos;
+      const s = sc.flip ? 1 : -1;      // which half stays
+      this.clipPlane.normal.set(sc.axis === 'x' ? s : 0, sc.axis === 'y' ? s : 0, sc.axis === 'z' ? s : 0);
+      this.clipPlane.constant = -s * sc.pos;
       this.stage.setClip([this.clipPlane]);
     } else this.stage.setClip([]);
   }
@@ -445,7 +445,7 @@ export class AssemblyView {
   /** the place under a pointer, for Measure (core/measure.js) */
   pickPoint(ndc) {
     const q = this.hit(ndc);
-    return q && { positions: q.object.geometry.attributes.position.array, index: q.object.geometry.index.array, matrix: q.object.matrixWorld.elements.slice(), triangle: q.faceIndex, point: q.point.toArray(), distance: q.distance };
+    return q && { object: q.object, positions: q.object.geometry.attributes.position.array, index: q.object.geometry.index.array, matrix: q.object.matrixWorld.elements.slice(), triangle: q.faceIndex, point: q.point.toArray(), distance: q.distance };
   }
   /** every part of an opened model, for Print check (core/printcheck.js) */
   solids() { this.root.updateMatrixWorld(true); return this.m.instances.map((i) => [i, this.objs.get(i.id)?.mesh]).filter(([, m]) => m).map(([i, m]) => solidOf(m, i.id, i.plate || 1)); }

@@ -1,6 +1,6 @@
 # TODO: what vywr.app can add next (Dec 22)
 
-**Status (Dec 22):** batch 0 done except the licence (0.1, owner), 1.1 Measure done (`docs/VIEWER.md` 3.9), 1.2 Print check done (3.10; thin walls added to the plan). None was tried on a real phone by an agent. **Pick up:** 1.3 Colours from 3MF files.
+**Status (Dec 22):** batch 0 done except the licence (0.1, owner), 1.1 Measure done (`docs/VIEWER.md` 3.9), 1.2 Print check done (3.10; thin walls added to the plan). The owner tried both on a phone: good, and asked for more in every tool; done Dec 22 (`docs/VIEWER.md` 3.9 to 3.11). None was tried on a real phone by an agent. **Pick up:** 1.3 Colours from 3MF files.
 **Read first:** `docs/WEB_PLAYBOOK.md`, `tools/viewer/AGENTS.md` section 7, `tools/viewer/DESIGN.md`. Older plans that still hold:
 `docs/VYWR_SITE_DESIGN_PLAN.md` (pages), `docs/TODO_BYOK_AGENT_PIPELINE.md` (prompt to 3D; not repeated here).
 

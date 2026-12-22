@@ -168,7 +168,7 @@ export class VisUI {
     return h('div', { class: 'vsheet' }, h('h3', {}, 'Hide and fade'),
       id ? [h('p', { class: 'small' }, this.name(id)), this.seg(id), h('div', { class: 'vlist-b' }, ...this.extras(id))] : h('p', { class: 'muted small' }, 'Click a part in the 3D view, or use the list of parts in the details panel.'),
       h('div', { class: 'vlist-b' }, this.btn('Show all parts', 'eye', () => this.showAll(), { key: 'Shift H', text: 'Show all', disabled: !(c.hidden || c.faded) }),
-        this.btn('Redo', 'redo', () => this.redo(), { key: 'Ctrl Shift Z', disabled: !this.a.vis.canRedo, text: 'Redo' })));
+        ...(id ? [] : [this.btn('Undo', 'undo', () => this.undo(), { key: 'Ctrl Z', disabled: !this.a.vis.canUndo, text: 'Undo' }), this.btn('Redo', 'redo', () => this.redo(), { key: 'Ctrl Shift Z', disabled: !this.a.vis.canRedo, text: 'Redo' })])));
   }
 
   // ---- right panel: the parts list and the step notice ---------------------------------------------------------------------------

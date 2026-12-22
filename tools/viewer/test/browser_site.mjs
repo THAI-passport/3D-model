@@ -55,8 +55,8 @@ try {
       const name = `${w}px: Measure`, pic = async (n) => { if (shots) await p.screenshot({ path: path.join(shots, `m_${n}_${w}.png`) }); };
       await p.evaluate(() => window.__viewer.stage.setView({ ...window.__viewer.stage.view(), az: 20, el: 55 })); await pause(300);
       if (phone) { await p.click('[data-tool=more]'); await pause(150); await p.evaluate(() => [...document.querySelectorAll('.tiles .btn')].find((x) => /^Measure/.test(x.textContent)).click()); } else await p.click('[data-tool=measure]');
-      await pause(200); await pic('start');
-      check(`${name} starts with one small panel, and the tools panel is gone`, /two points/.test(await says()) && !(await p.$('.popover')) && (await p.evaluate(() => { const r = document.querySelector('#mpanel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.height < 130 && document.querySelector('#mpanel').scrollWidth <= document.querySelector('#mpanel').clientWidth; })), await says());
+      await pause(700); await pic('start');
+      check(`${name} starts with one small panel, and the tools panel is gone`, /two points/.test(await says()) && !(await p.$('.popover')) && (await p.evaluate(() => { const r = document.querySelector('#mpanel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.height < 200 && document.querySelector('#mpanel').scrollWidth <= document.querySelector('#mpanel').clientWidth; })), await says());
       await at([0.5, 0.5, 1], [6, 0, 0]); const hole = await says();
       check(`${name}: a tap on the rim gives the hole`, /^Hole, 1[12]\.\d\d mm across/.test(hole) && Math.abs(parseFloat(hole.slice(6)) - 12) < 0.12, hole); await pic('hole');
       await at([0.5, 0, 0.5], [9, 0, 0]); const wall = await says();

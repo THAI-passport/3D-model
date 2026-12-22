@@ -15,7 +15,7 @@ import { initTooltips, tip } from './ui/tooltip.js';
 import { ImportUI } from './ui/import.js';
 import { Measure } from './ui/measure.js';
 import { PrintCheck } from './ui/printcheck.js';
-import { layDown, ANGLE } from './core/printcheck.js';
+import { layDown, ANGLE, THIN } from './core/printcheck.js';
 import { listFiles, getBlob } from './core/files.js';
 
 const S = {
@@ -176,8 +176,9 @@ function bindStage() {
       const a = cur()?.asm;
       if (isAsm(S.view) && a) { a.select(S.selInst = null); if (a.opts.explode > 0) { a.setOption('explode', 0); toast('Explode is off while you measure.'); } S.asmUI.update(true); }
     } });
-  const turn = async (m) => { S.check.toggle(false); await S.impUI.turn(m); S.check.toggle(true); };
-  S.check = new PrintCheck({ stage: S.stage, view, changed, turn: { can: () => S.impUI.canTurn(), on: () => !!S.impUI.current?.turn, by: (n) => turn(layDown(n)), undo: () => turn(null) },
+  const turn = async (m, stay = false) => { S.check.toggle(false); await S.impUI.turn(m); S.check.toggle(true); if (stay) S.check.setTurning(true); };
+  const QUARTER = [[1, 0, 0, 0, 0, 1, 0, -1, 0], [0, 0, -1, 0, 1, 0, 1, 0, 0], [0, 1, 0, -1, 0, 0, 0, 0, 1]];
+  S.check = new PrintCheck({ stage: S.stage, view, changed, turn: { can: () => S.impUI.canTurn(), on: () => !!S.impUI.current?.turn, by: (n) => turn(layDown(n)), quarter: (k) => turn(QUARTER[k], true), canBack: () => !!S.impUI.current?.turns?.length, back: () => turn('back', true), reset: () => turn(null) },
     before: () => {
       S.measure.toggle(false);
       S.playing = S.printing = false; setPlaying('play', false); closePopover(); setSheet(false);
@@ -230,7 +231,7 @@ function bindChrome() {
 /** show a file the person opened: replaces the built-in data for this page until they reload or go back from My files */
 async function install(data, info) {
   S.measure?.toggle(false); S.check?.toggle(false);
-  if (S.check && S.info !== info) S.check.angle = ANGLE;      // a looser angle was meant for the other file
+  if (S.check && S.info !== info) { S.check.angle = ANGLE; S.check.wall = THIN; }      // a looser limit was meant for the other file
   S.info = info;
   for (const d of Object.values(S.data)) { d.asm?.setActive(false); d.plv?.setActive(false); d.asm?.dispose(); d.plv?.dispose(); }
   clearMeshes(); disposeGeometry();
@@ -589,6 +590,7 @@ const isTyping = (t) => t instanceof Element && t.matches('input[type=text], inp
 
 function onKey(e) {
   if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#btnOpen').click(); return; }
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z' && S.measure?.on && !isTyping(e.target)) { e.preventDefault(); S.measure.undo(); return; }
   // undo / redo of hide and fade: before the modifier early-return below, and never while typing in a field or with the help open
   if ((e.metaKey || e.ctrlKey) && !e.altKey && !isTyping(e.target) && !$('#help').open && isAsm(S.view) && S.asmUI) {
     const z = e.key.toLowerCase();

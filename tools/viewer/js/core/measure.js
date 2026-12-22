@@ -113,6 +113,7 @@ function mouth(s, ring, c, from) {
 }
 
 /** the flat face around a triangle, or null when the surface there is curved */
+export function isFlat(hit) { return !!flatFace(new Solid(hit.positions, hit.index, hit.matrix), hit.triangle); }
 function flatFace(s, t0) {
   const n = s.normal(t0), seen = new Set([t0]), queue = [t0], rim = [];
   for (let i = 0; i < queue.length; i++) {
@@ -212,13 +213,14 @@ export function snap(hit, view) {
   return f ? { kind: 'face', point: hit.point, normal: f.normal } : { kind: 'point', point: hit.point };
 }
 
-const mm = (x) => `${Math.abs(x) < 0.005 ? '0.00' : x.toFixed(2)}\u00a0mm`;      // the number and its unit stay on one line
+export const mm = (x) => `${Math.abs(x) < 0.005 ? '0.00' : x.toFixed(2)}\u00a0mm`;      // the number and its unit stay on one line
 const FORM = { hole: 'Hole', round: 'Round edge', circle: 'Circle' };
 const NAME = { corner: 'corner', edge: 'edge', face: 'face', point: 'point' };
-const nameOf = (a) => (a.kind === 'circle' ? (a.form === 'hole' ? 'hole centre' : 'centre of the circle') : NAME[a.kind]);
+const nameOf = (a) => a.name || (a.kind === 'circle' ? (a.form === 'hole' ? 'hole centre' : 'centre of the circle') : NAME[a.kind]);
 
 /** {text, note}: what one tap says by itself; text is '' for a plain point */
 export function single(a) {
+  if (a.name) return { text: a.name[0].toUpperCase() + a.name.slice(1), note: a.plane ? 'A flat plane through the centre.' : '' };
   if (a.kind === 'circle') {
     const across = 2 * a.r * Math.cos(Math.PI / a.sides);
     return { text: `${FORM[a.form]}, ${mm(2 * a.r)} across`, note: a.sides < 24 && a.sides % 2 === 0 ? `Drawn with ${a.sides} straight sides: ${mm(across)} between flats.` : '' };
@@ -231,14 +233,17 @@ export function single(a) {
 export function between(a, b) {
   const plain = (what) => ({ value: len(sub(b.point, a.point)), from: a.point, to: b.point, what });
   let r = null;
-  if (a.kind === 'face' && b.kind === 'face') {
+  if (a.side && b.side && a.axis === b.axis && a.side !== b.side) {      // left to right is the width, even where the two points do not lie opposite each other
+    const to = a.point.slice(); to[a.axis] = b.point[a.axis];
+    r = { value: Math.abs(b.point[a.axis] - a.point[a.axis]), from: a.point, to, what: `Full ${['width', 'depth', 'height'][a.axis]}, ${a.side} to ${b.side}.` };
+  } else if (a.kind === 'face' && b.kind === 'face') {
     const c = Math.abs(dot(a.normal, b.normal));
     if (c < FLAT) return { angle: deg(dot(a.normal, b.normal)), text: `${(180 - deg(dot(a.normal, b.normal))).toFixed(1)}°`, note: 'Angle between the two faces.', from: a.point, to: b.point };
     const d = dot(sub(b.point, a.point), a.normal);
-    if (Math.abs(d) > 0.005) r = { value: Math.abs(d), from: a.point, to: add(a.point, a.normal, d), what: 'Between the two faces, straight across.' };
+    if (Math.abs(d) > 0.005) r = { value: Math.abs(d), from: a.point, to: add(a.point, a.normal, d), what: a.name || b.name ? `From the ${nameOf(a)} straight to the ${nameOf(b)}.` : 'Between the two faces, straight across.' };
   } else if (a.kind === 'face' || b.kind === 'face') {
     const [f, p] = a.kind === 'face' ? [a, b] : [b, a], d = dot(sub(p.point, f.point), f.normal);
-    if (Math.abs(d) > 0.005) r = { value: Math.abs(d), from: p.point, to: add(p.point, f.normal, -d), what: `From the ${nameOf(p)} straight to the face.` };
+    if (Math.abs(d) > 0.005) r = { value: Math.abs(d), from: p.point, to: add(p.point, f.normal, -d), what: `From the ${nameOf(p)} straight to the ${nameOf(f)}.` };
   } else if (a.kind === 'edge' || b.kind === 'edge') {
     const [e, p] = a.kind === 'edge' ? [a, b] : [b, a];
     if (p.kind !== 'edge' || Math.abs(dot(e.dir, p.dir)) >= FLAT) {
@@ -251,7 +256,7 @@ export function between(a, b) {
     const d = dot(sub(b.point, a.point), a.normal), to = add(b.point, a.normal, -d), v = len(sub(to, a.point));
     if (Math.abs(d) > 0.005 && v > 0.005) r = { value: v, from: a.point, to, what: `Between the two centres, seen along the holes. They end ${mm(Math.abs(d))} apart in depth.` };
   }
-  r ||= plain(a.kind === 'circle' && b.kind === 'circle' ? 'Between the two centres.' : a.kind === b.kind ? `Between the two ${nameOf(a)}s.` : `From the ${nameOf(a)} to the ${nameOf(b)}.`);
+  r ||= plain(a.kind === 'circle' && b.kind === 'circle' ? 'Between the two centres.' : a.kind === b.kind && !a.name && !b.name ? `Between the two ${nameOf(a)}s.` : `From the ${nameOf(a)} to the ${nameOf(b)}.`);
   const d = sub(r.to, r.from).map((x) => Math.abs(x));
   return { ...r, text: mm(r.value), note: r.what, axes: ['X', 'Y', 'Z'].map((n, k) => `${n} ${d[k].toFixed(2)}`) };
 }

@@ -37,6 +37,21 @@ export function solidOf(mesh, id, plate) {
   return { id, plate, mesh, positions: g.attributes.position.array, index: g.index.array, matrix: mesh.matrixWorld.elements.slice(), open: g.userData.open, over: g.userData.over, box: g.boundingBox.clone().applyMatrix4(mesh.matrixWorld) };
 }
 
+/** colour laid over part of a mesh: an own list of triangles (or lines) that shares the model's points */
+export function overlay(mesh, index, mat, Kind = THREE.Mesh) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', mesh.geometry.attributes.position); g.setIndex(new THREE.BufferAttribute(index, 1));
+  g.boundingSphere = mesh.geometry.boundingSphere;
+  const m = new Kind(g, mat);
+  m.matrixAutoUpdate = false; m.matrix.copy(mesh.matrix); m.matrixWorldNeedsUpdate = true;
+  mat.clippingPlanes = mesh.material.clippingPlanes;
+  mesh.parent.add(m);
+  return m;
+}
+/** the points belong to the model: let go of them before freeing the rest */
+export function dropOverlay(m) { m.removeFromParent(); m.geometry.deleteAttribute('position'); m.geometry.dispose(); m.material.dispose(); }
+export const FILL = (c) => { const color = new THREE.Color(c); return new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.8, flatShading: true, side: THREE.DoubleSide }); };
+
 /** free every geometry (a new file replaces what was open): the graphics memory is given back, and a repeated mesh id cannot find an old shape */
 export function disposeGeometry() {
   for (const g of geoCache.values()) { g.geo.dispose(); g.edges.dispose(); }
@@ -192,6 +207,19 @@ export class Stage {
     this.request();
   }
 
+/** centre v.target in the part of the stage that `panel` leaves free, with `half` millimetres around it */
+  lookBeside(panel, v, half, glide = 0.45) {
+    const H = this.host.clientHeight, W = this.host.clientWidth, top = panel.getBoundingClientRect().top - this.host.getBoundingClientRect().top;
+    const free = W > 700 ? H : Math.max(120, top), th = Math.tan((this.camera.fov * Math.PI) / 360), dist = (half / th) * Math.max(H / free, H / W);
+    const az = (v.az * Math.PI) / 180, el = (v.el * Math.PI) / 180, up = [-Math.sin(az) * Math.sin(el), Math.cos(az) * Math.sin(el), Math.cos(el)], s = (1 - free / H) * dist * th;
+    this.setView({ az: v.az, el: v.el, dist, target: v.target.map((x, k) => x - up[k] * s) }, glide);
+  }
+  /** on a phone a panel would lie over the model: move the model (its box) up once. A close look the person chose stays */
+  makeRoom(panel, box) {
+    const v = this.view(), half = box.getSize(new THREE.Vector3()).length() / 2;
+    if (this.host.clientWidth > 700 || v.dist < (half / Math.tan((this.camera.fov * Math.PI) / 360)) * 0.7) return;
+    this.lookBeside(panel, { ...v, target: box.getCenter(new THREE.Vector3()).toArray() }, half);
+  }
   setClip(planes) { this.renderer.clippingPlanes = planes || []; this.request(); }
 
   /** the first surface a ray meets that is not cut away. ndc = {x, y}; three.js itself also reports what a section has removed */

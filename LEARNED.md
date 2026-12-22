@@ -383,6 +383,7 @@ touch inside one mesh must count as held. False alarms are what makes people swi
 **A setting made for one file must not follow to the next (Dec 22).** The overhang angle set to 70 on one file stayed for the next one, which then looked clean. A test that opened
 two files in a row caught it. Decide for each control whether it belongs to the file or to the person.
 **Timing tests fail next to browser suites (Dec 22).** Two speed tests failed only while three Chromes ran. Run browser suites together, then the timing tests alone; do not loosen the limit.
+Better, since later that day: the speed tests count processor time (`process.cpuUsage()`), so what runs beside them hardly matters and the limits stay.
 **Chrome refuses an upload path containing `..` (Dec 22)** with "file could not be read ... permission problems". Resolve the path first; the file was there all along.
 **A rule written for one thing was reused for another (Dec 22).** "Turn the model" borrowed the test for files without a unit (`isLoose`), which leaves out every 3MF, so a plain 3MF
 from a CAD program could not be turned. The first turn test compared text that differed for other reasons and hid it; comparing the real sizes before and after showed it at once.
@@ -390,3 +391,12 @@ from a CAD program could not be turned. The first turn test compared text that d
 **A page can look right and still read as an error to a search engine (Dec 22).** With WebGL off, `/viewer/` showed only "Something went wrong", because the 3D stage was made before anything else. Every
 browser test had WebGL. `browser_site.mjs` now opens the site without WebGL and without script. Site dates (sitemap, articles) come from git, so commit first, then build and deploy.
 **An odd HTTP answer may come from the network you are on (Dec 22).** `http://vywr.app` gave 503 with a "Web Page Blocked" body: the local web filter, not the site. Read the body before blaming the host.
+
+**Every tool that collects taps needs Undo from its first version (Dec 22).** Measure had only Clear, so one wrong tap cost the owner all points. Checklist for any tool now: undo one step, an
+exact value to type or a named place to pick, a way to remove one item, and a phone layout that does not cover the thing being worked on. Save the state before a change and even Clear can be undone.
+**A rewrite dropped one line that nothing read at once (Dec 22).** `this.key` (the model's pose) was set in `tap()`; without it the next redraw wiped the measurement, while the text right after the tap was
+correct. Two suites failed the same way in every run: a failure that repeats is a fault, not timing. Trace the one action before blaming a busy machine.
+**A phone clicks whatever appears under the finger (Dec 22).** After a tap the browser sends a click to the element there now, which may be the label the tap just made. Ignore clicks for 400 ms after the tap.
+**"Diameter" of a shape that is not round has several right answers (Dec 22).** Give the smallest circle around it as the headline, and name the others (circle inside, widest, narrowest) instead of choosing silently.
+**Browser tests must not wait on redraws (Dec 22).** Puppeteer's `waitForFunction` polls on animation frames, which Chrome pauses in a tab behind another one, so a suite with three pages timed out now and
+then. Pass `polling: 100`.

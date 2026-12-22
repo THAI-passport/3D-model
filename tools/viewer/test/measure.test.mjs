@@ -45,6 +45,8 @@ function prism(ring, z0, z1) {
 }
 const ngon = (n, a, b = a) => Array.from({ length: n }, (_, i) => [a * Math.cos((2 * Math.PI * i) / n), b * Math.sin((2 * Math.PI * i) / n)]);
 
+/** processor time in ms: other tests running beside this one do not count */
+const cpu = () => process.cpuUsage().user / 1000;
 test('a real CAD plate (40 x 30 x 10, a 12 mm hole, 4 mm rounded upright edges)', async () => {
   const m = await open('plate.step'), b = m.bbox, cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, top = b[5], down = [0, 0, -1];
   const hole = tap(m, [cx + 6.5, cy, top], down);
@@ -128,7 +130,7 @@ test('a large mesh is measured without a noticeable wait', () => {
   let k = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { pos[k++] = i * 0.1; pos[k++] = j * 0.1; pos[k++] = Math.sin(i / 20) * 2; }
   k = 0; for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j; idx.set([a, a + n, a + n + 1, a, a + n + 1, a + 1], k); k += 6; }
   const hit = { positions: pos, index: idx, matrix: I, triangle: (n - 1) * n, point: [25, 25, 0] }, view = { project: (p) => [p[0] * 8, p[1] * 8], tap: [200, 200], ray: { origin: [25, 25, 100], dir: [0, 0, -1] } };
-  const t0 = performance.now(); snap(hit, view); const first = performance.now() - t0, t1 = performance.now(); snap(hit, view); const next = performance.now() - t1;
+  const t0 = cpu(); snap(hit, view); const first = cpu() - t0, t1 = cpu(); snap(hit, view); const next = cpu() - t1;
   console.log(`# ${idx.length / 3} triangles: first tap ${first.toFixed(0)} ms, then ${next.toFixed(0)} ms`);
   assert.ok(first < 1500 && next < 300);
 });

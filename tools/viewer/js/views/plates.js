@@ -168,7 +168,7 @@ export class PlatesView {
   /** the place under a pointer, for Measure (core/measure.js) */
   pickPoint(ndc) {
     const q = this.stage.hit(this.items.map((i) => i.mesh), ndc);
-    return q && { positions: q.object.geometry.attributes.position.array, index: q.object.geometry.index.array, matrix: q.object.matrixWorld.elements.slice(), triangle: q.faceIndex, point: q.point.toArray(), distance: q.distance, plate: q.object.userData.plate };
+    return q && { object: q.object, positions: q.object.geometry.attributes.position.array, index: q.object.geometry.index.array, matrix: q.object.matrixWorld.elements.slice(), triangle: q.faceIndex, point: q.point.toArray(), distance: q.distance, plate: q.object.userData.plate };
   }
   get poseKey() { return `${this.pkg?.id}|${this.plateSel}`; }
 

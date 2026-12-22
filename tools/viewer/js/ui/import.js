@@ -137,10 +137,11 @@ export class ImportUI {
 
   // ---- turning the model (Print check) ---------------------------------------------------------------------------------------------
   canTurn() { return !!this.current && canTurn(this.current.res); }
-  /** m: one more turn (9 numbers) on top of what is there, or null = as in the file */
+  /** m: one more turn (9 numbers) on top of what is there, 'back' = the one before, or null = as in the file */
   async turn(m) {
-    const o = this.current.turn;
-    this.current.turn = m && (o ? [0, 3, 6].flatMap((r) => [0, 1, 2].map((c) => o[r] * m[c] + o[r + 1] * m[3 + c] + o[r + 2] * m[6 + c])) : m);
+    const o = this.current.turn, past = (this.current.turns ||= []);
+    if (m !== 'back') past.push(o);
+    this.current.turn = m === 'back' ? past.pop() : m && (o ? [0, 3, 6].flatMap((r) => [0, 1, 2].map((c) => o[r] * m[c] + o[r + 1] * m[3 + c] + o[r + 2] * m[6 + c])) : m);
     if (this.current.fileId) setTurn(this.current.fileId, this.current.turn).catch(() => {});
     await this.show(); this.sayFit();
   }

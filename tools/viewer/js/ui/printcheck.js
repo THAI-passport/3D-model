@@ -4,6 +4,7 @@ import * as THREE from '../three.js';
 import { $, h, icon, fmt } from '../core/dom.js';
 import { isTouch } from '../core/device.js';
 import { col } from '../core/theme.js';
+import { overlay, dropOverlay, FILL } from '../stage.js';
 import { tip } from './tooltip.js';
 import { slider } from './shell.js';
 import { check, forget, ANGLE, THIN } from '../core/printcheck.js';
@@ -13,11 +14,11 @@ const n = (k, one, many = one + 's') => `${k.toLocaleString('en')} ${k === 1 ? o
 const mm2 = (a) => `${Math.round(a).toLocaleString('en')}\u00a0mm²`;
 
 export class PrintCheck {
-  /** ctx: {stage, view() -> the view on show ({solids(), poseKey, ready?}), before(), changed(), turn: {can(), on(), by(normal), undo()}} */
+  /** ctx: {stage, view() -> the view on show ({solids(), poseKey, ready?}), before(), changed(), turn: {can(), on(), by(normal), quarter(axis), canBack(), back(), reset()}} */
   constructor(ctx) {
     this.ctx = ctx;
     this.on = this.turning = false;
-    this.angle = ANGLE;
+    this.angle = ANGLE; this.wall = THIN;
     this.marks = []; this.run = 0; this.at = {};
     this.label = h('div', { class: 'mlabel', id: 'clabel', hidden: true });
     this.rows = h('div', { class: 'crows' });
@@ -37,13 +38,15 @@ export class PrintCheck {
 
   build() {
     let wait = 0;
+    const soon = () => { clearTimeout(wait); wait = setTimeout(() => this.on && this.start(), 150); };
     this.panel.replaceChildren(
       h('div', { class: 'chead' }, h('b', {}, 'Print check'), h('button', { class: 'icon-b', type: 'button', ...tip('Close Print check', 'Esc'), onclick: () => this.toggle(false) }, icon('close'))),
       this.rows,
       this.foot = h('div', { class: 'cfoot' }),
-      h('details', {}, h('summary', {}, 'Angle, and what is not checked'),
-        slider({ label: 'Mark undersides leaning over', min: 30, max: 70, step: 5, value: this.angle, unit: '°', oninput: (v) => { this.angle = v; clearTimeout(wait); wait = setTimeout(() => this.on && this.start(), 150); } }),
-        h('p', { class: 'muted small' }, `0° is upright, 90° is a flat ceiling. Most printers manage 45°. Bridges up to 10 mm held on both sides, and tops of small holes, are not marked. Not checked: strength, warping, supports already in the file, very small details. Your slicer has the last word.`)));
+      h('details', {}, h('summary', {}, 'Limits, and what is not checked'),
+        slider({ label: 'Mark undersides leaning over', min: 20, max: 85, step: 1, value: this.angle, unit: '°', exact: true, oninput: (v) => { this.angle = v; soon(); } }),
+        slider({ label: 'Mark walls thinner than', min: 0.2, max: 5, step: 0.1, digits: 1, value: this.wall, unit: 'mm', exact: true, oninput: (v) => { this.wall = v; soon(); } }),
+        h('p', { class: 'muted small' }, `0° is upright, 90° is a flat ceiling. Most printers manage 45°. A wall needs about two lines: 0.8 mm for a 0.4 mm nozzle. Bridges up to 10 mm held on both sides, and tops of small holes, are not marked. Not checked: strength, warping, supports already in the file, very small details. Your slicer has the last word.`)));
     this.setTurning(false);
   }
 
@@ -54,7 +57,7 @@ export class PrintCheck {
     if (first || !this.res) this.rows.replaceChildren(h('p', { role: 'status' }, 'Looking at the model…'));
     await view.ready;
     if (run !== this.run) return;
-    const items = view.solids(), job = check(items, { angle: this.angle });
+    const items = view.solids(), job = check(items, { angle: this.angle, thin: this.wall });
     for (;;) {
       const t = performance.now();
       let r; do r = job.next(); while (!r.done && performance.now() - t < SLICE);
@@ -70,29 +73,20 @@ export class PrintCheck {
 
   // ---- colours over the model -------------------------------------------------------------------------------------------------------
   clear() {
-    for (const m of this.marks) { m.removeFromParent(); m.geometry.deleteAttribute('position'); m.geometry.dispose(); m.material.dispose(); }      // the points belong to the model
+    for (const m of this.marks) dropOverlay(m);
     this.marks = []; this.label.hidden = true; this.area = null;
     this.ctx.stage.request();
   }
   paint() {
     this.clear();
-    const put = (i, Kind, index, mat) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', i.mesh.geometry.attributes.position); g.setIndex(new THREE.BufferAttribute(index, 1));
-      g.boundingSphere = i.mesh.geometry.boundingSphere;
-      const m = new Kind(g, mat);
-      m.matrixAutoUpdate = false; m.matrix.copy(i.mesh.matrix); m.matrixWorldNeedsUpdate = true;
-      mat.clippingPlanes = i.mesh.material.clippingPlanes;
-      i.mesh.parent.add(m); this.marks.push(m);
-    };
+    const put = (i, Kind, index, mat) => this.marks.push(overlay(i.mesh, index, mat, Kind));
     for (const [list, color] of [[this.res.overhangs, col('overhang', 0xff8a1f)], [this.res.thin, col('thin', 0xd957d9)]]) {
       const by = new Map();
       for (const a of list) by.set(a.item, [...(by.get(a.item) || []), a.tris]);
       for (const [id, sets] of by) {
         const i = this.items.get(id), src = i.index, out = new Uint32Array(sets.reduce((s, t) => s + t.length, 0) * 3);
         let k = 0; for (const s of sets) for (const t of s) { out[k++] = src[t * 3]; out[k++] = src[t * 3 + 1]; out[k++] = src[t * 3 + 2]; }
-        const c = new THREE.Color(color);
-        put(i, THREE.Mesh, out, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.55, roughness: 0.8, flatShading: true, side: THREE.DoubleSide }));
+        put(i, THREE.Mesh, out, FILL(color));
       }
     }
     for (const o of this.res.open) {
@@ -110,7 +104,7 @@ export class PrintCheck {
       h('span', { class: 'sw k-' + kind }), h('span', { class: 'ct' }, h('b', {}, text), h('span', { class: 'muted small' }, more)), h('span', { class: 'cn' }, list.length > 1 && kind in this.at ? `${this.at[kind] + 1} / ${list.length}` : ''), icon('next')));
     const sum = (l) => mm2(l.reduce((s, a) => s + a.area, 0));
     if (r.overhangs.length) row('overhang', n(r.overhangs.length, 'steep overhang'), `May need support: ${sum(r.overhangs)}`, r.overhangs); else good.push(`no overhangs over ${this.angle}°`);
-    if (r.thin.length) row('thin', n(r.thin.length, 'thin wall'), `Under ${THIN} mm: may not print`, r.thin); else good.push('no thin walls');
+    if (r.thin.length) row('thin', n(r.thin.length, 'thin wall'), `Under ${fmt(this.wall)} mm: may not print`, r.thin); else good.push(`no walls under ${fmt(this.wall)} mm`);
     if (r.openCount) row('open', n(r.openCount, 'open edge'), 'The surface is not closed', r.open); else good.push('the surface is closed');
     if (r.shared) bad.push(h('p', {}, `${n(r.shared, 'edge')} shared by more than two faces: shapes touch or overlap there.`));
     if (r.low.length) bad.push(h('p', { class: 'warnc' }, this.items.size > 1 ? `${n(r.low.length, 'object')} barely touch${r.low.length === 1 ? 'es' : ''} the bed.` : 'It barely touches the bed.'));
@@ -127,8 +121,10 @@ export class PrintCheck {
     const t = this.ctx.turn;
     this.rows.hidden = on;
     this.foot.replaceChildren(...(on
-      ? [h('p', { role: 'status' }, `${TAP} the side that should lie on the bed.`), h('button', { class: 'btn small', type: 'button', onclick: () => this.setTurning(false) }, 'Cancel')]
-      : t.can() ? [h('button', { class: 'btn small', type: 'button', onclick: () => this.setTurning(true) }, icon('refresh'), 'Turn the model'), t.on() ? h('button', { class: 'btn small', type: 'button', onclick: () => t.undo() }, 'As in the file') : null].filter(Boolean) : []));
+      ? [h('p', { role: 'status' }, `${TAP} the side that should lie on the bed, or turn it a quarter around an axis.`),
+        h('div', { class: 'mbtns' }, ['X', 'Y', 'Z'].map((x, k) => h('button', { class: 'btn small', type: 'button', ...tip(`A quarter turn around ${x}`), onclick: () => t.quarter(k) }, `${x} 90°`))),
+        h('div', { class: 'mbtns' }, h('button', { class: 'btn small', type: 'button', disabled: !t.canBack(), onclick: () => t.back() }, icon('undo'), 'Undo'), h('button', { class: 'btn small', type: 'button', onclick: () => this.setTurning(false) }, 'Done'))]
+      : t.can() ? [h('button', { class: 'btn small', type: 'button', onclick: () => this.setTurning(true) }, icon('refresh'), 'Turn the model'), t.on() ? h('button', { class: 'btn small', type: 'button', onclick: () => t.reset() }, 'As in the file') : null].filter(Boolean) : []));
   }
 
   /** a tap on the model: the side for the bed, or which marked place this is */
@@ -173,19 +169,9 @@ export class PrintCheck {
     const el = kind === 'overhang' || (kind === 'open' && a.at[2] < c.z) ? -28 : 25;
     this.lookAt({ target: a.at, az, el }, Math.max((a.r || 0) * 1.4, Math.min(size * 0.25, this.items.get(a.item).box.getSize(new THREE.Vector3()).length() * 0.45)));
   }
-  /** centre `target` in the part of the stage the panel leaves free, with `half` millimetres around it */
-  lookAt(v, half, glide = 0.45) {
-    const st = this.ctx.stage, H = st.host.clientHeight, W = st.host.clientWidth, top = this.panel.getBoundingClientRect().top - st.host.getBoundingClientRect().top, wide = W > 700;
-    const free = wide ? H : Math.max(120, top), th = Math.tan((st.camera.fov * Math.PI) / 360), dist = (half / th) * Math.max(H / free, H / W);
-    const az = (v.az * Math.PI) / 180, el = (v.el * Math.PI) / 180, up = [-Math.sin(az) * Math.sin(el), Math.cos(az) * Math.sin(el), Math.cos(el)], s = (1 - free / H) * dist * th;
-    const a = this.ctx.view(); if ('autoCam' in a) a.autoCam = false;
-    st.setView({ az: v.az, el: v.el, dist, target: v.target.map((x, k) => x - up[k] * s) }, glide);
-  }
+  lookAt(v, half) { const a = this.ctx.view(); if ('autoCam' in a) a.autoCam = false; this.ctx.stage.lookBeside(this.panel, v, half); }
   /** on a phone the panel would lie over the model: move the model up once */
-  makeRoom() {
-    if (this.ctx.stage.host.clientWidth > 700) return;
-    this.lookAt({ ...this.ctx.stage.view(), target: this.box.getCenter(new THREE.Vector3()).toArray() }, this.box.getSize(new THREE.Vector3()).length() * 0.5);
-  }
+  makeRoom() { this.ctx.stage.makeRoom(this.panel, this.box); }
 
   /** after each picture */
   draw() {

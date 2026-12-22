@@ -78,6 +78,8 @@ The full stories are in `LEARNED.md`; how this site works is in `docs/VIEWER.md`
 | Open STEP, IGES, BREP, FreeCAD, OBJ, PLY, OFF, AMF, glTF | `tools/buildpack/{formats,meshfiles,cad}.mjs`, `tools/viewer/vendor/occt-*`, `loadCad` in `js/workers/import.worker.js` | the engine is LGPL: keep it a separate file, with its licence and a link to its source |
 | Tap to measure on a 3D model | `tools/viewer/js/core/measure.js`, `js/ui/measure.js`, `drawLens()` in `js/stage.js` | snapping, circle fit, draggable points, enlarged view under a finger |
 | Check a mesh and colour the places found | `tools/viewer/js/core/printcheck.js`, `js/ui/printcheck.js` | long work as a generator in 12 ms slices, overlay sharing the model's points, a panel that shows only problems, tap to walk through them |
+| Size any outline | `tools/viewer/js/core/shape.js` | cut a mesh, circle around and inside, widest, narrowest, areas; pure and tested |
+| A slider with an exact number | `slider({exact: true})` in `tools/viewer/js/ui/shell.js` | typing, one step either side, 44 px on a phone |
 | Built site plus real browser in one import | `tools/viewer/test/site_server.mjs` | the real security headers; suites run at the same time |
 | Facts for a problem report | `tools/viewer/js/core/report.js` | shown before copying, never the file's name |
 | `www` to the bare name | `site/www/` | a Worker of eight lines, so the site stays static |

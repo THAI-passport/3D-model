@@ -70,6 +70,7 @@ const ICONS = {
   box: P('M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10'),
   dot: '<circle cx="12" cy="12" r="3" class="fill"/>',
   plus: P('M12 5v14M5 12h14'),
+  minus: P('M5 12h14'),
   refresh: P('M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6'),
   // hide / fade (the three-state eye): shown = solid eye, faded = dashed eye, hidden = eye with a stroke through it
   eye: P('M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z') + '<circle cx="12" cy="12" r="3"/>',

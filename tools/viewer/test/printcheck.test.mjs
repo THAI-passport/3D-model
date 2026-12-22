@@ -101,12 +101,14 @@ test('turning: the tapped side ends up facing down', () => {
   }
 });
 
+/** processor time of this process in ms: other tests running beside this one do not count */
+const cpu = () => process.cpuUsage().user / 1000;
 test('half a million triangles, in slices that do not freeze the page', () => {
   const n = 500, pos = new Float32Array(n * n * 3), idx = new Uint32Array((n - 1) * (n - 1) * 6);
   let k = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { pos[k++] = i * 0.2; pos[k++] = j * 0.2; pos[k++] = Math.sin(i / 9) * 4 * Math.cos(j / 9); }
   k = 0; for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j; idx.set([a, a + n, a + n + 1, a, a + n + 1, a + 1], k); k += 6; }
-  const g = check([{ id: 'a', plate: 1, matrix: I, positions: pos, index: idx, open: 0, over: 0 }]), t0 = performance.now();
-  let r, last = t0, worst = 0; do { r = g.next(); const now = performance.now(); worst = Math.max(worst, now - last); last = now; } while (!r.done);
+  const g = check([{ id: 'a', plate: 1, matrix: I, positions: pos, index: idx, open: 0, over: 0 }]), t0 = cpu();
+  let r, last = t0, worst = 0; do { r = g.next(); const now = cpu(); worst = Math.max(worst, now - last); last = now; } while (!r.done);
   console.log(`# 498,002 triangles: ${(last - t0).toFixed(0)} ms in all, longest slice ${worst.toFixed(0)} ms, ${r.value.overhangs.length} areas`);
   assert.ok(last - t0 < 8000 && worst < 1500);
 });

@@ -350,6 +350,12 @@ changes the model, the steps, the timeline or the camera.
 - Everything is cleared when a part may have moved (`poseKey` of the view), on another file, view or unit. Explode is switched off. Two plates cannot be measured across.
 - `Stage.hit()` skips what a section or the print height has cut away; ordinary selection uses it too.
 - Numbers are measured on the mesh: exact for flat parts, for curved CAD faces as good as the triangles.
+- **Three modes** (`js/core/shape.js`): *Distance*; *Across* cuts the tapped object square to X, Y or Z and sizes the outline nearest the tap: smallest circle around it, largest
+  circle inside it, widest, narrowest, length all round, area. For an outside outline the headline is the circle around it, for an opening the circle that fits in. *Area* adds up
+  tapped faces, flat or curved, each up to its sharp edges (30 degrees); a second tap leaves a face out. An outline that is not closed is refused, not guessed.
+- **Exact point**: centre, the outermost point on each side (the middle of them when the side is flat), or a middle plane. They belong to the object tapped last, else to everything on
+  the one plate. Two opposite sides give the full width, depth or height. "Centre" is the middle of the size box, not the centre of mass.
+- **Undo** keeps 50 steps: taps, drags, Clear, Remove and a changed cut. Tap a number to select or remove one. Up to 20 measurements.
 
 ### 3.10 Print check (Dec 22)
 `js/core/printcheck.js` (pure geometry), `js/ui/printcheck.js` (panel, colours, "Turn the model"). Works on an opened model and on Print plates; from an assembly it goes
@@ -361,8 +367,13 @@ to the plates, because parts are not in their printing position there.
 - Not looked at: supports in the file, strength, warping, very small details, meshes over 1 million triangles. The panel says so.
 - `check()` is a generator run in slices of about 12 ms; per shape results are cached until the tool closes. 498,002 triangles: about 2 s in node, longest slice about 0.2 s.
 - The colours are extra meshes that share the model's points. Delete the `position` attribute before disposing one, or the model's buffer is freed.
-- Turning is kept with the file on this device (`setTurn` in `core/files.js`) and applied in `core/imported.js`; a slicer project (a printer named, or several plates) is never turned; a plain 3MF is. The angle goes back to 45 for another file.
+- Turning is kept with the file on this device (`setTurn` in `core/files.js`) and applied in `core/imported.js`; a slicer project (a printer named, or several plates) is never turned; a plain 3MF is. The limits (angle, wall) go back to 45 and 0.8 for another file. Quarter turns and Undo per turn; the undo list lasts until the file is closed.
 - Tests: `test/printcheck.test.mjs`, `test/browser_check.mjs` (real taps at 288, 390 and 1440 px), `test/imported.test.mjs`. `test/site_server.mjs` serves the built site for the browser suites.
+
+### 3.11 Section, Explode, Hide and fade (Dec 22)
+- `slider({exact: true})` in `js/ui/shell.js`: a range with its number to type and a button either side. Used by Section, Explode and the Print check limits; use it for any setting that is a size.
+- Section counts from the model's own left, front or bottom, has Middle and Other half (`opts.section.flip`). Explode has Put back together and Full. Hide and fade shows Undo.
+- `Stage.makeRoom(panel, box)` moves the model above a panel on a phone, unless the person has zoomed in. Tests: `test/shape.test.mjs`, `test/browser_tools.mjs`.
 
 ## 4. Motion model (`anim.js`)
 
