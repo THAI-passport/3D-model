@@ -1,6 +1,6 @@
 # TODO: what vywr.app can add next (Dec 22)
 
-**Status (Dec 22):** batch 0 done except the licence (0.1, owner), 1.1 Measure done (`docs/VIEWER.md` 3.9). Neither was tried on a real phone. **Pick up:** 1.2 Print check.
+**Status (Dec 22):** batch 0 done except the licence (0.1, owner), 1.1 Measure done (`docs/VIEWER.md` 3.9), 1.2 Print check done (3.10; thin walls added to the plan). None was tried on a real phone by an agent. **Pick up:** 1.3 Colours from 3MF files.
 **Read first:** `docs/WEB_PLAYBOOK.md`, `tools/viewer/AGENTS.md` section 7, `tools/viewer/DESIGN.md`. Older plans that still hold:
 `docs/VYWR_SITE_DESIGN_PLAN.md` (pages), `docs/TODO_BYOK_AGENT_PIPELINE.md` (prompt to 3D; not repeated here).
 
@@ -92,7 +92,7 @@ Changed from the plan: works without outlines on any size, straight edges snap a
 **Tests:** `conformance/models/plate.step`: 40 x 30 x 10 mm within 0.01 and its 12 mm hole within 1 %; an oval must not be called a hole; a hidden
 part and a cut-away wall cannot be measured; two taps with real touch events at 288 px.
 
-### 1.2 Print check
+### 1.2 Print check (done Dec 22)
 **What the person does:** Tools, Print check. Steep undersides turn orange, open edges red, and a short list says: "Overhangs: 3 areas steeper than
 45 degrees", "Open edges: none", "Touches the bed: 1,200 mm²". A slider sets the angle. "Turn the model" stands it on the face you tap.
 

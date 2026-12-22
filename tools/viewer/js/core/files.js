@@ -56,6 +56,11 @@ export async function describeFile(id, { kind, title, capabilities }) {
 export async function setUnit(id, unit) {
   await tx(['meta'], 'readwrite', async (t) => { const s = t.objectStore('meta'), m = await req(s.get(id)); if (m) s.put({ ...m, unit }); });
 }
+/** how the person turned a model (9 numbers), or null = as in the file */
+export async function setTurn(id, turn) {
+  await tx(['meta'], 'readwrite', async (t) => { const s = t.objectStore('meta'), m = await req(s.get(id)); if (m) s.put({ ...m, turn }); });
+}
+export async function turnOf(id) { const t = (await tx(['meta'], 'readonly', (t) => req(t.objectStore('meta').get(id))))?.turn; return Array.isArray(t) && t.length === 9 && t.every(Number.isFinite) ? t : null; }
 export async function unitOf(id) { return (await tx(['meta'], 'readonly', (t) => req(t.objectStore('meta').get(id))))?.unit || null; }
 export async function renameFile(id, name) {
   await tx(['meta'], 'readwrite', async (t) => { const s = t.objectStore('meta'), m = await req(s.get(id)); if (m) { m.name = String(name).slice(0, 200); s.put(m); } });

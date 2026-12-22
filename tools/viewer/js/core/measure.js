@@ -17,7 +17,7 @@ const ROUND = 0.01, MIN_SIDES = 8;               // a rim is round when every co
 
 /** which triangles meet at each point, made once per mesh when it is first measured */
 const topo = new WeakMap();
-function topology(pos, idx) {
+export function topology(pos, idx) {
   let t = topo.get(idx);
   if (t) return t;
   const nv = pos.length / 3, start = new Uint32Array(nv + 1), list = new Uint32Array(idx.length);

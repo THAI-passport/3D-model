@@ -57,6 +57,7 @@ const ICONS = {
   explode: P('M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3'),
   section: P('M4 20L20 4') + '<rect x="4" y="4" width="16" height="16" rx="2"/>',
   measure: P('M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2'),
+  overhang: P('M5 4h14v5h-5v11h-4V9H5zM2 20h20M7 12l-3 3M17 12l3 3'),
   shot: P('M4 8h3l2-2h6l2 2h3v11H4z') + '<circle cx="12" cy="13" r="3.5"/>',
   help: '<circle cx="12" cy="12" r="9"/>' + P('M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01'),
   list: P('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'),

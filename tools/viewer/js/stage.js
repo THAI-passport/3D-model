@@ -13,6 +13,7 @@ export function geometryOf(m) {
   let g = geoCache.get(m.id);
   if (!g) {
     const geo = new THREE.BufferGeometry();
+    geo.userData = { open: m.open, over: m.over };         // what the file reader counted, for Print check
     const pos = new THREE.BufferAttribute(m.positions, 3);
     geo.setAttribute('position', pos);
     geo.setIndex(new THREE.BufferAttribute(m.indices, 1));
@@ -28,6 +29,12 @@ export function geometryOf(m) {
     geoCache.set(m.id, g);
   }
   return g;
+}
+
+/** a mesh as Print check wants it */
+export function solidOf(mesh, id, plate) {
+  const g = mesh.geometry;
+  return { id, plate, mesh, positions: g.attributes.position.array, index: g.index.array, matrix: mesh.matrixWorld.elements.slice(), open: g.userData.open, over: g.userData.over, box: g.boundingBox.clone().applyMatrix4(mesh.matrixWorld) };
 }
 
 /** free every geometry (a new file replaces what was open): the graphics memory is given back, and a repeated mesh id cannot find an old shape */

@@ -1,7 +1,7 @@
 // views/plates.js - the plates view: every object of a package's plate(s) at its exact 3MF position on the printer bed, with a layer
 // simulation. Plate meshes come from <mode>/plates.vpk.gz, downloaded the first time this view opens (not at page load).
 import * as THREE from '../three.js';
-import { geometryOf, LINES } from '../stage.js';
+import { geometryOf, solidOf, LINES } from '../stage.js';
 import { loadPack, meshById } from '../core/data.js';
 import { col, css, prop } from '../core/theme.js';
 
@@ -171,6 +171,9 @@ export class PlatesView {
     return q && { positions: q.object.geometry.attributes.position.array, index: q.object.geometry.index.array, matrix: q.object.matrixWorld.elements.slice(), triangle: q.faceIndex, point: q.point.toArray(), distance: q.distance, plate: q.object.userData.plate };
   }
   get poseKey() { return `${this.pkg?.id}|${this.plateSel}`; }
+
+  /** every object on show, for Print check (core/printcheck.js) */
+  solids() { this.root.updateMatrixWorld(true); return this.items.map((i) => solidOf(i.mesh, `${i.plate}:${i.mesh.userData.idx}`, i.plate)); }
 
   highlight(obj, hover = false) {
     for (const i of this.items) i.mat.emissiveIntensity = i === this.selected ? 0.5 : i === obj ? 0.28 : 0;

@@ -198,6 +198,7 @@ export class AssemblyUI {
       { id: 'edges', icon: 'edges', label: 'Outlines', pressed: () => a.opts.edges, onClick: () => a.setOption('edges', !a.opts.edges) },
       { group: 'Section' },
       { id: 'measure', icon: 'measure', label: 'Measure', key: 'M', closes: true, pressed: () => this.ctx.measure.on, onClick: () => this.ctx.measure.toggle() },
+      ...(this.man.model || this.ctx.hasPlates() ? [{ id: 'check', icon: 'overhang', label: 'Print check', key: 'P', closes: true, pressed: () => this.ctx.check.on, onClick: () => this.ctx.startCheck() }] : []),
       ...(one ? [] : [{ id: 'explode', icon: 'explode', label: 'Explode', key: 'E', pressed: () => a.opts.explode > 0, popover: () => h('div', {}, h('h3', {}, 'Explode'),
         slider({ label: 'Spread', min: 0, max: 1.5, step: 0.05, value: a.opts.explode, digits: 2, oninput: (v) => { a.setOption('explode', v); this.syncTools(); } })) }]),
       { id: 'section', icon: 'section', label: 'Section', pressed: () => a.opts.section.on, popover: () => this.sectionPop() },

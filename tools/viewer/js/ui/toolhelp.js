@@ -11,6 +11,7 @@ export const TOOL_HELP = {
   explode: 'Pulls the parts away from each other.',
   section: 'Cuts the model open with a flat plane you can move.',
   measure: 'Tap two points for the distance, or a round hole for its size.',
+  check: 'Marks steep overhangs, thin walls and gaps before you print.',
   shot: 'Saves what you see now as an image.',
   link: 'Copies a link to this view. A file of your own is not in it, only on this device.',
   printer: 'Pick your printer to see whether the model fits it.',

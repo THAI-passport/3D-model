@@ -31,7 +31,7 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
  *  copies of a part are one mesh in memory and on the graphics chip */
 function record(m) {
   const e = m.edges || new Uint32Array(0);
-  return { id: m.id, positions: m.positions, indices: m.index, edges: e, bbox: m.bbox, volume: m.volume ?? volumeOf(m.positions, m.index), nv: m.positions.length / 3, nf: m.index.length / 3, ne: e.length / 2 };
+  return { id: m.id, positions: m.positions, indices: m.index, edges: e, bbox: m.bbox, volume: m.volume ?? volumeOf(m.positions, m.index), nv: m.positions.length / 3, nf: m.index.length / 3, ne: e.length / 2, open: m.open, over: m.over };
 }
 /** how much a row matrix scales a volume */
 const scaleOf = (m) => Math.abs(m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]));
@@ -46,11 +46,23 @@ function restMatrix(r) {
 
 /** one model with no place of its own on a bed: anything but a slicer's 3MF, a package or a zip of files */
 const isLoose = (res) => !['3mf', 'package', 'zip'].includes(res.kind);
+/** may the person turn it? Also a plain 3MF from a CAD program: one plate and no printer named, so no slicer has laid it out */
+export const canTurn = (res) => isLoose(res) || (res.kind === '3mf' && !res.printer && res.plates.length === 1);
 const around = (items) => items.reduce((b, i) => [Math.min(b[0], i.bbox[0]), Math.min(b[1], i.bbox[1]), Math.min(b[2], i.bbox[2]), Math.max(b[3], i.bbox[3]), Math.max(b[4], i.bbox[4]), Math.max(b[5], i.bbox[5])], [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
 /** the same result with the objects whose file names no unit read in `unit` instead */
 function inUnit(res, unit) {
   if (!MM[unit]) return res;
   return { ...res, items: res.items.map((it) => { if (!it.unit || it.unit === unit) return it; const k = MM[unit] / MM[it.unit]; return { ...it, unit, matrix: it.matrix.map((v) => v * k), bbox: it.bbox.map((v) => v * k) }; }) };
+}
+
+/** the model turned as the person asked (3MF row matrix, 9 numbers), standing where it stood, on z = 0. A slicer's layout stays */
+function turned(res, r) {
+  if (!r || !canTurn(res) || !res.items.length) return res;
+  const pos = new Map(res.meshes.map((m) => [m.id, m.positions])), was = around(res.items), mul = (a, k) => [0, 1, 2].map((c) => a[k] * r[c] + a[k + 1] * r[3 + c] + a[k + 2] * r[6 + c]);
+  const items = res.items.map((it) => { const matrix = [0, 3, 6, 9].flatMap((k) => mul(it.matrix, k)); return { ...it, matrix, bbox: bboxOf(pos.get(it.mesh), matrix) }; });
+  const b = around(items), d = [(was[0] + was[3] - b[0] - b[3]) / 2, (was[1] + was[4] - b[1] - b[4]) / 2, -b[2]];
+  for (const it of items) for (let k = 0; k < 3; k++) { it.matrix[9 + k] += d[k]; it.bbox[k] += d[k]; it.bbox[3 + k] += d[k]; }
+  return { ...res, items };
 }
 
 /** plates in the shape of the viewer's plates.json (one package: the opened file) */
@@ -154,10 +166,10 @@ function assemblyManifest(pk, res, meshes, parts) {
  * @param res  importBytes() result (ok)
  * @param opts {printer: {name, bed, bed_shape, origin}} the printer the person picked: the size check uses it. The plates keep the printer
  *             the file names, because that is what they were laid out for
- *             {unit} the unit the person picked for a file that names none
+ *             {unit} the unit the person picked for a file that names none; {turn} how they turned the model (Print check)
  */
 export function toViewerData(res, opts = {}) {
-  res = inUnit(res, opts.unit);
+  res = turned(inUnit(res, opts.unit), opts.turn);
   const pk = res.package ? cleanDeep(res.package) : null;
   const printer = res.printer || opts.printer || null;
   const bed = printer?.bed ? printer.bed.slice(0, 2) : null;
@@ -186,6 +198,7 @@ export function toViewerData(res, opts = {}) {
   card.fit = mine?.bed && res.items.length ? fitFile(res.items, meshes, mine) : null;
   if (!printer) card.assumed.push('No printer named in the file: pick one to check the bed fit.');
   else if (printer.source === 'chosen' && !res.printer) card.assumed.push(`Printer chosen by you: ${printer.name}.`);
+  if (opts.turn && canTurn(res)) card.assumed.push('Turned by you, not as in the file.');
   if (!pk?.assembly) card.assumed.push(man ? 'No assembly steps in this file: the Model view shows each plate as it is laid out.' : 'Nothing to place.');
   if (pk) for (const s of [...(pk.assembly?.steps || []), ...(pk.assembly?.disassembly?.steps || [])]) for (const o of s.operations || []) if (o.type !== 'drill' && o.type !== 'callout') card.warnings.push(`Step "${s.title}": unknown operation "${o.type}" is shown as text only.`);
   return { index, man, plates, meshes: [...meshes.values()], card };

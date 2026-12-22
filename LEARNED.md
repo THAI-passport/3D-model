@@ -376,3 +376,13 @@ stands at its object's own place. Make test files with `cadquery-ocp`: it gives 
 centre, and a slanted distance between two holes. The unit test tapped rims only and passed; the browser test tapped into the opening and checked the centre's height.
 Now the wall is followed to the rim that faces the person, and two parallel holes are measured along their direction. Fit circles through mesh corners: they lie on
 the true circle, side midpoints read small.
+
+**Try a checker on real files before believing its unit tests (Dec 22).** Print check passed 8 tests on made-up shapes, then found "4 overhangs" of 23 mm² on the ring quarters: a
+lip 0.1 to 0.2 mm wide and 200 mm long. An area limit alone lets long thin strips through, so there is a width limit too (0.5 mm). The same trial showed that bodies which only
+touch inside one mesh must count as held. False alarms are what makes people switch a checker off: run it on known good parts and read every mark.
+**A setting made for one file must not follow to the next (Dec 22).** The overhang angle set to 70 on one file stayed for the next one, which then looked clean. A test that opened
+two files in a row caught it. Decide for each control whether it belongs to the file or to the person.
+**Timing tests fail next to browser suites (Dec 22).** Two speed tests failed only while three Chromes ran. Run browser suites together, then the timing tests alone; do not loosen the limit.
+**Chrome refuses an upload path containing `..` (Dec 22)** with "file could not be read ... permission problems". Resolve the path first; the file was there all along.
+**A rule written for one thing was reused for another (Dec 22).** "Turn the model" borrowed the test for files without a unit (`isLoose`), which leaves out every 3MF, so a plain 3MF
+from a CAD program could not be turned. The first turn test compared text that differed for other reasons and hid it; comparing the real sizes before and after showed it at once.

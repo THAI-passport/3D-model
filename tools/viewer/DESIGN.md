@@ -27,6 +27,7 @@ change must keep are in `AGENTS.md` section 7.
 --font-body               IBM Plex Sans 400 prose, 500 labels and controls
 --font-outlier            IBM Plex Mono 500: a measurement with its unit, a step number, a check's numbers. Nothing else
 --3d-*                    hex colours for the three.js scene (three.js cannot read oklch); js/core/theme.js reads them
+--3d-overhang, -thin, -open   Print check only: orange, magenta, red, always next to their name in the panel, never colour alone
 ```
 Spacing is a 4 px scale (`--space-*`). Type scale ratio about 1.15 (`--text-xs` 12 px to `--text-2xl` 24 px), body 15 px. Radius 0
 everywhere, `--rule-hair` 1 px, `--rule-heavy` 2 px. Fonts are self-hosted from `fonts/` (Latin subsets, SIL OFL, 72 KB).

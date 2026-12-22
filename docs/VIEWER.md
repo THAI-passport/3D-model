@@ -351,6 +351,19 @@ changes the model, the steps, the timeline or the camera.
 - `Stage.hit()` skips what a section or the print height has cut away; ordinary selection uses it too.
 - Numbers are measured on the mesh: exact for flat parts, for curved CAD faces as good as the triangles.
 
+### 3.10 Print check (Dec 22)
+`js/core/printcheck.js` (pure geometry), `js/ui/printcheck.js` (panel, colours, "Turn the model"). Works on an opened model and on Print plates; from an assembly it goes
+to the plates, because parts are not in their printing position there.
+- Marked: undersides leaning over the chosen angle (45 degrees from upright by default, orange), walls under 0.8 mm (magenta), open edges (red). Named only: edges shared by more
+  than two faces, objects that barely touch the bed, millimetres squared on the bed.
+- Not marked, on purpose: areas under 4 mm², lips under 0.5 mm (about one printed line), bridges up to 10 mm held on both sides (counted in the panel), tops of small holes,
+  undersides resting on another object or body. These are choices of this viewer, not slicer results. **It is not `tools/overhang_scan.py`** and never says "printable".
+- Not looked at: supports in the file, strength, warping, very small details, meshes over 1 million triangles. The panel says so.
+- `check()` is a generator run in slices of about 12 ms; per shape results are cached until the tool closes. 498,002 triangles: about 2 s in node, longest slice about 0.2 s.
+- The colours are extra meshes that share the model's points. Delete the `position` attribute before disposing one, or the model's buffer is freed.
+- Turning is kept with the file on this device (`setTurn` in `core/files.js`) and applied in `core/imported.js`; a slicer project (a printer named, or several plates) is never turned; a plain 3MF is. The angle goes back to 45 for another file.
+- Tests: `test/printcheck.test.mjs`, `test/browser_check.mjs` (real taps at 288, 390 and 1440 px), `test/imported.test.mjs`. `test/site_server.mjs` serves the built site for the browser suites.
+
 ## 4. Motion model (`anim.js`)
 
 Pure functions, no three.js, so they run in node and in the tests.

@@ -14,6 +14,7 @@ import { toViewerData } from '../js/core/imported.js';
 import { compile, endState, evalState, poseApply, poseId, samplePose } from '../js/anim.js';
 import { workerUrl } from '../js/core/importer.js';
 import { num } from '../js/core/expr.js';
+import { layDown } from '../js/core/printcheck.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../..');
@@ -25,6 +26,18 @@ test('samplePose clamps and interpolates', () => {
   assert.deepEqual(samplePose(S, -5).p, [0, 0, 0]);
   assert.deepEqual(samplePose(S, 15).p, [10, 0, 0]);
   assert.ok(Math.abs(samplePose(S, 2.5).p[0] - 2.5) < 1e-12);
+});
+
+test('a turned model stands on the bed where it stood; a project with plates is never turned', async () => {
+  const read = async (f) => importBytes(new Uint8Array(fs.readFileSync(path.join(repo, f))), path.basename(f), { inflateRaw });
+  const res = await read('tools/viewer/samples/helix-vase.3mf');
+  const items = (turn, r = res) => toViewerData(r, { turn }).plates.packages.flatMap((k) => k.plates.flatMap((q) => q.items.map((o) => o.bbox)));
+  const all = (l) => [0, 1, 2, 3, 4, 5].map((k) => (k < 3 ? Math.min : Math.max)(...l.map((b) => b[k]))), was = all(items(null)), now = all(items(layDown([1, 0, 0])));
+  const size = (b) => [b[3] - b[0], b[4] - b[1], b[5] - b[2]], near = (a, b) => assert.ok(Math.abs(a - b) < 0.02, `${a} is not ${b}`);
+  near(size(now)[2], size(was)[0]); near(size(now)[0], size(was)[2]); near(size(now)[1], size(was)[1]);      // the side facing +x is down now
+  near(now[2], 0); for (const k of [0, 1]) near(now[k] + now[k + 3], was[k] + was[k + 3]);
+  const kit = await read('projects/fresnel-300mm-bezel/exports/toolless_twist_lock/v3_kit.3mf');
+  assert.equal(JSON.stringify(toViewerData(kit, { turn: layDown([1, 0, 0]) }).plates), JSON.stringify(toViewerData(kit, {}).plates));
 });
 
 test('the import worker carries the page script\'s build hash, so a year-long cache cannot keep an old reader', () => {

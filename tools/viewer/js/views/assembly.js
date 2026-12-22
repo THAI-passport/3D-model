@@ -1,7 +1,7 @@
 // views/assembly.js - the assembly view: one three.js object per instance, driven by anim.js; meshes stream in from the mode's pack
 // in the order the steps need them. Also draws post-print operations (drill bit, drilled holes, callout labels).
 import * as THREE from '../three.js';
-import { geometryOf, LINES } from '../stage.js';
+import { geometryOf, solidOf, LINES } from '../stage.js';
 import { loadPack, meshById, hasMesh } from '../core/data.js';
 import { col, css } from '../core/theme.js';
 import { compile, endState, evalState, planStepCamera, cameraAt, poseId, V, Q, poseApply, poseMul, stepAt, opsAt } from '../anim.js';
@@ -447,6 +447,8 @@ export class AssemblyView {
     const q = this.hit(ndc);
     return q && { positions: q.object.geometry.attributes.position.array, index: q.object.geometry.index.array, matrix: q.object.matrixWorld.elements.slice(), triangle: q.faceIndex, point: q.point.toArray(), distance: q.distance };
   }
+  /** every part of an opened model, for Print check (core/printcheck.js) */
+  solids() { this.root.updateMatrixWorld(true); return this.m.instances.map((i) => [i, this.objs.get(i.id)?.mesh]).filter(([, m]) => m).map(([i, m]) => solidOf(m, i.id, i.plate || 1)); }
   /** changes whenever a part may have moved */
   get poseKey() { return `${this.T.toFixed(4)}|${this.opts.explode}|${JSON.stringify(this.opts.vars)}|${this.seq}`; }
 

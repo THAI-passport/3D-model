@@ -14,6 +14,8 @@ import { mountCube, turnCube } from './ui/viewcube.js';
 import { initTooltips, tip } from './ui/tooltip.js';
 import { ImportUI } from './ui/import.js';
 import { Measure } from './ui/measure.js';
+import { PrintCheck } from './ui/printcheck.js';
+import { layDown, ANGLE } from './core/printcheck.js';
 import { listFiles, getBlob } from './core/files.js';
 
 const S = {
@@ -154,14 +156,24 @@ function bindStage() {
   if (stageBound) return;
   stageBound = true;
   S.stage.onFrame = frame;
-  S.measure = new Measure({ stage: S.stage, view: () => (isAsm(S.view) ? cur()?.asm : S.view === 'plates' ? cur()?.plv : null),
+  const view = () => (isAsm(S.view) ? cur()?.asm : S.view === 'plates' ? cur()?.plv : null), changed = () => (isAsm(S.view) ? S.asmUI?.syncTools() : S.plUI?.tools?.sync());
+  S.measure = new Measure({ stage: S.stage, view, changed,
     before: () => {      // nothing may move while it is measured, and a pulled-apart model would give wrong distances
+      S.check.toggle(false);
       S.playing = S.printing = false; setPlaying('play', false); closePopover(); setSheet(false);
       const a = cur()?.asm;
       if (isAsm(S.view) && a) { a.select(S.selInst = null); if (a.opts.explode > 0) { a.setOption('explode', 0); toast('Explode is off while you measure.'); } S.asmUI.update(true); }
-    },
-    changed: () => (isAsm(S.view) ? S.asmUI?.syncTools() : S.plUI?.tools?.sync()) });
-  S.stage.onRender = () => { drawLabels(); S.measure.draw(); turnCube(S.stage.view()); };
+    } });
+  const turn = async (m) => { S.check.toggle(false); await S.impUI.turn(m); S.check.toggle(true); };
+  S.check = new PrintCheck({ stage: S.stage, view, changed, turn: { can: () => S.impUI.canTurn(), on: () => !!S.impUI.current?.turn, by: (n) => turn(layDown(n)), undo: () => turn(null) },
+    before: () => {
+      S.measure.toggle(false);
+      S.playing = S.printing = false; setPlaying('play', false); closePopover(); setSheet(false);
+      const a = cur()?.asm;
+      if (isAsm(S.view) && a) { a.select(S.selInst = null); if (a.opts.explode > 0) a.setOption('explode', 0); S.asmUI.update(true); }
+      else { cur().plv.setLayerMM(null); S.plUI.sync(); }
+    } });
+  S.stage.onRender = () => { drawLabels(); S.measure.draw(); S.check.draw(); turnCube(S.stage.view()); };
   mountCube(lookFrom);
   bindSheet();
   S.stage.onUserCamera = () => { const a = cur()?.asm; if (a && a.autoCam && isAsm(S.view)) { a.autoCam = false; S.asmUI?.syncTools(); } };
@@ -205,7 +217,9 @@ function bindChrome() {
 
 /** show a file the person opened: replaces the built-in data for this page until they reload or go back from My files */
 async function install(data, info) {
-  S.measure?.toggle(false);
+  S.measure?.toggle(false); S.check?.toggle(false);
+  if (S.check && S.info !== info) S.check.angle = ANGLE;      // a looser angle was meant for the other file
+  S.info = info;
   for (const d of Object.values(S.data)) { d.asm?.setActive(false); d.plv?.setActive(false); d.asm?.dispose(); d.plv?.dispose(); }
   clearMeshes(); disposeGeometry();
   S.stage.resetSpeed();
@@ -352,7 +366,7 @@ function prefetchOthers() {
 async function setView(v, force) {
   if (!force && S.view === v) return;
   const d = cur();
-  S.measure?.toggle(false);
+  S.measure?.toggle(false); S.check?.toggle(false);
   S.view = v;
   S.playing = S.printing = false;
   closePopover();
@@ -401,9 +415,18 @@ async function showPlates() {
   writeHash();
 }
 
+/** Print check looks at parts as they are printed: in an assembly they are not, so it goes to the plates */
+async function startCheck() {
+  if (isAsm(S.view) && !S.asmUI.single) {
+    if (!cur().plates.packages.length) { toast('Print check needs the parts as they are printed, and this file has no plates.'); return; }
+    await setView('plates');
+  }
+  S.check.toggle();
+}
+
 function ctx() {
   return {
-    S, lookFrom, setView, pickPrinter: () => S.impUI.pickPrinter(), stage: S.stage, index: S.index, writeHash, togglePlay, screenshot, measure: S.measure, showPlates, copyLink,
+    S, lookFrom, setView, pickPrinter: () => S.impUI.pickPrinter(), stage: S.stage, index: S.index, writeHash, togglePlay, screenshot, measure: S.measure, check: S.check, startCheck, hasPlates: () => !!cur().plates.packages.length, showPlates, copyLink,
     stepOfPart: (part) => cur().asm?.stepOfPart(part) ?? -1,
     gotoAssemblyPart: async (part, step) => {
       await setView('assembly');
@@ -508,6 +531,7 @@ function bindPointer() {
     }
     if (btn !== 0) return;
     if (S.measure.on) { S.measure.tap(e.clientX, e.clientY); return; }
+    if (S.check.on) { S.check.tap(ndc(e)); return; }
     if (isAsm(S.view)) {
       // a faded part is not in the way of a click; hold Alt to click through to it
       const id = d.asm.pick(ndc(e), { through: e.altKey });
@@ -577,9 +601,11 @@ function onKey(e) {
   else if (k === 'f' && isAsm(S.view)) { d.asm.fit(); S.asmUI.syncTools(); }
   else if (k === 's') screenshot();
   else if (k === 'm' && (isAsm(S.view) || S.view === 'plates')) S.measure.toggle();
+  else if (k === 'p' && (isAsm(S.view) || S.view === 'plates')) startCheck();
   else if (k === 'escape') {
     if ($('.popover')) closePopover();
     else if (S.measure.on) S.measure.back();
+    else if (S.check.on) S.check.back();
     else if (isAsm(S.view) && S.selInst) S.asmUI.vis.deselect();
     setDrawer(false);
   }

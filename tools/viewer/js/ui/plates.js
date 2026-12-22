@@ -22,6 +22,7 @@ export class PlatesUI {
       { id: 'top', icon: 'top', label: 'Top', onClick: () => st.setView({ ...this.p.view(90), az: 0 }, 0.5) },
       { id: 'iso', icon: 'iso', label: 'Angled', phone: true, onClick: () => st.setView({ ...this.p.view(45), az: 20 }, 0.5) },
       { id: 'measure', icon: 'measure', label: 'Measure', key: 'M', closes: true, pressed: () => this.ctx.measure.on, onClick: () => this.ctx.measure.toggle() },
+      { id: 'check', icon: 'overhang', label: 'Print check', key: 'P', closes: true, pressed: () => this.ctx.check.on, onClick: () => this.ctx.startCheck() },
       'sep',
       { id: 'shot', icon: 'shot', label: 'Save a picture', key: 'S', onClick: () => this.ctx.screenshot() },
       ...phoneItems(this.ctx.setView),

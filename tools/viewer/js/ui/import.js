@@ -5,10 +5,10 @@ import { $, h, icon, fmt } from '../core/dom.js';
 import { toast } from './shell.js';
 import { tip } from './tooltip.js';
 import { createImporter } from '../core/importer.js';
-import { toViewerData } from '../core/imported.js';
+import { toViewerData, canTurn } from '../core/imported.js';
 import { fileFilter } from '../core/device.js';
 import { reportText } from '../core/report.js';
-import { addFile, listFiles, getBlob, describeFile, setUnit, unitOf, renameFile, removeFile, usage, askToKeep } from '../core/files.js';
+import { addFile, listFiles, getBlob, describeFile, setUnit, unitOf, setTurn, turnOf, renameFile, removeFile, usage, askToKeep } from '../core/files.js';
 
 const LOCAL = 'Files you open stay on this device: nothing is uploaded, and this page sends them nowhere.';
 const KB = (n) => (n >= 1048576 ? fmt(n / 1048576, 1) + ' MB' : fmt(n / 1024, 0) + ' KB');
@@ -66,7 +66,7 @@ export class ImportUI {
       run.res = res; run.readMs = performance.now() - t0;
       if (!res.ok) { if (fresh) await removeFile(fileId).catch(() => {}); this.failed(name, res.errors); return; }
       if (fresh) describeFile(fileId, { kind: res.kind, title: res.package?.manifest.title, capabilities: res.package?.manifest.capabilities }).catch(() => {});
-      const mine = this.current = { res, fileId, name, unit: fileId ? await unitOf(fileId).catch(() => null) : null };
+      const mine = this.current = { res, fileId, name, unit: fileId ? await unitOf(fileId).catch(() => null) : null, turn: fileId ? await turnOf(fileId).catch(() => null) : null };
       await this.show();
       requestAnimationFrame(() => requestAnimationFrame(() => { run.showMs = performance.now() - t0 - run.readMs; }));
       this.sayFit(); this.sayUnit();
@@ -135,8 +135,18 @@ export class ImportUI {
     await this.show(); this.ctx.about(); this.sayFit();
   }
 
+  // ---- turning the model (Print check) ---------------------------------------------------------------------------------------------
+  canTurn() { return !!this.current && canTurn(this.current.res); }
+  /** m: one more turn (9 numbers) on top of what is there, or null = as in the file */
+  async turn(m) {
+    const o = this.current.turn;
+    this.current.turn = m && (o ? [0, 3, 6].flatMap((r) => [0, 1, 2].map((c) => o[r] * m[c] + o[r + 1] * m[3 + c] + o[r + 2] * m[6 + c])) : m);
+    if (this.current.fileId) setTurn(this.current.fileId, this.current.turn).catch(() => {});
+    await this.show(); this.sayFit();
+  }
+
   async show() {
-    const data = toViewerData(this.current.res, { printer: this.printer(), unit: this.current.unit });
+    const data = toViewerData(this.current.res, { printer: this.printer(), unit: this.current.unit, turn: this.current.turn });
     this.card = data.card;
     await this.ctx.install(data, this.current);
   }
@@ -257,7 +267,7 @@ export class ImportUI {
             h('td', {}, r.scope, h('div', { class: 'muted small' }, r.method.replace(/_/g, ' '))), h('td', { class: 'muted small' }, r.summary)))))) : h('p', {}, 'No checks recorded.'),
         sec('Not verified (says the author)', pk.claims.not_verified),
         printed ? null : h('p', { class: 'note' }, 'CAD only: no physical print test recorded.')] : null,
-      h('h2', {}, 'Not checked by this viewer'), h('p', {}, 'Fit, strength, printability, and whether parts overlap. CAD only: nothing here was printed.'),
+      h('h2', {}, 'Not checked by this viewer'), h('p', {}, 'Fit, strength, and whether parts overlap. Print check, under Tools, looks for steep overhangs, thin walls and gaps in the surface. CAD only: nothing here was printed.'),
       h('h2', {}, 'Slow, or something wrong?'), h('p', {}, this.reportButton())));
   }
 }
