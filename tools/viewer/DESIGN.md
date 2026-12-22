@@ -44,13 +44,20 @@ everywhere, `--rule-hair` 1 px, `--rule-heavy` 2 px. Fonts are self-hosted from 
 - Every control has rest, hover, active, focus-visible (2 px white outline, instant), disabled (muted text and a dashed rule,
   never opacity alone) and, where it applies, pressed or current.
 
+### 4.2 Phone and view angles (Dec 22)
+- **View cube** (`#cube`, `ui/viewcube.js`): six flat faces, 1 px rule, turned by CSS with the camera. A tap on a face looks from there. It is
+  `aria-hidden`: the Views tool holds the same angles as named buttons for keyboard and screen reader.
+- **Phone tools**: three, icon over name, bottom right within reach of the thumb. A fourth needs a reason; everything else goes in More.
+- **Details bar** (`#sheetBtn`): one 48 px line, the size on the left and the count on the right. Tap or pull. The sheet covers at most 58 %.
+- Popovers on a phone are sheets at the bottom of the 3D view, above any message.
+
 ### 4.1 Components added with hide and fade (Dec 21)
 - **Tooltip** (`#tt`, `ui/tooltip.js`): one element for every icon button, `--color-paper-3` ground, 1 px rule, the tool name plus a
   `kbd` key cap. Shows after about 250 ms of hover, at once on keyboard focus, with no delay when moving between neighbouring tools;
   `Esc` hides it; on touch a 400 ms long-press shows it without running the tool. Buttons get `data-tip` and `aria-label` from one
   call, `tip(name, key)`; never a native `title`. It sits on `--z-tooltip` and takes no pointer events.
 - **Rail groups and tool names**: the rail is four named groups (View, Show, Section, Capture) parted by a hairline. The "Show tool
-  names" switch at its foot widens the rail into icon + name rows (remembered per browser); on a phone it becomes icon over a short name.
+  names" switch at its foot widens the rail into icon + name rows (remembered per browser); a phone has no rail (4.2).
 - **Three-state eye toggle** (`button.eye` in the parts list): shown, faded, hidden. One press moves to the next state; the accessible
   name says the state and the next action, and a word chip repeats it so state is never colour alone. `aria-pressed` is true when the
   part is not shown. Hit area 36 px, 44 px on touch.

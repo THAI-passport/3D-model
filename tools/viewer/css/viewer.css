@@ -257,6 +257,8 @@ label.slider .val { grid-row: 1; grid-column: 2; font: 500 var(--text-sm) var(--
 .cf-right { transform: rotateY(90deg) translateZ(calc(var(--cs) / 2)); } .cf-left { transform: rotateY(-90deg) translateZ(calc(var(--cs) / 2)); }
 .cf-top { transform: rotateX(90deg) translateZ(calc(var(--cs) / 2)); } .cf-bottom { transform: rotateX(-90deg) translateZ(calc(var(--cs) / 2)); }
 .tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: var(--space-xs); }
+.tgrid.wide { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+.tgrid.wide .btn { justify-content: flex-start; text-align: left; }
 .tgrid .btn[aria-pressed=true] { background: var(--color-paper-3); border-color: var(--color-ink); border-bottom-width: var(--rule-heavy); }
 #tip { position: absolute; z-index: var(--z-tooltip); pointer-events: none; padding: var(--space-2xs) var(--space-xs); font-size: var(--text-sm); background: var(--color-paper-3);
   border: var(--rule-hair) solid var(--color-rule); max-width: 240px; }

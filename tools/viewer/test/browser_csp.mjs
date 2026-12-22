@@ -149,6 +149,7 @@ for (const width of [1440, 820, 390]) {
   await page.goto(`${viewerUrl}?sample=moon-garden`);
   await ready(page);
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const settled = () => page.waitForFunction(() => !window.__viewer.stage.glide, { timeout: 15000 });      // a busy machine draws the turn slowly: wait for its end, not for a time
   await pause(300);
   const m = await page.evaluate(() => {
     const seen = (q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent && getComputedStyle(e).visibility === 'visible');
@@ -166,12 +167,12 @@ for (const width of [1440, 820, 390]) {
   check('phone: no button is under 40 px tall', m.small.length === 0, m.small);
   if (shots) await page.screenshot({ path: path.join(shots, 'phone_model.png') });
   const face = await page.evaluate(() => { const r = document.querySelector('.cf-right').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-  await page.touchscreen.tap(...face); await pause(900);
+  await page.touchscreen.tap(...face); await settled();
   const az = await page.evaluate(() => window.__viewer.stage.view());
   check('phone: a tap on the cube looks from that side', Math.abs(az.az - 90) < 0.5 && Math.abs(az.el) < 0.5, az);
   for (const [name, a, e] of [['Top', 0, 89.9], ['Back', 180, 0]]) {
     await page.tap('[data-tool=views]');
-    await page.evaluate((n) => [...document.querySelectorAll('.popover .btn')].find((b) => b.textContent === n).click(), name); await pause(900);
+    await page.evaluate((n) => [...document.querySelectorAll('.popover .btn')].find((b) => b.textContent === n).click(), name); await settled();
     const v = await page.evaluate(() => window.__viewer.stage.view());
     check(`phone: Views, ${name}`, Math.abs(Math.abs(v.az) - a) < 0.5 && Math.abs(v.el - e) < 0.5, v);
     await page.touchscreen.tap(100, 150); await pause(100);
@@ -181,12 +182,16 @@ for (const width of [1440, 820, 390]) {
   await page.tap('#sheetBtn');
   // two STLs in a row have the same mesh id: the second must draw its own shape, and the first must be gone from the graphics memory
   const wide = () => page.evaluate(() => { const o = [...window.__viewer.data.A.asm.objs.values()][0], p = o.mesh.geometry.attributes.position.array; let hi = -1e9, lo = 1e9; for (let i = 0; i < p.length; i += 3) { hi = Math.max(hi, p[i]); lo = Math.min(lo, p[i]); } return { w: hi - lo, geos: window.__viewer.stage.renderer.info.memory.geometries }; });
+  check('phone: the address names the sample', new URL(page.url()).search === '?sample=moon-garden', page.url());
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'two-'));
   fs.writeFileSync(path.join(dir, 'a.stl'), stl(ball(2000, 10))); fs.writeFileSync(path.join(dir, 'b.stl'), stl(ball(2000, 50)));
   await openFile(page, path.join(dir, 'a.stl')); await pause(200); const w1 = await wide();
   await openFile(page, path.join(dir, 'b.stl')); await pause(200); const w2 = await wide();
   fs.rmSync(dir, { recursive: true, force: true });
   check('a second STL draws its own shape, and the first is freed', w2.w > 4 * w1.w && w2.geos <= w1.geos, { w1, w2 });
+  await page.waitForFunction(() => /\?file=/.test(location.search), { timeout: 5000 }).catch(() => {});
+  await page.reload(); await page.waitForFunction(() => window.__viewer?.mem && document.querySelector('#loading').hidden, { timeout: 15000 }).catch(() => {});
+  check('a page the phone reloads brings the open file back', (await page.evaluate(() => document.querySelector('#title').textContent)) === 'b.stl' && Math.abs((await wide()).w - w2.w) < 0.01, page.url());
   await page.goto(`${viewerUrl}?sample=${encodeURIComponent('../../../projects')}`);
   await page.waitForSelector('#loading .dropzone', { timeout: 5000 }).catch(() => {});
   check('an unknown ?sample= shows the empty start and fetches nothing', (await page.evaluate(() => !!document.querySelector('#loading .dropzone'))) && !log.requests.some((u) => /samples\/.*projects/.test(u)));

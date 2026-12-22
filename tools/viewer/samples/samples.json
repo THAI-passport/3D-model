@@ -1,0 +1,20 @@
+{
+ "generated_from": "tools/viewer/samples/make_samples.mjs",
+ "samples": [
+  {
+   "id": "dune-sphere",
+   "title": "Dune Sphere",
+   "text": "A palm-sized ball combed with wind ripples. Turn it to watch the ridges catch the light."
+  },
+  {
+   "id": "helix-vase",
+   "title": "Helix Vase",
+   "text": "A seven-lobed vase that twists a third of a turn as it climbs. Use Section to see its wall."
+  },
+  {
+   "id": "moon-garden",
+   "title": "Moon Garden",
+   "text": "Thirty-four cratered moons in three sizes, set out like sunflower seeds. Tap one to pick it out."
+  }
+ ]
+}

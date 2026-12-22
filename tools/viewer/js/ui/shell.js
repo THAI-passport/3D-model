@@ -73,7 +73,7 @@ export function toolbar(items) {
   const rest = btns.filter(([, it]) => !it.phone);
   if (rest.length) {
     const more = h('button', { class: 'tool ph tmore', 'data-tool': 'more', ...tip('More tools') }, icon('more'), h('span', { class: 'tl', 'aria-hidden': 'true' }, 'More'));
-    const grid = () => h('div', {}, h('h3', {}, 'More tools'), h('div', { class: 'tgrid' }, rest.map(([, it]) => {
+    const grid = () => h('div', {}, h('h3', {}, 'More tools'), h('div', { class: 'tgrid wide' }, rest.map(([, it]) => {
       const g = h('button', { type: 'button', class: 'btn', 'aria-pressed': it.pressed ? String(it.pressed()) : null, onclick: (e) => {
         if (it.popover) { closePopover(); togglePopover(more, it.popover); return; }
         it.onClick(e); sync();

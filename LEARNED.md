@@ -327,3 +327,16 @@ quirk" fixture beside the hostile one (`make_fixtures.py`, `imports()`), and the
 **A file cached "immutable" needs a hash in every URL that asks for it (Dec 22).** `app.js?v=<hash>` was versioned but it started
 `import.worker.js` by a plain URL under the same one-year cache rule, so a returning visitor could keep an old file reader after a security
 fix. The worker URL now takes the page script's own `?v=`. When adding a script, worker or data file under `dist/`, look for who requests it.
+
+**Open two files in a row in every file-opening test (Dec 22).** The viewer drew the first STL's shape for the second one: meshes were cached
+by an id ("stl@0") that repeats from file to file, and nothing was ever freed. It was live on vywr.app and an audit of the viewer missed it,
+because every test opened one file on a fresh page. A benchmark that happened to open several found it. Rule: a cache that outlives a file
+is cleared when the next one opens, and the browser test opens two files with the same ids and measures the second.
+
+**Wait for the end of a movement, not for a time (Dec 22).** A camera check that slept 900 ms failed only when four suites ran beside it: the
+glide had not finished. Wait on the state (`!stage.glide`). The same run showed a real leak next to the false alarm, so look at each failure
+on its own before calling it load.
+
+**Two sessions in one checkout: stage files by name (Dec 22).** A print-time commit (bb7331d) also took half of a viewer change that was still
+being written, without its new files, so `main` held a viewer source that could not be bundled until the next commit. Never `git add -A` or
+`git commit -a` here; look at `git status` for files you did not touch and leave them out.

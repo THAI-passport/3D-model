@@ -54,6 +54,8 @@ can be hosted anywhere static (`index.html` finds `./data` by itself; `?data=<ur
 | `I` | isolate the selected part (press again to bring the rest back) |
 | `Z`, or double-click / tap twice | focus the camera on the selected part |
 | `Ctrl`/`Cmd` `Z`, `Shift` `Z` | undo / redo the last hide or fade (up to 50 steps) |
+| `F`, or double-click / tap twice beside the model | fit everything on the screen, from the current angle |
+| a side of the cube, or **Views** | look from the front, back, left, right, top, bottom or at an angle |
 | `Alt` + click | click through a faded part to the one behind it |
 | right-click a part | menu: show, fade, hide, isolate, focus (mouse only) |
 | `S` | save the current frame as a PNG |
@@ -416,6 +418,7 @@ steps droppable, CAD-pose parts end at their CAD position, cameras valid, the `s
 
 A positive control was run: editing a js source without re-bundling makes the bundle test fail.
 
+Phone speed and memory: `test/phone_bench.mjs` (8.1).
 Opening files (tickets B1 / B2): `tools/viewer/test/imported.test.mjs` (an opened package plays like the viewer data), and two browser
 runs that need `CHROME_PATH` and `PUPPETEER`: `test/browser_import.mjs` (every import and conformance fixture through the worker,
 deadline, cancel) and `test/browser_csp.mjs` (the strict page: open, My files, printer picker, markup strings stay text, refusals,
@@ -445,13 +448,36 @@ the chain html → app → index → manifest → pack is five sequential round 
 would need the HTML to start the index and manifest fetches itself, or inlining them; not done yet. Warm reloads read meshes from the
 Cache API, but that and mode switching were not timed.
 
+### 8.1 Opened files on a phone (Dec 22)
+
+`test/phone_bench.mjs` (needs `CHROME_PATH`, `PUPPETEER`; run it with nothing else running) opens generated files on a 390 x 844 touch page
+in desktop Chrome with the page thread slowed 4x. Chrome does not slow the reading worker, so a real phone is slower than these numbers.
+
+| File | On screen, before | after | Peak extra memory, before | after |
+|---|---|---|---|---|
+| STL, 200 k triangles, 9.6 MB | 0.90 s | 0.66 s | 91 MB | 25 MB |
+| STL, 1 M triangles, 47.7 MB | 2.19 s | 0.82 s | 304 MB | 108 MB |
+| 3MF, 500 k triangles, 4 MB | 1.72 s | 1.10 s | 199 MB | 116 MB |
+| 3MF, 60 copies of one part | 1.40 s | 0.58 s | 74 MB | 35 MB |
+
+How: the picked File goes to the worker unread, so the page never holds its bytes; the reader uses typed hash tables and a quick path for
+plain `<vertex>` / `<triangle>` runs (anything unusual falls back to the strict parser); the worker ends after each file; copies of a part share
+one mesh and carry a matrix (`inst.m`); opening a file frees the last one (`clearMeshes`, `disposeGeometry`). While a model the device cannot
+turn at about 30 frames a second is moving, the stage draws fewer pixels and no outlines (`draftMode`), and the full picture returns when it stops.
+The address names what is open (`?file=` in this browser's My files, `?sample=`), so a page the phone dropped in the background comes back.
+
+### 8.2 Sample shapes
+
+`tools/viewer/samples/`: Dune Sphere, Helix Vase, Moon Garden. `?sample=<id>` opens one by an id in `samples.json`, never by a URL. They are made by
+`make_samples.mjs` (`--pictures` also makes the site's pictures). Closed meshes from formulas; never printed, so do not say they were.
+
 ## 9. Layout
 
 | Width | Layout |
 |---|---|
 | ≥ 1100 px (desktop) | three columns: steps (300 px) · model · details (340 px); tabs in the header |
 | 700–1100 px (tablet) | the step list becomes a drawer opened from the Steps button (closes with Esc or a tap outside); details stay on the right |
-| < 700 px (phone) | details become a bottom sheet (≤ 38 % of the height), views move to a bottom tab bar, the toolbar turns horizontal |
+| < 700 px wide or < 480 px high (phone, either way up) | the model gets the screen. Three named tools by the right thumb (Fit, Views, More; items marked `phone: true` in the rail), More opens the rest as a labelled grid. Details are one line (size, objects) above the tab bar: tap or pull up for the sheet, which lies over the model. One opened model has no step list and no timeline |
 
 With reduced motion turned on, animations, transitions and camera glides are switched off. The "CAD only" badge is in the header from 860 px up
 and in the footer of every step card.
@@ -462,6 +488,8 @@ tick per step. Amber marks work after printing, design findings and tight plate 
 `tools/viewer/DESIGN.md`; the 3D colours are CSS tokens too (`--3d-*`).
 
 ## 10. Known limits
+
+* Phones: checked in an emulated touch page in Chrome only. Never opened on a real iPhone or Android phone, and never in Safari.
 
 * The disassembly of a step is its assembly played backwards; anything that cannot simply be reversed (a part that was hidden after use, a step with drilling) needs an authored step or is left out.
 * Rigid bodies only: no snap flex, no screw threads, no wire. Hardware is shown as simple solids.

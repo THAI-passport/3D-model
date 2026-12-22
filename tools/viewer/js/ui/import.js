@@ -17,7 +17,7 @@ const store = {
 };
 
 export class ImportUI {
-  /** ctx: {install(viewerData, info), builtIn: {title} | null} */
+  /** ctx: {install(viewerData, info), opened(query) = put what is open in the address, builtIn: {title} | null} */
   constructor(ctx) {
     this.ctx = ctx;
     this.importer = createImporter();
@@ -48,7 +48,7 @@ export class ImportUI {
   }
 
   /** open a File, or {name, bytes: Blob | ArrayBuffer} from My files (fileId) or the site's own samples (keep: false) */
-  async open(file, { fileId = null, keep = true } = {}) {
+  async open(file, { fileId = null, keep = true, link = '' } = {}) {
     if (this.importer.busy) { toast('Another file is still opening.'); return; }
     const name = String(file.name || 'file');
     const stage = { start: 'Starting', reading: 'Reading', meshes: 'Building meshes' };
@@ -62,10 +62,14 @@ export class ImportUI {
     try {
       const res = await this.importer.open(file, (p) => panel(`${stage[p.stage] || 'Reading'} ${name}${p.total > 1 ? `: ${Math.round((100 * p.done) / p.total)}%` : '…'}`));
       if (!res.ok) { this.failed(name, res.errors); return; }
-      this.current = { res, fileId, name };
+      const mine = this.current = { res, fileId, name };
       await this.show();
+      this.ctx.opened(fileId ? 'file=' + encodeURIComponent(fileId) : link);
       if (!fileId && keep) {                  // after the model is on screen: storing a large file takes a while on a phone
-        try { this.current.fileId = await addFile({ name, size: res.size, kind: res.kind, title: res.package?.manifest.title || '', capabilities: res.package?.manifest.capabilities || [] }, file instanceof Blob ? file : file.bytes); }
+        try {
+          mine.fileId = await addFile({ name, size: res.size, kind: res.kind, title: res.package?.manifest.title || '', capabilities: res.package?.manifest.capabilities || [] }, file instanceof Blob ? file : file.bytes);
+          if (this.current === mine) this.ctx.opened('file=' + encodeURIComponent(mine.fileId));      // unless another file was opened meanwhile
+        }
         catch (e) { toast(`Opened, but not kept in My files: ${e.message}`, { kind: 'error' }); }
       }
     } catch (e) {

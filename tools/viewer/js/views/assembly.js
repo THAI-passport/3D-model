@@ -100,6 +100,7 @@ export class AssemblyView {
 
   dispose() {
     for (const o of this.objs.values()) { o.mat.dispose(); o.lmat.dispose(); }
+    this.root.children.find((c) => c.type === 'GridHelper')?.dispose();
     this.clearOps();
     this.stage.scene.remove(this.root);
   }

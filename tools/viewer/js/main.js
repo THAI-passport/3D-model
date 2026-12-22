@@ -34,7 +34,7 @@ const mark = (k) => { if (!(k in S.marks)) S.marks[k] = Math.round(performance.n
 // ---------------------------------------------------------------------------------------------------------------------------------
 async function boot() {
   S.stage = new Stage($('#stage'));
-  S.impUI = new ImportUI({ install, hasView: () => !!S.view, showEmpty, get builtIn() { return S.builtIn; } });
+  S.impUI = new ImportUI({ install, opened, hasView: () => !!S.view, showEmpty, get builtIn() { return S.builtIn; } });
   S.impUI.mount();
   initTooltips();
   overlay('Loading…');
@@ -80,6 +80,12 @@ async function boot() {
   await applyHash(true);
 }
 
+/** keep the address in step with what is open: a phone reloads a page it dropped in the background, and the same model comes back.
+ *  Not over a built-in project: there a reload is the way back to it */
+function opened(query) {
+  if (!S.builtIn) history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+}
+
 /** the site's own sample shapes (samples/samples.json); a link can only name one of them by id, never a file elsewhere */
 async function getSamples() {
   try { const r = await fetch('samples/samples.json', { cache: 'no-cache' }); return r.ok ? (await r.json()).samples : []; } catch { return []; }
@@ -88,7 +94,7 @@ async function openSample(s) {
   try {
     const r = await fetch(`samples/${s.id}.3mf`);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    await S.impUI.open({ name: s.title, bytes: await r.blob() }, { keep: false });
+    await S.impUI.open({ name: s.title, bytes: await r.blob() }, { keep: false, link: 'sample=' + s.id });
   } catch (e) { overlay(`${s.title} did not load: ${e.message}`, { error: true, retry: () => openSample(s) }); }
 }
 
@@ -546,7 +552,8 @@ async function copyLink() {
     S.lastHash = p.toString();
   }
   const url = location.href;
-  try { await navigator.clipboard.writeText(url); toast('Link copied'); }
+  const own = new URLSearchParams(location.search).has('file');      // My files live in this browser: say so before someone sends the link
+  try { await navigator.clipboard.writeText(url); toast(own ? 'Link copied. It opens only in this browser: your file was never uploaded.' : 'Link copied'); }
   catch { toast('The link is in the address bar: copy it from there.'); }
 }
 

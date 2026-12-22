@@ -62,6 +62,7 @@ npm run preview      # serves site/dist/ locally at http://127.0.0.1:4321
 
 - **A project is published only when its id is in `site/published.json`** (empty since Dec 22: the owner took the Fresnel bezel off the site).
   Without it, `sync-viewer.mjs` copies none of its data, page or download. The GitHub repo itself is public and still holds every project.
+- **Sample shapes:** the home page shows the three in `tools/viewer/samples/samples.json`, linking to `/viewer/?sample=<id>`; `sync-viewer.mjs` copies them.
 - **New 3D project:** add its id to `site/published.json`, then run `python3 tools/build_viewer.py projects/<name>` and `tools/viewer/bundle.sh`. The next `npm run build` in `site/` automatically generates `/projects/<name>/`, adds it to `/` and `sitemap-0.xml`, and makes `/viewer/?project=<name>` work.
 - **New marketing / docs page:** add `site/src/pages/<slug>.astro` (or `.md` using `BaseLayout.astro`). Follow `tools/viewer/DESIGN.md` rules: Blueprint CSS tokens only, no emoji, no inline `<style>` or `<script>`, sentence case, honest "CAD only" framing.
 

@@ -72,6 +72,7 @@ a.btn { text-decoration: none; }
 
 @media (max-width: 900px) {
   .s-grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .s-samples { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 }
 @media (max-width: 700px) {
   .s-header { padding: 0 var(--space-sm); gap: var(--space-sm); }
