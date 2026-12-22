@@ -5,7 +5,7 @@
  "fastener_mode": "toolless_twist_lock",
  "label": "Twist lock",
  "short": "twist lock",
- "checks_key": "2176df51776e82d3",
+ "checks_key": "ddd93298845de4e8",
  "params": {
   "twist_angle": 12.0,
   "asm_total_thick": 17.15,
@@ -135,7 +135,7 @@
    "kind": "printed",
    "color": "#f1efe8",
    "stage": "carry",
-   "role": "Opaque 1.2 mm sun block. Print it twice: one for the front face, one turned over for the back. Four latches hold both covers and the bezel together."
+   "role": "Opaque 1.2 mm sun block. Print it twice: one for the front face, one turned over for the back. Four latches on each cover (eight with both on) hold both covers and the bezel together."
   },
   "stand_upright": {
    "title": "Stand post",
@@ -430,7 +430,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_9d10e83aa6cb",
+   "mesh": "h_b099d41e66f6",
    "vol": 49265.8,
    "bbox": [
     0.125,
@@ -445,7 +445,7 @@
     82.761,
     8.575
    ],
-   "tris": 1372,
+   "tris": 1388,
    "source": "front:0"
   },
   {
@@ -454,7 +454,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_b638121ae1e5",
+   "mesh": "h_655dc3e9a600",
    "vol": 49265.8,
    "bbox": [
     -165.398,
@@ -469,7 +469,7 @@
     82.761,
     8.575
    ],
-   "tris": 1372,
+   "tris": 1388,
    "source": "front:1"
   },
   {
@@ -478,7 +478,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_6c8e860019f4",
+   "mesh": "h_b970ddea855e",
    "vol": 49265.8,
    "bbox": [
     -165.398,
@@ -493,7 +493,7 @@
     -82.761,
     8.575
    ],
-   "tris": 1372,
+   "tris": 1388,
    "source": "front:2"
   },
   {
@@ -502,7 +502,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_45f8d22a033a",
+   "mesh": "h_d485b0b509df",
    "vol": 49265.8,
    "bbox": [
     0.125,
@@ -517,7 +517,7 @@
     -82.761,
     8.575
    ],
-   "tris": 1372,
+   "tris": 1388,
    "source": "front:3"
   },
   {
@@ -526,7 +526,7 @@
    "label": "Key (front seam 0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_6edadd1a048c",
+   "mesh": "h_2ce4bf9abd4a",
    "vol": 799.7,
    "bbox": [
     152.25,
@@ -541,7 +541,7 @@
     0.0,
     7.55
    ],
-   "tris": 1044,
+   "tris": 868,
    "source": "key4_front:0"
   },
   {
@@ -550,7 +550,7 @@
    "label": "Key (front seam 90\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_a3099b82f30d",
+   "mesh": "h_b8663d117494",
    "vol": 799.7,
    "bbox": [
     -13.45,
@@ -565,7 +565,7 @@
     156.85,
     7.55
    ],
-   "tris": 1044,
+   "tris": 868,
    "source": "key4_front:1"
   },
   {
@@ -574,7 +574,7 @@
    "label": "Key (front seam 180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_02d8429ef3e1",
+   "mesh": "h_ee894eeb5abb",
    "vol": 799.7,
    "bbox": [
     -161.45,
@@ -589,7 +589,7 @@
     0.0,
     7.55
    ],
-   "tris": 1044,
+   "tris": 868,
    "source": "key4_front:2"
   },
   {
@@ -598,7 +598,7 @@
    "label": "Key (front seam 270\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_86998af71108",
+   "mesh": "h_186400a1b100",
    "vol": 799.7,
    "bbox": [
     -13.45,
@@ -613,7 +613,7 @@
     -156.85,
     7.55
    ],
-   "tris": 1044,
+   "tris": 868,
    "source": "key4_front:3"
   },
   {
@@ -622,8 +622,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_a07702c377e8",
-   "vol": 25949.0,
+   "mesh": "h_2471107413b8",
+   "vol": 25948.9,
    "bbox": [
     -114.658,
     102.957,
@@ -637,7 +637,7 @@
     132.629,
     15.15
    ],
-   "tris": 1714,
+   "tris": 1576,
    "source": "rear:0"
   },
   {
@@ -646,8 +646,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_2458d6005a38",
-   "vol": 25949.0,
+   "mesh": "h_4a752e34ebb6",
+   "vol": 25948.9,
    "bbox": [
     -162.3,
     -114.658,
@@ -661,7 +661,7 @@
     0.0,
     15.15
    ],
-   "tris": 1714,
+   "tris": 1572,
    "source": "rear:1"
   },
   {
@@ -670,8 +670,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_77ca72cff1f4",
-   "vol": 25949.0,
+   "mesh": "h_e30fb942b7f0",
+   "vol": 25948.9,
    "bbox": [
     -114.658,
     -162.3,
@@ -685,7 +685,7 @@
     -132.629,
     15.15
    ],
-   "tris": 1714,
+   "tris": 1572,
    "source": "rear:2"
   },
   {
@@ -694,8 +694,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_57c465a1c9c6",
-   "vol": 25949.0,
+   "mesh": "h_5202af8b9975",
+   "vol": 25948.9,
    "bbox": [
     102.957,
     -114.658,
@@ -709,7 +709,7 @@
     0.0,
     15.15
    ],
-   "tris": 1714,
+   "tris": 1574,
    "source": "rear:3"
   },
   {
@@ -718,7 +718,7 @@
    "label": "Key (rear seam 45\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_d10647eed1a8",
+   "mesh": "h_7e62fe8420e6",
    "vol": 799.7,
    "bbox": [
     98.394,
@@ -733,7 +733,7 @@
     110.91,
     14.55
    ],
-   "tris": 1060,
+   "tris": 868,
    "source": "key4_rear:0"
   },
   {
@@ -742,7 +742,7 @@
    "label": "Key (rear seam 135\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_9eca804b04cc",
+   "mesh": "h_b2743fc55d3f",
    "vol": 799.7,
    "bbox": [
     -123.425,
@@ -757,7 +757,7 @@
     110.91,
     14.55
    ],
-   "tris": 1060,
+   "tris": 868,
    "source": "key4_rear:1"
   },
   {
@@ -766,7 +766,7 @@
    "label": "Key (rear seam 225\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_4caaa681f5ed",
+   "mesh": "h_f54766693c3d",
    "vol": 799.7,
    "bbox": [
     -123.425,
@@ -781,7 +781,7 @@
     -110.91,
     14.55
    ],
-   "tris": 1060,
+   "tris": 868,
    "source": "key4_rear:2"
   },
   {
@@ -790,7 +790,7 @@
    "label": "Key (rear seam 315\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_3a1b5969e989",
+   "mesh": "h_280b7dc52896",
    "vol": 799.7,
    "bbox": [
     98.394,
@@ -805,7 +805,7 @@
     -110.91,
     14.55
    ],
-   "tris": 1060,
+   "tris": 868,
    "source": "key4_rear:3"
   },
   {
@@ -814,8 +814,8 @@
    "label": "Trunnion 0\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_55bfee3ba3ce",
-   "vol": 73946.3,
+   "mesh": "h_0f7d72b7d592",
+   "vol": 73946.2,
    "bbox": [
     133.321,
     -71.0,
@@ -829,7 +829,7 @@
     -16.0,
     13.575
    ],
-   "tris": 1992,
+   "tris": 1560,
    "source": "bracket:0"
   },
   {
@@ -838,8 +838,8 @@
    "label": "Trunnion 180\u00b0",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_c3e865bcebfb",
-   "vol": 73946.3,
+   "mesh": "h_1be06b768ce5",
+   "vol": 73946.2,
    "bbox": [
     -189.9,
     -39.0,
@@ -853,7 +853,7 @@
     16.0,
     13.575
    ],
-   "tris": 1992,
+   "tris": 1560,
    "source": "bracket:2"
   },
   {
@@ -862,8 +862,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_118f756bdcc2",
-   "vol": 76781.2,
+   "mesh": "h_1eb7cb4e14e4",
+   "vol": 76781.1,
    "bbox": [
     -71.0,
     -183.4,
@@ -877,7 +877,7 @@
     -158.361,
     13.575
    ],
-   "tris": 2304,
+   "tris": 1902,
    "source": "bracket:3"
   },
   {
@@ -886,8 +886,8 @@
    "label": null,
    "group": "bezel",
    "pose": "HARDWARE",
-   "mesh": "h_17e4f5aadf3d",
-   "vol": 231568.3,
+   "mesh": "h_ec581ae42797",
+   "vol": 231568.7,
    "bbox": [
     -150.0,
     -150.0,
@@ -901,7 +901,7 @@
     0.0,
     12.566
    ],
-   "tris": 1960,
+   "tris": 1964,
    "source": "lens:0"
   },
   {
@@ -910,7 +910,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_ef9651a68b69",
+   "mesh": "h_6a5b338443e1",
    "vol": 2437.6,
    "bbox": [
     -152.131,
@@ -925,7 +925,7 @@
     0.0,
     8.4
    ],
-   "tris": 23248,
+   "tris": 19632,
    "source": "spring_ring:0"
   },
   {
@@ -934,7 +934,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_f02ee4a3b043",
+   "mesh": "h_de06ade272ba",
    "vol": 127.4,
    "bbox": [
     131.7,
@@ -949,7 +949,7 @@
     80.784,
     10.95
    ],
-   "tris": 312,
+   "tris": 314,
    "source": "pin:0"
   },
   {
@@ -958,7 +958,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_87d311c88e0e",
+   "mesh": "h_d628cf0e7bac",
    "vol": 127.4,
    "bbox": [
     -83.531,
@@ -973,7 +973,7 @@
     134.447,
     10.95
    ],
-   "tris": 312,
+   "tris": 314,
    "source": "pin:1"
   },
   {
@@ -982,7 +982,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_1f3f025f5ad2",
+   "mesh": "h_e629d672c0ab",
    "vol": 127.4,
    "bbox": [
     -137.194,
@@ -997,7 +997,7 @@
     -80.784,
     10.95
    ],
-   "tris": 312,
+   "tris": 314,
    "source": "pin:2"
   },
   {
@@ -1006,7 +1006,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_9d47a35c11cb",
+   "mesh": "h_89baea63e197",
    "vol": 127.4,
    "bbox": [
     78.037,
@@ -1021,7 +1021,7 @@
     -134.447,
     10.95
    ],
-   "tris": 312,
+   "tris": 314,
    "source": "pin:3"
   },
   {
@@ -1030,22 +1030,22 @@
    "label": "Cover (front)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_ff34007bd044",
-   "vol": 100502.7,
+   "mesh": "h_43a977d3fbb7",
+   "vol": 109025.4,
    "bbox": [
-    -150.5,
-    -150.5,
+    -150.55,
+    -150.55,
     -1.2,
-    150.5,
-    150.5,
-    19.45
+    150.55,
+    150.55,
+    19.95
    ],
    "center": [
     0.0,
     0.0,
-    9.125
+    9.375
    ],
-   "tris": 3308,
+   "tris": 5234,
    "source": "cover_front:0"
   },
   {
@@ -1054,22 +1054,22 @@
    "label": "Cover (back)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_2927d6c4dd4f",
-   "vol": 100502.8,
+   "mesh": "h_80fec45bb8db",
+   "vol": 109025.4,
    "bbox": [
-    -150.5,
-    -150.5,
-    -2.3,
-    150.5,
-    150.5,
+    -150.55,
+    -150.55,
+    -2.8,
+    150.55,
+    150.55,
     18.35
    ],
    "center": [
     0.0,
     0.0,
-    8.025
+    7.775
    ],
-   "tris": 3308,
+   "tris": 5234,
    "source": "cover_rear:0"
   },
   {
@@ -1078,7 +1078,7 @@
    "label": "Puck (0\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_7d02051e48e0",
+   "mesh": "h_06f7a202d542",
    "vol": 4225.5,
    "bbox": [
     178.2,
@@ -1093,7 +1093,7 @@
     0.0,
     13.575
    ],
-   "tris": 63514,
+   "tris": 63372,
    "source": "puck:0"
   },
   {
@@ -1102,7 +1102,7 @@
    "label": "Puck (180\u00b0)",
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_b5fd017ea38b",
+   "mesh": "h_1df34be7cc1b",
    "vol": 4225.5,
    "bbox": [
     -221.4,
@@ -1117,7 +1117,7 @@
     0.0,
     13.575
    ],
-   "tris": 63514,
+   "tris": 63372,
    "source": "puck:1"
   },
   {
@@ -1126,7 +1126,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_315501bfedfa",
+   "mesh": "h_66e61a5fd382",
    "vol": 2563.3,
    "bbox": [
     207.4,
@@ -1150,7 +1150,7 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_61c8c90a4cc2",
+   "mesh": "h_cdb89bd92c0d",
    "vol": 2563.3,
    "bbox": [
     -210.4,
@@ -1174,8 +1174,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_5ef5f5ebf320",
-   "vol": 29414.6,
+   "mesh": "h_9f5bb397b22b",
+   "vol": 29414.5,
    "bbox": [
     210.4,
     -26.496,
@@ -1189,7 +1189,7 @@
     -1.72,
     13.575
    ],
-   "tris": 43132,
+   "tris": 42888,
    "source": "flower:0"
   },
   {
@@ -1198,8 +1198,8 @@
    "label": null,
    "group": "bezel",
    "pose": "CAD",
-   "mesh": "h_b88806137a43",
-   "vol": 29414.6,
+   "mesh": "h_4d9270bc5d2e",
+   "vol": 29414.5,
    "bbox": [
     -229.4,
     -23.055,
@@ -1213,7 +1213,7 @@
     1.72,
     13.575
    ],
-   "tris": 43132,
+   "tris": 42888,
    "source": "flower:1"
   },
   {
@@ -1222,8 +1222,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_b3e0190c94b7",
-   "vol": 197507.8,
+   "mesh": "h_daea463d3652",
+   "vol": 197505.4,
    "bbox": [
     190.4,
     -60.0,
@@ -1237,7 +1237,7 @@
     0.0,
     154.0
    ],
-   "tris": 588,
+   "tris": 596,
    "source": "post:0"
   },
   {
@@ -1246,8 +1246,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_5c153b76b73f",
-   "vol": 197507.8,
+   "mesh": "h_25d6e6dcac1c",
+   "vol": 197505.4,
    "bbox": [
     -207.4,
     -60.0,
@@ -1261,7 +1261,7 @@
     0.0,
     154.0
    ],
-   "tris": 588,
+   "tris": 596,
    "source": "post:1"
   },
   {
@@ -1270,7 +1270,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_a23d320fde80",
+   "mesh": "h_d2478193d046",
    "vol": 166309.3,
    "bbox": [
     182.4,
@@ -1285,7 +1285,7 @@
     0.0,
     15.0
    ],
-   "tris": 140,
+   "tris": 154,
    "source": "skid:0"
   },
   {
@@ -1294,7 +1294,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_293e51f73ca5",
+   "mesh": "h_d5d698fdac40",
    "vol": 166309.3,
    "bbox": [
     -218.4,
@@ -1309,7 +1309,7 @@
     0.0,
     15.0
    ],
-   "tris": 140,
+   "tris": 154,
    "source": "skid:1"
   },
   {
@@ -1318,7 +1318,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_377b443677d8",
+   "mesh": "h_a60c832a2503",
    "vol": 1764.2,
    "bbox": [
     182.4,
@@ -1342,7 +1342,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_57c5f137bff2",
+   "mesh": "h_89e5a106b5e6",
    "vol": 1764.2,
    "bbox": [
     -218.4,
@@ -1366,7 +1366,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_25330a4aa6b3",
+   "mesh": "h_67d4cec767b9",
    "vol": 66694.3,
    "bbox": [
     0.31,
@@ -1381,7 +1381,7 @@
     -100.0,
     8.5
    ],
-   "tris": 92,
+   "tris": 100,
    "source": "tie_half:0"
   },
   {
@@ -1390,7 +1390,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_e151f8b68bce",
+   "mesh": "h_3a9ce24226cb",
    "vol": 66694.3,
    "bbox": [
     -191.21,
@@ -1405,7 +1405,7 @@
     -100.0,
     8.5
    ],
-   "tris": 92,
+   "tris": 100,
    "source": "tie_half:1"
   },
   {
@@ -1414,7 +1414,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_5b84ea730596",
+   "mesh": "h_a579f59332a7",
    "vol": 66694.3,
    "bbox": [
     0.31,
@@ -1429,7 +1429,7 @@
     100.0,
     8.5
    ],
-   "tris": 92,
+   "tris": 100,
    "source": "tie_half:2"
   },
   {
@@ -1438,7 +1438,7 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_c9cbe63e3e85",
+   "mesh": "h_0eb283ea590b",
    "vol": 66694.3,
    "bbox": [
     -191.21,
@@ -1453,7 +1453,7 @@
     100.0,
     8.5
    ],
-   "tris": 92,
+   "tris": 100,
    "source": "tie_half:3"
   },
   {
@@ -1462,8 +1462,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_6198cc1f54ef",
-   "vol": 4701.9,
+   "mesh": "h_5715d0ef949d",
+   "vol": 4701.8,
    "bbox": [
     -12.127,
     -106.0,
@@ -1477,7 +1477,7 @@
     -100.0,
     12.3
    ],
-   "tris": 184,
+   "tris": 168,
    "source": "tie_key:0"
   },
   {
@@ -1486,8 +1486,8 @@
    "label": null,
    "group": "stand",
    "pose": "CAD",
-   "mesh": "h_eaf5b8326a09",
-   "vol": 4701.9,
+   "mesh": "h_65b808bca675",
+   "vol": 4701.8,
    "bbox": [
     -12.127,
     94.0,
@@ -1501,7 +1501,7 @@
     100.0,
     12.3
    ],
-   "tris": 184,
+   "tris": 168,
    "source": "tie_key:1"
   }
  ],
@@ -2739,9 +2739,9 @@
   {
    "id": "cover_f",
    "stage": "carry",
-   "title": "Press the front cover on until both latches click",
+   "title": "Press the front cover on until all four latches click",
    "dur": 3.5,
-   "text": "Line the two latch arms up between the brackets (45\u00b0 from them) and press the plug ring into the lens window. Opaque 1.2 mm: it stops the lens burning things.",
+   "text": "One latch goes in each gap between the brackets, on the side nearer the lower bracket (36\u00b0 past it). Hook two latches on one side first, then press the other side until it clicks. Opaque 1.2 mm: it stops the lens burning things.",
    "camera": {
     "focus": [
      "cover_f",
@@ -2772,8 +2772,8 @@
      ]
     }
    ],
-   "verified": "Clears lens and brackets in CAD.",
-   "notVerified": "Click force and wind lift are calculated, not measured.",
+   "verified": "Lock v2 (Dec 22): clears lens and brackets in CAD; the 1.6 mm catch rests on the skirt back face (contact, 0 mm\u00b3).",
+   "notVerified": "Click force (about 19 N per arm) and wind lift are calculated, not measured. Lock v2 is not printed.",
    "src": "README.md"
   },
   {
@@ -2844,7 +2844,7 @@
    "stage": "carry",
    "title": "Press the same cover on the back, turned over",
    "dur": 3.5,
-   "text": "The back bore matches the front window, so the same part fits. Its latches hook over the front face in the two free gaps (135\u00b0 / 315\u00b0). All four latches (45 / 135 / 225 / 315\u00b0) hold the bezel and both covers as one carryable piece.",
+   "text": "The back bore matches the front window, so the same part fits. Its four latches hook over the front face, each beside a front-cover latch in the same gap, tips facing, 10 mm apart. Eight latches hold the bezel and both covers as one carryable piece.",
    "camera": {
     "focus": [
      "cover_r",
@@ -2875,7 +2875,7 @@
      ]
     }
    ],
-   "verified": "Back cover clears lens, front ring, brackets and front cover in CAD.",
+   "verified": "Back cover clears lens, front ring, brackets and the front cover's latches in CAD.",
    "src": "README.md"
   }
  ],
@@ -2884,7 +2884,7 @@
    "id": "contained_bezel",
    "kind": "containment",
    "text": "24 bezel instances are inside the design's own assembly module (assembly_group)",
-   "detail": "worst deviation 0.013%; control (tripod moved 5 mm): 91.3% inside",
+   "detail": "worst deviation 0.002%; control (tripod moved 5 mm): 91.3% inside",
    "pass": true
   },
   {
@@ -2898,28 +2898,28 @@
    "id": "contained_stand",
    "kind": "containment",
    "text": "12 stand instances are inside the design's own assembly module (stand_all)",
-   "detail": "worst deviation 0.011%; control (post_0 moved 5 mm): 71.2% inside",
+   "detail": "worst deviation 0.010%; control (post_0 moved 5 mm): 71.2% inside",
    "pass": true
   },
   {
    "id": "overlap_stand",
    "kind": "overlap",
    "text": "stand: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 1007343 mm3, union 1007346 mm3, difference -0.000%",
+   "detail": "sum 1007339 mm3, union 1007341 mm3, difference -0.000%",
    "pass": true
   },
   {
    "id": "contained_pivot",
    "kind": "containment",
    "text": "6 pivot instances are inside the design's own assembly module (pivot_all)",
-   "detail": "worst deviation 0.002%; control (knob_1 moved 5 mm): 81.5% inside",
+   "detail": "worst deviation 0.002%; control (knob_0 moved 5 mm): 72.7% inside",
    "pass": true
   },
   {
    "id": "overlap_pivot",
    "kind": "overlap",
    "text": "pivot: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 72407 mm3, union 72407 mm3, difference -0.000%",
+   "detail": "sum 72407 mm3, union 72407 mm3, difference -0.001%",
    "pass": true
   }
  ],
@@ -2935,7 +2935,7 @@
  "pack": "assembly.vpk.gz",
  "sources": {
   "scad_sha1": "c9b437a904a3",
-  "design_sha1": "f04ee109fc20"
+  "design_sha1": "3677c2e3e4a0"
  },
  "disassembly": {
   "title": "Taking it apart",
@@ -2953,7 +2953,7 @@
     "stage": "covers",
     "undo": "cover_r",
     "title": "Unclip the back cover",
-    "text": "Release the cover's two latches (135\u00b0 / 315\u00b0) and lift it off the back face. The covers are what keep the sun off the lens while the bezel is carried: put them away clean.",
+    "text": "Pull each of the cover's four finger ears outward about 2 mm and lift that side, one latch after the other, then lift it off the back face. The covers are what keep the sun off the lens while the bezel is carried: put them away clean.",
     "camera": {
      "focus": [
       "cover_r",
@@ -3061,7 +3061,7 @@
     "stage": "covers",
     "undo": "cover_f",
     "title": "Unclip the front cover",
-    "text": "Release its two latch arms and lift the plug ring out of the lens window. The lens is exposed to the sun from here on: keep the bezel out of it.",
+    "text": "Pull its four finger ears outward one at a time, lifting each side as it frees, then lift the plug ring out of the lens window. The lens is exposed to the sun from here on: keep the bezel out of it.",
     "camera": {
      "focus": [
       "cover_f",

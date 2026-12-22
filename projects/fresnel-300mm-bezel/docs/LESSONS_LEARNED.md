@@ -104,3 +104,19 @@ reprint of the quarters.
 - **A packer that sorts by printed area puts a thin ring last.** It then cannot go round the parts already placed and takes a plate of
   its own. Sort by the outline with its holes filled.
 
+
+## The lens cover lock (owner, Dec 22)
+The Dec 17 cover "would just fall off". Every check had passed: it cleared the lens and brackets, the nose sat on the face, the hand
+calc gave 3.3x margin in wind. None of them asked how the cover comes off.
+- **Two snaps opposite each other make a hinge.** Whatever lifts the disc off that line peels it away. A lid needs a latch at least
+  every 90 deg (four on a disc), or a continuous rim.
+- **Check the release, not only the hold.** The wind calc tested the pad under a straight pull. The cover came off by twisting a soft
+  40 x 2.5 mm arm until a 1.0 mm catch slid off. Size a snap arm for torsion too (keep L/t at or under about 12) and use the full face
+  it hooks over (1.6 of the 1.8 mm flat). An opening force of about 4 N is a dust cap; 15-20 N per arm is a lock.
+- **Moving a feature to a new angle meets parts the old angle never saw.** The second latch pair moved 9 deg and its rear pad ran into
+  the bracket's back flange (66 mm3). The test set caught it because it covers every cover against every bracket; keep tests that cover
+  "everything vs everything", not only the pairs that touched before.
+- **Gates that fail for a known reason still fail everyone after.** The v4 press-fit overlaps (keys, pins, spring ribs: intended)
+  had no allowlist, so `verify/run_all.sh` failed for every change after Dec 21. Intended overlaps are now tagged `_PRESS` and must lie in
+  1-25 mm3, with a "body alone EMPTY" twin. And `ring_pin` passed when committed but rendered with doubled float32 edges the next time:
+  it had 0.01 mm same-radius overlaps (the AGENTS.md gotcha); now each solid starts inside the wider one below it.

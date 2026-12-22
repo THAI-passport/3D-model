@@ -275,3 +275,10 @@ Deploying `site/` to vywr.app: the live viewer logged a CSP violation for `stati
 build loads it; Cloudflare injects it at the edge when Web Analytics is on for the zone. The strict `script-src 'self'` is doing its job:
 check the console on the live site after every deploy, and turn the injected feature off rather than widening the CSP. Also: put the custom
 domain in `wrangler.jsonc` (`routes` with `custom_domain: true`) so the deploy is one command with no dashboard step.
+
+## A snap cover held by two latches peels off (Dec 22)
+The Fresnel lens cover passed every check (clearance, nose on the face, 3.3x wind margin) and the owner still found it "would just fall
+off": two latches 180 deg apart act as a hinge, and a 40 x 2.5 mm arm twists until its 1.0 mm catch slides off. Lock v2: 4 latches, 34 x 3
+mm arms, 1.6 mm catch, ~19 N to open each (was 4 N). Rule in `docs/DESIGN_RULES_A2L.md` (Strength). Check how a part comes off, not only
+that it fits. Same day: an always-failing gate (intended press-fit overlaps with no allowlist) hid real failures; intended overlaps are
+now tagged and range-checked.

@@ -51,10 +51,12 @@ for m in toolless_twist_lock minimal_screw_hybrid; do
   $R $m 0 ff lens_front lens_rear cclr_rear cclr_front b0f b0r b90f b90r b180f b180r b270f b270r cone_b bb | tee -a /tmp/fresnel_verify.txt
   $R $m 0 qsym_front qsym_rear keys_front keys_rear keys_other spr3_front spr3_rear spr3_covers spr3_lens | tee -a /tmp/fresnel_verify.txt
   $R $m 0 pivot_trun pivot_thread pivot_washer pivot_bezel tie3_skid tie3_wedge tie4_skid tie4_key | tee -a /tmp/fresnel_verify.txt
-  $R $m 0 keys4_front keys4_rear keys4_other spr4_front spr4_rear spr4_covers spr4_lens pin_rings pin_other | tee -a /tmp/fresnel_verify.txt   # ribs / hex corners: small intended overlap
-  EXTRA="-D seam4_ribs=false -D spring4_ribs=false -D pin_hex_int=0.001" TAG=_body $R $m 0 keys4_front keys4_rear spr4_front pin_rings | tee -a /tmp/fresnel_verify.txt   # bodies alone: EMPTY / 0.0
-  $R $m 0.05 pin_block | tee -a /tmp/fresnel_verify.txt   # must be NON-empty: the pins stop the ring turning back
-  $R $m 0 ring_front ring_other ring_lens | tee -a /tmp/fresnel_verify.txt   # spring ring: tab ribs only / EMPTY / EMPTY
+  $R $m 0 keys4_other spr4_rear spr4_covers spr4_lens pin_other ring_other ring_lens | tee -a /tmp/fresnel_verify.txt
+  # press fits: seam-key crush ribs, spring ribs, pin hex corners, spring-ring tab ribs. Intended overlap, so tagged _PRESS: each must
+  # be non-empty and at most 25 mm3 (checked below); the same tests with the ribs / corners off must be EMPTY (the _body line).
+  TAG=_PRESS $R $m 0 keys4_front keys4_rear spr4_front pin_rings ring_front | tee -a /tmp/fresnel_verify.txt
+  EXTRA="-D seam4_ribs=false -D spring4_ribs=false -D pin_hex_int=0.001" TAG=_body $R $m 0 keys4_front keys4_rear spr4_front pin_rings ring_front | tee -a /tmp/fresnel_verify.txt   # bodies alone: EMPTY / 0.0
+  TAG=_CONTROL $R $m 0.05 pin_block | tee -a /tmp/fresnel_verify.txt   # must be NON-empty: the pins stop the ring turning back
   for d in 1 8 16 25; do DD=$d $R $m 0 slide_r0; done | tee -a /tmp/fresnel_verify.txt
   $R $m 0 cover_lens cover_b cover_rear cover_nose rcover_front rcover_lens rcover_b rcover_cover rcover_rail rcover_nose | tee -a /tmp/fresnel_verify.txt
   EXTRA="-D cover_bump_h=0" TAG=_noribs $R $m 0 cover_front rcover_rear | tee -a /tmp/fresnel_verify.txt
@@ -63,7 +65,7 @@ for m in toolless_twist_lock minimal_screw_hybrid; do
 done
 for tw in 0.25 0.5 0.75 1; do $R $A $tw ff; done | tee -a /tmp/fresnel_verify.txt      # v3 has no detent arms: EMPTY all the way
 EXTRA="-D key_clear=-0.3" TAG=_CONTROL $R $A 0 keys_front keys_rear | tee -a /tmp/fresnel_verify.txt
-EXTRA="-D spring3_slot_clear=-0.3" TAG=_CONTROL $R $A 0 spr3_front | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D spring_ring=false -D spring3_slot_clear=-0.3" TAG=_CONTROL $R $A 0 spr3_front | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D lens_r_add=0.3" TAG=_CONTROL $R $A 0 spr3_lens | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D pivot_thread_clear=-0.2" TAG=_CONTROL $R $A 0 pivot_thread | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D washer_key_clear=-0.3" TAG=_CONTROL $R $A 0 pivot_washer | tee -a /tmp/fresnel_verify.txt
@@ -75,9 +77,14 @@ EXTRA="-D tie4_key_dz=-1" TAG=_CONTROL $R $A 0 tie4_key | tee -a /tmp/fresnel_ve
 EXTRA="-D fit_clearance=-0.5" TAG=_CONTROL $R $A 0 ff | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D n_lugs=6" TAG=_CONTROL $R $A 0 qsym_front | tee -a /tmp/fresnel_verify.txt
 EXTRA="-D cover_bump_h=0 -D cover_clear=-0.3" TAG=_CONTROL $R $A 0 cover_front | tee -a /tmp/fresnel_verify.txt
+# lens cover lock v2 (Dec 22, 4 latches per cover, front and rear latches share each bracket gap): turning the rear cover 18 deg puts
+# its latches onto the front cover's (must go non-empty); the 1.6 mm catch 0.5 mm too low must hit the v3 skirt / front face.
+EXTRA="-D rr=-18" TAG=_CONTROL $R $A 0 rcover_cover | tee -a /tmp/fresnel_verify.txt
+EXTRA="-D cover_latch_play=-0.5" TAG=_CONTROL $R $A 0 cover_nose rcover_nose | tee -a /tmp/fresnel_verify.txt
 unset GEN
 grep "RENDER FAILED" /tmp/fresnel_verify.txt && fail=1
-grep -v CONTROL /tmp/fresnel_verify.txt | awk '/vol=/{v=$NF; sub("vol=","",v); if (v+0 > 1 || v+0 < -1) {print "OVERLAP:", $0; bad=1}} END{exit bad}' || fail=1
+grep PRESS /tmp/fresnel_verify.txt | awk -v max=25 '{v=$NF; sub("vol=","",v)} !/vol=/ || v+0 <= 1 || v+0 > max {print "PRESS FIT OUT OF RANGE (want 1 .. " max " mm3):", $0; bad=1} END{exit bad}' || fail=1
+grep -v 'CONTROL\|PRESS' /tmp/fresnel_verify.txt | awk '/vol=/{v=$NF; sub("vol=","",v); if (v+0 > 1 || v+0 < -1) {print "OVERLAP:", $0; bad=1}} END{exit bad}' || fail=1
 grep CONTROL /tmp/fresnel_verify.txt | awk '{v=$NF; sub("vol=","",v)} !/vol=/ || v+0 <= 1 {print "POSITIVE CONTROL FAILED (overlap not detected):", $0; bad=1} END{exit bad}' || fail=1
 rm -f /tmp/fresnel_verify.txt
 python3 -I "$HERE/stand_check.py" --control || fail=1

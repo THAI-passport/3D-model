@@ -208,7 +208,7 @@
    "kind": "printed",
    "color": "#f1efe8",
    "stage": "carry",
-   "role": "Opaque 1.2 mm sun block. Print it twice: one for the front face, one turned over for the back. Four latches hold both covers and the bezel together."
+   "role": "Opaque 1.2 mm sun block. Print it twice: one for the front face, one turned over for the back. Four latches on each cover (eight with both on) hold both covers and the bezel together."
   },
   "stand_upright": {
    "title": "Stand post",
@@ -2016,9 +2016,9 @@
   {
    "id": "cover_f",
    "stage": "carry",
-   "title": "Press the front cover on until both latches click",
+   "title": "Press the front cover on until all four latches click",
    "dur": 3.5,
-   "text": "Line the two latch arms up between the brackets (45° from them) and press the plug ring into the lens window. Opaque 1.2 mm: it stops the lens burning things.",
+   "text": "One latch goes in each gap between the brackets, on the side nearer the lower bracket (36° past it). Hook two latches on one side first, then press the other side until it clicks. Opaque 1.2 mm: it stops the lens burning things.",
    "camera": {
     "focus": [
      "cover_f",
@@ -2049,8 +2049,8 @@
      ]
     }
    ],
-   "verified": "Clears lens and brackets in CAD.",
-   "notVerified": "Click force and wind lift are calculated, not measured.",
+   "verified": "Lock v2 (Dec 22): clears lens and brackets in CAD; the 1.6 mm catch rests on the skirt back face (contact, 0 mm³).",
+   "notVerified": "Click force (about 19 N per arm) and wind lift are calculated, not measured. Lock v2 is not printed.",
    "src": "README.md"
   },
   {
@@ -2121,7 +2121,7 @@
    "stage": "carry",
    "title": "Press the same cover on the back, turned over",
    "dur": 3.5,
-   "text": "The back bore matches the front window, so the same part fits. Its latches hook over the front face in the two free gaps (135° / 315°). All four latches (45 / 135 / 225 / 315°) hold the bezel and both covers as one carryable piece.",
+   "text": "The back bore matches the front window, so the same part fits. Its four latches hook over the front face, each beside a front-cover latch in the same gap, tips facing, 10 mm apart. Eight latches hold the bezel and both covers as one carryable piece.",
    "camera": {
     "focus": [
      "cover_r",
@@ -2152,7 +2152,7 @@
      ]
     }
    ],
-   "verified": "Back cover clears lens, front ring, brackets and front cover in CAD.",
+   "verified": "Back cover clears lens, front ring, brackets and the front cover's latches in CAD.",
    "src": "README.md"
   }
  ],
@@ -2169,7 +2169,7 @@
     "stage": "covers",
     "undo": "cover_r",
     "title": "Unclip the back cover",
-    "text": "Release the cover's two latches (135° / 315°) and lift it off the back face. The covers are what keep the sun off the lens while the bezel is carried: put them away clean."
+    "text": "Pull each of the cover's four finger ears outward about 2 mm and lift that side, one latch after the other, then lift it off the back face. The covers are what keep the sun off the lens while the bezel is carried: put them away clean."
    },
    {
     "id": "d_flip",
@@ -2239,7 +2239,7 @@
     "stage": "covers",
     "undo": "cover_f",
     "title": "Unclip the front cover",
-    "text": "Release its two latch arms and lift the plug ring out of the lens window. The lens is exposed to the sun from here on: keep the bezel out of it."
+    "text": "Pull its four finger ears outward one at a time, lifting each side as it frees, then lift the plug ring out of the lens window. The lens is exposed to the sun from here on: keep the bezel out of it."
    },
    {
     "id": "d_flip_back",

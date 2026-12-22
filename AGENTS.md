@@ -180,7 +180,9 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
 2. Edit `src/*.scad`. Compile the affected part: `OpenSCAD --backend=manifold -o /tmp/x.stl -D 'render_part="..."' file.scad`.
 3. `tools/pipeline.sh projects/<p> build` — must finish with every STL **watertight (`open_edges=0`) and within the bed** in **every mode**.
 4. Run `projects/<p>/verify/run_interference.sh` for the relevant tests. Expected result for a healthy design is `EMPTY`
-   everywhere **except intentional snap interference** (document each exception). Always run a **positive control**
+   everywhere **except intentional snap interference** (document each exception). An intended overlap must be known to the gate, never left to
+   fail it: tag it (Fresnel: `TAG=_PRESS`, must be 1-25 mm3, plus the same test with the ribs off EMPTY). A gate that always fails is
+   ignored (Dec 22: `run_all.sh` failed on the v4 press fits for a day). Always run a **positive control**
    (deliberately break a clearance with `EXTRA="-D x=-0.5"` and confirm the check turns non-empty) so an empty result means something.
 5. Kinematics: if a part assembles by sliding/twisting, sweep the motion in steps and check the volume at each step
    (see the `tw`, `zz`, `dd` variables in `interference.scad`).

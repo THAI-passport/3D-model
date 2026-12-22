@@ -119,29 +119,38 @@ Lens cover (`lens_cover.stl`): its job is to stop the lens burning things when y
 - Print it in **opaque** light PETG (white, cream, light grey), not "natural", clear or translucent PETG. Light that goes straight through
   clear plastic is still focused. Light scattered by a white disc is not: the lens can only make it about 15 % of the disc's own
   brightness (f/1.2 lens; a calculation, not measured). Keep it 1.2 mm solid: the SCAD asserts it, so don't thin it to save time.
-- Fit it **from the front (sun side)**: line the two latch arms up between the brackets (45° from them), press the plug ring into the lens
-  window until both arms click over the back edge of the bezel. To take it off, pull both finger ears outward about 1 mm and lift.
-  Never reach behind the lens while it faces the sun: that is where the focus is.
-- **Latched (Dec 17)**: two snap arms outside the bezel hook 1.0 mm over the back face of the front ring, so it can't fall off or be knocked off.
-  Calculated (`verify/cover_latch_check.py`, generic PETG, not measured): the weakest point, the 1.2 mm disc edge under each latch, holds
-  wind lift with 3.3x margin at 15 m/s and 1.9x at 20 m/s; opening an arm takes about 4 N (0.32 % strain). **Not tested on a print.**
+- **Lock v2 (Dec 22, your "it would just fall off"): four latches per cover, was two.** The Dec 17 cover you printed held with two long,
+  soft arms (40 x 2.5 mm, about 4 N to open) and a 1.0 mm catch: between its two latches the 1.2 mm disc can peel off the face, and a soft
+  arm twists off a shallow catch. Now each cover has **4 latches, one in each gap between the brackets**, arms 34 x 3.0 mm (about **19 N**
+  to open each, 4.6x), and a **1.6 mm** square catch that rests on the whole flat of the bezel's back edge. Reprint the cover; the bezel
+  is unchanged (it fits the v3 quarters you printed, and the v2 rings).
+- Fit it **from the front (sun side)**: one latch goes in each bracket gap, on the side nearer the lower-angle bracket (36° past it).
+  Hook the two latches on one side over the back edge first, then press the other side until they click. To take it off, pull each
+  finger ear outward about 2 mm and lift that side, one latch after the other. Never reach behind the lens while it faces the sun.
+- Calculated (`verify/cover_latch_check.py`, generic PETG, not measured): the weakest point, the 1.2 mm disc edge under each latch, holds
+  wind lift with 6.2x margin at 15 m/s and 2.2x at 25 m/s; snap strain 0.86 % (limit 2.5 %). **Not tested on a print.** The catch is a
+  1.9 mm flat overhang in print (at the 2 mm support-scan limit, kept on purpose: a 45 deg ramp would let it slide off); if it droops on
+  your printer, a little sanding of the lead-in is fine, never of the flat underside.
   Above about 20 m/s or for long unattended outdoor use, also turn the lens away from the sun or bring it in.
 - It sees ordinary sunlight, not the focus, so a light colour stays cool. It clears the lens (checked in CAD). It is not waterproof.
 
 **Both faces (Dec 18): print the same cover twice.** The second one goes on the back, turned over. Nothing on the bezel changes, so the rings
 you already printed take it as they are. The back bore has the same size and depth as the front window, so the plug fits the same way, and its
-two latches hook over the **front** face's outer edge, in the two bracket gaps the front cover leaves free (135° / 315°). With both on, the lens
-is closed on both faces and the four latches (45 / 135 / 225 / 315°) hold the bezel and both covers together as one piece to carry.
+latches hook over the **front** face's outer edge. Lock v2: each bracket gap holds one front-cover latch and one back-cover latch, tips
+facing, 10 mm apart. With both on, the lens is closed on both faces and eight latches hold the bezel and both covers together as one piece.
 - **Brackets stay on.** The back disc passes inside the bracket flanges (0.8 mm to spare) and the dovetail rails. Take the 2020 rail off to carry
   (it is 410 mm long); the cover itself also clears the rail and the target collar if you leave them on (checked in CAD).
 - **Fitting the back one:** put the front cover on first (or keep the lens out of the sun), then press the second cover into the back bore with its
-  latches in the two free gaps until both click over the front edge. Off: pull its two ears outward about 1 mm and lift.
+  latches beside the front cover's (tips facing) until all four click over the front edge. Off: pull its ears outward one at a time and lift.
 - Both covers stay 1.2 mm solid and opaque: they keep finger oil off both lens faces and block the sun either way up.
-- Set down with both covers on, it rests on two latch tips that stand 1.1 mm proud of the other cover, so it sits slightly tilted. That is normal.
+- Set down with both covers on, it rests on the latch noses that stand about 2.5 mm proud of the other face (4 of them, so it sits level).
 - A full shell over the rim was not done: it would be at least 335 mm across and does not fit the 320 mm bed in one piece, and the lens faces
   are what fingers touch. No carry handle either (more print time for little gain); hold it by the rim.
 - Checked in CAD, both modes: back cover vs lens, front ring, brackets, front cover, rail + collar EMPTY; vs rear ring only the rib press fit
   (EMPTY with the ribs off). Positive controls: nose 0.5 mm too low and the cover turned 45° onto the brackets both go non-empty.
+  Lock v2 (Dec 22), v3 quarters and v2 rings: both covers vs lens, rings, brackets, each other, rail + collar, ring pins / screw heads,
+  seam keys and the spring ring EMPTY; the catch rests on the face (0 mm³ contact). Extra control: back cover turned 18° onto the front
+  cover's latches goes non-empty.
   **Not checked:** on the printed rings, on the stand, click force on a real print.
 
 **Ring screws and lens springs (Dec 19): fixes from the first print, no ring reprint.**

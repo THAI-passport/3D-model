@@ -258,3 +258,37 @@ parts, ~3.7 h; complete edition 7 plates ~38.6 h (bezel = 8 quarters ~5.8 h, the
 `a2l_next` 3 plates ~15.5 h. `tools/pack_parts.py` now orders parts by envelope (holes filled), so a ring is placed before the parts
 that nest in it. **Not verified:** how a 304 mm, 0.9 mm wide ring sticks to the bed and shrinks on a real print.
 
+
+## 13. Lens cover lock v2 (Dec 22, owner: "the cover would just fall off, I want a more secured lock")
+Only the cover changes; the bezel, brackets and every printed ring take it as they are (v3 quarters and v2 rings, both checked).
+
+| | Dec 17 cover (printed) | Lock v2 |
+|---|---|---|
+| latches per cover | 2, at 45 / 225 deg | **4**, one per bracket gap, 36 / 126 / 216 / 306 deg (`cover_latch_n`, `cover_latch_shift` 9 deg) |
+| arm (L x t x H) | 40 x 2.5 x 21.15 mm | 34 x 3.0 x 21.15 mm |
+| root | 10 mm long, 5 mm thick | 8 mm long, 6 mm thick |
+| catch over the face | 1.0 mm | **1.6 mm** (the face flat is 1.8 mm: `skirt_wall - skirt_lead`) |
+| play nose to face | 0.40 mm | 0.30 mm |
+| force to open one arm | ~4.1 N (0.32 % strain) | **~18.7 N** (0.86 %, limit 2.5 %) |
+| disc edge under each latch at 15 m/s | 3.3x | 6.2x (4 latches share the lift); 2.2x at 25 m/s |
+| part | 100 503 mm3, ~4.4 h | 109 026 mm3, ~4.6 h (calibrated model, +-10 %) |
+
+Why the old one fell off (reasoned from the geometry; the owner reported the result, not the way it failed):
+1. **Two latches 180 deg apart are a hinge line, not a lock.** Lift on the disc anywhere off that line peels it off the face; the plug
+   ring's friction ribs are all that hold the other 90 deg on each side. Four latches leave no free edge longer than a quarter.
+2. **A long, thin arm twists before it bends.** 40 x 2.5 mm with a 21 mm tall nose sitting at the top: a sideways pull rolls the arm about
+   its length and the 1.0 mm catch slides off its corner. 34 x 3.0 mm is 1.6x stiffer in bending and about 2x in torsion.
+3. **A 1.0 mm catch on a 1.8 mm flat leaves 0.8 mm of face unused.** The catch now uses 1.6 of the 1.8 mm, still square (no ramp on the
+   holding side), so it can only come off by pulling the ear outward.
+
+Layout: the rear cover is the same part turned over, so its latches land at 324 / 234 / 144 / 54 deg, in the same four gaps, tips facing
+the front cover's 10.1 mm apart; roots stay 4.2 deg clear of the bracket ears; the rear pads stop 1 mm past the arm root because the
+back-face bracket flange starts about 1 mm beyond (asserted in the SCAD).
+Checks (`verify/run_all.sh`, both modes, v2 and v3 rings): cover vs lens / rear / brackets EMPTY, nose on the face 0.0 (contact); rear
+cover vs lens / front / brackets / front cover / rail / nose EMPTY; `cover_latch_check.py --control` PASS; support scan clean (the catch
+faces are the listed `LIP_EXCEPTIONS`). Positive controls: nose 0.5 mm low -> 31.5 mm3; rear cover turned 18 deg onto the front cover's
+latches -> 11 539 mm3; turned 45 deg onto the brackets -> 10 372 mm3.
+Old cover: `-D cover_latch_n=2 -D cover_latch_shift=0 -D cover_latch_t=2.5 -D cover_latch_len=40 -D cover_latch_root=10
+-D cover_latch_root_t=5 -D cover_latch_hook=1.0 -D cover_latch_gap=0.4 -D cover_latch_nose_w=12 -D cover_pad_len=60`.
+**Not verified:** any print of lock v2; the real force to snap it on (expect a firm press, one side then the other); whether the 1.6 mm
+flat catch prints clean at the 2 mm cantilever limit; how it holds in real wind.

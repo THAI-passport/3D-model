@@ -267,27 +267,36 @@ cover_plug_w         = 1.6;    // plug ring wall (flexes in the print plane)
 cover_clear          = 0.40;   // radial clearance, plug ring vs opening
 cover_bump_h         = 0.50;   // friction ribs on the plug ring: 0.10 mm radial interference
 cover_n_bumps        = 6;
-cover_tab_angle      = 45;     // first latch centre, between the brackets at 0 / 90 / 180 / 270 deg (second latch at +180)
+cover_tab_angle      = 45;     // centre of the bracket gaps the latches use (brackets at 0 / 90 / 180 / 270 deg)
 // Positive latch (Dec 17): two snap arms outside the bezel OD hook over the back face of the front ring's skirt, so the
 // cover cannot fall or blow off. Each arm is an arc in the print plane (XY), extruded along Z, flexing radially outward
 // in the print plane (AGENTS.md rule 4). Release: pull both finger ears outward ~1 mm and lift. No hole in the disc.
-cover_latch_n        = 2;      // diametrically opposite; with the disc flat on the front face the cover cannot rock off.
+// Lock v2 (owner, Dec 22: "the cover would just fall off, i want a more secured lock"; one Dec 17 cover printed). The Dec 17 cover had
+// 2 latches, 40 mm arms 2.5 mm thick (4.1 N to open) and a 1.0 mm catch: between its two latches the 1.2 mm disc peels off the face, and
+// a soft arm twists off a shallow catch. v2: 4 latches per cover (one per bracket gap, so the disc is held all round), arms 3.0 mm
+// thick and shorter (~16 N to open, 4x), catch 1.6 mm (the whole flat of the skirt back face). Front and rear covers share each gap:
+// the front cover's latch sits cover_latch_shift below the gap centre, the turned-over rear cover's the same amount above it, tips
+// facing each other with room for a finger between. Old cover: -D cover_latch_n=2 -D cover_latch_shift=0 with the Dec 17 numbers in
+// docs/AUDIT_AND_BOM.md ("Lens cover lock v2").
+cover_latch_n        = 4;      // 4 = lock v2 (90 deg apart), 2 = Dec 17 (diametrically opposite),
                                 // 0 = the Dec 17 friction-only cover with a pull tab (kept so verify/studio_slices.txt can rebuild what was sliced)
+cover_latch_shift    = 9.0;    // deg, latch centre below the gap centre (cover_tab_angle + k * 90); the rear cover's land the same above
 cover_tab_len        = 14.0;   // (cover_latch_n = 0 only) pull tab reaches this far beyond the bezel OD
 cover_tab_w          = 30.0;   // (cover_latch_n = 0 only)
-cover_latch_gap      = 0.40;   // radial clearance, arm inner face vs bezel OD
-cover_latch_t        = 2.5;    // arm thickness (radial, the bending direction; 6 lines at 0.42 mm)
-cover_latch_len      = 40.0;   // free arm length along the arc (root face to tip)
-cover_latch_root     = 10.0;   // root column length along the arc
-cover_latch_root_t   = 5.0;    // root column thickness (radial)
-cover_latch_hook     = 1.0;    // nose reaches this far inside the bezel OD, over the skirt back face (1.8 mm wide)
+cover_latch_gap      = 0.30;   // radial clearance, arm inner face vs bezel OD
+cover_latch_t        = 3.0;    // arm thickness (radial, the bending direction; 7 lines at 0.42 mm). Dec 17: 2.5
+cover_latch_len      = 34.0;   // free arm length along the arc (root face to tip). Dec 17: 40
+cover_latch_root     = 8.0;    // root column length along the arc. Dec 17: 10
+cover_latch_root_t   = 6.0;    // root column thickness (radial). Dec 17: 5
+cover_latch_hook     = 1.6;    // nose reaches this far inside the bezel OD, over the skirt back face (1.8 mm flat). Dec 17: 1.0
 cover_latch_play     = 0.30;   // axial play, nose underside vs skirt back face (positive control: -0.5)
 cover_latch_nose_flat= 0.6;    // flat part of the nose; above it a 45 deg lead-in up to the arm
-cover_latch_nose_w   = 12.0;   // nose length along the arc, at the arm tip
+cover_latch_nose_w   = 10.0;   // nose length along the arc, at the arm tip. Dec 17: 12
 cover_latch_ear      = 8.0;    // finger ear: sticks out radially from the arm tip ...
 cover_latch_ear_w    = 6.0;    // ... this long along the arc ...
 cover_latch_ear_h    = 10.0;   // ... and this tall from the bed
-cover_pad_len        = 60.0;   // disc extension under each latch, along the arc (stiffens the root)
+cover_pad_len        = 43.0;   // disc extension under each latch, from the arm tip back 1 mm past the root (stiffens the root). Dec 17: 60
+                                // (v2: it must stop short of the other cover's latch in the same gap)
 cover_pad_slot       = 0.60;   // pad stops this far inside the bezel OD where the free arm runs outside it
 // REAR COVER (owner, Dec 18: cover BOTH lens faces against finger oil, fit the rings as already printed, carry as one unit).
 // No new part: a second lens_cover, turned over, fits the back. The rear bore has the same radius as the front opening
@@ -1226,19 +1235,26 @@ assert(R_cover < R_outer - 2, "cover disc must stay inside the bezel OD (the bra
 assert(2 * R_cover + 2 * 8 <= 320 - 2, "cover disc too big for the A2L bed with a 5 mm brim");
 assert(cover_bump_h == 0 || (cover_bump_h > cover_clear && cover_bump_h - cover_clear < 0.3), "cover ribs: want a light (0.05..0.3 mm) interference");   // 0 = ribs off (checks only)
 assert(cl_strain <= 0.025, "cover latch: snap strain over the PETG repeated limit (2.5 %)");
-assert(cover_latch_hook <= skirt_wall - skirt_lead - 0.5, "cover latch nose must land on the flat skirt back face");
+assert(cover_latch_hook <= skirt_wall - skirt_lead - 0.2 + 1e-6, "cover latch nose must land on the flat skirt back face");
 assert(cover_latch_gap + cover_latch_hook <= 2.0, "cover latch nose overhang > 2 mm (support-scan limit)");
 assert(cover_latch_nose_w + cover_latch_t < cover_latch_len, "cover latch nose longer than the free arm");
 // latches must stay clear of the bracket legs + ears (centre +- (bracket_width/2 + ear_w) at R_leg_in) at 0/90/180/270
 cl_half_deg  = (cl_span / 2) * deg_per_mm(R_latch);
 br_half_deg  = (bracket_width / 2 + ear_w) * deg_per_mm(R_leg_in);
-assert(45 - cl_half_deg > br_half_deg + 3 && abs((cover_tab_angle % 90) - 45) < 1e-6, "cover latch would reach a bracket");
-assert(cover_latch_n == 2 || cover_latch_n == 0, "cover latch layout is for 2 latches (45 / 225 deg), or 0 = old friction-only cover");
+function cover_latch_angle(k) = cover_tab_angle - cover_latch_shift + k * 360 / cover_latch_n;   // front cover, ring coords
+cl_root_clear_deg = 45 - cover_latch_shift - cl_half_deg - br_half_deg;     // root end vs the bracket legs + ears
+cl_tip_gap_mm     = 2 * (cover_latch_shift - cl_half_deg) / deg_per_mm(R_latch);   // front tip to rear tip in one gap (4 latches)
+assert(cl_root_clear_deg > 3 && abs((cover_tab_angle % 90) - 45) < 1e-6, "cover latch would reach a bracket");
+assert(cover_latch_n == 4 || cover_latch_n == 2 || cover_latch_n == 0, "cover latch layout: 4 (lock v2), 2 (Dec 17) or 0 (friction only)");
+assert(cover_latch_n != 4 || cl_tip_gap_mm >= 8, str("front and rear cover latches in one bracket gap: tips only ", cl_tip_gap_mm, " mm apart (want >= 8 for a finger)"));
+assert(cover_latch_n != 2 || abs(cover_latch_shift) < 1e-6, "2 latches (Dec 17 layout) sit on the gap centre: cover_latch_shift = 0");
+assert(cover_pad_len >= cl_span && cover_pad_len <= cl_span + 2, "cover pad: under the whole latch, and at most 2 mm past its root (lock v2: the back-face bracket flange starts ~1 mm beyond)");
 if (cover_latch_n == 0) echo("WARNING: cover_latch_n = 0 builds the old friction-only lens cover (time calibration only; not a safe sun block hold)");
 echo(str("COVER: disc D ", 2 * R_cover, " x ", cover_t, " mm | plug D ", 2 * R_cover_plug, " x ", cover_plug_h,
-         " | ", cover_latch_n, " latches at ", cover_tab_angle, " (+180) deg, arm ", cover_latch_t, " x ", cl_H, " x ", cover_latch_len,
+         " | ", cover_latch_n, " latches from ", cover_latch_angle(0), " deg every ", cover_latch_n > 0 ? 360 / cover_latch_n : 0, ", arm ", cover_latch_t, " x ", cl_H, " x ", cover_latch_len,
          " mm, hook ", cover_latch_hook, " mm, snap strain ", round(cl_strain * 10000) / 100, " % (limit 2.5), force ",
-         round(cl_force * 10) / 10, " N/arm, clear of brackets by ", round((45 - cl_half_deg - br_half_deg) * 10) / 10, " deg"));
+         round(cl_force * 10) / 10, " N/arm, clear of brackets by ", round(cl_root_clear_deg * 10) / 10, " deg",
+         cover_latch_n == 4 ? str(", front/rear tips ", round(cl_tip_gap_mm * 10) / 10, " mm apart") : ""));
 // rear cover = lens_cover turned over (see the REAR COVER note in the parameters)
 rc_rail_in = R_rc - rail_top_w / 2;                          // inner edge of the dovetail rails on the back face
 assert(R_cover < R_br_bore - 0.5, "rear cover disc must pass inside the bracket flanges (R_br_bore)");
@@ -1249,7 +1265,7 @@ assert(R_cover < rc_rail_in - 0.5, "rear cover disc must stay inside the dovetai
 assert(cover_plug_h < base_thick - 1, "rear cover plug would reach the relief / lens in the rear bore");
 assert(abs((cover_tab_angle % 90) - 45) < 1e-6, "rear cover reuses the front latch layout: latches on the 45 deg diagonals");
 if (cover_latch_n == 0) echo("WARNING: with cover_latch_n = 0 the rear cover has no latch either: it would fall off the back");
-echo(str("REAR COVER: 2nd lens_cover turned over, latches at ", (360 - cover_tab_angle) % 360, " / ", (180 - cover_tab_angle + 360) % 360,
+echo(str("REAR COVER: 2nd lens_cover turned over, latches at ", [for (k = [0 : max(cover_latch_n, 1) - 1]) (720 - cover_latch_angle(k)) % 360],
          " deg | disc R ", R_cover, " vs bracket flange R ", R_br_bore, " (", round((R_br_bore - R_cover) * 100) / 100, " mm) and rails R ", rc_rail_in,
          " | plug ", cover_plug_h, " of ", base_thick, " mm bore"));
 // ---- ring screws + lens springs (section 7) --------------------------------------
@@ -1315,7 +1331,7 @@ module cover_latch() {        // local: latch centred on +X, cover coords (z = 0
 module lens_cover() {
     union() {
         cylinder(r = R_cover, h = cover_t, $fn = fn_ring);
-        if (cover_latch_n > 0) for (k = [0 : cover_latch_n - 1]) rotate([0, 0, cover_tab_angle + k * 360 / cover_latch_n]) cover_latch();
+        if (cover_latch_n > 0) for (k = [0 : cover_latch_n - 1]) rotate([0, 0, cover_latch_angle(k)]) cover_latch();
         else rotate([0, 0, cover_tab_angle]) hull() {          // old pull tab
             translate([R_cover - 12, -cover_tab_w / 2, 0]) cube([1, cover_tab_w, cover_t]);
             translate([R_outer + cover_tab_len - cover_tab_w / 2, 0, 0]) cylinder(d = cover_tab_w, h = cover_t, $fn = 48);
@@ -1807,8 +1823,8 @@ module lens_spring_ring(t = spring3_t, ribs = true) {
 }
 module lens_spring_ring_world() { translate([0, 0, front_contact_z]) lens_spring_ring(); }
 spring_ring_od = 2 * (spr3_out + spring3_tab_len);
-assert(spr3_out - spring3_t > spr3_lens_max / 2 + 0.5, "spring ring: the bands along the wall would touch the largest lens the springs take");
-assert(ring_rib_at + spring4_rib_r <= spring3_tab_len + spring3_slot_clear && ring_rib_at - spring4_rib_r > R_pocket - spr3_out, "spring ring: tab rib must sit on the tab, inside the slot");
+assert(!gen3 || !spring_ring || spr3_out - spring3_t > spr3_lens_max / 2 + 0.5, "spring ring (v3 rings only): the bands along the wall would touch the largest lens the springs take");
+assert(!gen3 || !spring_ring || ring_rib_at + spring4_rib_r <= spring3_tab_len + spring3_slot_clear && ring_rib_at - spring4_rib_r > R_pocket - spr3_out, "spring ring: tab rib must sit on the tab, inside the slot");
 if (spring_ring) echo(str("SPRING RING: one part, ", round(spring_ring_od * 10) / 10, " mm across, ", spring3_n, " wave sections + bands, 16 tabs, ribs ",
         ring_rib_int, " mm | bands ", round((spr3_out - spring3_t - spr3_lens_max / 2) * 10) / 10, " mm clear of a ", spr3_lens_max, " mm lens"));
 
@@ -1816,13 +1832,18 @@ if (spring_ring) echo(str("SPRING RING: one part, ", round(spring_ring_od * 10) 
 pin_rear_ac  = m3_hole_d + 2 * pin_hex_int;                     // across corners in the rear hole
 pin_front_ac = ring_screw_pilot_d + 2 * pin_hex_int;            // across corners in the front pilot
 pin_len      = pin_head_h + rear_thick + pin_front_len;
+assert(pin_front_ac <= pin_rear_ac && pin_rear_ac < pin_head_d - 0.8, "ring pin: each hex must start inside the wider solid below it");
 module ring_pin() {
-    cylinder(d1 = pin_head_d - 0.4, d2 = pin_head_d, h = 0.2, $fn = 32);
-    translate([0, 0, 0.2]) cylinder(d = pin_head_d, h = pin_head_h - 0.6, $fn = 32);
-    translate([0, 0, pin_head_h - 0.4]) cylinder(d1 = pin_head_d, d2 = pin_head_d - 0.8, h = 0.4, $fn = 32);
-    translate([0, 0, pin_head_h - 0.01]) cylinder(d = pin_rear_ac, h = rear_thick + 0.01, $fn = 6);
-    translate([0, 0, pin_head_h + rear_thick - 0.01]) cylinder(d = pin_front_ac, h = pin_front_len - pin_tip_chamfer + 0.01, $fn = 6);
-    translate([0, 0, pin_len - pin_tip_chamfer]) cylinder(d1 = pin_front_ac, d2 = pin_front_ac - 2 * pin_tip_chamfer, h = pin_tip_chamfer, $fn = 6);
+    // Dec 22: built so no two solids meet at the same radius (AGENTS.md gotcha): the head is one rotate_extrude, each hex starts
+    // 0.3 mm inside the wider solid below it, and the tip chamfer is a hull with the front hex. The old 0.01 mm same-radius overlaps
+    // gave doubled float32 edges on a later render (stlcheck NOT MANIFOLD) although the committed copy had passed.
+    r = pin_head_d / 2;
+    rotate_extrude($fn = 32) polygon([[0, 0], [r - 0.2, 0], [r, 0.2], [r, pin_head_h - 0.4], [r - 0.4, pin_head_h], [0, pin_head_h]]);
+    translate([0, 0, pin_head_h - 0.3]) cylinder(d = pin_rear_ac, h = rear_thick + 0.3, $fn = 6);
+    hull() {
+        translate([0, 0, pin_head_h + rear_thick - 0.3]) cylinder(d = pin_front_ac, h = pin_front_len - pin_tip_chamfer + 0.3, $fn = 6);
+        translate([0, 0, pin_len - 0.01]) cylinder(d = pin_front_ac - 2 * pin_tip_chamfer, h = 0.01, $fn = 6);
+    }
 }
 module ring_pins_world() {
     for (a = ring_screw_angles) rotate([0, 0, a]) translate([ring_screw_r, 0, asm_total_thick + pin_head_h]) mirror([0, 0, 1]) ring_pin();

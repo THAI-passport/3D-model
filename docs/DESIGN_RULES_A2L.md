@@ -85,6 +85,8 @@ Name every clearance as a parameter (`snap_clearance`, `dovetail_clearance`, ...
 - Snap/flexure arms are 2D XY profiles extruded along Z, so they flex in the print plane. Check strain with
   `snap_strain(t, L, y) = 1.5·t·y / L²`. Limits: PETG 2.5 % repeated / 4 % one-off; PLA 1.5 % / 2.5 % (`snap_ok()`).
 - Never claim a part is strong enough without a hand calc (show it) or a print test.
+- A snap-on lid or cover needs a latch at least every 90 deg (4 on a disc): two opposite snaps are a hinge and it peels off (Fresnel
+  lens cover, Dec 22). Size the arm for twisting too (L/t <= ~12), hook the full face it grips, and aim for 15-20 N to open one arm.
 
 ## Hardware (`hw(m)` in printlib: ISO metric M2–M8)
 Clearance hole, socket-head diameter and height, nut across-flats and height, heat-set insert hole and length. Insert sizes vary by
