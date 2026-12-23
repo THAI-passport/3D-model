@@ -1,18 +1,17 @@
-// mr-condom — gag prop: a very long, hollow, unrolled condom in TPU.  NOT a real one, never for use.  Printer: see build.conf PRINTER.
+// mr-condom — gag prop: a hollow, unrolled condom, 150 mm tall in TPU.  NOT a real one, never for use.  Printer: see build.conf PRINTER.
 // Rules: ../../../AGENTS.md, numbers: ../../../docs/DESIGN_RULES_A2L.md.  Brief: ../spec.md
 // It is one closed (r, z) outline spun round the Z axis.  It prints standing on its open end, nub up: the inside has no support because
 // every inner surface closes at `lean` (42 deg) or steeper, so nothing ever has to be dug out of the tube.
 include <../../../lib/printlib.scad>
 
-render_part = "assembly";        // "assembly" | "one_piece" | "long_base" | "long_tip"
+render_part = "assembly";        // "assembly" | "one_piece"
 variant     = "default";         // build.conf MODE_VAR / MODES (one part set)
 
 // ---- critical dimensions (mm) ----   (verify/check_shape.py reads these lines: keep them `name = number;`)
 size        = 56;     // the "56 mm"
 flat_width  = 0;      // 0 = size is the outside diameter (default, the gag size); 1 = size is the width lying flat, as condoms are sold (35.7 mm round)
-length      = 310;    // one_piece, bed to the tip of the nub (A2L limit: 325)
-long_length = 480;    // long_base + long_tip glued together
-wall        = 1.26;   // 3 lines of 0.42: soft enough to flop, stiff enough to stand while it prints
+length      = 150;    // bed to the tip of the nub, rim included; only the straight tube changes with it (owner, Dec 24: cut to 15 cm, was 310)
+wall        = 1.26;   // 3 lines of 0.42: soft enough to squash, stiff enough to stand while it prints
 lean        = 42;     // steepest inward lean of any surface, degrees from vertical (45 is the repo limit)
 nub_d       = 16;     // reservoir tip, outside diameter
 nub_h       = 8;      // straight part of the nub
@@ -23,8 +22,6 @@ bridge_r    = 1.5;    // the only flat ceiling inside: a 3 mm wide bridge at the
 rim_r       = 2.6;    // rolled rim, bead radius
 rim_out     = 0.6;    // bead centre outside the tube wall
 foot        = 0.4;    // 45 deg foot chamfer inside the open end
-joint_h     = 25;     // long version: how far the base plugs into the tip
-joint_gap   = 0.2;    // per side (fit_snug), filled by flexible glue
 max_z       = 325;    // printers/bambu_a2l.conf MAX_Z
 facets      = 180;
 
@@ -44,21 +41,17 @@ h_shoulder = (rd + rk) * sin(lean) + flat_r / tan(lean);
 h_ceil = rni * sin(lean) + (rni * cos(lean) - bridge_r) / tan(lean);                  // inner nub: end of the straight bore -> ceiling
 lift   = h_ceil + cap_t - rn;                                                         // the outer half ball sits this much higher
 h_top  = h_shoulder + nub_h + lift + rn;                                              // start of the shoulder -> tip
-seat   = wall + joint_gap;       // long version: step from the tube wall to the plug
-h_seat = seat / tan(lean) + wall;
-split  = (long_length - joint_h) / 2;       // joint line: both pieces come out equally tall
 steps  = 14;
 
 assert(flat_r >= 0 && rd > 2 * wall, "tube too thin for a shoulder: raise size or lower nub_d");
 assert(lift >= 0, "nub cap: the inner cone would come out of the top");
 assert(lean <= 45, "lean over 45 deg needs support inside the tube");
 assert(rni - bridge_r > 2, "nub too narrow");
-assert(length <= max_z - 5 && split + joint_h <= max_z - 5, "too tall for the printer");
-assert(length > h_top + 40 && long_length - split > h_top + 5, "too short for the shoulder and nub");
+assert(length <= max_z - 5, "too tall for the printer");
+assert(length > h_top + 40, "too short for the shoulder and nub");
 assert(2 * bridge_r <= 10, "bridge inside the nub over 10 mm");
 assert(wall >= 0.84, "wall under 2 lines");
-echo(str("mr-condom: tube ", od, " mm outside, ", 2 * ri, " mm bore, wall ", wall, "; rim ", 2 * (ro + rim_out + rim_r), " mm; one piece ", length,
-         " mm; long ", long_length, " mm in two pieces of ", split + joint_h, " mm"));
+echo(str("mr-condom: tube ", od, " mm outside, ", 2 * ri, " mm bore, wall ", wall, "; rim ", 2 * (ro + rim_out + rim_r), " mm; ", length, " mm tall, of which nub and shoulder ", h_top, " mm"));
 
 // ---- outline pieces, each a list of [r, z] ----
 // Shoulder curve starting at height z, moved inward by t along its normal (t = 0 outside, t = wall inside).
@@ -78,16 +71,8 @@ function rev(v) = [for (i = [len(v) - 1 : -1 : 0]) v[i]];
 foot_in = [[ri, foot], [ri + foot, 0]];
 
 function one_piece_pts(L) = concat(rim, tip_outside(L - h_top), rev(tip_inside(L - h_top)), foot_in);
-long_tip_pts = let(z = long_length - split - h_top) concat([[ro - foot, 0], [ro, foot]], tip_outside(z), rev(tip_inside(z)), foot_in);
-long_base_pts = concat(rim, [[ro, split], [ri - joint_gap, split], [ri - joint_gap, split + joint_h - foot], [ri - joint_gap - foot, split + joint_h],
-    [ri - joint_gap - wall, split + joint_h], [ri - joint_gap - wall, split - h_seat + seat / tan(lean)], [ri, split - h_seat]], foot_in);
 
 module spin(pts) { rotate_extrude($fn = facets) polygon(pts); }
 
-if (render_part == "assembly") {
-    spin(one_piece_pts(length));
-    translate([100, 0, 0]) { spin(long_base_pts); color("orange") translate([0, 0, split]) spin(long_tip_pts); }
-}
+if (render_part == "assembly") spin(one_piece_pts(length));
 else if (render_part == "one_piece") spin(one_piece_pts(length));
-else if (render_part == "long_base") spin(long_base_pts);
-else if (render_part == "long_tip")  spin(long_tip_pts);

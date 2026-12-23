@@ -438,6 +438,6 @@
  "flush_multiplier_fast": [
   "1.2"
  ],
- "brim_type": "outer_only",
- "brim_width": "8"
+ "brim_type": "no_brim",
+ "brim_width": "0"
 }

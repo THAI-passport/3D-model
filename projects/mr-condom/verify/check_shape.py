@@ -6,9 +6,9 @@ Reads the meshes, not the .scad: slices each STL every 0.2 mm and looks at the o
   hollow    the bore is open from the bed up into the nub
   wall      >= 1.2 mm everywhere
   height    <= MAX_Z of the A2L
-  joint     long version: the plug goes into the tip's bore with 0.1-0.3 mm per side and never overlaps
+  length    the part is as tall as `length` in the .scad says (an old export must not pass)
   sway      hand calc: how far a light sideways push moves the top of the standing print (reported, not a gate: no measured TPU data)
-Positive controls, which must FAIL: the same part upside down, and a plug 1 % too big."""
+Positive controls, which must FAIL: the same part upside down, and squashed to 80 % height (its 42 deg cone becomes 48)."""
 import os, re, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,7 +41,7 @@ def problems(R, height):
     roof = np.flatnonzero((ri[:-1] > 0) & (ri[1:] == 0))
     if len(roof) != 0 and 2 * ri[roof[0]] > BRIDGE_MAX: bad.append('flat ceiling %.1f mm across at z %.1f' % (2 * ri[roof[0]], z[roof[0]]))
     s = (ri[1:] > 0) & (shrink > lim); g = grow > lim
-    if s.any(): bad.append('inside leans in over 45 deg at z %.1f (%.2f mm per layer)' % (z[1:][s][0], shrink[s].max()))
+    if s.any(): bad.append('inside leans in over 45 deg at z %.1f (%.2f mm per layer)' % (z[1:][s][-1], shrink[s].max()))
     if g.any(): bad.append('outside leans out over 45 deg at z %.1f (%.2f mm per layer)' % (z[1:][g][0], grow[g].max()))
     m = ri > 0; i = m & (z > 1) & (z < z[-1] - 1)          # wall = shortest way from the inside to the outside outline (foot chamfers left out)
     mid = np.hypot(ri[i][:, None] - ro[None], z[i][:, None] - z[None]).min(1) if i.any() else np.zeros(0)
@@ -51,22 +51,19 @@ def problems(R, height):
 
 
 d = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'exports', 'default')
-fail = 0; got = {}
-for name in ('one_piece', 'long_base', 'long_tip'):
-    v = load(os.path.join(d, name + '.stl')); H = np.ptp(v[:, :, 2]); R = got[name] = rings(v)
-    bad, t, top = problems(R, H); fail += bool(bad)
+fail = 0
+for name in ('one_piece',):
+    v = load(os.path.join(d, name + '.stl')); H = np.ptp(v[:, :, 2]); R = rings(v)
+    bad, t, top = problems(R, H)
+    if abs(H - par['length']) > 0.05: bad.append('not %g mm tall' % par['length'])
+    fail += bool(bad)
     lean = np.degrees(np.arctan(max(-np.diff(R[(R[:, 2] > 0) & (R[:, 0] > 1), 2]).min(), 0) / LAYER))
     print('%-10s %.1f mm tall, thinnest wall %.2f mm, steepest inside lean %.0f deg, hollow up to z %.1f: %s' % (name, H, t, lean, top, 'FAIL ' + '; '.join(bad) if bad else 'ok'))
     # sway: cantilever tube, k = 3 E I / L^3; E of printed 95A TPU assumed 40 MPa (datasheets run about 25-70)
     r = R[len(R) // 4, 1:].mean(); k = 3 * 40 * np.pi * r ** 3 * par['wall'] / H ** 3
     print('           sway about %.1f mm at the top for a 0.2 N push (assumed, not measured)' % (0.2 / k))
-B, T = got['long_base'], got['long_tip']; j = par['joint_h']
-plug = B[B[:, 0] > B[-1, 0] - j + 1][:-3, 1].max(); bore = T[(T[:, 0] > 1) & (T[:, 0] < j), 2].min()
-def joint(p): return 0.1 <= bore - p <= 0.3
-print('joint      plug %.2f in bore %.2f mm: %.2f mm per side: %s' % (2 * plug, 2 * bore, bore - plug, 'ok' if joint(plug) else 'FAIL')); fail += not joint(plug)
-print('joint      glued length %.1f mm (long_length %.0f)' % (B[-1, 0] + T[-1, 0] + LAYER - j, par['long_length']))
-if abs(B[-1, 0] + T[-1, 0] + LAYER - j - par['long_length']) > 0.5: print('FAIL glued length'); fail += 1
 v = load(os.path.join(d, 'one_piece.stl')); v = v * [1, 1, -1]; bad, _, _ = problems(rings(v), 310)
 print('control    upside down: %s' % ('fails as it must (%s)' % '; '.join(bad[1:]) if len(bad) > 1 else 'PASSED, so this check is broken')); fail += len(bad) < 2
-print('control    plug +1 %%: %s' % ('PASSED, so this check is broken' if joint(plug * 1.01) else 'fails as it must')); fail += joint(plug * 1.01)
+v = load(os.path.join(d, 'one_piece.stl')) * [1, 1, 0.8]; bad, _, _ = problems(rings(v)[10:], 120)      # [10:] leaves the foot chamfer out
+print('control    squashed: %s' % ('fails as it must (%s)' % bad[0] if bad else 'PASSED, so this check is broken')); fail += not bad
 print('check_shape: %s' % ('FAIL' if fail else 'all ok')); sys.exit(bool(fail))
