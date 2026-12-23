@@ -64,6 +64,9 @@ one part set with options, not two versions; never repack or overwrite what the 
 - Re-exporting unchanged parts on another OpenSCAD build changes the STL bytes (tessellation, ±0.2 mm³). Do not commit that churn
   for parts the owner already printed; compare volume and bbox, then restore them.
 
+- **Closed tubes (Dec 23, `projects/mr-condom`):** close the inside with a 42 deg cone, not a round dome, and print it open end down: no support
+  inside. The repo's time model is PETG; for TPU take hours from a slicer.
+
 ## Shell / tooling
 - zsh does not word-split `$var`: a loop over a space-separated part list must run under `bash -c` (or use arrays).
 - When editing a file with string splices in Python, compute indexes **after** earlier replacements; an index taken before a doc edit

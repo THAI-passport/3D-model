@@ -17,6 +17,7 @@ verification scripts, exported STLs and documentation. Current projects:
 | Project | What | Status |
 |---|---|---|
 | `projects/fresnel-300mm-bezel` | 300 mm / 360 mm-FL Fresnel bezel + focal rail + tilt stand for a Bambu Lab A2L; one version (twist lock; ring screws, safety pins and the focal rail are build options) | v3 (quarters, printed pivot, `v3_kit.3mf`: 2 kit plates + the second lens cover) verified in CAD only; **never test-printed** |
+| `projects/mr-condom` | gag prop: a long hollow unrolled condom in TPU, one piece or a longer glued pair, no supports | branch `mrCondom`; meshes checked, OpenSCAD not yet run on it; **never test-printed** |
 
 ## One-shot prompt → 3MF (read `docs/ONESHOT.md` and `docs/DESIGN_RULES_A2L.md`)
 A new request should come out as checked print files in one pass: spec with recorded defaults → SCAD built on `lib/printlib.scad` →
