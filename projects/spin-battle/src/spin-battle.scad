@@ -35,7 +35,12 @@ pivot_h     = 2.3;
 pivot_clear = fit_slide;
 journal_d   = 12.2;   // spindle neck in the lid hole (<= 0.4 mm over the tooth roots, or the gaps get a lip)
 journal_clear = fit_slide;
-journal_out = 1.5;    // neck stands out of the lid by at least this, so a ring never rubs the lid
+journal_out = 0.5;    // neck stands out of the lid by at least this (the legs keep the ring off the lid)
+
+// ---- legs: the launcher stands on the table, never on the top (its weight or a hand on it would brake the top to a stop) ----
+leg_d       = 7;
+leg_gap     = 0.8;    // spindle shoulder to the top's face when standing: room to spin free, little room to lean
+leg_pos     = [[-25.5, -9], [25.5, -9], [0, -52]];
 
 // ---- lid pegs (press fit on crush ribs) ----
 peg_d       = 5.0;
@@ -76,6 +81,7 @@ spindle_z = floor_t + cav_play;                // spindle in the launcher frame 
 core_z  = spindle_z + gear_h + neck_h;         // top face of a core seated on the spindle shoulder
 sock_h  = drive_len + 0.4;
 core_h  = core_hex_h + flare + flange_h + tip_h;
+leg_top = core_z + cav_play + leg_gap + core_h;   // table plane in the launcher frame (in use the spindle hangs on the lid: + cav_play)
 rack_len = rack_teeth * pitch;
 turns   = rack_len / (2 * PI * rp);
 
@@ -86,7 +92,9 @@ assert(pivot_h - cav_play * 2 >= 1.5, "pivot engagement under 1.5 mm at the end 
 assert(cone_r - (drive_d / 2 + drive_clear) >= 1.3, "core wall outside the drive socket under 3 lines");
 assert(sock_h > drive_len, "drive must bottom on the shoulder, not in the socket");
 assert(body_h - peg_len >= 1.2, "peg hole breaks through the floor");
-assert(max(gear_h + neck_h + drive_len, core_h, body_h) <= 15, "a part is taller than 15 mm");
+assert(leg_top <= 22, "legs taller than 22 mm");
+assert(drive_len - leg_gap >= 3, "drive engages under 3 mm when standing");
+assert(min([for (p = leg_pos) norm(p)]) - leg_d / 2 >= ring_r + 3, "a leg is inside the ring's circle");
 assert(edge_r >= 1, "ring corners sharper than 1 mm");
 echo(str("spin-battle: ", turns, " turns per pull, top ", core_h, " mm high, spindle ", gear_h + neck_h + drive_len, " mm high"));
 // numbers the checks need (verify/check.py reads these lines)
@@ -94,7 +102,7 @@ echo(str("KV pitch=", pitch)); echo(str("KV rp=", rp)); echo(str("KV rack_len=",
 echo(str("KV spindle_z=", spindle_z)); echo(str("KV cav_play=", cav_play)); echo(str("KV floor_t=", floor_t)); echo(str("KV body_h=", body_h));
 echo(str("KV core_z=", core_z)); echo(str("KV core_h=", core_h)); echo(str("KV ring_t=", ring_t)); echo(str("KV lid_t=", lid_t));
 echo(str("KV drive_d=", drive_d)); echo(str("KV drive_w=", drive_w)); echo(str("KV drive_len=", drive_len)); echo(str("KV gear_m=", gear_m)); echo(str("KV gear_h=", gear_h));
-echo(str("KV rack_clear=", rack_clear)); echo(str("KV gear_z=", gear_z));
+echo(str("KV leg_top=", leg_top)); echo(str("KV leg_gap=", leg_gap)); echo(str("KV rack_clear=", rack_clear)); echo(str("KV gear_z=", gear_z));
 
 module hex2(af) { circle(d = af / cos(30), $fn = 6); }
 module cross2(g = 0) { for (a = [0, 90]) rotate(a) square([drive_d + 2 * g, drive_w + 2 * g], center = true); }
@@ -146,6 +154,7 @@ module grip_2d() {
     offset(r = -4) offset(r = 4) {      // soft inside corners where the grip meets the head
         head_2d();
         translate([-grip_w / 2, -ra - grip_len]) offset(r = 8, $fn = 48) offset(delta = -8) square([grip_w, grip_len + ra]);
+        for (p = [leg_pos[0], leg_pos[1]]) hull() { translate(p) circle(d = leg_d + 1.6, $fn = 48); translate([p[0] * 0.5, 0]) circle(r = 4, $fn = 48); }
     }
 }
 module body() {
@@ -157,6 +166,10 @@ module body() {
             cylinder(d = hole, h = peg_len + 1, $fn = pl_fn);
             translate([0, 0, peg_len]) cylinder(d1 = hole, d2 = hole + 0.82, h = 0.41, $fn = pl_fn);      // lead-in
         }
+    }
+    for (p = leg_pos) translate([p[0], p[1], body_h - 0.5]) {
+        cylinder(d = leg_d, h = leg_top - body_h - 0.5, $fn = 48);
+        translate([0, 0, leg_top - body_h - 0.5]) cylinder(d1 = leg_d, d2 = leg_d - 2, h = 1, $fn = 48);
     }
     translate([0, 0, floor_t - 0.5]) cylinder(d = pivot_d, h = pivot_h + 0.1, $fn = pl_fn);
     translate([0, 0, floor_t + pivot_h - 0.4]) cylinder(d1 = pivot_d, d2 = pivot_d - 0.8, h = 0.4, $fn = pl_fn);

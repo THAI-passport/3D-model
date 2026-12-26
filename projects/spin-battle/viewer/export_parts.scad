@@ -5,7 +5,7 @@ vp = "params";
 vk = 0;
 module inst(p, k) {
     if (p == "params") {
-        echo(str("VIEWERPARAM core_h ", core_h)); echo(str("VIEWERPARAM core_z ", core_z));
+        echo(str("VIEWERPARAM core_h ", core_h)); echo(str("VIEWERPARAM leg_top ", leg_top));
         echo(str("VIEWERPARAM top_x3 ", top_x[3])); echo(str("VIEWERPARAM top_y ", top_y));
     }
     else if (p == "body") body();

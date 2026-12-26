@@ -66,7 +66,14 @@ at = lambda s, dz=0.0, g=0.0: s.rotate([0, 0, g]).translate([0, 0, K['core_z'] +
 sp = spin_at(0); v = max(vol(at(core, dz), sp) for dz in np.arange(0, 6, 0.5))
 report(v < TOUCH, 'top on the drive', f'seats and lifts off with no overlap ({v:.3f} mm3)')
 g = next(g for g in np.arange(0, 30, 0.5) if vol(at(core, 0, g), sp) > TOUCH); report(g < 10 and vol(at(core, 0, 15), sp) > 2, '  drives', f'the cross takes up after {g:.1f} deg of play; 15 deg would need {vol(at(core, 0, 15), sp):.1f} mm3 of plastic to give way (a hex: 0.1 mm of corner)')
-gap = K['core_z'] - K['cav_play'] - (K['body_h'] + K['lid_t']); report(gap >= 1, '  ring to lid', f'{gap:.1f} mm apart with the spindle pushed in')
+stand = lambda s, dz=0.0: s.translate([0, 0, K['leg_top'] - K['core_h'] + dz])          # top on the table, launcher on its legs, spindle hanging on the lid
+hang = spin_at(0, K['cav_play'] - 0.02); whole = {r: part[r] + core0 for r in RINGS}
+v = max(vol(stand(w), o) for w in whole.values() for o in (body, lid, hang))
+report(v < TOUCH, 'standing on its legs', f'no top touches body, legs, lid or spindle ({v:.3f} mm3), so nothing presses on it or brakes it')
+v = max(vol(stand(w), rack_at(d)) for w in whole.values() for d in ds[::6]); report(v < TOUCH, '  ripcord', f'passes over every top ({v:.3f} mm3)')
+report(vol(stand(core0, -K['leg_gap'] - 0.3), hang) > TOUCH, '  control', f'legs {K["leg_gap"] + 0.3:.1f} mm shorter would press on the top')
+report(vol(stand(core.rotate([0, 0, 15])), hang) > 1.5, '  drives', f'{K["drive_len"] - K["leg_gap"]:.1f} mm of the cross stays in the socket')
+turn = max(vol(whole['ring_star'].rotate([0, 0, g]).translate([0, 0, K['leg_top'] - K['core_h']]), body) for g in range(0, 45, 5)); report(turn < TOUCH, '  clears the legs', 'the widest top turns between the legs')
 # 6. tops: balance and the lowest speed at which they stand ("sleeping top": w > 2 sqrt(m g h It) / Ia, uniform density)
 tip = np.array([0, 0, K['core_h']]); w_pull = 1000 / rp
 def top_numbers(mesh):

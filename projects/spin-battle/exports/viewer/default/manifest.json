@@ -5,10 +5,10 @@
  "fastener_mode": "default",
  "label": "Spin Battle",
  "short": "Spin Battle",
- "checks_key": "87507be714978bdf",
+ "checks_key": "5ea5f17752883e25",
  "params": {
   "core_h": 9.8,
-  "core_z": 10.0,
+  "leg_top": 19.9,
   "top_x3": 75.0,
   "top_y": 50.0
  },
@@ -17,7 +17,7 @@
    "title": "Launcher body",
    "kind": "printed",
    "color": "#8fb4d6",
-   "role": "Handle with the track for the ripcord"
+   "role": "Handle, ripcord track and three legs that keep the launcher off the top"
   },
   "spindle": {
    "title": "Spindle",
@@ -93,7 +93,7 @@
    "chain": []
   },
   "use": {
-   "title": "Turned over on a top",
+   "title": "Standing on its legs over a top",
    "chain": [
     {
      "rx": 180
@@ -102,7 +102,7 @@
      "t": [
       "top_x3",
       "top_y",
-      "core_h + core_z"
+      "leg_top"
      ]
     }
    ]
@@ -123,22 +123,22 @@
    "label": null,
    "group": "launcher",
    "pose": "CAD",
-   "mesh": "h_f4cb6df9e807",
-   "vol": 8744.6,
+   "mesh": "h_21bf0bf7fb3d",
+   "vol": 11669.4,
    "bbox": [
-    -21.0,
+    -29.791,
     -56.85,
     0.0,
-    21.0,
+    29.791,
     15.4,
-    6.2
+    19.9
    ],
    "center": [
     0.0,
     -20.725,
-    3.1
+    9.95
    ],
-   "tris": 2964,
+   "tris": 4954,
    "source": "body:0"
   },
   {
@@ -147,20 +147,20 @@
    "label": null,
    "group": "launcher",
    "pose": "CAD",
-   "mesh": "h_5195f36701bd",
-   "vol": 1218.3,
+   "mesh": "h_97a303cfa4bf",
+   "vol": 1101.5,
    "bbox": [
     -8.77,
     -8.817,
     1.9,
     8.77,
     8.817,
-    14.0
+    13.0
    ],
    "center": [
     0.0,
     0.0,
-    7.95
+    7.45
    ],
    "tris": 13208,
    "source": "spindle:0"
@@ -412,7 +412,7 @@
    "stage": "launcher",
    "title": "Lay the body down, open side up",
    "dur": 2,
-   "text": "The pin in the round pocket points at you.",
+   "text": "Legs up. The pin in the round pocket points at you.",
    "camera": {
     "focus": [
      "body_0"
@@ -708,9 +708,9 @@
   {
    "id": "play_set",
    "stage": "play",
-   "title": "Turn the launcher over onto a top",
+   "title": "Stand the launcher over a top",
    "dur": 4,
-   "text": "Stand the top on its tip on a table. Lower the launcher and wiggle until the cross drops into the socket.",
+   "text": "Hold the top upright by its ring and lower the launcher until the cross drops into the socket and all three legs are on the table.",
    "camera": {
     "focus": [
      "body_0",
@@ -758,14 +758,15 @@
      ]
     }
    ],
-   "src": "docs/DECISIONS.md"
+   "src": "docs/DECISIONS.md",
+   "verified": "Standing on its legs the launcher touches no top, so it cannot brake it."
   },
   {
    "id": "play_pull",
    "stage": "play",
-   "title": "Hold the handle and pull the ripcord",
+   "title": "Press the launcher down and pull the ripcord",
    "dur": 3,
-   "text": "One fast, straight pull. The top is spinning when the ripcord leaves the launcher.",
+   "text": "One hand holds the launcher firmly on the table. The other gives one fast, straight pull.",
    "camera": {
     "focus": [
      "body_0",
@@ -921,8 +922,8 @@
      ]
     }
    ],
-   "verified": "A gentle 1 m/s pull gives about 1270 rpm; the tops stand above about 400 rpm (calculated).",
-   "notVerified": "Real spin time.",
+   "verified": "Simulated: a gentle 1 m/s pull leaves about 1030 to 1080 rpm, and the tops stay up 21 to 36 s.",
+   "notVerified": "Real spin time: friction and air drag are assumed.",
    "src": "docs/DECISIONS.md"
   },
   {
@@ -930,7 +931,7 @@
    "stage": "play",
    "title": "Lift off and launch the next top",
    "dur": 3,
-   "text": "Lift straight up. Launch the others as fast as you can. Last top spinning wins.",
+   "text": "Lift straight up, right after the pull. Launch the others as fast as you can. Last top spinning wins.",
    "camera": {
     "focus": [
      "body_0",
@@ -1129,14 +1130,14 @@
    "id": "contained_launcher",
    "kind": "containment",
    "text": "4 launcher instances are inside the design's own assembly module (launcher_all)",
-   "detail": "worst deviation 0.002%; control (body_0 moved 5 mm): 74.3% inside",
+   "detail": "worst deviation 0.002%; control (body_0 moved 5 mm): 66.4% inside",
    "pass": true
   },
   {
    "id": "overlap_launcher",
    "kind": "overlap",
    "text": "launcher: sum of part volumes equals union volume (no part overlaps another)",
-   "detail": "sum 16462 mm3, union 16461 mm3, difference +0.006%",
+   "detail": "sum 19270 mm3, union 19269 mm3, difference +0.006%",
    "pass": true
   },
   {
@@ -1164,8 +1165,8 @@
  ],
  "pack": "assembly.vpk.gz",
  "sources": {
-  "scad_sha1": "bbbebe13515d",
-  "design_sha1": "df25f888d2b5"
+  "scad_sha1": "9bf5ab6dbb5c",
+  "design_sha1": "9bf896f2fc56"
  },
  "disassembly": {
   "title": "Taking it apart",

@@ -5,7 +5,7 @@ package**. Details: `docs/PIPELINE.md`.
 
 ```
 projects/fresnel-300mm-bezel   300 mm Fresnel bezel + tilt stand for a Bambu Lab A2L (PETG; focal rail is an optional add-on)
-projects/spin-battle           ripcord launcher + 4 snap-together battle tops, one 1.5 h plate, no hardware (not test-printed)
+projects/spin-battle           ripcord launcher + 4 snap-together battle tops, one 1.7 h plate, no hardware (not test-printed)
 printers/                      printer profiles (bed, height, materials, print-time setup); bambu_a2l.conf
 lib/printlib.scad              shared print helpers: fits, metric hardware, teardrops, bridged counterbores, nut traps, foot chamfer
 tools/                         pipeline.sh, new_project.sh, build.sh, scad.sh, scadlint.py, stlcheck.py, overhang_scan.py,

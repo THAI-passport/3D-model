@@ -415,3 +415,6 @@ not match itself (`pgrep -f "[t]ools/pipeline.sh"`) and give the loop a timeout.
   `rc=$?` on the line right after the command.
 - **The generic viewer tests assumed the Fresnel project** (that an optional step is undone in the disassembly). Run them on a second project after
   changing them: `VIEWER_DATA=projects/<p>/exports/viewer`.
+- **Simulate the function, not only the fit.** Every fit and gear check passed on a launcher that rested on its own top and would have braked it to a
+  stop. The owner's "make sure it actually spins" found it. For a moving toy or mechanism write one check that runs the whole action (load, move,
+  release) with friction, and list every surface that still touches after release. Light parts stop fast: compare friction torque x time with I x speed.
