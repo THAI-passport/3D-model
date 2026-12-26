@@ -6,8 +6,10 @@ import { isTouch } from './core/device.js';
 import { Stage, disposeGeometry } from './stage.js';
 import { AssemblyView } from './views/assembly.js';
 import { PlatesView } from './views/plates.js';
+import { DemoView } from './views/demo.js';
 import { AssemblyUI } from './ui/assembly.js';
 import { PlatesUI } from './ui/plates.js';
+import { DemoUI } from './ui/demo.js';
 import { renderChecks } from './ui/checks.js';
 import { overlay, progress, toast, setDrawer, closePopover, setPlaying, dock, toolbar, setSheet, bindSheet } from './ui/shell.js';
 import { mountCube, turnCube } from './ui/viewcube.js';
@@ -20,8 +22,8 @@ import { listFiles, getBlob } from './core/files.js';
 
 const S = {
   stage: null, index: null, base: '', mode: null, view: null,
-  data: {},            // mode -> {man, plates, asm, plv}
-  asmUI: null, plUI: null,
+  data: {},            // mode -> {man, plates, asm, plv, dmv}
+  asmUI: null, plUI: null, demoUI: null,
   playing: false, printing: false, speed: 1, selInst: null, pkg: null, plate: 'all',
   options: {},         // build options the user changed from their defaults: {id: bool} (manifest.options)
   mem: null,           // a file the person opened: {index, man, plates, meshes, card} (core/imported.js); null = the built-in data
@@ -84,6 +86,13 @@ async function boot() {
   bindStage();
   window.addEventListener('hashchange', () => { if (!S.mem && location.hash.slice(1) !== S.lastHash) applyHash(); });
   await applyHash(true);
+  if (EMBED && cur()?.asm) {
+    await (cur().all || Promise.resolve());
+    cur().asm.seekStep(cur().asm.tl.steps.length - 1, 'end');
+    cur().asm.fit({ az: 32, el: 30 }, 0);
+    S.stage.showcase();
+    if (window.parent !== window) embedded();
+  }
 }
 
 /** keep the address in step with what is open: a phone reloads a page it dropped in the background, and the same model comes back.
@@ -233,10 +242,10 @@ async function install(data, info) {
   S.measure?.toggle(false); S.check?.toggle(false);
   if (S.check && S.info !== info) { S.check.angle = ANGLE; S.check.wall = THIN; }      // a looser limit was meant for the other file
   S.info = info;
-  for (const d of Object.values(S.data)) { d.asm?.setActive(false); d.plv?.setActive(false); d.asm?.dispose(); d.plv?.dispose(); }
+  for (const d of Object.values(S.data)) { d.asm?.setActive(false); d.plv?.setActive(false); d.dmv?.setActive(false); d.asm?.dispose(); d.plv?.dispose(); d.dmv?.dispose(); }
   clearMeshes(); disposeGeometry();
   S.stage.resetSpeed();
-  S.asmUI = null;
+  S.asmUI = null; S.demoUI = null;
   bindStage();
   S.data = {}; S.mode = null; S.view = null; S.selInst = null; S.options = {}; S.pkg = null; S.plate = 'all';
   S.mem = data; S.index = data.index; S.base = 'mem';
@@ -265,7 +274,7 @@ async function applyHash(first) {
   const p = new URLSearchParams(location.hash.slice(1));
   const keys = Object.keys(S.index.modes);
   const mode = keys.includes(p.get('m')) ? p.get('m') : S.mode || keys[0];
-  const view = ['assembly', 'disassembly', 'plates', 'checks'].includes(p.get('v')) ? p.get('v') : S.view || 'assembly';
+  const view = ['assembly', 'disassembly', 'demo', 'plates', 'checks'].includes(p.get('v')) ? p.get('v') : S.view || 'assembly';
   S.pkg = p.get('pk') || S.pkg;
   // o=ring_screws.0,safety_pins.1 : build options that differ from the default
   const o = {};
@@ -319,6 +328,7 @@ async function loadMode(k) {
       d.all.then(() => { if (S.mode === k) progress(null); mark('all_' + k); }).catch((e) => meshError(e, k));
     }
     d.plv = new PlatesView(S.stage, plates, man, dir);
+    if (man?.demo) d.dmv = new DemoView(S.stage, man);
     return d;
   })();
   try { return await d.ready; } catch (e) { delete S.data[k]; throw e; }
@@ -346,11 +356,16 @@ async function setMode(k, view = S.view || 'assembly', { step = null, first = fa
       toast(`Hidden and faded parts were reset for ${S.index.modes[k].label}.`);
     }
     const keepStep = prev?.asm && isAsm(S.view) ? prev.asm.step?.id : null;
-    if (prev) { prev.asm?.setActive(false); prev.plv?.setActive(false); }
+    if (prev) { prev.asm?.setActive(false); prev.plv?.setActive(false); prev.dmv?.setActive(false); }
     S.mode = k;
     $$('#modeSeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === k)));
     S.view = null;
     $$('button[data-view=disassembly]').forEach((b) => { b.hidden = !d.man?.disassembly; });
+    $$('button[data-view=demo]').forEach((b) => {
+      b.hidden = !d.man?.demo;
+      const sp = b.querySelector('span');
+      (sp || b).textContent = d.man?.demo?.tab_label || 'Demo';
+    });
     step = step || keepStep;
     if (d.asm) {
       d.asm.opts = { ...d.asm.opts, ...(prev?.asm ? { xray: prev.asm.opts.xray, ghost: prev.asm.opts.ghost, edges: prev.asm.opts.edges, vars: prev.asm.opts.vars } : {}) };
@@ -362,6 +377,7 @@ async function setMode(k, view = S.view || 'assembly', { step = null, first = fa
     if (first) setTimeout(prefetchOthers, 1500);
   }
   if (view === 'disassembly' && !cur().man?.disassembly) view = 'assembly';
+  if (view === 'demo' && !cur().man?.demo) view = 'assembly';
   if (!cur().man && view !== 'plates' && view !== 'checks') view = 'plates';
   if (view === 'plates' && !cur().plates.packages.length) view = cur().man ? 'assembly' : 'checks';
   await setView(view, true);
@@ -390,6 +406,7 @@ async function setView(v, force) {
   if (isAsm(v) && d.asm) { if (d.asm.seq !== v) S.selInst = null; d.asm.setSequence(v); }
   d.asm?.setActive(isAsm(v));
   d.plv.setActive(v === 'plates');
+  d.dmv?.setActive(v === 'demo');
   $('#checksView').hidden = v !== 'checks';
   $('#labels').replaceChildren();
   if (!isAsm(v)) $('#vishud')?.replaceChildren();
@@ -398,6 +415,12 @@ async function setView(v, force) {
     S.asmUI.mount();
     d.asm.apply();
     d.asm.applyCamera();
+  } else if (v === 'demo' && d.dmv) {
+    S.demoUI = new DemoUI(ctx(), d.dmv, d.man);
+    await d.dmv.ensureBuilt();
+    d.dmv.setActive(true);
+    S.demoUI.mount();
+    d.dmv.fit(0);
   } else if (v === 'plates') {
     S.plUI = new PlatesUI(ctx(), d.plv, d.plates, d.man);
     if (!d.plates.packages.some((p) => p.id === S.pkg)) S.pkg = (d.plates.packages.find((p) => p.id === d.plates.default) || d.plates.packages[0]).id;
@@ -483,6 +506,7 @@ function frame(dt) {
     return S.playing || easing;
   }
   if (easing) return true;
+  if (S.view === 'demo' && d.dmv) return d.dmv.tick(dt);
   if (S.view === 'plates' && S.printing) {
     const p = d.plv;
     let z = (p.layerMM ?? 0) + dt * Math.max(2, p.maxZ / 14) * S.speed;
@@ -600,10 +624,21 @@ function onKey(e) {
   const k = e.key.toLowerCase(), d = cur();
   if (!d) return;
   const onControl = e.target instanceof Element && e.target.matches('button, select, input, [role=slider]');
-  if (k === ' ' && !onControl) { e.preventDefault(); togglePlay(); }
+  if (k === ' ' && !onControl) {
+    e.preventDefault();
+    if (S.view === 'demo' && S.demoUI) {
+      if (d.man?.demo?.kind === 'spin_launcher') S.demoUI.launch();
+      else S.demoUI.toggleSweep();
+    } else togglePlay();
+  }
+  else if (k === 'r' && S.view === 'demo' && S.demoUI) {
+    if (d.man?.demo?.kind === 'spin_launcher') S.demoUI.reset();
+    else S.demoUI.resetMechanism();
+  }
+  else if (k === 'f' && S.view === 'demo' && d.dmv) d.dmv.fit();
   else if (k === 'arrowright' && isAsm(S.view) && !e.target.matches('input, select')) S.asmUI.stepBy(1);
   else if (k === 'arrowleft' && isAsm(S.view) && !e.target.matches('input, select')) S.asmUI.stepBy(-1);
-  else if (/^[1-4]$/.test(k)) { const tab = $$('nav.tabs [data-view]').filter((b) => !b.hidden)[+k - 1]; if (tab && (d.man || tab.dataset.view !== 'assembly')) setView(tab.dataset.view); }
+  else if (/^[1-5]$/.test(k)) { const tab = $$('nav.tabs [data-view]').filter((b) => !b.hidden)[+k - 1]; if (tab && (d.man || tab.dataset.view !== 'assembly')) setView(tab.dataset.view); }
   else if (/^[a-d]$/.test(k) && S.index.modes[k.toUpperCase()]) setMode(k.toUpperCase(), S.view);
   else if (k === 'x' && isAsm(S.view)) { d.asm.setOption('xray', !d.asm.opts.xray); S.asmUI.syncTools(); }
   else if (k === 'g' && isAsm(S.view)) { d.asm.setOption('ghost', !d.asm.opts.ghost); S.asmUI.syncTools(); }

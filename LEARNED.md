@@ -439,3 +439,24 @@ not match itself (`pgrep -f "[t]ools/pipeline.sh"`) and give the loop a timeout.
   Homebrew dropped packages; `tools/python.sh` now finds `~/.venvs/3dmodel/bin/python3` automatically across `pipeline.sh`, `build.sh`, `selftest.sh`,
   and the new-project template.
 
+## Viewer data structure, visual packaging & interactive demos (Dec 26)
+- **Always ask whether to add an interactive demo before authoring `viewer.json` or packaging a buildpack (owner, Dec 26).** Static items (brackets,
+  covers, spacers) need no Demo tab; moving toys, launchers, hinges and optical mounts benefit enormously from one. Never silently add a demo the user
+  didn't ask for, and never skip asking when packaging a new design (unless their prompt already specified it). Recorded in `AGENTS.md`,
+  `docs/ONESHOT.md`, `tools/viewer/AGENTS.md`, and `.agents/skills/{vywr-viewer-web,cad-oneshot-design}/SKILL.md`.
+- **Keep interactive demos pure declarative data + exact CAD mesh mass properties — never hardcoded project JS or fake canned loops.** `tools/build_viewer.py`
+  now computes exact closed-mesh volume, centre of mass, axial/transverse inertia tensors ($I_a, I_t$), outer rim radius and rim-touchdown angle via
+  signed tetrahedral integration straight from the exported watertight STLs (matching `trimesh` in `projects/spin-battle/verify/spin.py` to 5 significant
+  figures with zero extra dependencies). Updating a part in OpenSCAD updates its simulated physics automatically, and `tools/buildpack_assembly.mjs`
+  exports resolved finite numbers under `assembly.json["x-demo"]` so offline `.buildpack.zip` files pass 0.1.0 validation and play the same live Demo tab.
+- **Check `git ls-files` before writing generated download links into committed manifests.** `tools/viewer/bundle.sh` wrote
+  `"buildpack": "../../projects/spin-battle/exports/default/spin_battle.buildpack.zip"` into committed `projects.json` because the gitignored zip existed
+  locally during the run, leaving a broken 404 link in every fresh checkout. `bundle.sh` now checks `git ls-files --error-unmatch` before advertising a zip.
+- **Audit round-trip compilers for silently dropped fields.** `tools/buildpack_assembly.mjs` dropped `camera.follow`, `camera.atEnd`, and control
+  `live_in`/`seek`/`short`/`digits` when compiling `manifest.json` -> `assembly.json`, and `viewer.schema.json` omitted `camera.follow`. Preserving them
+  via `x-*` extension fields keeps buildpack 0.1.0 compatibility while making opened `.buildpack.zip` files match the repo viewer faithfully.
+- **Keep `dev.html` and `home.html` in sync with `index.html`, and actually look at real 288 px + 1440 px screenshots.** Headless Chrome (`browser_demo.mjs`)
+  immediately caught a real `/favicon.ico` 404 on `home.html` (missing `<link rel="icon" href="data:,">`), and looking at the screenshots caught an overly
+  wide Demo `#dock` bar on desktop (`width: auto` fixed it) and `Disassemble` truncating to `Disasse...` on 5-tab 288 px phone screens (fixed with
+  `Apart` + `aria-label="Disassembly"`). Also `dev.html` had drifted behind `index.html` (missing `#sheetBtn`, `#btnHome`, `#btnOpen`, `#btnFiles`).
+

@@ -9,7 +9,13 @@
    "modes_label": "1 version",
    "assembly_steps": 24,
    "disassembly_steps": 14,
+   "part_count": 32,
    "packages": 23,
+   "plate_count": 1,
+   "print_hours": 3.6,
+   "has_demo": false,
+   "demo_title": null,
+   "demo_kind": null,
    "default_package": "a2l_bezel_fix",
    "buildpack": null
   },
@@ -21,9 +27,15 @@
    "modes_label": "1 version",
    "assembly_steps": 10,
    "disassembly_steps": 6,
+   "part_count": 9,
    "packages": 2,
+   "plate_count": 1,
+   "print_hours": 1.6,
+   "has_demo": true,
+   "demo_title": "Launch a top",
+   "demo_kind": "spin_launcher",
    "default_package": "spin_battle",
-   "buildpack": "../../projects/spin-battle/exports/default/spin_battle.buildpack.zip"
+   "buildpack": null
   }
  ]
 }

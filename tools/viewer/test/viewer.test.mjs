@@ -246,6 +246,17 @@ if (!have) {
         assert.ok(['CAD', 'DERIVED', 'HARDWARE'].includes(i.pose), `${i.id} pose ${i.pose}`);
       }
       for (const g of Object.values(man.groups)) assert.ok(!g.pose || g.pose === 'world' || man.poses[g.pose], `group pose ${g.pose}`);
+      if (man.demo) {
+        assert.ok(['spin_launcher', 'mechanism'].includes(man.demo.kind), `demo kind ${man.demo.kind}`);
+        assert.ok(man.demo.caveat?.length > 10, 'demo must carry an honest caveat');
+        if (man.demo.kind === 'spin_launcher') {
+          assert.ok(man.groups[man.demo.launcher.group], 'demo launcher group');
+          assert.ok(man.poses[man.demo.launcher.pose], 'demo launcher pose');
+          assert.ok(byId.has(man.demo.launcher.rack.instance), 'demo rack instance');
+          assert.ok(byId.has(man.demo.launcher.spindle.instance), 'demo spindle instance');
+          for (const pl of man.demo.payloads) for (const iid of pl.instances) assert.ok(byId.has(iid), `demo payload ${pl.id}: ${iid}`);
+        }
+      }
       assert.ok(man.checks.length > 0 && man.checks.every((c) => typeof c.pass === 'boolean'));
     });
 

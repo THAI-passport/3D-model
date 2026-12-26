@@ -6,7 +6,10 @@ vk = 0;
 module inst(p, k) {
     if (p == "params") {
         echo(str("VIEWERPARAM core_h ", core_h)); echo(str("VIEWERPARAM leg_top ", leg_top));
-        echo(str("VIEWERPARAM top_x3 ", top_x[3])); echo(str("VIEWERPARAM top_y ", top_y));
+        echo(str("VIEWERPARAM top_x0 ", top_x[0])); echo(str("VIEWERPARAM top_x1 ", top_x[1]));
+        echo(str("VIEWERPARAM top_x2 ", top_x[2])); echo(str("VIEWERPARAM top_x3 ", top_x[3]));
+        echo(str("VIEWERPARAM top_y ", top_y)); echo(str("VIEWERPARAM tip_r ", tip_r));
+        echo(str("VIEWERPARAM rp ", rp)); echo(str("VIEWERPARAM rack_len ", rack_len));
     }
     else if (p == "body") body();
     else if (p == "lid") place_lid() lid();

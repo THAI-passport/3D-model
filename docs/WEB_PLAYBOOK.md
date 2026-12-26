@@ -63,6 +63,9 @@ The full stories are in `LEARNED.md`; how this site works is in `docs/VIEWER.md`
 | A check that slept 900 ms failed under load | Wait for the state, not for a time |
 | Hidden text was counted as visible | Compare `innerText` (what shows), not `textContent` |
 | `replaceChildren(null)` writes "null" | Filter empty children before calling the browser's own DOM methods |
+| `home.html` missed `<link rel="icon" href="data:,">`, causing a 404 console error in real Chrome | Every standalone HTML shell carries an explicit icon link; assert zero console errors in browser suites |
+| Five tabs (`Assembly`, `Disassemble`, `Demo`, `Plates`, `Checks`) ellipsized `Disassemble` on a 288 px phone | Keep phone tab labels <= 8 characters (`Apart` with `aria-label="Disassembly"`) and inspect real 288 px screenshots |
+| Committed `projects.json` linked a gitignored `.buildpack.zip`, producing a 404 download link in fresh checkouts | Check `git ls-files` before advertising a zip in `projects.json` |
 
 ## 3. What to reuse
 

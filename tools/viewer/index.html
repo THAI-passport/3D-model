@@ -14,7 +14,7 @@
      (that header can also carry frame-ancestors, which a meta tag cannot). Editing the sources: open dev.html (not deployed). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<script type="module" src="./dist/app.js?v=ae37c43755ea"></script>
+<script type="module" src="./dist/app.js?v=5e703460ce50"></script>
 </head>
 <body data-view="assembly">
 <header id="top">
@@ -31,6 +31,7 @@
   <nav class="tabs only-wide" role="tablist" aria-label="View">
     <button data-view="assembly" role="tab" aria-selected="true">Assembly</button>
     <button data-view="disassembly" role="tab" aria-selected="false" hidden>Disassembly</button>
+    <button data-view="demo" role="tab" aria-selected="false" hidden>Demo</button>
     <button data-view="plates" role="tab" aria-selected="false">Print plates</button>
     <button data-view="checks" role="tab" aria-selected="false">Checks</button>
   </nav>
@@ -67,7 +68,8 @@
 
 <nav id="tabbar" class="only-phone" role="tablist" aria-label="View">
   <button data-view="assembly" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>Assembly</span></button>
-  <button data-view="disassembly" role="tab" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5 M3 3l3 3 M21 3l-3 3"/></svg><span>Disassemble</span></button>
+  <button data-view="disassembly" role="tab" aria-selected="false" aria-label="Disassembly" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5 M3 3l3 3 M21 3l-3 3"/></svg><span>Apart</span></button>
+  <button data-view="demo" role="tab" aria-selected="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg><span>Demo</span></button>
   <button data-view="plates" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l9 5 9-5-9-5z M3 10l9 5 9-5-9-5z"/></svg><span>Plates</span></button>
   <button data-view="checks" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg><span>Checks</span></button>
 </nav>
@@ -83,9 +85,10 @@
     <li>Tap the size at the bottom, or pull it up, for the details.</li>
   </ul>
   <table class="keys">
-    <tr><td><kbd>Space</kbd></td><td>Play or pause</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Play or pause (or launch in Demo)</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous or next step</td></tr>
-    <tr><td><kbd>1</kbd> … <kbd>4</kbd></td><td>The tabs in order: assembly, disassembly (when the model has it), print plates, checks</td></tr>
+    <tr><td><kbd>1</kbd> … <kbd>5</kbd></td><td>The tabs in order: assembly, disassembly, demo (when present), print plates, checks</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Reset the interactive demo</td></tr>
     <tr><td><kbd>A</kbd> <kbd>B</kbd></td><td>Switch design version</td></tr>
     <tr><td><kbd>X</kbd></td><td>X-ray the parts the step is not about</td></tr>
     <tr><td><kbd>G</kbd></td><td>Ghosts of the next step on or off</td></tr>

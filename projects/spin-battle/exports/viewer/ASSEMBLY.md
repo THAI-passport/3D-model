@@ -81,3 +81,17 @@ Starts from the finished assembly above; every step is the reverse of an assembl
 6. **Put the body away**  
    Done.
    Parts: Launcher body
+
+## Spin Battle: Launch a top (interactive demo)
+
+Pick one of the four tops, adjust pull strength, launch angle and direction, then launch it onto the surface. While one top spins, load another to battle.
+
+Simulated configurations (mass and inertia computed from the CAD meshes):
+- **Shield**: 4.2 g, rim radius 19.0 mm, rim touchdown at 17.0 deg (Smooth rim: slides off other tops)
+- **Star**: 3.7 g, rim radius 20.9 mm, rim touchdown at 15.5 deg (Eight blunt points)
+- **Flower**: 3.8 g, rim radius 19.3 mm, rim touchdown at 16.7 deg (Six round petals)
+- **Saw**: 3.7 g, rim radius 20.4 mm, rim touchdown at 15.9 deg (Six swept steps)
+
+Interactive controls: Pull strength, Launch angle, Launch direction, Surface grip.
+
+> Simulated in CAD from the exported meshes (PETG 1.27 g/cm³, 95 % core fill, 65 % ring fill). Surface friction, air drag (2× laminar disc) and hand speed are assumed, not measured on a print.

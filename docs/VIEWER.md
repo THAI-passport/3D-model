@@ -7,8 +7,10 @@ A static web app (three.js vendored, no npm install; one esbuild bundle committe
 | View | Key | What it shows |
 |---|---|---|
 | **Assembly** | `1` | An animated, step-by-step build: every printed part and every bought part flies in and seats, with a camera that follows the action. Steps can also be **fixes after printing** (drill a hole, add a part). |
-| **Print plates** | `2` | Every package's plates exactly as packed in the 3MF (same coordinates, same bed), with a layer-by-layer print simulation. |
-| **Checks** | `3` | What the build proved, what it only assumed, and the open design findings. |
+| **Disassembly** | `2` | Optional reverse sequence starting from the finished assembly back to nothing (shown when `viewer.json` has `disassembly`). |
+| **Demo** | `2`/`3` | Optional interactive "how to use it" simulation (e.g. adjust pull strength & launch angle, launch spinning tops onto the surface; shown only when `viewer.json` declares `demo`). |
+| **Print plates** | `3`/`4` | Every package's plates exactly as packed in the 3MF (same coordinates, same bed), with a layer-by-layer print simulation. |
+| **Checks** | `4`/`5` | What the build proved, what it only assumed, and the open design findings. |
 
 It is **generic**: the engine in `tools/viewer/` knows nothing about the Fresnel project. A project supplies a small spec
 (`projects/<p>/viewer/viewer.json` + `export_parts.scad`) and `tools/build_viewer.py` turns the spec, the project's own 3MFs and
@@ -374,6 +376,15 @@ to the plates, because parts are not in their printing position there.
 - `slider({exact: true})` in `js/ui/shell.js`: a range with its number to type and a button either side. Used by Section, Explode and the Print check limits; use it for any setting that is a size.
 - Section counts from the model's own left, front or bottom, has Middle and Other half (`opts.section.flip`). Explode has Put back together and Full. Hide and fade shows Undo.
 - `Stage.makeRoom(panel, box)` moves the model above a panel on a phone, unless the person has zoomed in. Tests: `test/shape.test.mjs`, `test/browser_tools.mjs`.
+
+### 3.12 Interactive demo (`demo`, Dec 26)
+An optional top-level `demo` block adds a **Demo** tab (hash `#v=demo`, hidden on projects without one) showing how the printed device operates interactively. Pure declarative data — zero project code in `tools/viewer/` and zero executed code in `.buildpack.zip`.
+
+* **Two built-in kinds**:
+  * `spin_launcher` (e.g. `projects/spin-battle`): declares a `surface` (height, arena radius, default friction), a `launcher` (group, poised pose, reference `origin`, rack stroke/exit/pitch radius, spindle axis/sign/rub radius), one or more selectable `payloads` (instance ids, tip pivot, `tip_r`, per-part fill fractions, drag factor), and exact-input `controls` (`pull_speed`, `launch_angle`, `launch_dir`, `surface_mu`). `tools/build_viewer.py` computes exact closed-mesh mass, centre of mass, axial/transverse moments of inertia ($I_a, I_t$), outer rim radius and rim-touchdown lean limit straight from the exported watertight CAD meshes (matching `trimesh` in `verify/spin.py` to 5 significant figures). `js/core/demo_spin.js` runs sub-stepped RK4 rigid-top physics (Coulomb sliding & Hertz pivot friction, aerodynamic disc drag, release spindle drag, arena wall bounce, rim touchdown/settle, and multi-top rim-to-rim battle collisions).
+  * `mechanism`: opens the finished assembly (or a named `step`), exposes existing `controls` with exact sliders, optional one-click `presets`, and a smooth `sweep` toggle.
+* **Honesty & packaging**: every `demo` MUST include a non-empty `caveat` shown as an amber `Simulated in CAD` card (and printed in `ASSEMBLY.md`). `tools/buildpack_assembly.mjs` resolves every expression into plain numbers under `assembly.json["x-demo"]` (100% valid under buildpack 0.1.0), and `js/core/imported.js` sanitizes and range-clamps it on open so offline `.buildpack.zip` files run the same Demo tab.
+* **Tests**: `test/demo.test.mjs` (CAD mass properties, lossless energy conservation < 2%, step-size convergence, weak-pull/steep-angle positive controls, multi-top collision, buildpack `x-demo` round-trip + hostile input rejection) and `test/browser_demo.mjs` (1440, 820, 390, 288 px with real Launch + multi-top battle + hidden Demo tab check on non-demo projects).
 
 ## 4. Motion model (`anim.js`)
 

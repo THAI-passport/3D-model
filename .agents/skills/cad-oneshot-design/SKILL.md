@@ -55,3 +55,6 @@ Then run the thin-wall / jaw check on exported STLs:
 tools/python.sh tools/thin_wall_scan.py --warn-wall 1.26 projects/<name>/exports/<mode>/*.stl
 ```
 Fix every failure in the SCAD, not by loosening a gate. Report exact verified vs not-verified facts, clearances, margins, hours, and grams.
+
+## 4. Packaging the Web Viewer & Build Package
+- Before writing `viewer/viewer.json` or releasing a `.buildpack.zip`, **always ask the user whether to add an interactive Demo tab** (how the printed device is used — e.g. `spin_launcher` or `mechanism`) or keep Assembly + Plates only, unless their prompt already answered it. Static items rarely need a demo; moving mechanisms and toys often benefit from one. See `.agents/skills/vywr-viewer-web/SKILL.md`.

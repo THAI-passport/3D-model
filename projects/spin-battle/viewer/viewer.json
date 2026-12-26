@@ -1015,5 +1015,199 @@
     "text": "Done."
    }
   ]
+ },
+ "demo": {
+  "kind": "spin_launcher",
+  "title": "Launch a top",
+  "tab_label": "Demo",
+  "text": "Pick one of the four tops, adjust pull strength, launch angle and direction, then launch it onto the surface. While one top spins, load another to battle.",
+  "caveat": "Simulated in CAD from the exported meshes (PETG 1.27 g/cm³, 95 % core fill, 65 % ring fill). Surface friction, air drag (2× laminar disc) and hand speed are assumed, not measured on a print.",
+  "rho": 1270,
+  "surface": {
+   "z": 0,
+   "radius": 180,
+   "mu": 0.3,
+   "label": "Tabletop arena (Ø360 mm)"
+  },
+  "launcher": {
+   "group": "launcher",
+   "pose": "use",
+   "standby_pose": "bench",
+   "origin": [
+    "top_x3",
+    "top_y",
+    0
+   ],
+   "lift_z": 70,
+   "hover_r": 28,
+   "release_delay": 0.35,
+   "spin_sign": 1,
+   "rack": {
+    "instance": "ripcord_0",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "stroke": "rack_len",
+    "exit": 205,
+    "pitch_radius": "rp"
+   },
+   "spindle": {
+    "instance": "spindle_0",
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "sign": -1,
+    "fill": 1.0,
+    "rub_r": 7.3
+   }
+  },
+  "payloads": [
+   {
+    "id": "shield",
+    "label": "Shield",
+    "note": "Smooth rim: slides off other tops",
+    "instances": [
+     "core_0",
+     "ring_shield_0"
+    ],
+    "pivot": [
+     "top_x0",
+     "top_y",
+     0
+    ],
+    "tip_r": "tip_r",
+    "fill": {
+     "core": 0.95,
+     "ring_shield": 0.65
+    },
+    "drag_factor": 2.0
+   },
+   {
+    "id": "star",
+    "label": "Star",
+    "note": "Eight blunt points",
+    "default": true,
+    "instances": [
+     "core_1",
+     "ring_star_0"
+    ],
+    "pivot": [
+     "top_x1",
+     "top_y",
+     0
+    ],
+    "tip_r": "tip_r",
+    "fill": {
+     "core": 0.95,
+     "ring_star": 0.65
+    },
+    "drag_factor": 2.0
+   },
+   {
+    "id": "flower",
+    "label": "Flower",
+    "note": "Six round petals",
+    "instances": [
+     "core_2",
+     "ring_flower_0"
+    ],
+    "pivot": [
+     "top_x2",
+     "top_y",
+     0
+    ],
+    "tip_r": "tip_r",
+    "fill": {
+     "core": 0.95,
+     "ring_flower": 0.65
+    },
+    "drag_factor": 2.0
+   },
+   {
+    "id": "saw",
+    "label": "Saw",
+    "note": "Six swept steps",
+    "instances": [
+     "core_3",
+     "ring_saw_0"
+    ],
+    "pivot": [
+     "top_x3",
+     "top_y",
+     0
+    ],
+    "tip_r": "tip_r",
+    "fill": {
+     "core": 0.95,
+     "ring_saw": 0.65
+    },
+    "drag_factor": 2.0
+   }
+  ],
+  "controls": [
+   {
+    "id": "pull_speed",
+    "label": "Pull strength",
+    "unit": "m/s",
+    "min": 0.4,
+    "max": 2.0,
+    "default": 1.1,
+    "step": 0.05,
+    "digits": 2,
+    "help": "Ripcord pull speed: 0.7 gentle, 1.0 normal, 1.5+ hard pull."
+   },
+   {
+    "id": "launch_angle",
+    "label": "Launch angle",
+    "unit": "°",
+    "min": 0,
+    "max": 18,
+    "default": 5,
+    "step": 1,
+    "digits": 0,
+    "help": "Initial tilt at release: 0° stays centred, steeper angles sweep and wobble."
+   },
+   {
+    "id": "launch_dir",
+    "label": "Launch direction",
+    "unit": "°",
+    "min": -180,
+    "max": 180,
+    "default": 0,
+    "step": 5,
+    "digits": 0,
+    "help": "Direction on the table the tilt and drift head."
+   },
+   {
+    "id": "surface_mu",
+    "label": "Surface grip",
+    "unit": "",
+    "min": 0.15,
+    "max": 0.45,
+    "default": 0.3,
+    "step": 0.05,
+    "digits": 2,
+    "help": "Assumed friction coefficient (0.15 slick laminate, 0.30 wood, 0.45 grippy mat)."
+   }
+  ],
+  "camera": {
+   "az": 26,
+   "el": 34,
+   "dist": 310,
+   "target": [
+    0,
+    0,
+    12
+   ]
+  }
  }
 }

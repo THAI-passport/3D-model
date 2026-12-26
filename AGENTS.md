@@ -22,7 +22,8 @@ verification scripts, exported STLs and documentation. Current projects:
 ## One-shot prompt → 3MF (read `docs/ONESHOT.md` and `docs/DESIGN_RULES_A2L.md`)
 A new request should come out as checked print files in one pass: spec with recorded defaults → SCAD built on `lib/printlib.scad` →
 `tools/pipeline.sh` with every gate green → report verified / not verified, total hours and grams. Ask before designing only when a
-mating dimension or hardware spec is missing, the part can't fit the bed in one piece, or the hour budget can't be met.
+mating dimension or hardware spec is missing, the part can't fit the bed in one piece, or the hour budget can't be met. When building
+the viewer or build package afterwards, **always ask whether to add an interactive Demo tab** (some items need none).
 
 ## The pipeline (read `docs/PIPELINE.md`)
 prompt → `spec.md` → `src/<name>.scad` → STL → validation → 3MF. Drive it with `tools/pipeline.sh projects/<p> [spec build verify package]`;
@@ -100,8 +101,14 @@ labelled illustrative and gated by an overlap check with a positive control; the
 project notes: `projects/fresnel-300mm-bezel/docs/VIEWER_ASSEMBLY.md`. To add a model or write assembly / post-print steps, read
 `tools/viewer/AGENTS.md` first (`tools/build_viewer.py projects/<p> --init` scaffolds the spec; the schema validates it). Every project with an
 assembly should also have a `disassembly` block (a step with `undo: "<assembly step>"` is reversed automatically; see docs/VIEWER.md 3.5): when
-you add or change an assembly step, add or check its disassembly step in the same change. Any change under
-`tools/viewer/js/` needs `tools/viewer/bundle.sh` re-run and `dist/` committed (a test fails on a stale bundle).
+you add or change an assembly step, add or check its disassembly step in the same change.
+**Interactive demo (`demo`, owner Dec 26):** before authoring `viewer/viewer.json` or packaging a project's buildpack, **always ask the user**
+whether to add an interactive Demo tab (how the printed device is used) or keep Assembly + Plates only — unless their prompt already answered it.
+Many items (brackets, covers, spacers) need no demo; moving toys, launchers, hinges and optical mounts often benefit from one. Demos are pure
+declarative data (`"demo"` in `viewer.json`, carried into `.buildpack.zip` as `assembly.json["x-demo"]`, zero project code in `tools/viewer/`):
+supported kinds are `spin_launcher` (rigid-body top physics whose mass/CoM/inertia `build_viewer.py` computes straight from the exported CAD meshes)
+and `mechanism` (live control sliders + presets + sweep). Every demo must carry a plain `caveat` ("Simulated in CAD, not physically tested").
+Any change under `tools/viewer/js/` needs `tools/viewer/bundle.sh` re-run and `dist/` committed (a test fails on a stale bundle); `bundle.sh` only links a `.buildpack.zip` in `projects.json` when it is tracked by git so committed cards never carry 404 download links.
 
 **Any web page or site work: read `docs/WEB_PLAYBOOK.md` first** (owner, Dec 22): the order of work, the lessons (test at 288 px, send real swipes, look at the
 screenshots) and which files to reuse. Add to it when a web task teaches something.

@@ -28,6 +28,7 @@ const printerLabel = project.printer ? project.printer.replace(/_/g, ' ').toUppe
       </p>
       <div class="s-actions">
         <a class="btn primary" href={`/viewer/?project=${encodeURIComponent(project.id)}#v=assembly`}>Whole device + instructions</a>
+        {project.has_demo && <a class="btn" href={`/viewer/?project=${encodeURIComponent(project.id)}#v=demo`}>Try interactive demo</a>}
         <a class="btn" href={`/viewer/?project=${encodeURIComponent(project.id)}#v=plates`}>Print plates only</a>
         <a class="btn" href={`/viewer/?project=${encodeURIComponent(project.id)}#v=checks`}>CAD checks</a>
         {project.buildpack && <a class="btn" href={project.buildpack} download>Download .buildpack.zip</a>}
@@ -47,8 +48,12 @@ const printerLabel = project.printer ? project.printer.replace(/_/g, ' ').toUppe
       <div class="s-stats">
         <div><b>{project.assembly_steps}</b><span>assembly steps</span></div>
         <div><b>{project.disassembly_steps}</b><span>disassembly steps</span></div>
-        <div><b>{project.packages}</b><span>print plate sets</span></div>
+        {project.part_count > 0 && <div><b>{project.part_count}</b><span>distinct parts</span></div>}
+        <div><b>{project.print_hours != null ? `~${project.print_hours} h` : project.packages}</b><span>{project.print_hours != null ? (project.plate_count === 1 ? '1 print plate' : `${project.plate_count || project.packages} print plates`) : 'print plate sets'}</span></div>
       </div>
+      {project.has_demo && (
+        <p class="muted small">Interactive CAD demo included: <strong>{project.demo_title}</strong> (simulated from the exported meshes; not physically tested).</p>
+      )}
       {project.default_package && (
         <p class="muted small">Default print package: <code>{project.default_package}</code></p>
       )}

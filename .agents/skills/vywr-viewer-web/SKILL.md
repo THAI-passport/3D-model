@@ -12,22 +12,25 @@ Always read `tools/viewer/AGENTS.md` and `docs/WEB_PLAYBOOK.md` before changing 
 
 ## 1. Adding or Updating a Project Model in the Viewer
 1. Ensure `tools/pipeline.sh projects/<p>` is green first.
-2. Scaffold once: `tools/python.sh tools/build_viewer.py projects/<p> --init` (or `--plates-only` for plates without assembly steps).
-3. Author `projects/<p>/viewer/viewer.json` + `viewer/export_parts.scad`:
+2. **Always ask about an interactive demo first (owner, Dec 26)**: before writing `viewer/viewer.json` or packaging a release `.buildpack.zip`, ask the user whether they want an interactive **Demo** tab (`"demo"` in `viewer.json`, e.g. `spin_launcher` or `mechanism`) showing how the printed device works, or Assembly + Disassembly + Plates only — unless their prompt already answered it. Static items (brackets, covers, spacers) usually need no demo; moving toys, launchers, hinges, and optical mounts often benefit from one.
+3. Scaffold once: `tools/python.sh tools/build_viewer.py projects/<p> --init` (or `--plates-only` for plates without assembly steps).
+4. Author `projects/<p>/viewer/viewer.json` + `viewer/export_parts.scad`:
    - `export_parts.scad` emits each part in its **assembled pose** and echoes `VIEWERPARAM name=value`.
    - Always include `"disassembly"` using `"undo": "<assembly step id>"` so disassembly stays derived (never retyped).
+   - If the user confirmed an interactive demo, add declarative `"demo"` (`kind: "spin_launcher"` or `"mechanism"`, mandatory honest `caveat`, zero hardcoded physics numbers — `build_viewer.py` computes exact mass/CoM/inertia straight from the exported CAD meshes).
    - Keep `"options"` only for switches people genuinely use; **delete dropped/unwanted features everywhere at once** (spec, steps, checks, docs — never leave struck-through dead options).
    - Set `camera.focus` and `camera.follow` on steps that move large sub-assemblies (`@group` or long `dp`).
    - Tag every unprinted/untested step with `notVerified`; never imply a print test.
-4. Build and test (NEVER commit data built with `--no-checks`):
+5. Build and test (NEVER commit data built with `--no-checks`):
    ```bash
    tools/pipeline.sh projects/<p> viewer
    ```
-5. Refresh `tools/viewer/projects.json` (and `dist/` if `js/` changed):
+6. Refresh `tools/viewer/projects.json` (and `dist/` if `js/` changed):
    ```bash
    tools/viewer/bundle.sh
    ```
-6. **Multi-project rule (Dec 26)**: after editing any generic viewer code or test, run `tools/viewer/test/viewer.test.mjs` against **at least two projects** (e.g. both `fresnel-300mm-bezel` and `spin-battle`) using `VIEWER_DATA=projects/<p>/exports/viewer` so tests never assume one project's schema!
+   (`bundle.sh` only advertises `.buildpack.zip` links that are git-tracked so committed `projects.json` never carries 404 download links.)
+7. **Multi-project rule (Dec 26)**: after editing any generic viewer code or test, run `tools/viewer/test/*.test.mjs` against **at least two projects — one WITH a `demo` (`spin-battle`) and one WITHOUT (`fresnel-300mm-bezel`)** using `VIEWER_DATA=projects/<p>/exports/viewer`, plus `test/browser_demo.mjs` and `test/browser_site.mjs` when Chrome + Puppeteer are present!
 
 ## 2. Front-End, Phone (288 px), CSP & File-Reader Rules
 1. **Front-end tokens (`test/frontend.test.mjs`)**: no emoji, no `alert`/`confirm`/`prompt`, no inline script, no raw hex colours outside `:root` tokens in `viewer.css`, no `innerHTML`, filter nulls before `replaceChildren(...)`.

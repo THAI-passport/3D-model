@@ -295,3 +295,8 @@ Warnings (the package stays valid): `NO_MESH` (a printed instance without a mesh
 - **Meshes per instance are allowed.** Designs exported already in place have one mesh per placed copy; requiring one mesh per part
   would force a writer to recover each copy's transform. `meshes.objects` maps either form to parts.
 - **No `.vpk`, `.png` or other derived formats in 0.1.** Each one is another decoder on the attack surface.
+- **Interactive use demos via `x-demo` (0.1.x extension, candidate 0.2.0 capability).** Writers MAY include a declarative `x-demo`
+  object on `assembly.json` (and `x-follow` / `x-atEnd` on step `camera`, `x-live_in` / `x-seek` on `controls`) carrying resolved,
+  finite numbers only (no expression strings, no scripts, no URLs). Because extension keys starting with `x-` are ignored by 0.1.0
+  validators and other readers, packages stay valid under 0.1.0 while capable viewers (such as vywr) sanitize, range-clamp, and play
+  the interactive demo offline. Never put executable code or formulas inside `x-demo`.

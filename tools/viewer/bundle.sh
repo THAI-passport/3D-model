@@ -22,7 +22,7 @@ mkdir -p dist
   --outfile=dist/import.worker.js --log-level=warning
 gzip -9 -n -c dist/app.js > dist/app.js.gz
 python3 - <<'PY'
-import hashlib, json, os, re
+import hashlib, json, os, re, subprocess
 h = hashlib.sha1()
 for top in ("js", "../buildpack"):
     for root, _, files in sorted(os.walk(top)):
@@ -43,6 +43,15 @@ for html_path, js_name in (("index.html", "app.js"), ("home.html", "home.js")):
         if nxt != txt:
             open(html_path, "w").write(nxt)
 # projects.json: every built project under projects/*/exports/viewer/index.json (drives home.html and avoids 404 probing)
+def git_tracked(rel_from_viewer):
+    """True when a file exists AND is tracked by git (or not inside a git repo), so committed projects.json never links a gitignored zip."""
+    if not os.path.isfile(rel_from_viewer):
+        return False
+    if not os.path.isdir("../../.git"):
+        return True
+    p = os.path.relpath(os.path.abspath(rel_from_viewer), os.path.abspath("../.."))
+    return subprocess.run(["git", "-C", "../..", "ls-files", "--error-unmatch", p], capture_output=True).returncode == 0
+
 projs = []
 pdir = "../../projects"
 if os.path.isdir(pdir):
@@ -54,7 +63,10 @@ if os.path.isdir(pdir):
         idx = json.load(open(idx_p))
         modes = idx.get("modes", {})
         first_mode = next(iter(modes.values()), {})
-        man_steps = dis_steps = pkgs = 0
+        man_steps = dis_steps = pkgs = part_count = plate_count = 0
+        print_hours = None
+        has_demo = False
+        demo_title = demo_kind = None
         def_pkg = None
         bp_rel = None
         if first_mode.get("manifest"):
@@ -63,15 +75,26 @@ if os.path.isdir(pdir):
                 man = json.load(open(mp))
                 man_steps = len(man.get("steps", []))
                 dis_steps = len((man.get("disassembly") or {}).get("steps", []))
+                part_count = sum(1 for p in (man.get("parts") or {}).values() if not p.get("plate_only"))
+                dm = man.get("demo")
+                if dm:
+                    has_demo = True
+                    demo_title = dm.get("title") or dm.get("tab_label") or "Demo"
+                    demo_kind = dm.get("kind")
         if first_mode.get("plates"):
             pp = os.path.join(vdir, first_mode["plates"])
             if os.path.isfile(pp):
                 pl = json.load(open(pp))
-                pkgs = len(pl.get("packages", []))
+                all_pkgs = pl.get("packages", [])
+                pkgs = len(all_pkgs)
                 def_pkg = pl.get("default")
+                main_pkg = next((x for x in all_pkgs if x.get("id") == def_pkg), all_pkgs[0] if all_pkgs else None)
+                if main_pkg:
+                    plate_count = len(main_pkg.get("plates", []))
+                    print_hours = main_pkg.get("hours")
                 if def_pkg:
                     cand = os.path.join(pdir, name, "exports", first_mode.get("dir", ""), def_pkg + ".buildpack.zip")
-                    if os.path.isfile(cand):
+                    if git_tracked(cand):
                         bp_rel = f"../../projects/{name}/exports/{first_mode.get('dir', '')}/{def_pkg}.buildpack.zip"
         projs.append({
             "id": name,
@@ -81,7 +104,13 @@ if os.path.isdir(pdir):
             "modes_label": f"{len(modes)} version" if len(modes) == 1 else f"{len(modes)} versions",
             "assembly_steps": man_steps,
             "disassembly_steps": dis_steps,
+            "part_count": part_count,
             "packages": pkgs,
+            "plate_count": plate_count,
+            "print_hours": print_hours,
+            "has_demo": has_demo,
+            "demo_title": demo_title,
+            "demo_kind": demo_kind,
             "default_package": def_pkg,
             "buildpack": bp_rel,
         })

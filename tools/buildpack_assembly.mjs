@@ -18,7 +18,8 @@ const die = (msg) => { console.error(`buildpack_assembly: ${msg}`); process.exit
 // controls and the poses they drive
 const controls = (man.controls || []).map((c) => ({
   id: c.id, label: c.label, unit: c.unit || undefined, min: num(c.min, params), max: num(c.max, params), default: num(c.default, params),
-  step: c.step || undefined, help: c.hint || c.help || undefined, steps: c.show_in || undefined, _var: c.var,
+  step: c.step || undefined, help: c.hint || c.help || undefined, steps: c.show_in || undefined,
+  'x-short': c.short || undefined, 'x-digits': c.digits, 'x-live_in': c.live_in || undefined, 'x-seek': c.seek || undefined, _var: c.var,
 }));
 const ctlOfVar = new Map(controls.map((c) => [c._var, c]));
 const poseCtl = new Map();
@@ -109,7 +110,7 @@ function step(st) {
   const out = { id: st.id, stage: st.stage, title: st.title, text: st.text || undefined, warning: st.warn || undefined, source: st.src || undefined,
     duration: st.dur ?? 3, optional: st.optional || undefined };
   if (st.option) out.when = { option: st.option.replace(/^!/, ''), is: !st.option.startsWith('!') };
-  if (st.camera) out.camera = { focus: st.camera.focus, az: st.camera.az, el: st.camera.el, zoom: st.camera.zoom };
+  if (st.camera) out.camera = { focus: st.camera.focus, az: st.camera.az, el: st.camera.el, zoom: st.camera.zoom, ...(st.camera.follow != null ? { 'x-follow': !!st.camera.follow } : {}), ...(st.camera.atEnd ? { 'x-atEnd': true } : {}) };
   const ev = {};
   if (st.verified) ev.verified = st.verified;
   if (st.notVerified) ev.not_verified = st.notVerified;
@@ -135,4 +136,5 @@ const asm = {
   steps: man.steps.map(step),
 };
 if (man.disassembly) asm.disassembly = { title: man.disassembly.title, stages: stageList(man.disassembly.stages, man.disassembly.steps), steps: man.disassembly.steps.map(step) };
+if (man.demo) asm['x-demo'] = man.demo;   // pure declarative data (all numbers resolved): ignored by other 0.1.0 readers, played by vywr
 process.stdout.write(JSON.stringify(asm, (k, v) => (v === undefined ? undefined : v), 1) + '\n');

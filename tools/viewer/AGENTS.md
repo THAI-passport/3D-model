@@ -17,13 +17,15 @@ docs/VIEWER.md section 3, and validate it in `validate_spec`.
 1. The project builds: `tools/pipeline.sh projects/<p>` is green and `exports/<mode>/*.3mf` exist.
 2. Plates only, zero effort: `python3 tools/build_viewer.py projects/<p> --plates-only`. Without a `viewer.json` the builder writes a
    plates-only spec (`"auto": true`) and the viewer opens on the Print plates view.
-3. Assembly: `python3 tools/build_viewer.py projects/<p> --init` writes starter `viewer/viewer.json` and `viewer/export_parts.scad`
-   (never overwrites). Then:
-   - In `export_parts.scad`, one `if (p == "<vp>")` branch per kind of part, placed **as assembled** (not in print orientation).
-     Echo every number the spec uses: `echo(str("VIEWERPARAM ", "name", "=", value));`. The builder fails on an unknown name.
-   - In `viewer.json`: every part (title, `printed|hardware`, colour, one-line role), every instance, groups, one step per action.
-   - Start with CAD-pose instances and one step each. Add derived parts (pins, keys, nuts the design never places) later, each with a
-     `derived_checks` entry **and** a positive control.
+3. Assembly (and optional interactive demo):
+   - **Always ask the user first** whether this design should include an interactive **Demo** tab (`"demo"` in `viewer.json`, e.g. `spin_launcher` or `mechanism`) or Assembly + Disassembly + Plates only — unless their prompt already answered it. Static parts (brackets, covers, adapters) usually need no demo; moving devices and toys often benefit from one.
+   - `python3 tools/build_viewer.py projects/<p> --init` writes starter `viewer/viewer.json` and `viewer/export_parts.scad`
+     (never overwrites). Then:
+     - In `export_parts.scad`, one `if (p == "<vp>")` branch per kind of part, placed **as assembled** (not in print orientation).
+       Echo every number the spec uses: `echo(str("VIEWERPARAM ", "name", "=", value));`. The builder fails on an unknown name.
+     - In `viewer.json`: every part (title, `printed|hardware`, colour, one-line role), every instance, groups, one step per action, disassembly, and (only if requested/confirmed) `"demo"`.
+     - Start with CAD-pose instances and one step each. Add derived parts (pins, keys, nuts the design never places) later, each with a
+       `derived_checks` entry **and** a positive control.
 4. `python3 tools/build_viewer.py projects/<p>` until every gate says PASS (or KNOWN with a written reason). `--no-checks` while you
    only edit text; never commit without the checks.
 5. `tools/viewer/bundle.sh` refreshes `tools/viewer/projects.json` so the new project shows up automatically on the landing page (`home.html`) with zero hardcoded project names.
@@ -79,6 +81,11 @@ docs/VIEWER.md section 3, and validate it in `validate_spec`.
   * *Mark plate-only parts explicitly.* Parts added to `viewer.json` solely to title legacy/test/optional plate objects can set `"plate_only": true`.
 * Sliders: a `controls` entry drives one pose variable (e.g. a tilt angle). `live_in` = steps where it acts in place; elsewhere it
   first jumps to the end of `seek`.
+* **Interactive demo (`demo`, optional, ask the user first):** pure declarative JSON in `viewer.json` (`docs/VIEWER.md` 3.12).
+  `kind: "spin_launcher"` simulates a gear/rack-launched rigid top on a tabletop using exact mass, CoM and inertia tensors that
+  `tools/build_viewer.py` computes straight from the exported watertight CAD meshes (zero copied physics numbers). `kind: "mechanism"`
+  exposes live `controls`, named `presets` and a smooth `sweep` over the finished assembly. Every `demo` requires an honest `caveat`
+  stating what is assumed and that nothing has been physically tested, and exports cleanly into `.buildpack.zip` as `assembly.json["x-demo"]`.
 
 ## 4. Code map
 
@@ -99,7 +106,9 @@ js/core/data.js            fetch + Cache API (keyed by the data build id) + gunz
 js/core/dom.js             h() element builder, fmt(), inline SVG icons
 js/core/theme.js           3D colours from the --3d-* CSS tokens
 js/core/visibility.js      PURE (node-tested): hide / fade state, undo / redo, hash serialisation, look() = how one instance is drawn (docs/VIEWER.md 3.8)
+js/core/demo_spin.js       PURE (node-tested): rigid-body top physics (RK4, Coulomb/Hertz friction, air drag, collisions) & spin_launcher state machine
 js/views/assembly.js       3D for the assembly: instances, groups, ghosts/x-ray/explode/section, drill animation, picking
+js/views/demo.js           3D for declarative interactive demos (spin_launcher & mechanism): reuses assembly pack meshes, arena, aim guides, trails
 js/views/plates.js         3D for plates: 3MF transforms, layer clip, picking
 js/core/device.js          isPhone / isTouch and the file picker's filter (none on touch: phone pickers grey out .3mf)
 js/ui/viewcube.js          the cube in the corner and the Views panel; VIEWS is the one list of standard angles
@@ -111,12 +120,15 @@ js/ui/tooltip.js           one tooltip for every icon button: tip(name, key) giv
 js/ui/visibility.js        selection bar, hidden chip, parts list with eye toggles, context menu, More sheet (VisUI)
 js/ui/shell.js             loading overlay, progress line, toasts, toolbar + popovers, drawer, dock
 js/ui/assembly.js          step list, timeline dock, step card (controls, drilling, parts, notes)
+js/ui/demo.js              interactive demo panel, payload picker, exact sliders, live telemetry, Launch / Reset dock
 js/ui/plates.js            package list, plate chips, layer dock, plate stats
 js/ui/checks.js            Checks page
 dist/                      GENERATED bundle: run tools/viewer/bundle.sh after any change in js/ (a test fails if it is stale)
 schema/viewer.schema.json  the spec's shape
 test/viewer.test.mjs       node tests: pure modules + the real exported data + bundle freshness
+test/demo.test.mjs         node tests: pure rigid-top physics, launch sequence, collisions, buildpack x-demo round-trip
 test/frontend.test.mjs     node tests: the front-end rules of section 7
+test/browser_demo.mjs      real headless Chrome checks (1440/820/390/288 px) for Demo tab & home.html
 DESIGN.md                  the visual system (tokens, surfaces, controls, motion, copy)
 fonts/                     self-hosted Latin subsets (Chakra Petch, IBM Plex Sans and Mono; SIL OFL, LICENSE.txt)
 vendor/three/              three.js r0.187 (MIT), unmodified
@@ -134,6 +146,10 @@ the DOM so node can test them.
 * **A new timeline** (another sequence like the disassembly): `compile(man, { steps, initial })` already takes any step list and a start
   state; add the list to the spec, the schema and `validate_spec`, the manifest, a tab in `index.html`, and `setSequence` in `views/assembly.js`.
 * **New spec key:** schema + `validate_spec` + docs/VIEWER.md section 3 + manifest (written by `main()` in build_viewer.py).
+* **New demo kind:** add the pure physics/state module under `js/core/` (node-tested with positive controls), wire it into
+  `views/demo.js` + `ui/demo.js`, add its schema variant in `schema/viewer.schema.json`, validate & resolve expressions in
+  `build_viewer.py` (`validate_spec`, `spec_expressions`, `resolve_demo`), sanitize in `core/imported.js` (`sanitizeDemo`), and test
+  both a project WITH the demo and one WITHOUT it.
 
 ## 6. Rules that keep it fast (docs/VIEWER.md "Performance" has the numbers)
 

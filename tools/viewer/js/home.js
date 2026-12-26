@@ -49,20 +49,23 @@ function projectCard(p) {
   const stats = [
     [String(p.assembly_steps || 0), 'assembly steps'],
     [String(p.disassembly_steps || 0), 'disassembly steps'],
-    [String(p.packages || 0), p.packages === 1 ? 'plate set' : 'plate sets'],
+    p.print_hours != null ? [`~${fmt(p.print_hours, 1)} h`, p.plate_count === 1 ? '1 plate' : `${p.plate_count || p.packages} plates`]
+      : [String(p.packages || 0), p.packages === 1 ? 'plate set' : 'plate sets'],
   ];
   return h('article', { class: 'h-proj' },
     h('div', { class: 'h-proj-top' },
       h('div', {},
         h('h3', {}, p.title || p.id),
-        h('div', { class: 'muted small' }, `${printer}, ${p.modes_label || '1 version'}`)),
+        h('div', { class: 'muted small' }, `${printer}, ${p.modes_label || '1 version'}${p.part_count ? `, ${p.part_count} parts` : ''}`)),
       h('span', { class: 'chip warn' }, 'CAD only')),
-    p.default_package ? h('div', { class: 'h-proj-meta' },
-      h('span', { class: 'chip' }, `Default plates: ${p.default_package}`),
+    (p.default_package || p.has_demo || p.buildpack) ? h('div', { class: 'h-proj-meta' },
+      p.has_demo ? h('span', { class: 'chip' }, `Interactive demo: ${p.demo_title || 'Demo'}`) : null,
+      p.default_package ? h('span', { class: 'chip' }, `Default plates: ${p.default_package}`) : null,
       p.buildpack ? h('span', { class: 'chip' }, 'Build package ready') : null) : null,
     h('div', { class: 'h-proj-stats' }, ...stats.map(([val, lbl]) => h('div', {}, h('b', {}, val), h('span', {}, lbl)))),
     h('div', { class: 'h-proj-actions' },
       hasAsm ? h('a', { class: 'btn primary small', href: `index.html${q}#v=assembly` }, 'Whole device + instructions') : null,
+      p.has_demo ? h('a', { class: 'btn small', href: `index.html${q}#v=demo` }, 'Try interactive demo') : null,
       hasPlates ? h('a', { class: hasAsm ? 'btn small' : 'btn primary small', href: `index.html${q}#v=plates` }, 'Print plates only') : null,
       h('a', { class: 'btn small', href: `index.html${q}#v=checks` }, 'Checks'),
       p.buildpack ? h('a', { class: 'btn small', href: p.buildpack, download: '' }, 'Download .zip') : null));

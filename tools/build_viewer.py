@@ -65,6 +65,25 @@ def volume_of(verts, faces):
     return float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6.0)
 
 
+def mesh_mass_props(verts, faces):
+    """Exact tetrahedral closed-mesh mass properties (unit density, mm units) about the centre of mass."""
+    v = verts.astype(np.float64)
+    v0, v1, v2 = v[faces[:, 0]], v[faces[:, 1]], v[faces[:, 2]]
+    sv = np.einsum("ij,ij->i", v0, np.cross(v1, v2)) / 6.0
+    vol = float(sv.sum())
+    if abs(vol) < 1e-12:
+        c = v.mean(0) if len(v) else np.zeros(3)
+        return dict(vol=0.0, com=c, ixx=0.0, iyy=0.0, izz=0.0)
+    sign = 1.0 if vol > 0 else -1.0
+    sv = sv * sign
+    vol = abs(vol)
+    com = ((v0 + v1 + v2) * (sv[:, None] / 4.0)).sum(0) / vol
+    a, b, c = v0 - com, v1 - com, v2 - com
+    sv_c = np.einsum("ij,ij->i", a, np.cross(b, c)) * (sign / 6.0)
+    m2 = ((a * a + b * b + c * c + (a + b + c) ** 2) * (sv_c[:, None] / 20.0)).sum(0)
+    return dict(vol=vol, com=com, ixx=float(m2[1] + m2[2]), iyy=float(m2[0] + m2[2]), izz=float(m2[0] + m2[1]))
+
+
 def crease_edges(verts, faces, deg=CREASE_DEG):
     """index pairs (k,2) of the edges a viewer draws as lines: boundary / non-manifold edges and edges whose two faces meet at
     more than `deg` degrees. Precomputed here so the browser does no per-mesh edge search on load."""
@@ -481,6 +500,52 @@ def spec_expressions(spec):
             for f in ("label", "text"):
                 for m in re.finditer(r"\{([^{}:]+)(?::\d)?\}", op.get(f, "")):
                     out.append((f"step {st['id']} op {f}", m.group(1).strip(), local))
+    dm = spec.get("demo")
+    if isinstance(dm, dict):
+        if "rho" in dm:
+            out.append(("demo rho", dm["rho"], set()))
+        sf = dm.get("surface") or {}
+        for f in ("z", "radius", "mu"):
+            if f in sf:
+                out.append((f"demo surface.{f}", sf[f], set()))
+        ln = dm.get("launcher") or {}
+        for e in ln.get("origin", []):
+            out.append(("demo launcher.origin", e, set()))
+        for f in ("lift_z", "hover_r", "release_delay"):
+            if f in ln:
+                out.append((f"demo launcher.{f}", ln[f], set()))
+        rk = ln.get("rack") or {}
+        for e in rk.get("axis", []):
+            out.append(("demo launcher.rack.axis", e, set()))
+        for f in ("stroke", "exit", "pitch_radius"):
+            if f in rk:
+                out.append((f"demo launcher.rack.{f}", rk[f], set()))
+        sp = ln.get("spindle") or {}
+        for f in ("axis", "pivot"):
+            for e in sp.get(f, []):
+                out.append((f"demo launcher.spindle.{f}", e, set()))
+        for f in ("fill", "rub_r"):
+            if f in sp:
+                out.append((f"demo launcher.spindle.{f}", sp[f], set()))
+        for pl in dm.get("payloads") or []:
+            pid = pl.get("id", "?")
+            for e in pl.get("pivot", []):
+                out.append((f"demo payload {pid} pivot", e, set()))
+            for f in ("tip_r", "drag_factor"):
+                if f in pl:
+                    out.append((f"demo payload {pid} {f}", pl[f], set()))
+            for k, v in (pl.get("fill") or {}).items():
+                out.append((f"demo payload {pid} fill.{k}", v, set()))
+        for c in dm.get("controls") or []:
+            if isinstance(c, dict):
+                for f in ("min", "max", "default"):
+                    if f in c:
+                        out.append((f"demo control {c.get('id')} {f}", c[f], set()))
+        for pr_ in dm.get("presets") or []:
+            for k, v in (pr_.get("vars") or {}).items():
+                out.append((f"demo preset {pr_.get('label')} {k}", v, set()))
+        for e in (dm.get("camera") or {}).get("target", []):
+            out.append(("demo camera.target", e, set()))
     return out
 
 
@@ -712,7 +777,154 @@ def validate_spec(spec, mode_key):
     for g, gd in spec["groups"].items():
         if gd.get("pose") not in (None, "world") and gd["pose"] not in spec.get("poses", {}):
             pr.append(f"group {g}: rest pose {gd['pose']!r} is not in \"poses\" (use \"world\" for none)")
+    dm = spec.get("demo")
+    if dm is not None:
+        kind = dm.get("kind")
+        if kind not in ("spin_launcher", "mechanism"):
+            pr.append(f"demo: kind {kind!r} must be 'spin_launcher' or 'mechanism'")
+        if not str(dm.get("caveat", "")).strip():
+            pr.append("demo: caveat must state what is assumed and that it is not physically tested")
+        if kind == "spin_launcher":
+            ln = dm.get("launcher") or {}
+            if ln.get("group") not in spec["groups"]:
+                pr.append(f"demo launcher: unknown group {ln.get('group')!r}")
+            if ln.get("pose") not in spec.get("poses", {}):
+                pr.append(f"demo launcher: unknown pose {ln.get('pose')!r}")
+            if ln.get("standby_pose") and ln["standby_pose"] not in spec.get("poses", {}):
+                pr.append(f"demo launcher: unknown standby_pose {ln['standby_pose']!r}")
+            for rk_k in ("rack", "spindle"):
+                iid = (ln.get(rk_k) or {}).get("instance")
+                if iid not in ids:
+                    pr.append(f"demo launcher.{rk_k}: instance {iid!r} does not exist in mode {mode_key}")
+            pids = set()
+            for pl in dm.get("payloads") or []:
+                pid = pl.get("id")
+                if pid in pids:
+                    pr.append(f"demo payload: duplicate id {pid!r}")
+                pids.add(pid)
+                for iid in pl.get("instances") or []:
+                    if iid not in ids:
+                        pr.append(f"demo payload {pid}: instance {iid!r} does not exist in mode {mode_key}")
+            cids = set()
+            for c in dm.get("controls") or []:
+                cid = c.get("id")
+                if cid in cids:
+                    pr.append(f"demo control: duplicate id {cid!r}")
+                cids.add(cid)
+        elif kind == "mechanism":
+            if dm.get("step") and dm["step"] not in asm_ids:
+                pr.append(f"demo: unknown assembly step {dm['step']!r}")
+            known_c = {c.get("id"): c for c in spec.get("controls", [])}
+            known_v = {c.get("var") for c in spec.get("controls", [])}
+            for cid in dm.get("controls") or []:
+                if cid not in known_c:
+                    pr.append(f"demo: unknown control {cid!r}")
+            for pre in dm.get("presets") or []:
+                for v in (pre.get("vars") or {}):
+                    if v not in known_v:
+                        pr.append(f"demo preset {pre.get('label')!r}: var {v!r} has no control")
+            sw = dm.get("sweep")
+            if sw and sw.get("var") not in known_v:
+                pr.append(f"demo sweep: var {sw.get('var')!r} has no control")
     return pr
+
+
+def resolve_demo(spec, params, recs, mesh_geom):
+    """Resolve every expression in spec['demo'] to plain finite numbers and attach exact CAD mesh mass properties."""
+    dm = spec.get("demo")
+    if not dm:
+        return None
+    ev = lambda x, d=0.0: float(expr_eval(x, params)) if x is not None else float(d)
+    ev3 = lambda v: [round(ev(x), 4) for x in v]
+    kind = dm["kind"]
+    out = dict(kind=kind, title=dm["title"], tab_label=dm.get("tab_label") or "Demo",
+               text=dm.get("text", ""), caveat=dm["caveat"])
+    if dm.get("camera"):
+        cam = dm["camera"]
+        out["camera"] = {k: (ev3(v) if k == "target" else float(v)) for k, v in cam.items()}
+    if kind == "mechanism":
+        if dm.get("step"):
+            out["step"] = dm["step"]
+        out["controls"] = list(dm["controls"])
+        if dm.get("presets"):
+            out["presets"] = [dict(label=p["label"], vars={k: round(ev(v), 4) for k, v in p["vars"].items()}) for p in dm["presets"]]
+        if dm.get("sweep"):
+            out["sweep"] = dict(var=dm["sweep"]["var"], period=float(dm["sweep"].get("period", 6.0)))
+        return out
+    # spin_launcher: compute exact SI mass & inertia properties from the exported watertight CAD meshes
+    rho = ev(dm.get("rho"), 1270.0)
+    sf = dm["surface"]
+    surf_z = ev(sf["z"], 0.0)
+    out["rho"] = round(rho, 2)
+    out["surface"] = dict(z=round(surf_z, 4), radius=round(ev(sf["radius"], 180.0), 3),
+                          mu=round(ev(sf.get("mu"), 0.30), 4), label=sf.get("label", ""))
+    ln = dm["launcher"]
+    rk = ln["rack"]
+    sp = ln["spindle"]
+    sp_iid = sp["instance"]
+    sp_fill = ev(sp.get("fill"), 1.0)
+    sp_v, sp_f = mesh_geom[sp_iid]
+    sp_mp = mesh_mass_props(sp_v, sp_f)
+    sp_mass = rho * sp_fill * sp_mp["vol"] * 1e-9
+    sp_ia = rho * sp_fill * sp_mp["izz"] * 1e-15
+    out["launcher"] = dict(
+        group=ln["group"], pose=ln["pose"], standby_pose=ln.get("standby_pose") or ln["pose"],
+        origin=ev3(ln["origin"]), lift_z=round(ev(ln.get("lift_z"), 70.0), 3),
+        hover_r=round(ev(ln.get("hover_r"), 28.0), 3),
+        release_delay=round(ev(ln.get("release_delay"), 0.35), 4),
+        spin_sign=int(ln.get("spin_sign", 1)),
+        rack=dict(instance=rk["instance"], axis=ev3(rk["axis"]), stroke=round(ev(rk["stroke"]), 4),
+                  exit=round(ev(rk["exit"]), 4), pitch_radius=round(ev(rk["pitch_radius"]), 4)),
+        spindle=dict(instance=sp_iid, axis=ev3(sp["axis"]), pivot=ev3(sp.get("pivot", [0, 0, 0])),
+                     sign=int(sp.get("sign", -1)), fill=round(sp_fill, 4), rub_r=round(ev(sp.get("rub_r"), 7.3), 4),
+                     mass_kg=float(f"{sp_mass:.6g}"), Ia=float(f"{sp_ia:.6g}")),
+    )
+    payloads = []
+    for pl in dm["payloads"]:
+        piv = ev3(pl["pivot"])
+        tip_r = ev(pl["tip_r"], 1.2)
+        fills = pl.get("fill") or {}
+        parts_mp = []
+        all_verts = []
+        for iid in pl["instances"]:
+            v, f = mesh_geom[iid]
+            all_verts.append(v.astype(np.float64))
+            mp = mesh_mass_props(v, f)
+            part_name = recs[iid]["part"]
+            fl = ev(fills.get(iid, fills.get(part_name, 1.0)), 1.0)
+            m_k = rho * fl * mp["vol"] * 1e-9
+            parts_mp.append((m_k, fl, mp))
+        mass = sum(p[0] for p in parts_mp)
+        com = sum(p[0] * p[2]["com"] for p in parts_mp) / mass if mass > 0 else np.array(piv, dtype=np.float64)
+        Ia = 0.0
+        It = 0.0
+        for m_k, fl, mp in parts_mp:
+            d = (mp["com"] - com) * 1e-3
+            Ia += rho * fl * mp["izz"] * 1e-15 + m_k * (d[0] ** 2 + d[1] ** 2)
+            It += rho * fl * 0.5 * (mp["ixx"] + mp["iyy"]) * 1e-15 + m_k * (d[2] ** 2 + 0.5 * (d[0] ** 2 + d[1] ** 2))
+        av = np.vstack(all_verts)
+        rad = np.hypot(av[:, 0] - piv[0], av[:, 1] - piv[1])
+        r_max = float(rad.max())
+        outer = av[rad >= 0.85 * r_max]
+        rim_z = float(outer[:, 2].min() - surf_z) if len(outer) else float(av[:, 2].max() - surf_z)
+        limit_deg = math.degrees(math.atan2(max(0.1, rim_z), max(0.1, r_max)))
+        l_m = max(1e-4, (float(com[2]) - (surf_z + tip_r)) * 1e-3)
+        payloads.append(dict(
+            id=pl["id"], label=pl["label"], note=pl.get("note", ""), default=bool(pl.get("default")),
+            instances=list(pl["instances"]), pivot=piv, tip_r=round(tip_r, 4),
+            drag_factor=round(ev(pl.get("drag_factor"), 2.0), 4),
+            physics=dict(mass_kg=float(f"{mass:.6g}"), Ia=float(f"{Ia:.6g}"), It=float(f"{It:.6g}"),
+                         l_m=float(f"{l_m:.6g}"), rim_r_m=float(f"{r_max * 1e-3:.6g}"),
+                         rim_z_mm=round(rim_z, 3), limit_deg=round(limit_deg, 2),
+                         com_mm=[round(float(x), 3) for x in com]),
+        ))
+    out["payloads"] = payloads
+    out["controls"] = [dict(
+        id=c["id"], label=c["label"], unit=c.get("unit", ""),
+        min=round(ev(c["min"]), 4), max=round(ev(c["max"]), 4), default=round(ev(c["default"]), 4),
+        step=float(c.get("step", 1)), digits=int(c.get("digits", 0)), help=c.get("help", ""),
+    ) for c in dm["controls"]]
+    return out
 
 
 def stage_title(spec, sid):
@@ -838,6 +1050,18 @@ def write_assembly_md(path, spec, manifests):
             dis = man["disassembly"]
             L.extend(["", f"## {man['label']}: {dis['title']}", "", "Starts from the finished assembly above; every step is the reverse of an assembly step or written out by hand."])
             emit(man, dis["steps"], dis["stages"])
+        if man.get("demo"):
+            dm = man["demo"]
+            L.extend(["", f"## {man['label']}: {dm['title']} (interactive demo)", "", dm.get("text", ""), ""])
+            if dm.get("payloads"):
+                L.append("Simulated configurations (mass and inertia computed from the CAD meshes):")
+                for pl in dm["payloads"]:
+                    ph = pl["physics"]
+                    L.append(f"- **{pl['label']}**: {ph['mass_kg'] * 1000:.1f} g, rim radius {ph['rim_r_m'] * 1000:.1f} mm, rim touchdown at {ph['limit_deg']:.1f} deg" + (f" ({pl['note']})" if pl.get("note") else ""))
+            if dm.get("controls"):
+                L.append("")
+                L.append("Interactive controls: " + ", ".join((c["label"] if isinstance(c, dict) else str(c)) for c in dm["controls"]) + ".")
+            L.extend(["", f"> {dm['caveat']}"])
     open(path, "w").write("\n".join(L).rstrip() + "\n")
 
 
@@ -1128,7 +1352,7 @@ def main():
                 insts = [i for i in spec["instances"] if mk in i.get("modes", [mk])]
                 log(f"  exporting {len(insts)} instances with {a.jobs} jobs ...")
                 futs = {i["id"]: ex.pool.submit(ex.instance, mode_var, fmode, i["vp"], i["vk"]) for i in insts}
-                recs, vols, meshrec, stls, tri_cache = {}, {}, {}, {}, {}
+                recs, vols, meshrec, stls, tri_cache, mesh_geom = {}, {}, {}, {}, {}, {}
                 for i in insts:
                     ok, lg, stl = futs[i["id"]].result()
                     if not ok or not os.path.exists(stl):
@@ -1138,6 +1362,7 @@ def main():
                     verts, faces = weld(tris)
                     inf = stlcheck.info(stl, tris, strict_check=False)
                     tri_cache[stl] = tris
+                    mesh_geom[i["id"]] = (verts, faces)
                     if inf["open_edges"]:
                         failures.append(f"[{mk}] {i['id']}: mesh not watertight ({inf['open_edges']} open edges)")
                     vol = volume_of(verts, faces)
@@ -1187,6 +1412,8 @@ def main():
                 if dsteps:
                     manifest["disassembly"] = dict(title=spec["disassembly"].get("title", "Disassembly"),
                                                    stages={**spec["stages"], **spec["disassembly"].get("stages", {})}, steps=dsteps)
+                if spec.get("demo") and not failures:
+                    manifest["demo"] = resolve_demo(spec, params, recs, mesh_geom)
                 # pack in first-use order so step 1 can draw before the rest has arrived
                 order, done, packed = record_order(manifest), set(), []
                 byid = {r["id"]: r for r in recs.values()}

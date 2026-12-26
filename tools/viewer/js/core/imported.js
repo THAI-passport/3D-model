@@ -126,7 +126,11 @@ function modelManifest(res, title, bed, meshes, parts) {
 
 function assemblyManifest(pk, res, meshes, parts) {
   const a = pk.assembly;
-  const controls = (a.controls || []).map((c) => ({ id: c.id, label: c.label, var: c.id, unit: c.unit || '', min: c.min, max: c.max, default: c.default, step: c.step || 1, show_in: c.steps, hint: c.help }));
+  const controls = (a.controls || []).map((c) => ({
+    id: c.id, label: c.label, short: c['x-short'] || undefined, var: c.id, unit: c.unit || '',
+    min: c.min, max: c.max, default: c.default, step: c.step || 1, digits: c['x-digits'] || 0,
+    show_in: c.steps, live_in: c['x-live_in'] || undefined, seek: c['x-seek'] || undefined, hint: c.help,
+  }));
   const poses = {};
   for (const p of a.poses || []) {
     if (p.control) { const c = controls.find((x) => x.id === p.control); poses[p.id] = { title: p.title || p.id, vars: { [p.control]: c ? c.default : p.samples[0][0] }, samples: p.samples }; }
@@ -149,8 +153,9 @@ function assemblyManifest(pk, res, meshes, parts) {
       return mv;
     });
     const ev = s.evidence || {};
+    const cam = s.camera ? { focus: s.camera.focus, az: s.camera.az, el: s.camera.el, zoom: s.camera.zoom, ...(s.camera['x-follow'] != null ? { follow: !!s.camera['x-follow'] } : {}), ...(s.camera['x-atEnd'] ? { atEnd: true } : {}) } : undefined;
     return { id: s.id, stage: s.stage, title: s.title, text: s.text || '', dur: s.duration, optional: !!s.optional, option: s.when ? (s.when.is ? '' : '!') + s.when.option : undefined,
-      camera: s.camera, warn: s.warning, verified: ev.verified, notVerified: ev.not_verified, derived: ev.derived, src: s.source, moves,
+      camera: cam, warn: s.warning, verified: ev.verified, notVerified: ev.not_verified, derived: ev.derived, src: s.source, moves,
       ops: (s.operations || []).filter((o) => o.type === 'drill' || o.type === 'callout').map((o) => ({ type: o.type, t: o.window || [0, 1], group: o.group, label: o.label, at: o.at, axis: o.axis, dia: o.diameter, depth: o.depth, surface: o.surface, approach: o.approach, text: o.type === 'callout' ? o.text || o.label || '' : undefined })),
       unknownOps: (s.operations || []).filter((o) => o.type !== 'drill' && o.type !== 'callout').map((o) => `${o.type}: ${o.label || o.text || ''}`), undo: s.undo };
   };
@@ -159,7 +164,63 @@ function assemblyManifest(pk, res, meshes, parts) {
     options: (a.options || []).map((o) => ({ id: o.id, label: o.label, default: o.default, help: o.help, hardware: o.hardware })), cameras: a.cameras || { iso: { az: 38, el: 34 } },
     instances, steps: a.steps.map(step), checks: [], notes: pk.manifest.notes || [], bed: pk.manifest.printer?.bed || null };
   if (a.disassembly) man.disassembly = { title: a.disassembly.title || 'Taking it apart', stages: stages(a.disassembly.stages), steps: a.disassembly.steps.map(step) };
+  if (a['x-demo'] && typeof a['x-demo'] === 'object' && ['spin_launcher', 'mechanism'].includes(a['x-demo'].kind)) man.demo = sanitizeDemo(a['x-demo'], keep, groups, poses, controls);
   return man;
+}
+
+/** sanitize an untrusted x-demo extension from an opened buildpack: only known finite fields and valid ids survive */
+function sanitizeDemo(raw, keep, groups, poses, controls) {
+  const fin = (x, d, lo = -1e6, hi = 1e6) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
+  const v3 = (a, d) => (Array.isArray(a) && a.length === 3 ? a.map((x, i) => fin(x, d[i])) : d);
+  const base = { kind: raw.kind, title: String(raw.title || 'Interactive demo').slice(0, 120), tab_label: String(raw.tab_label || 'Demo').slice(0, 24),
+    text: String(raw.text || '').slice(0, 600), caveat: String(raw.caveat || 'Simulated in CAD: not physically tested.').slice(0, 600) };
+  if (raw.camera && typeof raw.camera === 'object') {
+    base.camera = { az: fin(raw.camera.az, 28, -360, 360), el: fin(raw.camera.el, 34, -85, 85), dist: fin(raw.camera.dist, 280, 10, 50000), ...(raw.camera.target ? { target: v3(raw.camera.target, [0, 0, 0]) } : {}) };
+  }
+  if (raw.kind === 'mechanism') {
+    const cids = new Set(controls.map((c) => c.id));
+    const list = (Array.isArray(raw.controls) ? raw.controls : []).filter((id) => cids.has(id));
+    if (!list.length) return null;
+    base.controls = list;
+    if (typeof raw.step === 'string') base.step = raw.step;
+    if (Array.isArray(raw.presets)) base.presets = raw.presets.slice(0, 12).filter((p) => p && typeof p.label === 'string' && p.vars && typeof p.vars === 'object')
+      .map((p) => ({ label: p.label.slice(0, 60), vars: Object.fromEntries(Object.entries(p.vars).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) }));
+    if (raw.sweep && typeof raw.sweep.var === 'string') base.sweep = { var: raw.sweep.var, period: fin(raw.sweep.period, 6, 1, 60) };
+    return base;
+  }
+  const ln = raw.launcher, rk = ln?.rack, sp = ln?.spindle, sf = raw.surface;
+  if (!ln || !rk || !sp || !sf || !groups[ln.group] || !poses[ln.pose] || !keep.has(rk.instance) || !keep.has(sp.instance)) return null;
+  const payloads = (Array.isArray(raw.payloads) ? raw.payloads : []).slice(0, 16).filter((p) => p && Array.isArray(p.instances) && p.instances.length && p.instances.every((id) => keep.has(id)) && p.physics)
+    .map((p) => ({
+      id: String(p.id || 'p').slice(0, 40), label: String(p.label || p.id || 'Item').slice(0, 60), note: String(p.note || '').slice(0, 200), default: !!p.default,
+      instances: p.instances.slice(), pivot: v3(p.pivot, [0, 0, 0]), tip_r: fin(p.tip_r, 1.2, 0.1, 50), drag_factor: fin(p.drag_factor, 2.0, 0, 20),
+      physics: {
+        mass_kg: fin(p.physics.mass_kg, 0.005, 1e-5, 50), Ia: fin(p.physics.Ia, 1e-6, 1e-10, 10), It: fin(p.physics.It, 1e-6, 1e-10, 10),
+        l_m: fin(p.physics.l_m, 0.005, 1e-4, 1), rim_r_m: fin(p.physics.rim_r_m, 0.02, 1e-3, 1),
+        rim_z_mm: fin(p.physics.rim_z_mm, 5, 0.1, 500), limit_deg: fin(p.physics.limit_deg, 15, 2, 85),
+        com_mm: v3(p.physics.com_mm, [0, 0, 5]),
+      },
+    }));
+  if (!payloads.length) return null;
+  const ctrls = (Array.isArray(raw.controls) ? raw.controls : []).slice(0, 12).filter((c) => c && typeof c.id === 'string' && typeof c.min === 'number' && typeof c.max === 'number' && c.max > c.min)
+    .map((c) => ({ id: c.id.slice(0, 40), label: String(c.label || c.id).slice(0, 60), unit: String(c.unit || '').slice(0, 16),
+      min: fin(c.min, 0), max: fin(c.max, 1), default: fin(c.default, c.min, c.min, c.max), step: fin(c.step, 1, 1e-4, 1e4),
+      digits: Math.round(fin(c.digits, 0, 0, 4)), help: String(c.help || '').slice(0, 240) }));
+  if (!ctrls.length) return null;
+  return {
+    ...base,
+    rho: fin(raw.rho, 1270, 100, 25000),
+    surface: { z: fin(sf.z, 0), radius: fin(sf.radius, 180, 20, 5000), mu: fin(sf.mu, 0.3, 0.02, 1.5), label: String(sf.label || '').slice(0, 120) },
+    launcher: {
+      group: ln.group, pose: ln.pose, standby_pose: poses[ln.standby_pose] ? ln.standby_pose : ln.pose,
+      origin: v3(ln.origin, [0, 0, 0]), lift_z: fin(ln.lift_z, 70, 5, 500), hover_r: fin(ln.hover_r, 28, 0, 200),
+      release_delay: fin(ln.release_delay, 0.35, 0, 5), spin_sign: ln.spin_sign === -1 ? -1 : 1,
+      rack: { instance: rk.instance, axis: v3(rk.axis, [1, 0, 0]), stroke: fin(rk.stroke, 150, 1, 2000), exit: fin(rk.exit, 200, 1, 3000), pitch_radius: fin(rk.pitch_radius, 7.5, 0.5, 500) },
+      spindle: { instance: sp.instance, axis: v3(sp.axis, [0, 0, 1]), pivot: v3(sp.pivot, [0, 0, 0]), sign: sp.sign === 1 ? 1 : -1, fill: fin(sp.fill, 1, 0.05, 1),
+        rub_r: fin(sp.rub_r, 7.3, 0.1, 200), mass_kg: fin(sp.mass_kg, 0.002, 1e-5, 10), Ia: fin(sp.Ia, 1e-7, 1e-11, 1) },
+    },
+    payloads, controls: ctrls,
+  };
 }
 
 /**

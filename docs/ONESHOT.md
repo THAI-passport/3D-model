@@ -15,6 +15,7 @@ Material: PETG (default) | PLA | TPU
 Print budget: <total hours you accept> (default objective: least total hours; plates ~7 h soft), supports: none (default)
 Look: <any shape or style constraints>
 Variants: <e.g. screw version and tool-less version>
+Interactive demo: <none | e.g. launch strength & angle simulation for the web viewer>
 ```
 Measured dimensions matter most. A guessed mating size is the most common reason a first print doesn't fit.
 
@@ -43,7 +44,8 @@ Measured dimensions matter most. A guessed mating size is the most common reason
    - what was **verified** (compiled, watertight, bed fit, support scan, interference with a positive control) and what was
      **not verified** (physical fit, strength unless hand-calculated, real slicer time)
    - every default taken
-7. Commit and push to `main` (AGENTS.md).
+7. Before building the web viewer (`viewer/viewer.json`) or packaging a release `.buildpack.zip`, **always ask the user whether they want an interactive Demo tab** (how the printed device is used — e.g. `spin_launcher` or `mechanism`, and which parameters/controls to expose) or Assembly + Plates only, unless they already answered it in the prompt. Static parts (brackets, covers, spacers) usually need no demo.
+8. Commit and push to `main` (AGENTS.md).
 
 ## When the one shot should not be one shot
 Ask first, before designing, when:

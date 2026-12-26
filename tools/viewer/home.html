@@ -7,12 +7,13 @@
 <meta name="theme-color" content="#062f61">
 <meta name="description" content="Open-format 3D assembly instructions, print plates and CAD verification viewer. Runs locally in your browser.">
 <title>Assembly viewer: models and build packages</title>
+<link rel="icon" href="data:,">
 <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/viewer.css">
 <link rel="stylesheet" href="css/home.css">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<script type="module" src="./dist/home.js?v=ae37c43755ea"></script>
+<script type="module" src="./dist/home.js?v=5e703460ce50"></script>
 </head>
 <body class="home-body">
 <header id="top">
@@ -42,7 +43,7 @@
         <div class="h-drop-inner">
           <svg class="h-drop-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3zM12 17v-6M9 14l3-3 3 3"/></svg>
           <h2>Open a file</h2>
-          <p class="muted small">Drop a a build package, 3MF, STL, STEP, OBJ, GLB or a zip of them here, or choose one from disk.</p>
+          <p class="muted small">Drop a build package, 3MF, STL, STEP, OBJ, GLB or a zip of them here, or choose one from disk.</p>
           <div class="h-drop-actions">
             <button id="btnPickFile" class="btn primary" type="button">Choose file</button>
           </div>
@@ -90,8 +91,8 @@
       <div class="h-steps">
         <article class="h-card">
           <span class="h-num mono">01</span>
-          <h3>One file, two views</h3>
-          <p class="muted small">A <code>.buildpack.zip</code> bundles the part meshes (<code>parts/parts.3mf</code>), the assembly and disassembly steps (<code>assembly.json</code>), and the slicer plates (<code>plates/*.3mf</code> + <code>plates.json</code>). Choose whole-device instructions or print plates from the same file.</p>
+          <h3>One file, every view</h3>
+          <p class="muted small">A <code>.buildpack.zip</code> bundles the part meshes (<code>parts/parts.3mf</code>), the assembly, disassembly and optional interactive demo data (<code>assembly.json</code>), and the slicer plates (<code>plates/*.3mf</code> + <code>plates.json</code>). Open whole-device instructions, try a simulated demo, or inspect print plates from the same file.</p>
         </article>
         <article class="h-card">
           <span class="h-num mono">02</span>

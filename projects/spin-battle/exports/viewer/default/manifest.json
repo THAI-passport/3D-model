@@ -5,12 +5,18 @@
  "fastener_mode": "default",
  "label": "Spin Battle",
  "short": "Spin Battle",
- "checks_key": "5ea5f17752883e25",
+ "checks_key": "423db20d3ab94946",
  "params": {
   "core_h": 9.8,
   "leg_top": 19.9,
+  "top_x0": -75.0,
+  "top_x1": -25.0,
+  "top_x2": 25.0,
   "top_x3": 75.0,
-  "top_y": 50.0
+  "top_y": 50.0,
+  "tip_r": 1.2,
+  "rp": 7.5,
+  "rack_len": 150.796
  },
  "parts": {
   "body": {
@@ -1165,8 +1171,8 @@
  ],
  "pack": "assembly.vpk.gz",
  "sources": {
-  "scad_sha1": "9bf5ab6dbb5c",
-  "design_sha1": "9bf896f2fc56"
+  "scad_sha1": "8d8ff7d27d12",
+  "design_sha1": "df0a040420c3"
  },
  "disassembly": {
   "title": "Taking it apart",
@@ -1513,6 +1519,245 @@
       "hideAfter": true
      }
     ]
+   }
+  ]
+ },
+ "demo": {
+  "kind": "spin_launcher",
+  "title": "Launch a top",
+  "tab_label": "Demo",
+  "text": "Pick one of the four tops, adjust pull strength, launch angle and direction, then launch it onto the surface. While one top spins, load another to battle.",
+  "caveat": "Simulated in CAD from the exported meshes (PETG 1.27 g/cm\u00b3, 95 % core fill, 65 % ring fill). Surface friction, air drag (2\u00d7 laminar disc) and hand speed are assumed, not measured on a print.",
+  "camera": {
+   "az": 26.0,
+   "el": 34.0,
+   "dist": 310.0,
+   "target": [
+    0.0,
+    0.0,
+    12.0
+   ]
+  },
+  "rho": 1270.0,
+  "surface": {
+   "z": 0.0,
+   "radius": 180.0,
+   "mu": 0.3,
+   "label": "Tabletop arena (\u00d8360 mm)"
+  },
+  "launcher": {
+   "group": "launcher",
+   "pose": "use",
+   "standby_pose": "bench",
+   "origin": [
+    75.0,
+    50.0,
+    0.0
+   ],
+   "lift_z": 70.0,
+   "hover_r": 28.0,
+   "release_delay": 0.35,
+   "spin_sign": 1,
+   "rack": {
+    "instance": "ripcord_0",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "stroke": 150.796,
+    "exit": 205.0,
+    "pitch_radius": 7.5
+   },
+   "spindle": {
+    "instance": "spindle_0",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "sign": -1,
+    "fill": 1.0,
+    "rub_r": 7.3,
+    "mass_kg": 0.00139893,
+    "Ia": 3.51981e-08
+   }
+  },
+  "payloads": [
+   {
+    "id": "shield",
+    "label": "Shield",
+    "note": "Smooth rim: slides off other tops",
+    "default": false,
+    "instances": [
+     "core_0",
+     "ring_shield_0"
+    ],
+    "pivot": [
+     -75.0,
+     50.0,
+     0.0
+    ],
+    "tip_r": 1.2,
+    "drag_factor": 2.0,
+    "physics": {
+     "mass_kg": 0.00416553,
+     "Ia": 6.89627e-07,
+     "It": 3.53708e-07,
+     "l_m": 0.00629236,
+     "rim_r_m": 0.0189996,
+     "rim_z_mm": 5.8,
+     "limit_deg": 16.98,
+     "com_mm": [
+      -75.0,
+      50.0,
+      7.492
+     ]
+    }
+   },
+   {
+    "id": "star",
+    "label": "Star",
+    "note": "Eight blunt points",
+    "default": true,
+    "instances": [
+     "core_1",
+     "ring_star_0"
+    ],
+    "pivot": [
+     -25.0,
+     50.0,
+     0.0
+    ],
+    "tip_r": 1.2,
+    "drag_factor": 2.0,
+    "physics": {
+     "mass_kg": 0.00372971,
+     "Ia": 5.655e-07,
+     "It": 2.91008e-07,
+     "l_m": 0.00625506,
+     "rim_r_m": 0.0208965,
+     "rim_z_mm": 5.8,
+     "limit_deg": 15.51,
+     "com_mm": [
+      -25.0,
+      50.0,
+      7.455
+     ]
+    }
+   },
+   {
+    "id": "flower",
+    "label": "Flower",
+    "note": "Six round petals",
+    "default": false,
+    "instances": [
+     "core_2",
+     "ring_flower_0"
+    ],
+    "pivot": [
+     25.0,
+     50.0,
+     0.0
+    ],
+    "tip_r": 1.2,
+    "drag_factor": 2.0,
+    "physics": {
+     "mass_kg": 0.00378796,
+     "Ia": 5.69661e-07,
+     "It": 2.93181e-07,
+     "l_m": 0.00626146,
+     "rim_r_m": 0.0192966,
+     "rim_z_mm": 5.8,
+     "limit_deg": 16.73,
+     "com_mm": [
+      25.0,
+      50.0,
+      7.461
+     ]
+    }
+   },
+   {
+    "id": "saw",
+    "label": "Saw",
+    "note": "Six swept steps",
+    "default": false,
+    "instances": [
+     "core_3",
+     "ring_saw_0"
+    ],
+    "pivot": [
+     75.0,
+     50.0,
+     0.0
+    ],
+    "tip_r": 1.2,
+    "drag_factor": 2.0,
+    "physics": {
+     "mass_kg": 0.00368654,
+     "Ia": 5.49017e-07,
+     "It": 2.82706e-07,
+     "l_m": 0.00625133,
+     "rim_r_m": 0.0204138,
+     "rim_z_mm": 5.8,
+     "limit_deg": 15.86,
+     "com_mm": [
+      75.0,
+      50.0,
+      7.451
+     ]
+    }
+   }
+  ],
+  "controls": [
+   {
+    "id": "pull_speed",
+    "label": "Pull strength",
+    "unit": "m/s",
+    "min": 0.4,
+    "max": 2.0,
+    "default": 1.1,
+    "step": 0.05,
+    "digits": 2,
+    "help": "Ripcord pull speed: 0.7 gentle, 1.0 normal, 1.5+ hard pull."
+   },
+   {
+    "id": "launch_angle",
+    "label": "Launch angle",
+    "unit": "\u00b0",
+    "min": 0.0,
+    "max": 18.0,
+    "default": 5.0,
+    "step": 1.0,
+    "digits": 0,
+    "help": "Initial tilt at release: 0\u00b0 stays centred, steeper angles sweep and wobble."
+   },
+   {
+    "id": "launch_dir",
+    "label": "Launch direction",
+    "unit": "\u00b0",
+    "min": -180.0,
+    "max": 180.0,
+    "default": 0.0,
+    "step": 5.0,
+    "digits": 0,
+    "help": "Direction on the table the tilt and drift head."
+   },
+   {
+    "id": "surface_mu",
+    "label": "Surface grip",
+    "unit": "",
+    "min": 0.15,
+    "max": 0.45,
+    "default": 0.3,
+    "step": 0.05,
+    "digits": 2,
+    "help": "Assumed friction coefficient (0.15 slick laminate, 0.30 wood, 0.45 grippy mat)."
    }
   ]
  }

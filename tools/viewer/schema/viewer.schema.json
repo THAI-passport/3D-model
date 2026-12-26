@@ -113,6 +113,7 @@
         "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dstep" } }
       }
     },
+    "demo": { "$ref": "#/$defs/demo", "description": "Optional interactive 'how to use it' demo (the Demo tab). Pure declarative data: zero code. Only add when the user asks for one or confirms they want it." },
     "derived_checks": {
       "type": "array",
       "items": {
@@ -177,7 +178,7 @@
       "properties": {
         "id": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" }, "stage": { "type": "string" }, "modes": { "type": "array", "items": { "type": "string" } },
         "optional": { "type": "boolean" }, "option": { "type": "string", "pattern": "^!?[a-z][a-z0-9_]*$", "description": "The build option this step belongs to: it plays only while that option is on (\"!id\": only while it is off)." }, "title": { "type": "string" }, "text": { "type": "string" }, "dur": { "type": "number", "exclusiveMinimum": 0 },
-        "camera": { "type": "object", "required": ["focus"], "properties": { "focus": { "type": "array", "items": { "type": "string" } }, "az": { "type": "number" }, "el": { "type": "number" }, "zoom": { "type": "number" }, "atEnd": { "type": "boolean" } } },
+        "camera": { "type": "object", "required": ["focus"], "properties": { "focus": { "type": "array", "items": { "type": "string" } }, "az": { "type": "number" }, "el": { "type": "number" }, "zoom": { "type": "number" }, "atEnd": { "type": "boolean" }, "follow": { "type": "boolean" } } },
         "moves": { "type": "array", "items": { "$ref": "#/$defs/move" } },
         "ops": { "type": "array", "items": { "$ref": "#/$defs/op" } },
         "derived": { "type": "array", "items": { "type": "string" } },
@@ -192,12 +193,137 @@
         "optional": { "type": "boolean" }, "option": { "type": "string", "pattern": "^!?[a-z][a-z0-9_]*$", "description": "The build option this step belongs to: it plays only while that option is on (\"!id\": only while it is off)." }, "title": { "type": "string" }, "text": { "type": "string" }, "dur": { "type": "number", "exclusiveMinimum": 0 },
         "undo": { "description": "Assembly step id(s) this step takes back: their moves play in reverse (latest step first) and each part vanishes when its move ends. Steps that hide parts (hideAfter), drill ops and callouts cannot be undone: author those as plain \"moves\".",
           "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" }, "minItems": 1 } ] },
-        "camera": { "type": "object", "description": "Default: the camera of the first assembly step undone.", "required": ["focus"], "properties": { "focus": { "type": "array", "items": { "type": "string" } }, "az": { "type": "number" }, "el": { "type": "number" }, "zoom": { "type": "number" }, "atEnd": { "type": "boolean" } } },
+        "camera": { "type": "object", "description": "Default: the camera of the first assembly step undone.", "required": ["focus"], "properties": { "focus": { "type": "array", "items": { "type": "string" } }, "az": { "type": "number" }, "el": { "type": "number" }, "zoom": { "type": "number" }, "atEnd": { "type": "boolean" }, "follow": { "type": "boolean" } } },
         "moves": { "type": "array", "items": { "$ref": "#/$defs/move" } },
         "ops": { "type": "array", "items": { "$ref": "#/$defs/op" } },
         "derived": { "type": "array", "items": { "type": "string" } },
         "verified": { "type": "string" }, "notVerified": { "type": "string" }, "warn": { "type": "string" }, "src": { "type": "string" }
       }
+    },
+    "demoControl": {
+      "type": "object", "required": ["id", "label", "min", "max", "default"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "label": { "type": "string" },
+        "unit": { "type": "string" },
+        "min": { "$ref": "#/$defs/expr" },
+        "max": { "$ref": "#/$defs/expr" },
+        "default": { "$ref": "#/$defs/expr" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "digits": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "help": { "type": "string" }
+      }
+    },
+    "demo": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "title", "caveat", "surface", "launcher", "payloads", "controls"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "spin_launcher" },
+            "title": { "type": "string" },
+            "tab_label": { "type": "string" },
+            "text": { "type": "string" },
+            "caveat": { "type": "string" },
+            "rho": { "$ref": "#/$defs/expr", "description": "Material density in kg/m^3 (default 1270 for PETG)." },
+            "surface": {
+              "type": "object", "required": ["z", "radius"], "additionalProperties": false,
+              "properties": {
+                "z": { "$ref": "#/$defs/expr" },
+                "radius": { "$ref": "#/$defs/expr" },
+                "mu": { "$ref": "#/$defs/expr" },
+                "label": { "type": "string" }
+              }
+            },
+            "launcher": {
+              "type": "object", "required": ["group", "pose", "origin", "rack", "spindle"], "additionalProperties": false,
+              "properties": {
+                "group": { "type": "string" },
+                "pose": { "type": "string" },
+                "standby_pose": { "type": "string" },
+                "origin": { "$ref": "#/$defs/vec3" },
+                "lift_z": { "$ref": "#/$defs/expr" },
+                "hover_r": { "$ref": "#/$defs/expr", "description": "Effective leg radius (mm) used to lift a tilted launcher clear of the surface." },
+                "release_delay": { "$ref": "#/$defs/expr" },
+                "spin_sign": { "type": "number", "enum": [-1, 1] },
+                "rack": {
+                  "type": "object", "required": ["instance", "axis", "stroke", "exit", "pitch_radius"], "additionalProperties": false,
+                  "properties": {
+                    "instance": { "type": "string" },
+                    "axis": { "$ref": "#/$defs/vec3" },
+                    "stroke": { "$ref": "#/$defs/expr" },
+                    "exit": { "$ref": "#/$defs/expr" },
+                    "pitch_radius": { "$ref": "#/$defs/expr" }
+                  }
+                },
+                "spindle": {
+                  "type": "object", "required": ["instance", "axis"], "additionalProperties": false,
+                  "properties": {
+                    "instance": { "type": "string" },
+                    "axis": { "$ref": "#/$defs/vec3" },
+                    "pivot": { "$ref": "#/$defs/vec3" },
+                    "sign": { "type": "number", "enum": [-1, 1] },
+                    "fill": { "$ref": "#/$defs/expr" },
+                    "rub_r": { "$ref": "#/$defs/expr" }
+                  }
+                }
+              }
+            },
+            "payloads": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "required": ["id", "label", "instances", "pivot", "tip_r"], "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                  "label": { "type": "string" },
+                  "note": { "type": "string" },
+                  "instances": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                  "pivot": { "$ref": "#/$defs/vec3" },
+                  "tip_r": { "$ref": "#/$defs/expr" },
+                  "fill": { "type": "object", "additionalProperties": { "$ref": "#/$defs/expr" } },
+                  "drag_factor": { "$ref": "#/$defs/expr" },
+                  "default": { "type": "boolean" }
+                }
+              }
+            },
+            "controls": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/demoControl" } },
+            "camera": {
+              "type": "object", "additionalProperties": false,
+              "properties": { "az": { "type": "number" }, "el": { "type": "number" }, "dist": { "type": "number" }, "target": { "$ref": "#/$defs/vec3" } }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "title", "caveat", "controls"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "mechanism" },
+            "title": { "type": "string" },
+            "tab_label": { "type": "string" },
+            "text": { "type": "string" },
+            "caveat": { "type": "string" },
+            "step": { "type": "string", "description": "Assembly step id whose end state sets the demo's starting scene (default: last step)." },
+            "controls": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "presets": {
+              "type": "array",
+              "items": {
+                "type": "object", "required": ["label", "vars"], "additionalProperties": false,
+                "properties": { "label": { "type": "string" }, "vars": { "type": "object", "additionalProperties": { "$ref": "#/$defs/expr" } } }
+              }
+            },
+            "sweep": {
+              "type": "object", "required": ["var"], "additionalProperties": false,
+              "properties": { "var": { "type": "string" }, "period": { "type": "number", "exclusiveMinimum": 0 } }
+            },
+            "camera": {
+              "type": "object", "additionalProperties": false,
+              "properties": { "az": { "type": "number" }, "el": { "type": "number" }, "dist": { "type": "number" }, "target": { "$ref": "#/$defs/vec3" } }
+            }
+          }
+        }
+      ]
     }
   }
 }

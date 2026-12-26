@@ -65,10 +65,11 @@ const jsonLd = [{
             <div class="s-stats">
               <div><b>{p.assembly_steps}</b><span>assembly steps</span></div>
               <div><b>{p.disassembly_steps}</b><span>disassembly steps</span></div>
-              <div><b>{p.packages}</b><span>plate sets</span></div>
+              <div><b>{p.print_hours != null ? `~${p.print_hours} h` : p.packages}</b><span>{p.print_hours != null ? (p.plate_count === 1 ? '1 print plate' : `${p.plate_count || p.packages} print plates`) : 'plate sets'}</span></div>
             </div>
             <div class="s-card-actions">
               <a class="btn primary small" href={`/viewer/?project=${encodeURIComponent(p.id)}#v=assembly`}>Whole device + instructions</a>
+              {p.has_demo && <a class="btn small" href={`/viewer/?project=${encodeURIComponent(p.id)}#v=demo`}>Try interactive demo</a>}
               <a class="btn small" href={`/viewer/?project=${encodeURIComponent(p.id)}#v=plates`}>Print plates only</a>
               <a class="btn small" href={`/projects/${p.id}/`}>Specs &amp; details</a>
               {p.buildpack && <a class="btn small" href={p.buildpack} download>Download .zip</a>}

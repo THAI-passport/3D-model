@@ -122,12 +122,12 @@ select:hover { border-color: var(--color-ink); }
 #left, #right { background: var(--color-paper-2); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-rule-2) transparent; }
 #left { border-right: var(--rule-hair) solid var(--color-rule); }
 #right { border-left: var(--rule-hair) solid var(--color-rule); padding: var(--space-md) var(--space-md) var(--space-lg); }
-body[data-view=empty] .tabs, body[data-view=empty] #tabbar, body[data-view=empty] #btnSteps, body[data-view=empty] #cube, body[data-view=checks] #cube, body.single #btnSteps, body[data-view=empty] #top .badge-cad, body.model #top .badge-cad { display: none; }
+body[data-view=empty] .tabs, body[data-view=empty] #tabbar, body[data-view=empty] #btnSteps, body[data-view=empty] #cube, body[data-view=checks] #cube, body.single #btnSteps, body[data-view=demo] #btnSteps, body[data-view=empty] #top .badge-cad, body.model #top .badge-cad { display: none; }
 body[data-view=checks] #left, body[data-view=checks] #right, body[data-view=empty] #left, body[data-view=empty] #right { display: none; }
 body[data-view=checks] #main, body[data-view=empty] #main { grid-template-columns: minmax(0, 1fr); }
-/* one opened model: no step list */
-body.single[data-view=assembly] #left { display: none; }
-body.single[data-view=assembly] #main { grid-template-columns: minmax(0, 1fr) var(--right-w); }
+/* one opened model or interactive demo: no step list */
+body.single[data-view=assembly] #left, body[data-view=demo] #left { display: none; }
+body.single[data-view=assembly] #main, body[data-view=demo] #main { grid-template-columns: minmax(0, 1fr) var(--right-w); }
 /* the drafting grid lives only here, under the drawing */
 #stageWrap { position: relative; min-width: 0; overflow: hidden; background-color: var(--color-paper);
   background-image: linear-gradient(var(--color-grid-2) 1px, transparent 1px), linear-gradient(90deg, var(--color-grid-2) 1px, transparent 1px),
@@ -555,7 +555,7 @@ dialog#help form { display: flex; justify-content: flex-end; margin-top: var(--s
   .only-wide { display: none !important; }
   #top { gap: var(--space-xs); padding: 0 var(--space-xs); }
   #title { max-width: 52vw; font-size: var(--text-md); }
-  #main, body.single[data-view=assembly] #main { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  #main, body.single[data-view=assembly] #main, body[data-view=demo] #main { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   #stageWrap { grid-row: 1; }
   body:not([data-view=empty]) #stageWrap { background-image: none; }      /* the floor grid is enough */
   #stage { bottom: var(--bar); }
@@ -577,8 +577,9 @@ dialog#help form { display: flex; justify-content: flex-end; margin-top: var(--s
   body.sheet-open #toasts .toast.info { display: none; }      /* the open sheet says it already */
   .step-title { font-size: var(--text-xl); }
   #tabbar { display: flex; flex: none; background: var(--color-paper-2); border-top: var(--rule-hair) solid var(--color-rule); padding-bottom: env(safe-area-inset-bottom); }
-  #tabbar button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3xs); background: transparent; border: 0;
+  #tabbar button { flex: 1; min-width: 0; min-height: 52px; padding: 0 var(--space-3xs); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3xs); background: transparent; border: 0;
     border-top: var(--rule-heavy) solid transparent; color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; }
+  #tabbar button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #tabbar button:active { background: var(--color-press); }
   #tabbar button[aria-selected=true] { color: var(--color-ink); border-top-color: var(--color-accent); }
   #toolbar, #toolbar.labelled { left: auto; top: auto; right: 0; bottom: 0; width: 112px; height: var(--bar); max-height: none; padding: 0 0 var(--barpad); flex-direction: row; justify-content: flex-end; border-width: var(--rule-hair) 0 0; overflow: visible; }
@@ -694,3 +695,39 @@ dialog.panel .dfoot { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .wrap ul.warnl li { color: var(--color-note); }
 .wrap .note { padding: var(--space-xs) var(--space-sm); border-left: var(--rule-heavy) solid var(--color-note); }
 .mono.big { font-family: var(--font-outlier); font-size: var(--text-xl); letter-spacing: 0.04em; margin: var(--space-xs) 0; }
+
+/* ---- interactive demo panel & dock (ui/demo.js) ------------------------------------------------------------------------------ */
+.demo-stats b { font-size: var(--text-lg); }
+.demo-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+.demo-pick { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3xs); min-height: var(--hit); padding: var(--space-xs) var(--space-sm);
+  text-align: left; background: transparent; border: var(--rule-hair) solid var(--color-rule-2); border-left-width: var(--rule-heavy);
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out); }
+.demo-pick:hover { background: var(--color-hover); border-color: var(--color-ink); }
+.demo-pick:active { background: var(--color-press); }
+.demo-pick[aria-checked=true] { background: var(--color-paper-3); border-color: var(--color-ink); border-left-color: var(--color-accent); }
+.demo-pick .dp-t { font-weight: 500; color: var(--color-ink); }
+.demo-pick .dp-m { font-size: var(--text-xs); color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+.demo-pick .dp-n { line-height: 1.3; }
+.demo-ctls .xslider { margin-bottom: var(--space-3xs); }
+.demo-help { margin: 0 0 var(--space-sm); }
+.demo-actions, .demo-presets { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-sm); }
+.demo-actions .btn { flex: 1 1 110px; }
+.demo-arena { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); }
+.demo-arena li { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-2xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule-2); font-size: var(--text-sm); }
+.demo-arena li:last-child { border-bottom: 0; }
+.demo-arena .da-n { font-weight: 500; margin-right: auto; }
+body[data-view=demo] #dock { width: auto; max-width: calc(100% - 16px); }
+.dl-thin { display: none; }
+@media (max-width: 700px) {
+  body[data-view=demo] #dock { width: auto; max-width: calc(100% - 16px); flex-wrap: nowrap; justify-content: center; gap: var(--space-2xs); }
+  body[data-view=demo] #dock .btn { flex: 0 0 auto; white-space: nowrap; padding: var(--space-2xs) var(--space-sm); }
+}
+@media (max-width: 420px) {
+  body[data-view=demo] #dock .dl-wide { display: none; }
+  body[data-view=demo] #dock .dl-thin { display: inline; }
+  body[data-view=demo] #dock .btn { padding: var(--space-2xs) var(--space-xs); }
+}
+@media (max-width: 360px) {
+  .demo-picks { grid-template-columns: minmax(0, 1fr); }
+  #tabbar button { font-size: 0.6875rem; }
+}
