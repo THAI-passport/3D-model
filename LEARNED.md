@@ -418,3 +418,24 @@ not match itself (`pgrep -f "[t]ools/pipeline.sh"`) and give the loop a timeout.
 - **Simulate the function, not only the fit.** Every fit and gear check passed on a launcher that rested on its own top and would have braked it to a
   stop. The owner's "make sure it actually spins" found it. For a moving toy or mechanism write one check that runs the whole action (load, move,
   release) with friction, and list every surface that still touches after release. Light parts stop fast: compare friction torque x time with I x speed.
+
+## Realizing lessons into tools, library primitives, and skills (Dec 26)
+- **A lesson kept only in prose repeats until it becomes a primitive, gate, template, or skill.** Dozens of hard-won rules (crush ribs, cross drives,
+  printed threads, flower knobs, true sector masks, cone-roof holes, positive-controlled manifold3d checks, owner-settings CLI timing, pre-commit 3MF
+  diffs) lived only in markdown while `templates/new-project/verify/run_all.sh` still echoed `"no project checks yet"` and every new project re-wrote
+  the same helpers from scratch. They now live as tested code in `lib/printlib.scad`, `tools/{python.sh,verify_lib.py,thin_wall_scan.py,bisect_warning.py,studio_time.py,diff3mf.py,test_printlib.py}`, the upgraded template, and five workspace skills under `.agents/skills/`.
+- **Slicer-drop thin-wall checks must intersect `kept` (what Studio prints on layer z), not `cur` (the raw CAD slice).** The first version of
+  `tools/thin_wall_scan.py` computed `cur & geo_sup & (1 - drop_sup)` and false-alarmed for 24 layers on `rear_quarter.stl`'s vertical sharp seam
+  corner even though nothing widened above it (Studio drops the razor tip on every layer, so nothing floats). Changing `cur` to `kept` dropped false
+  alarms on all 9 `spin-battle` parts, `rear_quarter`, and `tilt_trunnion_v3` to zero while still catching real `0.67 mm` thin webs on `front_quarter`
+  and synthetic `0.35 mm` jaws / slicer drops. Always run a new geometric checker across real repo STLs before shipping it.
+- **Bambu Studio's `result.json` spells the time field `total_predication` (and `main_predication`), not `prediction`.** Inspect a real output file
+  before writing a parser. Injecting an owner-saved `project_settings.config` (`tools/studio_time.py --ref`) reproduced `spin_battle.3mf`'s `1:41`
+  GUI slice to the exact minute and timed a `0.28 mm` variant (`1:29`, `-11m`) in parallel in ~10 s.
+- **When a capability or rule changes, grep the whole repo for the old claim.** Five days after `studio_slice.py` proved headless slicing works,
+  `tools/studio_warnings.py` and `docs/PLATE_PACKING.md` still said "the CLI cannot slice headless", and `docs/ONESHOT.md` + `templates/new-project/spec.md`
+  still quoted `~6 h soft` after the owner changed `PLATE_SOFT_H` to `7 h`. Fix every stale copy in the same commit.
+- **Auto-discover the Python venv the same way `scad.sh` and `node.sh` discover their binaries.** Bare `python3` in pipeline scripts broke whenever
+  Homebrew dropped packages; `tools/python.sh` now finds `~/.venvs/3dmodel/bin/python3` automatically across `pipeline.sh`, `build.sh`, `selftest.sh`,
+  and the new-project template.
+

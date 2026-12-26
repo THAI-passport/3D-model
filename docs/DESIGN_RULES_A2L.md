@@ -46,6 +46,8 @@ values. Replace them with measured ones after the first test print (see *Calibra
 | Heat-set insert | hole = insert d, depth = insert length + 0.5 mm, 0.4 mm lead-in | `insert_hole_top` |
 | First layer | 0.4 mm × 45° foot chamfer on bed-side edges (stops elephant's foot ruining fits) | `foot_chamfer_extrude` |
 | Downward-facing ledge | 45° support chamfer underneath | `support_chamfer` |
+| Blind vertical hole / closed hollow tube | 45° conical roof (42° for hollow tubes, never a round dome) | `cone_roof_hole` |
+| Thin wall / dovetail jaw | ≥ 3 lines (1.3 mm) next to any bore or slot; sub-line regions are dropped by Studio | `wall_min`, `jaw_min`; `tools/thin_wall_scan.py` |
 
 ### Overhang lips (strict tier, Dec 20)
 Bambu Studio flagged `tilt_trunnion_v3` as a "floating cantilever" for a **0.9 mm** square step (the end of the bracket's snap bump, printed
@@ -74,7 +76,8 @@ project's `docs/`. Supports are then enabled **per object** in Studio, never glo
 | `hole_d(d)` | +0.20 on diameter | printed round holes come out small |
 
 A **loose** drive (>= 0.3 mm/side, must fall out by itself) is a cross or a square, never a small hex: a 5.8 mm hex with 0.35 mm/side turns 19 deg
-before it bites, on 0.1 mm of each corner (spin-battle, Dec 26). Check the play angle and the overlap past it, not only that it fits.
+before it bites, on 0.1 mm of each corner (spin-battle, Dec 26). Check the play angle and the overlap past it, not only that it fits (`cross_drive_2d`, `cross_drive_play_deg` in `lib/printlib.scad`; `Suite.check_drive` in `tools/verify_lib.py`).
+A **press fit** that must not wobble uses a clear body with narrow crush ribs (`crush_ribs_2d`, `crush_peg`) tested with a ribs-on / ribs-off twin (`Suite.check_press_fit`). Printed threads use 45° trapezoid flanks (`printed_thread_rod`), joining plain shafts only inside `printed_thread_minor_r()`. Knobs use deep filleted petals (`flower_knob`), modular rings split via true sectors (`sector_mask_2d`), and rack-and-pinion pairs generate conjugate teeth (`pinion_cut_2d`, `rack_bar_2d`).
 
 Name every clearance as a parameter (`snap_clearance`, `dovetail_clearance`, ...). Verify assemblies with a boolean interference check
 **and a positive control** (shrink the clearance below zero; the check must turn non-empty).
@@ -87,7 +90,7 @@ Name every clearance as a parameter (`snap_clearance`, `dovetail_clearance`, ...
 - Minimum wall = 2 lines (0.84 mm) for walls that carry nothing (never a joint). Structural walls ≥ 4 lines (≈ 1.7 mm). Screw bosses ≥ 2× the screw diameter outside.
 - Layer lines are the weak direction (about 50 % of in-plane strength). Orient parts so the main load runs along the layers.
 - Snap/flexure arms are 2D XY profiles extruded along Z, so they flex in the print plane. Check strain with
-  `snap_strain(t, L, y) = 1.5·t·y / L²`. Limits: PETG 2.5 % repeated / 4 % one-off; PLA 1.5 % / 2.5 % (`snap_ok()`).
+  `snap_strain(t, L, y) = 1.5·t·y / L²`, opening force with `snap_force(b, t, L, y)` (aim 15–20 N for a lock), and torsion stiffness with `snap_torsion_ok(t, L)` (`L/t <= 12`). Limits: PETG 2.5 % repeated / 4 % one-off; PLA 1.5 % / 2.5 % (`snap_ok()`).
 - Never claim a part is strong enough without a hand calc (show it) or a print test.
 - A snap-on lid or cover needs a latch at least every 90 deg (4 on a disc): two opposite snaps are a hinge and it peels off (Fresnel
   lens cover, Dec 22). Size the arm for twisting too (L/t <= ~12), hook the full face it grips, and aim for 15-20 N to open one arm.
@@ -97,5 +100,5 @@ Clearance hole, socket-head diameter and height, nut across-flats and height, he
 brand; check the datasheet. Anything screwed or pinned through a part must be reachable **after** the step that joins the parts.
 
 ## Calibrating the fits (first print on a new printer/filament)
-Print a small coupon with a pin and holes at 0.1 / 0.2 / 0.3 / 0.5 mm per side, plus a 3 mm and 6 mm hole.
+Print `fit_coupon("both")` from `lib/printlib.scad` (10 mm test pin + pockets at 0.1 / 0.2 / 0.3 / 0.5 mm per side + 3 mm and 6 mm holes, ~15 min print).
 Then write the results into `lib/printlib.scad` (`fit_*`, `hole_comp`) and note the date and filament here.

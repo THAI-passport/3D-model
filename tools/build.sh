@@ -5,6 +5,7 @@
 # Needs: OpenSCAD (found by tools/scad.sh; Manifold backend used when available) and python3 + numpy.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; PROJ="$(cd "$1" && pwd)"; shift || true
+PY="$("$HERE/python.sh")"; [ -f "$(dirname "$PY")/../pyvenv.cfg" ] && export PATH="$(dirname "$PY"):$PATH"
 source "$PROJ/build.conf"                       # SCAD, MODE_VAR, MODES, PARTS, PRINTER (or BED)
 if [ -n "${PRINTER:-}" ]; then source "$HERE/../printers/$PRINTER.conf"; fi
 [ $# -gt 0 ] && PARTS="$*"
@@ -21,7 +22,7 @@ for m in $MODES; do
   done
   wait
   [ -e "$FAILMARK" ] && { rm -f "$FAILMARK"; echo "build FAILED: a part did not render (see FAIL above)"; exit 1; }
-  echo "== $m"; python3 "$HERE/stlcheck.py" --bed "$BED" ${MAX_Z:+--max-z $MAX_Z} --margin "${MIN_MARGIN:-0}" \
+  echo "== $m"; "$PY" "$HERE/stlcheck.py" --bed "$BED" ${MAX_Z:+--max-z $MAX_Z} --margin "${MIN_MARGIN:-0}" \
       ${BIG_PART_SHARE:+--big "$BIG_PART_SHARE"} --big-ok "$(echo "${BIG_PARTS_OK:-}" | awk -F';' '{for (i = 1; i <= NF; i++) {split($i, w, " "); printf "%s ", w[1]}}')" \
       ${PRINT_LAYER:+--time "$PRINT_LAYER ${PRINT_LINE:-0.42} ${PRINT_FLOW:-8} ${TIME_CALIB:-1}"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} \
       $(for p in $PARTS; do echo "$PROJ/exports/$m/$p.stl"; done)
@@ -40,7 +41,7 @@ for m in $MODES; do
         allow+="${allow:+,}$kz"
       fi
     done <<< "${LIP_EXCEPTIONS:-}"
-    if python3 "$HERE/overhang_scan.py" --quiet --layer "${PRINT_LAYER:-0.2}" --strict "${LIP_STRICT:-0.6}" ${allow:+--allow-z "$allow"} \
+    if "$PY" "$HERE/overhang_scan.py" --quiet --layer "${PRINT_LAYER:-0.2}" --strict "${LIP_STRICT:-0.6}" ${allow:+--allow-z "$allow"} \
          "$PROJ/exports/$m/$p.stl"; then :
     elif [[ " ${SUPPORT_EXCEPTIONS:-} " == *" $m/$p "* ]]; then echo "   ^ allowed by SUPPORT_EXCEPTIONS in build.conf (documented in the project's docs)"
     else echo "FAIL $m/$p needs supports or has an outside lip: fix the SCAD (45 deg chamfer: lib/printlib.scad overhang_step), or list it"

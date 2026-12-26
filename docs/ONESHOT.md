@@ -12,7 +12,7 @@ Hardware: <none | e.g. 4x M3x12 + nuts, 2x 608 bearings>
 Loads: <what it holds, how heavy, any motion>
 Where: <indoor / outdoor / near heat>
 Material: PETG (default) | PLA | TPU
-Print budget: <total hours you accept> (default objective: least total hours; plates ~6 h soft), supports: none (default)
+Print budget: <total hours you accept> (default objective: least total hours; plates ~7 h soft), supports: none (default)
 Look: <any shape or style constraints>
 Variants: <e.g. screw version and tool-less version>
 ```
@@ -34,10 +34,10 @@ Measured dimensions matter most. A guessed mating size is the most common reason
 4. `tools/pipeline.sh projects/<name>` runs these gates:
    - **spec**: scadlint (selector ↔ build.conf, no absolute paths, asserts present)
    - **build**: every STL watertight, inside the bed, and passing the support scan
-   - **verify**: project checks
-   - **package**: fewest plates (least total hours), hours evened out, parts square and centred, margins ≥ 3.5 mm; plates over `PLATE_SOFT_H` reported
-5. Fix every FAIL in the SCAD, not in the gate. The support scan gives x/y/z for each problem. A `SUPPORT_EXCEPTIONS` entry needs a
-   reason in `docs/`.
+   - **verify**: project checks (template starts with a `tools/verify_lib.py` manifold3d suite + positive controls; `verify/studio_warnings.txt` is gated automatically)
+   - **package**: fewest plates (least total hours), hours evened out, parts square and centred, margins ≥ 3.5 mm; plates over `PLATE_SOFT_H` reported; 3MF mesh gate + Bambu Studio CLI slice gate
+5. Fix every FAIL in the SCAD, not in the gate. The support scan gives x/y/z for each problem; `tools/thin_wall_scan.py` catches thin jaws/webs (< 2–3 lines) and `tools/bisect_warning.py` isolates unclear Bambu Studio warnings automatically. A `SUPPORT_EXCEPTIONS` entry needs a reason in `docs/`.
+   Reusable workspace skills under `.agents/skills/` (`cad-oneshot-design`, `cad-verify-mechanism`, `cad-debug-slicer`, `cad-pack-and-time`, `vywr-viewer-web`) bundle the full checklists.
 6. Report to the user:
    - total hours and grams (calibrated model, ±15 %), plate list, smallest margin
    - what was **verified** (compiled, watertight, bed fit, support scan, interference with a positive control) and what was

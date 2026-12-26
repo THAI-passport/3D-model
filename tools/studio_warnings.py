@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Slicer-feedback log check: fail while a warning the owner reported from Bambu Studio is still open.
+"""Slicer-feedback log check: fail while a warning from Bambu Studio (owner or tools/studio_slice.py) is still open.
 
 usage: studio_warnings.py projects/<p>/verify/studio_warnings.txt
-The CLI cannot slice here, so Studio's warnings reach us only when the owner reports them. Each one gets a line, so it cannot be forgotten:
+Each Studio warning gets a line, so it cannot be forgotten (tools/studio_slice.py reads `accepted` lines from this file too):
     date | 3MF: object | Studio's message | status | resolution
 status: open (not dealt with yet: exit 1), fixed (the design changed; say how and where), accepted (kept on purpose; say why).
 A fixed/accepted line without a resolution is an error too. Comment lines start with #.

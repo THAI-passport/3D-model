@@ -16,13 +16,18 @@ screw_m     = 3;      // M3 screws come up through the panel into captive hex nu
 pin_d       = 6;      // horizontal pin through the arm (teardrop hole)
 cap_clear   = fit_snug;   // cap slides over the arm top with this clearance per side
 cap_h       = 8;
+cap_wall    = 2;
 
 // ---- derived + asserts ----
 hole_x = base_w / 2 - 8;
 assert(base_t >= nut_h(screw_m) + 0.2 + 2 * pl_layer + 1.2, "base too thin for the nut pocket + 2 bridge layers + 1.2 mm");
+assert(arm_t >= jaw_min && cap_wall >= wall_min(4), "structural wall under minimum");
 assert(pin_d + 2 * 2.0 <= arm_t + 10, "pin hole leaves < 2 mm of wall");
 assert(arm_h > cap_h + pin_d + 4, "cap would cover the pin hole");
 echo(str("NAME: base ", base_w, " x ", base_d, " x ", base_t, " mm, arm ", arm_h, " mm, cap clearance ", cap_clear, " mm/side"));
+// key dimensions for verify/check.py (tools/verify_lib.py parse_kv)
+echo(str("KV base_w=", base_w)); echo(str("KV base_d=", base_d)); echo(str("KV arm_h=", arm_h));
+echo(str("KV arm_t=", arm_t));   echo(str("KV cap_clear=", cap_clear)); echo(str("KV cap_h=", cap_h)); echo(str("KV cap_wall=", cap_wall));
 
 module bracket() {                                   // print orientation: base flat on z = 0, no supports
     difference() {
@@ -37,7 +42,7 @@ module bracket() {                                   // print orientation: base 
     }
 }
 module cap() {                                       // print orientation: open side up, flat roof on the bed
-    w = 2;
+    w = cap_wall;
     difference() {
         rounded_box([base_w + 2 * (cap_clear + w), arm_t + 2 * (cap_clear + w), cap_h], r = 1.5);
         translate([w, w, w]) cube([base_w + 2 * cap_clear, arm_t + 2 * cap_clear, cap_h]);
@@ -45,7 +50,8 @@ module cap() {                                       // print orientation: open 
 }
 module full_assembly() {
     bracket();
-    color("orange") translate([-cap_clear - 2, base_d - arm_t - cap_clear - 2, arm_h - cap_h + 2]) mirror([0, 0, 1]) translate([0, 0, -cap_h]) cap();
+    color("orange") translate([-cap_clear - cap_wall, base_d - arm_t - cap_clear - cap_wall, arm_h - cap_h + cap_wall])
+        mirror([0, 0, 1]) translate([0, 0, -cap_h]) cap();
 }
 
 if (render_part == "assembly") full_assembly();

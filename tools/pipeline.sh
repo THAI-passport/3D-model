@@ -11,6 +11,7 @@
 #   (the spec stage also lints the .scad against build.conf: tools/scadlint.py)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; PROJ="$(cd "$1" && pwd)"; shift || true
+PY="$("$HERE/python.sh")"; [ -f "$(dirname "$PY")/../pyvenv.cfg" ] && export PATH="$(dirname "$PY"):$PATH"
 STAGES="${*:-spec build verify package}"
 source "$PROJ/build.conf"
 # USE_PRINTER=<id> swaps the printer for this run without touching build.conf (e.g. USE_PRINTER=bambu_p2s tools/pipeline.sh projects/p package):
@@ -25,10 +26,10 @@ fi
 [ -n "${PRINTER:-}" ] && source "$HERE/../printers/$PRINTER.conf"
 # A 3MF that Bambu Studio saved (it has plate thumbnails, Metadata/plate_1.png; our writers never write them) is the owner's project:
 # the package stage never overwrites it (Dec 21: a full package run had replaced four of them). OVERWRITE_SAVED=1 to replace anyway.
-owner_saved() { [ -z "${OVERWRITE_SAVED:-}" ] && [ -f "$1" ] && python3 -c 'import sys,zipfile; sys.exit(0 if "Metadata/plate_1.png" in zipfile.ZipFile(sys.argv[1]).namelist() else 1)' "$1" 2>/dev/null; }
+owner_saved() { [ -z "${OVERWRITE_SAVED:-}" ] && [ -f "$1" ] && "$PY" -c 'import sys,zipfile; sys.exit(0 if "Metadata/plate_1.png" in zipfile.ZipFile(sys.argv[1]).namelist() else 1)' "$1" 2>/dev/null; }
 # The real slicer on every written 3MF (tools/studio_slice.py): slices, objects where the file puts them, no slicer warning unless
 # verify/studio_warnings.txt accepts it.  Cached by file hash; SKIP when Bambu Studio is not installed; STUDIO_SLICE=0 turns it off.
-studio_gate() { [ "${STUDIO_SLICE:-1}" = 0 ] || python3 "$HERE/studio_slice.py" "$1" --warnings "$PROJ/verify/studio_warnings.txt"; }
+studio_gate() { [ "${STUDIO_SLICE:-1}" = 0 ] || "$PY" "$HERE/studio_slice.py" "$1" --warnings "$PROJ/verify/studio_warnings.txt"; }
 # Skip unchanged print files (Dec 22: a package run with nothing changed took 226 s, ~150 s of it rewriting and re-checking identical
 # 3MFs and 76 s rebuilding identical build packages). A file whose inputs (packed sections or part STLs, plate names, settings, and the
 # writer / gate tools) hash to a key seen before, and whose bytes on disk are still the ones that passed every gate under that key, is
@@ -48,9 +49,13 @@ for st in $STAGES; do
       [ -f "$PROJ/$SCAD" ] || { echo "missing design file $SCAD (stage 2: write the parametric design)"; exit 1; }
       [ -z "${PRINTER:-}" ] || [ -f "$HERE/../printers/$PRINTER.conf" ] || { echo "unknown printer $PRINTER"; exit 1; }
       sed -n '1,/^## Requirements/p' "$PROJ/spec.md" | head -30
-      python3 "$HERE/scadlint.py" "$PROJ" ;;
+      "$PY" "$HERE/scadlint.py" "$PROJ" ;;
     build)   "$HERE/build.sh" "$PROJ" ;;
-    verify)  if [ -x "$PROJ/verify/run_all.sh" ]; then "$PROJ/verify/run_all.sh"; else echo "(no verify/run_all.sh)"; fi ;;
+    verify)
+      vrc=0
+      if [ -x "$PROJ/verify/run_all.sh" ]; then "$PROJ/verify/run_all.sh" || vrc=1; else echo "(no verify/run_all.sh)"; fi
+      if [ -f "$PROJ/verify/studio_warnings.txt" ]; then "$PY" "$HERE/studio_warnings.py" "$PROJ/verify/studio_warnings.txt" || vrc=1; fi
+      [ $vrc -eq 0 ] || exit 1 ;;
     package)
       # PACK_ONLY="name ..." packs just those AUTOPACK lines (no single-part PACKAGES, other files untouched); PACK_MODES="mode ..." limits the modes
       for m in ${PACK_MODES:-$MODES}; do
@@ -64,8 +69,8 @@ for st in $STAGES; do
           if unchanged "$OUT/$name.3mf" "$fk"; then echo "== $m/$name: unchanged (same parts, same tools; every gate passed on these bytes)"; continue; fi
           # one part or several: always a Studio project with the printer's settings (Dec 21: make3mf.py wrote one-part files with no
           # project_settings.config, so Studio took its default printer and refused the 301 mm lens cover as "not inside the plate")
-          python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} "${files[@]}"
-          python3 "$HERE/check3mf.py" "$OUT/$name.3mf" --stl "${files[@]}"      # the written file, as a slicer reads it
+          "$PY" "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} "${files[@]}"
+          "$PY" "$HERE/check3mf.py" "$OUT/$name.3mf" --stl "${files[@]}"      # the written file, as a slicer reads it
           studio_gate "$OUT/$name.3mf"
           stamp "$OUT/$name.3mf" "$fk"
         done
@@ -116,7 +121,7 @@ for st in $STAGES; do
             if [ -z "${PACK_FRESH:-}" ] && [ -f "$secstore/$key/done" ]; then continue; fi
             [[ " ${jobkeys[*]:-} " == *" $key "* ]] && continue                     # the same section twice in this line: pack it once
             mkdir -p "$tmp/job_$key"; jobkeys+=("$key")
-            python3 "$HERE/pack_parts.py" --out "$tmp/job_$key" --bed "$BED" --max-z "${MAX_Z:-1000}" --margin "$margin" --gap "$gap" --step "$sstep" \
+            "$PY" "$HERE/pack_parts.py" --out "$tmp/job_$key" --bed "$BED" --max-z "${MAX_Z:-1000}" --margin "$margin" --gap "$gap" --step "$sstep" \
               "${opts[@]}" "${args[@]}" > "$tmp/job_$key/report.txt" 2>&1 &
             pids+=($!)
           done <<< "${exp//>>/$'\n'}"
@@ -139,7 +144,7 @@ for st in $STAGES; do
             cat "$tmp/s$sec/plates.txt" >> "$tmp/names.txt"; plates+=("$tmp/s$sec"/plate_*.stl)
           done
           reported=""
-          python3 - "$OUT/$name.layout.png" "$tmp"/s*/layout.png <<'PY'
+          "$PY" - "$OUT/$name.layout.png" "$tmp"/s*/layout.png <<'PY'
 import sys, cv2, numpy as np
 ims = [cv2.imread(p) for p in sys.argv[2:]]; w = max(i.shape[1] for i in ims)
 cv2.imwrite(sys.argv[1], np.vstack([cv2.copyMakeBorder(i, 0, 6, 0, w - i.shape[1], cv2.BORDER_CONSTANT, value=(255, 255, 255)) for i in ims]))
@@ -148,8 +153,8 @@ PY
           fk="$(filekey "$name" "${seckeys[@]}" "$(cat "$tmp/names.txt")")"
           if unchanged "$OUT/$name.3mf" "$fk"; then echo "   3MF unchanged (same sections, same tools; every gate passed on these bytes)"
           else
-          python3 "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" --names "$tmp/names.txt" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} "${plates[@]}"
-          python3 "$HERE/check3mf.py" "$OUT/$name.3mf" --stl "${plates[@]}"
+          "$PY" "$HERE/make_bambu_project.py" "$OUT/$name.3mf" --bed "$BED" --names "$tmp/names.txt" ${BAMBU_SETTINGS:+--settings "$HERE/bambu_templates/$BAMBU_SETTINGS"} ${PRINT_PROFILE:+--profile "$PRINT_PROFILE"} "${plates[@]}"
+          "$PY" "$HERE/check3mf.py" "$OUT/$name.3mf" --stl "${plates[@]}"
           studio_gate "$OUT/$name.3mf"
           stamp "$OUT/$name.3mf" "$fk"
           fi
@@ -174,7 +179,7 @@ PY
             bk="$(printf '%s\n' bp "$n" "$m" "$bpin" | shasum | cut -c1-40)"
             if [ -n "${PACK_FRESH:-}" ] || ! [ -f "$OUT/$n.buildpack.zip" ] || ! [ -f "$stampdir/$bk" ] || [ "$(cat "$stampdir/$bk")" != "$(sha_of "$OUT/$n.3mf")" ]; then todo+=" $n"; fi
           done
-          [ -n "${todo// /}" ] && python3 "$HERE/export_buildpack.py" "$PROJ" --mode "$m" --names "$todo"
+          [ -n "${todo// /}" ] && "$PY" "$HERE/export_buildpack.py" "$PROJ" --mode "$m" --names "$todo"
           for n in $todo; do bk="$(printf '%s\n' bp "$n" "$m" "$bpin" | shasum | cut -c1-40)"
             grep -q '^VALID' "$OUT/$n.buildpack.status" 2>/dev/null && { mkdir -p "$stampdir"; sha_of "$OUT/$n.3mf" > "$stampdir/$bk"; }; done
           echo "   build packages: $(echo $todo | wc -w | tr -d ' ') rebuilt, $(( $(echo $bpnames | wc -w) - $(echo $todo | wc -w) )) unchanged"
@@ -182,7 +187,7 @@ PY
       done ;;
     viewer)
       [ -f "$PROJ/viewer/viewer.json" ] || { echo "(no viewer/viewer.json: this project has no web viewer spec)"; continue; }
-      python3 "$HERE/build_viewer.py" "$PROJ"
+      "$PY" "$HERE/build_viewer.py" "$PROJ"
       if NODE_BIN="$("$HERE/node.sh")"; then VIEWER_DATA="$PROJ/exports/viewer" "$NODE_BIN" --test "$HERE"/viewer/test/*.test.mjs
         # the import worker in a real browser (only where a Chrome and puppeteer-core are given: CHROME_PATH, PUPPETEER)
         "$NODE_BIN" "$HERE/viewer/test/browser_import.mjs"

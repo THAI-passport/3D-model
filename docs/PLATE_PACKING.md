@@ -79,14 +79,13 @@ Mode B gives the same plate counts. Total for everything: about 23.6 h and 0.93 
 
 ## Verified / not verified
 Verified: no overlaps at 0.5 mm raster, min gap >= 3.8 mm, margins above, heights <= 36 mm, `test_pack_parts.py` (normal pack, group kept
-together, forced overlap and forced margin violation both caught, time cap splits 4 boxes onto 2 plates each under the cap). Earlier (Dec 15) the Bambu Studio CLI parsed the 3MFs; it was not run on this machine. **Not verified:** opening in the Studio GUI, slicing (the CLI crashes headless), real print time (the hours are a model),
-bed adhesion / warping of the half rings, any physical print. Grams are an estimate. The margin is a raster estimate (+-0.25 mm).
+together, forced overlap and forced margin violation both caught, time cap splits 4 boxes onto 2 plates each under the cap). Since Dec 21, `tools/studio_slice.py` runs Bambu Studio's headless CLI (`--slice 0`, without `--load-settings`) as a package-stage gate on every written 3MF, and `tools/studio_time.py --ref <owner_saved.3mf>` measures GUI-matching times in parallel. **Not verified:** real print adhesion / warping of the half rings, any physical print fit without test printing. The margin is a raster estimate (+-0.25 mm).
 
 ## Known limits
 - Z-rotation only (no flip to another face): no part in this project has a second printable face declared, so no allow-list yet.
 - Raster search at 1 mm: covered by the gap/2 + 0.5 mm inflation and caught by the 0.5 mm re-check, not by theory.
 - Greedy first-fit with restarts: better than one ordering, still not optimal. The time cap fills plates in order, so the last plate is often short (2.7 h).
 - One brim width for every part. A brim only on the big parts (what you want for the half rings) is set in Studio.
-- No headless slice: Bambu Studio's CLI crashed headless before, and downloading OrcaSlicer was not possible here, so the time/grams gate uses the model above, not a slice.
+- Headless Studio CLI slicing works with plain `--slice 0` (`tools/studio_slice.py`, Dec 21; only `--load-settings` crashes); its bare template hours run ~1.9x slow, so use `tools/studio_time.py --ref <owner_saved.3mf>` or `tools/time_calib.py` for real print hours.
 - Full package run: ~8-10 min for 10 packages x 4 tries on a cold cache (Dec 17, before the thread pool, the early stop and the section
   cache; current numbers in `docs/PIPELINE.md` "Stage times").

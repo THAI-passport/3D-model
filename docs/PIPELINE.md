@@ -2,10 +2,10 @@
 
 | # | Stage | Input → output | Tool | Gate (must pass to go on) |
 |---|---|---|---|---|
-| 1 | Spec | prompt → `spec.md` | `tools/new_project.sh <name> "<prompt>" <printer>`; `pipeline.sh <p> spec` runs `scadlint.py` | every requirement checkable; unknowns listed as open questions or recorded defaults; scadlint ok (every `PARTS` name has a `render_part` branch, mode variable exists, no absolute paths, includes resolve) |
+| 1 | Spec | prompt → `spec.md` | `tools/new_project.sh <name> "<prompt>" <printer>`; `pipeline.sh <p> spec` runs `scadlint.py` | every requirement checkable; unknowns listed as open questions or recorded defaults; scadlint ok (every `PARTS` name has a `render_part` branch, mode variable exists, no absolute paths, includes resolve, `LIP_EXCEPTIONS`/`BIG_PARTS_OK`/`AUTOPACK` groups valid) |
 | 2 | Design | spec → `src/<name>.scad` | OpenSCAD + `lib/printlib.scad`, rules in `AGENTS.md` and `docs/DESIGN_RULES_A2L.md` | all dimensions are parameters; `assert()`s for hard requirements; every part in print orientation, no supports |
-| 3 | Mesh | SCAD → `exports/<mode>/*.stl` | `tools/pipeline.sh <p> build` (`build.sh` + `scad.sh`) | compiles in every mode |
-| 4 | Validate | STL → report | `stlcheck.py` + `overhang_scan.py` (in build) + `verify/run_all.sh` (`pipeline.sh <p> verify`) | watertight and a closed 2-manifold at float32 (`stlcheck.py`), fits bed and height of `printers/<id>.conf`; **support scan: no island, no cantilever > 2 mm** (else listed in `SUPPORT_EXCEPTIONS`); interference = 0 with a positive control; project checks (motion sweeps, stability, strength hand-calcs) PASS |
+| 3 | Mesh | SCAD → `exports/<mode>/*.stl` | `tools/pipeline.sh <p> build` (`build.sh` + `scad.sh` + `python.sh`) | compiles in every mode |
+| 4 | Validate | STL → report | `stlcheck.py` + `overhang_scan.py` (in build) + `thin_wall_scan.py` (optional/diagnostic) + `verify/run_all.sh` (`tools/verify_lib.py`) + `studio_warnings.py` (`pipeline.sh <p> verify`) | watertight and a closed 2-manifold at float32 (`stlcheck.py`), fits bed and height of `printers/<id>.conf`; **support scan: no island, no cantilever > 2 mm, no outside lip > 0.6 mm** (else listed in `SUPPORT_EXCEPTIONS`/`LIP_EXCEPTIONS`); interference = 0 with positive controls (`verify_lib.py`); no open Studio warnings; project checks (motion sweeps, stability, strength hand-calcs, functional physics simulation) PASS |
 | 5 | Package | STL → `exports/<mode>/*.3mf` | `pipeline.sh <p> package` (`make3mf.py`, `make_bambu_project.py`) | `AUTOPACK` entries = many parts nested per plate (`pack_parts.py`) into one multi-plate Bambu Studio project, every plate ≤ `PLATE_TARGET_H` (calibrated model hours); `PACKAGES` entries = single/hand-listed parts. Every written 3MF passes `tools/check3mf.py` (each mesh a closed oriented 2-manifold, also after a float32 position weld as Studio stores it; part count and volume = the STLs). Then Bambu Studio's own CLI slices it (`tools/studio_slice.py`, cached by file hash; SKIP when Studio is missing, `STUDIO_SLICE=0` off): it must slice, put every object where the item transform says (0.1 mm), and give no warning unless `verify/studio_warnings.txt` accepts that object. Single parts are written as Studio projects too (a plain 3MF has no printer, and Studio refused the 301 mm lens cover). Packed parts are written from their own STL, placed by the 3MF transform from `plate_NN.place.json`; packed sections are cached in `~/.cache/3dmodel-pack/sections` (`PACK_FRESH=1` repacks). A 3MF saved from Bambu Studio (it has `Metadata/plate_1.png`) is the owner's project and is kept, not rewritten (`OVERWRITE_SAVED=1` to replace it). Beside every print file: `<name>.buildpack.zip`, an open build package (plates + parts + assembly + claims, `docs/BUILDPACK_SPEC.md`), validated, git-ignored unless listed in `BUILDPACK_RELEASE` |
 
 Then slice (Bambu Studio), print, and write what was and wasn't verified in the project's `docs/`. After slicing, add the Studio times
@@ -56,8 +56,11 @@ Put the STL in `exports/<mode>/`, list it in `PACKAGES` or an `AUTOPACK` group (
 
 ## Toolchain
 OpenSCAD snapshot with Manifold is fastest (`brew install --cask openscad@snapshot`); `scad.sh` adds `--backend=manifold`
-only when the binary supports it, so plain OpenSCAD 2021 (CGAL) also works, just slower. Python 3 with numpy;
-`trimesh` + `manifold3d` for mesh boolean checks (`verify/stand_check.py`); opencv + matplotlib for the plate packer.
+only when the binary supports it, so plain OpenSCAD 2021 (CGAL) also works, just slower. `tools/python.sh` locates the
+repo venv (`~/.venvs/3dmodel/bin/python3`) automatically (numpy, opencv-python-headless, matplotlib, scipy, trimesh, manifold3d).
+Diagnostic & pre-commit tools: `tools/thin_wall_scan.py` (thin jaws/webs & slicer-dropped layers), `tools/bisect_warning.py`
+(binary-searches Bambu Studio warnings to x/y/z), `tools/studio_time.py` (parallel what-if slicing with an owner-saved
+`--ref` settings 3MF), `tools/diff3mf.py` (diffs modified 3MFs against HEAD and flags Studio's `Metadata/plate_1.png` mark).
 
 ## Stage times (Dec 21, MacBook, Fresnel project, every mode and package; last rows measured after the Dec 21 speed-ups)
 | stage | time | note |

@@ -34,15 +34,23 @@ defaults you chose) before the SCAD. A stage's gate must pass before the next st
 AGENTS.md  CLAUDE.md  README.md  LEARNED.md (skills / tricks learned)
 printers/<id>.conf          printer profile (swap per run: USE_PRINTER=<id> tools/pipeline.sh ..., docs/PIPELINE.md; bambu_a2l, bambu_p2s): BED, MAX_Z, NOZZLE, MAX_BED_C, ENCLOSED, MATERIALS, MIN_MARGIN,
                             PRINT_LAYER/LINE/FLOW, TIME_CALIB, PLATE_SETUP_H, PLATE_SOFT_H, PLATE_TARGET_H (empty = no cap), FILAMENT (time model + owner's plate rule)
-lib/printlib.scad           shared helpers: fits, hw(m) metric hardware, teardrops, bridged_counterbore, nut/insert holes, foot chamfer, snap_strain
+lib/printlib.scad           shared helpers: fits, hw(m), wall_min/jaw_min, teardrops, bridged_counterbore, cone_roof_hole, nut/insert holes, foot chamfer, overhang_step, snap_strain/force/torsion, crush_ribs/peg, cross_drive, printed_thread_rod, flower_knob, sector_mask_2d, rack/pinion, fit_coupon
+.agents/skills/             reusable workspace skills: cad-oneshot-design, cad-verify-mechanism, cad-debug-slicer, cad-pack-and-time, vywr-viewer-web
 tools/                      generic helpers, project-independent
-  pipeline.sh               stage driver (spec/build/verify/package)
+  pipeline.sh               stage driver (spec/build/verify/package; auto-gates verify/studio_warnings.txt)
   new_project.sh            copy the template, fill name/prompt/printer
   scad.sh                   finds OpenSCAD; adds --backend=manifold when supported
+  python.sh                 finds Python 3 with numpy/venv (~/.venvs/3dmodel/bin/python3), like scad.sh and node.sh
   build.sh                  export all parts x all modes, then verify  (tools/build.sh projects/<p>)
-  scadlint.py               static check of the .scad vs build.conf (selector branches, mode var, paths, includes); spec stage
-  stlcheck.py               watertight, volume, bbox, --bed/--max-z/--margin, overhang and bridge counts, ~hours ~grams (--time)
-  overhang_scan.py          layer-by-layer support scan: ISLAND / CANTILEVER > 2 mm FAIL, BRIDGE > 10 mm WARN; build gate
+  scadlint.py               static check of .scad + build.conf (branches, mode var, paths, includes, LIP_EXCEPTIONS, BIG_PARTS_OK, AUTOPACK groups); spec stage
+  stlcheck.py               watertight, float32 manifold, volume, bbox, --bed/--max-z/--margin/--big, overhang and bridge counts, ~hours ~grams (--time)
+  overhang_scan.py          layer-by-layer support scan: ISLAND / CANTILEVER > 2 mm FAIL, strict outside LIP > 0.6 mm FAIL, BRIDGE > 10 mm WARN; build gate
+  thin_wall_scan.py         layer-by-layer thin-wall / thin-jaw (< 2 lines, optional 3-line jaw WARN) and slicer-drop cantilever detector
+  verify_lib.py             reusable in-process manifold3d + trimesh verification harness (freshness, press-fit twins, all-pairs, sweeps, drive play, contacts, enforces positive controls)
+  test_printlib.py          self-test of all lib/printlib.scad primitives + verify_lib + thin_wall_scan + diff3mf (with positive controls; selftest 4h)
+  bisect_warning.py         binary-searches Bambu Studio slicer warnings on an STL to the exact (x, y, z) region using manifold3d + CLI
+  studio_time.py            parallel Bambu Studio CLI what-if slicer injecting an owner-saved --ref 3MF's project_settings.config (matches GUI time to the minute)
+  diff3mf.py                pre-commit diff of .3mf files against HEAD (plate names, object counts, volume, Metadata/plate_1.png Studio-saved detection)
   time_calib.py             model hours vs a real Studio slice (verify/studio_slices.txt) -> TIME_CALIB
   make3mf.py                one STL -> bed-centred 3MF (--center for single parts)
   make_bambu_project.py     several plate STLs -> ONE multi-plate 3MF (Bambu Studio plate list)
@@ -124,8 +132,8 @@ T6 (headless slice) is still open.
   cask is disabled). Always call it through `tools/scad.sh`, which finds the binary (`$OPENSCAD`, the macOS app,
   `openscad-nightly`, `openscad`) and adds `--backend=manifold` when supported. Plain OpenSCAD 2021 (CGAL) works, slower.
 - Python 3 + numpy for `tools/stlcheck.py`; the plate packer and `overhang_scan.py` also need opencv-python (+ matplotlib for layout PNGs).
-  The Fresnel checks also need scipy, trimesh and manifold3d. Homebrew Python lost all of them on Dec 22: use the venv `~/.venvs/3dmodel`
-  (`PATH=~/.venvs/3dmodel/bin:$PATH`; how to rebuild it: `LEARNED.md`).
+  The verification suites (`tools/verify_lib.py`, Fresnel, spin-battle) also need scipy, trimesh and manifold3d. Homebrew Python lost all of them on Dec 22:
+  `tools/python.sh` automatically selects `~/.venvs/3dmodel/bin/python3` (`pipeline.sh`, `build.sh`, `selftest.sh` and the project template call it; how to rebuild the venv: `LEARNED.md`).
 - After changing anything under `tools/`, `lib/`, `printers/` or `templates/`, run `tools/selftest.sh`.
 - OpenSCAD PNG export needs a GL context and fails headless — verify numerically, not by screenshot.
 
@@ -186,16 +194,13 @@ Never build a single-row plate layout; never hand-roll a 3MF without `project_se
 1. Read `projects/<p>/docs/` and the top of the `.scad` first — they record decisions and known limits. Use `lib/printlib.scad` helpers in new parts.
 2. Edit `src/*.scad`. Compile the affected part: `OpenSCAD --backend=manifold -o /tmp/x.stl -D 'render_part="..."' file.scad`.
 3. `tools/pipeline.sh projects/<p> build` — must finish with every STL **watertight (`open_edges=0`) and within the bed** in **every mode**.
-4. Run `projects/<p>/verify/run_interference.sh` for the relevant tests. Expected result for a healthy design is `EMPTY`
-   everywhere **except intentional snap interference** (document each exception). An intended overlap must be known to the gate, never left to
-   fail it: tag it (Fresnel: `TAG=_PRESS`, must be 1-25 mm3, plus the same test with the ribs off EMPTY). A gate that always fails is
-   ignored (Dec 22: `run_all.sh` failed on the v4 press fits for a day). Always run a **positive control**
-   (deliberately break a clearance with `EXTRA="-D x=-0.5"` and confirm the check turns non-empty) so an empty result means something.
-5. Kinematics: if a part assembles by sliding/twisting, sweep the motion in steps and check the volume at each step
-   (see the `tw`, `zz`, `dd` variables in `interference.scad`).
-6. If the part set or sizes changed, re-run the plate packer (`verify/pack_plates.py`) and update the placement lists in the `.scad`;
-   confirm plate volume == sum of part volumes (no overlaps).
-7. Update `docs/` (BOM, findings, caveats) in the same change. Re-export STLs last.
+4. Run `tools/pipeline.sh projects/<p> verify` (new projects use `tools/verify_lib.py` in-process with manifold3d; Fresnel uses `verify/run_interference.sh`). Expected result for a healthy design is `EMPTY`
+   everywhere **except intentional press/snap interference** (document each exception and verify with `check_press_fit` / `TAG=_PRESS` + ribs-off EMPTY). A gate that always fails is
+   ignored (Dec 22: `run_all.sh` failed on the v4 press fits for a day). Always run a **positive control** (`Suite.finish()` enforces at least one)
+   so an empty result means something. Run `tools/python.sh tools/thin_wall_scan.py --warn-wall 1.26` on new/changed STLs to catch sub-3-line jaws before Studio sees them.
+5. Kinematics & function: sweep any sliding/twisting/meshing motion in steps (`check_sweep`) at both ends of clearance play, check `check_all_pairs`, and for any moving mechanism simulate the real function with friction and list every surface touching after release (`check_contacts`).
+6. If the part set or sizes changed, re-run `tools/pipeline.sh projects/<p> package`; before committing any regenerated `.3mf`, run `tools/python.sh tools/diff3mf.py --git` to check part counts, plate names, and owner-saved (`Metadata/plate_1.png`) marks.
+7. Update `docs/` (BOM, findings, caveats) and `LEARNED.md` in the same change. Stage files by name (never `git add -A`).
 
 ## Definition of done / how to report
 - Say exactly what was **verified** (compiled, manifold, boolean interference, bed fit) versus **not verified**
