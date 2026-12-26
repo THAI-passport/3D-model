@@ -1,0 +1,30 @@
+ECHO: "spin-battle: 3.2 turns per pull, top 9.8 mm high, spindle 12.1 mm high"
+ECHO: "KV pitch=4.71239"
+ECHO: "KV rp=7.5"
+ECHO: "KV rack_len=150.796"
+ECHO: "KV rack_teeth=32"
+ECHO: "KV spindle_z=1.9"
+ECHO: "KV cav_play=0.3"
+ECHO: "KV floor_t=1.6"
+ECHO: "KV body_h=6.2"
+ECHO: "KV core_z=10"
+ECHO: "KV core_h=9.8"
+ECHO: "KV ring_t=4"
+ECHO: "KV lid_t=2"
+ECHO: "KV drive_d=8"
+ECHO: "KV drive_w=3"
+ECHO: "KV drive_len=4"
+ECHO: "KV gear_m=1.5"
+ECHO: "KV gear_h=4"
+ECHO: "KV rack_clear=0.3"
+ECHO: "KV gear_z=10"
+Geometries in cache: 37
+Geometry cache size in bytes: 233272
+CGAL Polyhedrons in cache: 10
+CGAL cache size in bytes: 2151000
+Total rendering time: 0:00:00.105
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      0
+   Vertices:     1484
+   Facets:       2964

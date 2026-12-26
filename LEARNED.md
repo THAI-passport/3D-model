@@ -405,3 +405,13 @@ the loop's own shell command line contains that text, so `pgrep -f` always match
 sat idle for 5 h until the owner asked why a command was still running. Rule: wait on a background job through the harness's completion
 notice, or by its PID (`wait $pid`, `kill -0 $pid`), never by searching for its command text. If you must match text, make the pattern
 not match itself (`pgrep -f "[t]ools/pipeline.sh"`) and give the loop a timeout.
+
+## Small fast prints (spin-battle, Dec 26)
+- **For a plate of small parts, shrink the parts first; process tweaks save little.** Studio, same plate: smaller geometry 2 h 01 -> 1 h 36; 0.28 mm
+  layers 7 to 10 min; no brim 0 min; one bottom layer less 2.5 min. Slicing 6 variants in parallel through the CLI took 43 s: measure, do not guess.
+- **A pass limit set by feel hid a bad drive.** The check allowed 20 deg of play and the hex had 19, on 0.1 mm of corner. It read "ok". Read the number a
+  check prints, and derive the limit from what the part must do (rule in `docs/DESIGN_RULES_A2L.md`).
+- **`echo "$(basename $t) exit $?"` always prints 0**: the command substitution resets `$?`. A failing viewer test looked green until the log was read. Save
+  `rc=$?` on the line right after the command.
+- **The generic viewer tests assumed the Fresnel project** (that an optional step is undone in the disassembly). Run them on a second project after
+  changing them: `VIEWER_DATA=projects/<p>/exports/viewer`.

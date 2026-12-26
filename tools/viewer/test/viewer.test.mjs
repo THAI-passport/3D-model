@@ -385,7 +385,10 @@ if (!have) {
           const refs = [].concat(u.undo);
           if (refs.every((r) => opt[r] === false)) assert.ok(!tl.steps.some((s) => s.id === u.id), `${u.id} should have been skipped`);
         }
-        assert.ok(tl.steps.length < disTl().steps.length);
+        // only a project whose disassembly undoes an optional step has something to leave out (spin-battle has none)
+        const skippable = man.disassembly.steps.some((u) => u.undo && [].concat(u.undo).every((r) => opt[r] === false));
+        if (skippable) assert.ok(tl.steps.length < disTl().steps.length);
+        else assert.equal(tl.steps.length, disTl().steps.length);
         assert.ok(!tl.steps.some((s) => s.id === 'd_springs'));
         for (let n = 0; n <= 100; n++) for (const s of Object.values(evalState(tl, (tl.total * n) / 100).inst)) assert.ok(finitePose(s.pose));
       });

@@ -1,0 +1,1518 @@
+{
+ "schema": 2,
+ "project": "spin-battle",
+ "mode": "A",
+ "fastener_mode": "default",
+ "label": "Spin Battle",
+ "short": "Spin Battle",
+ "checks_key": "87507be714978bdf",
+ "params": {
+  "core_h": 9.8,
+  "core_z": 10.0,
+  "top_x3": 75.0,
+  "top_y": 50.0
+ },
+ "parts": {
+  "body": {
+   "title": "Launcher body",
+   "kind": "printed",
+   "color": "#8fb4d6",
+   "role": "Handle with the track for the ripcord"
+  },
+  "spindle": {
+   "title": "Spindle",
+   "kind": "printed",
+   "color": "#e0a050",
+   "role": "Gear that turns the pull into spin"
+  },
+  "lid": {
+   "title": "Lid",
+   "kind": "printed",
+   "color": "#b7cfe4",
+   "role": "Holds the spindle in"
+  },
+  "ripcord": {
+   "title": "Ripcord",
+   "kind": "printed",
+   "color": "#e6cf5a",
+   "role": "Toothed strip you pull"
+  },
+  "core": {
+   "title": "Top core",
+   "kind": "printed",
+   "color": "#d98a7a",
+   "role": "Tip and drive socket, the same for every top"
+  },
+  "ring_shield": {
+   "title": "Shield ring",
+   "kind": "printed",
+   "color": "#b7a6d6",
+   "role": "Smooth rim: slides off other tops"
+  },
+  "ring_star": {
+   "title": "Star ring",
+   "kind": "printed",
+   "color": "#e0c070",
+   "role": "Eight blunt points"
+  },
+  "ring_flower": {
+   "title": "Flower ring",
+   "kind": "printed",
+   "color": "#9fc49a",
+   "role": "Six round petals"
+  },
+  "ring_saw": {
+   "title": "Saw ring",
+   "kind": "printed",
+   "color": "#88c0c0",
+   "role": "Six swept steps"
+  }
+ },
+ "stages": {
+  "launcher": "Build the launcher",
+  "tops": "Build the tops",
+  "play": "Play"
+ },
+ "groups": {
+  "launcher": {
+   "title": "Launcher",
+   "pose": "bench"
+  },
+  "tops": {
+   "title": "Tops",
+   "pose": "table"
+  }
+ },
+ "poses": {
+  "bench": {
+   "title": "Open side up",
+   "chain": []
+  },
+  "table": {
+   "title": "On the table",
+   "chain": []
+  },
+  "use": {
+   "title": "Turned over on a top",
+   "chain": [
+    {
+     "rx": 180
+    },
+    {
+     "t": [
+      "top_x3",
+      "top_y",
+      "core_h + core_z"
+     ]
+    }
+   ]
+  }
+ },
+ "controls": [],
+ "options": [],
+ "cameras": {
+  "iso": {
+   "az": 38,
+   "el": 34
+  }
+ },
+ "instances": [
+  {
+   "id": "body_0",
+   "part": "body",
+   "label": null,
+   "group": "launcher",
+   "pose": "CAD",
+   "mesh": "h_f4cb6df9e807",
+   "vol": 8744.6,
+   "bbox": [
+    -21.0,
+    -56.85,
+    0.0,
+    21.0,
+    15.4,
+    6.2
+   ],
+   "center": [
+    0.0,
+    -20.725,
+    3.1
+   ],
+   "tris": 2964,
+   "source": "body:0"
+  },
+  {
+   "id": "spindle_0",
+   "part": "spindle",
+   "label": null,
+   "group": "launcher",
+   "pose": "CAD",
+   "mesh": "h_5195f36701bd",
+   "vol": 1218.3,
+   "bbox": [
+    -8.77,
+    -8.817,
+    1.9,
+    8.77,
+    8.817,
+    14.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    7.95
+   ],
+   "tris": 13208,
+   "source": "spindle:0"
+  },
+  {
+   "id": "lid_0",
+   "part": "lid",
+   "label": null,
+   "group": "launcher",
+   "pose": "CAD",
+   "mesh": "h_535d54409e1e",
+   "vol": 2300.5,
+   "bbox": [
+    -21.0,
+    -21.0,
+    2.0,
+    21.0,
+    15.4,
+    8.2
+   ],
+   "center": [
+    0.0,
+    -2.8,
+    5.1
+   ],
+   "tris": 2484,
+   "source": "lid:0"
+  },
+  {
+   "id": "ripcord_0",
+   "part": "ripcord",
+   "label": null,
+   "group": "launcher",
+   "pose": "CAD",
+   "mesh": "h_adcec77b6c6d",
+   "vol": 4198.6,
+   "bbox": [
+    -139.94,
+    -2.5,
+    1.9,
+    53.212,
+    24.5,
+    5.9
+   ],
+   "center": [
+    -43.364,
+    11.0,
+    3.9
+   ],
+   "tris": 3780,
+   "source": "ripcord:0"
+  },
+  {
+   "id": "core_0",
+   "part": "core",
+   "label": null,
+   "group": "tops",
+   "pose": "CAD",
+   "mesh": "h_2c3080e3e7e7",
+   "vol": 1040.4,
+   "bbox": [
+    -85.965,
+    40.352,
+    0.0,
+    -64.035,
+    59.648,
+    9.8
+   ],
+   "center": [
+    -75.0,
+    50.0,
+    4.9
+   ],
+   "tris": 1548,
+   "source": "core:0"
+  },
+  {
+   "id": "core_1",
+   "part": "core",
+   "label": null,
+   "group": "tops",
+   "pose": "CAD",
+   "mesh": "h_476d830b7214",
+   "vol": 1040.4,
+   "bbox": [
+    -35.965,
+    40.352,
+    0.0,
+    -14.035,
+    59.648,
+    9.8
+   ],
+   "center": [
+    -25.0,
+    50.0,
+    4.9
+   ],
+   "tris": 1548,
+   "source": "core:1"
+  },
+  {
+   "id": "core_2",
+   "part": "core",
+   "label": null,
+   "group": "tops",
+   "pose": "CAD",
+   "mesh": "h_6e344c5d366b",
+   "vol": 1040.4,
+   "bbox": [
+    14.035,
+    40.352,
+    0.0,
+    35.965,
+    59.648,
+    9.8
+   ],
+   "center": [
+    25.0,
+    50.0,
+    4.9
+   ],
+   "tris": 1548,
+   "source": "core:2"
+  },
+  {
+   "id": "core_3",
+   "part": "core",
+   "label": null,
+   "group": "tops",
+   "pose": "CAD",
+   "mesh": "h_91350d0aa3a4",
+   "vol": 1040.4,
+   "bbox": [
+    64.035,
+    40.352,
+    0.0,
+    85.965,
+    59.648,
+    9.8
+   ],
+   "center": [
+    75.0,
+    50.0,
+    4.9
+   ],
+   "tris": 1548,
+   "source": "core:3"
+  },
+  {
+   "id": "ring_shield_0",
+   "part": "ring_shield",
+   "label": null,
+   "group": "tops",
+   "pose": "CAD",
+   "mesh": "h_7335324132ba",
+   "vol": 3525.4,
+   "bbox": [
+    -93.994,
+    31.006,
+    5.8,
+    -56.006,
+    68.994,
+    9.8
+   ],
+   "center": [
+    -75.0,
+    50.0,
+    7.8
+   ],
+   "tris": 2928,
+   "source": "ring:0"
+  },
+  {
+   "id": "ring_star_0",
+   "part": "ring_star",
+   "label": null,
+   "group": "tops",
+   "pose": "CAD",
+   "mesh": "h_1f480a588a70",
+   "vol": 2997.5,
+   "bbox": [
+    -45.085,
+    29.915,
+    5.8,
+    -4.915,
+    70.085,
+    9.8
+   ],
+   "center": [
+    -25.0,
+    50.0,
+    7.8
+   ],
+   "tris": 1776,
+   "source": "ring:1"
+  },
+  {
+   "id": "ring_flower_0",
+   "part": "ring_flower",
+   "label": null,
+   "group": "tops",
+   "pose": "CAD",
+   "mesh": "h_6d5cd69f692e",
+   "vol": 3068.1,
+   "bbox": [
+    5.709,
+    32.088,
+    5.8,
+    44.291,
+    67.912,
+    9.8
+   ],
+   "center": [
+    25.0,
+    50.0,
+    7.8
+   ],
+   "tris": 4296,
+   "source": "ring:2"
+  },
+  {
+   "id": "ring_saw_0",
+   "part": "ring_saw",
+   "label": null,
+   "group": "tops",
+   "pose": "CAD",
+   "mesh": "h_24be975d6d4a",
+   "vol": 2945.2,
+   "bbox": [
+    54.69,
+    31.097,
+    5.8,
+    95.31,
+    68.903,
+    9.8
+   ],
+   "center": [
+    75.0,
+    50.0,
+    7.8
+   ],
+   "tris": 2280,
+   "source": "ring:3"
+  }
+ ],
+ "steps": [
+  {
+   "id": "body",
+   "stage": "launcher",
+   "title": "Lay the body down, open side up",
+   "dur": 2,
+   "text": "The pin in the round pocket points at you.",
+   "camera": {
+    "focus": [
+     "body_0"
+    ],
+    "az": 25,
+    "el": 42
+   },
+   "moves": [
+    {
+     "to": [
+      "body_0"
+     ],
+     "from": {
+      "dp": [
+       0,
+       0,
+       50
+      ]
+     },
+     "t": [
+      0,
+      1
+     ]
+    }
+   ],
+   "src": "docs/DECISIONS.md"
+  },
+  {
+   "id": "spindle",
+   "stage": "launcher",
+   "title": "Drop the spindle onto the pin",
+   "dur": 2.5,
+   "text": "Gear down, cross up. It should spin freely with a finger.",
+   "camera": {
+    "focus": [
+     "body_0",
+     "spindle_0"
+    ],
+    "az": 25,
+    "el": 42
+   },
+   "moves": [
+    {
+     "to": [
+      "spindle_0"
+     ],
+     "from": {
+      "dp": [
+       0,
+       0,
+       45
+      ]
+     },
+     "t": [
+      0,
+      1
+     ]
+    }
+   ],
+   "verified": "Free at every angle and at both ends of its 0.3 mm play (verify/check.py).",
+   "notVerified": "How freely it turns on a print.",
+   "src": "docs/DECISIONS.md"
+  },
+  {
+   "id": "lid",
+   "stage": "launcher",
+   "title": "Press the lid on",
+   "dur": 2.5,
+   "text": "Push the three pegs into their holes until the lid is flat all round.",
+   "camera": {
+    "focus": [
+     "body_0",
+     "lid_0"
+    ],
+    "az": 25,
+    "el": 42
+   },
+   "moves": [
+    {
+     "to": [
+      "lid_0"
+     ],
+     "from": {
+      "dp": [
+       0,
+       0,
+       45
+      ]
+     },
+     "t": [
+      0,
+      1
+     ]
+    }
+   ],
+   "verified": "The pegs touch only at their small crush ribs.",
+   "notVerified": "How tight the pegs hold on a print.",
+   "src": "docs/DECISIONS.md"
+  },
+  {
+   "id": "ripcord",
+   "stage": "launcher",
+   "title": "Thread the ripcord in",
+   "dur": 4,
+   "text": "Plain end first, teeth facing the spindle. Push until the shoulder stops at the body.",
+   "camera": {
+    "focus": [
+     "body_0",
+     "spindle_0",
+     "lid_0",
+     "ripcord_0"
+    ],
+    "az": 15,
+    "el": 48
+   },
+   "moves": [
+    {
+     "to": [
+      "ripcord_0"
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "dp": [
+        205,
+        0,
+        0
+       ]
+      },
+      {
+       "t": 0.35,
+       "dp": [
+        135,
+        0,
+        0
+       ]
+      },
+      {
+       "t": 1,
+       "dp": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "to": [
+      "spindle_0"
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "rot": {
+        "deg": -1031.32,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         0,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "t": 0.35,
+       "rot": {
+        "deg": -1031.32,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         0,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "t": 1,
+       "rot": {
+        "deg": 0,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         0,
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "verified": "Gear mesh swept over the whole stroke: no overlap, and no position where it can skip.",
+   "src": "docs/DECISIONS.md"
+  },
+  {
+   "id": "cores",
+   "stage": "tops",
+   "title": "Set out the four cores",
+   "dur": 2.5,
+   "text": "One per player. All four are the same.",
+   "camera": {
+    "focus": [
+     "core_0",
+     "core_1",
+     "core_2",
+     "core_3"
+    ],
+    "az": 25,
+    "el": 42
+   },
+   "moves": [
+    {
+     "to": [
+      "core_0",
+      "core_1",
+      "core_2",
+      "core_3"
+     ],
+     "from": {
+      "dp": [
+       0,
+       0,
+       40
+      ]
+     },
+     "t": [
+      0,
+      1
+     ],
+     "stagger": 0.12
+    }
+   ],
+   "src": "docs/DECISIONS.md"
+  },
+  {
+   "id": "rings",
+   "stage": "tops",
+   "title": "Press a ring onto each core",
+   "dur": 3.5,
+   "text": "Sloped side of the hole down, over the drive socket, until it sits on the slope. Any ring fits any core: swap them between rounds.",
+   "camera": {
+    "focus": [
+     "core_0",
+     "core_1",
+     "core_2",
+     "core_3",
+     "ring_shield_0",
+     "ring_star_0",
+     "ring_flower_0",
+     "ring_saw_0"
+    ],
+    "az": 25,
+    "el": 42
+   },
+   "moves": [
+    {
+     "to": [
+      "ring_shield_0",
+      "ring_star_0",
+      "ring_flower_0",
+      "ring_saw_0"
+     ],
+     "from": {
+      "dp": [
+       0,
+       0,
+       35
+      ]
+     },
+     "t": [
+      0,
+      1
+     ],
+     "stagger": 0.12
+    }
+   ],
+   "verified": "Every ring seats on the core and touches only at three crush ribs.",
+   "notVerified": "How hard a ring is to press on and pull off.",
+   "src": "docs/DECISIONS.md"
+  },
+  {
+   "id": "play_set",
+   "stage": "play",
+   "title": "Turn the launcher over onto a top",
+   "dur": 4,
+   "text": "Stand the top on its tip on a table. Lower the launcher and wiggle until the cross drops into the socket.",
+   "camera": {
+    "focus": [
+     "body_0",
+     "spindle_0",
+     "lid_0",
+     "ripcord_0",
+     "core_3",
+     "ring_saw_0"
+    ],
+    "az": 25,
+    "el": 30
+   },
+   "moves": [
+    {
+     "to": [
+      "@launcher"
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "pose": "bench"
+      },
+      {
+       "t": 0.35,
+       "pose": "bench",
+       "dp": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "t": 0.75,
+       "pose": "use",
+       "dp": [
+        0,
+        0,
+        40
+       ]
+      },
+      {
+       "t": 1,
+       "pose": "use"
+      }
+     ]
+    }
+   ],
+   "src": "docs/DECISIONS.md"
+  },
+  {
+   "id": "play_pull",
+   "stage": "play",
+   "title": "Hold the handle and pull the ripcord",
+   "dur": 3,
+   "text": "One fast, straight pull. The top is spinning when the ripcord leaves the launcher.",
+   "camera": {
+    "focus": [
+     "body_0",
+     "spindle_0",
+     "lid_0",
+     "ripcord_0",
+     "core_3"
+    ],
+    "az": 25,
+    "el": 30
+   },
+   "moves": [
+    {
+     "to": [
+      "ripcord_0"
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "dp": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "t": 0.7,
+       "dp": [
+        135,
+        0,
+        0
+       ]
+      },
+      {
+       "t": 1,
+       "dp": [
+        205,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "to": [
+      "spindle_0"
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "rot": {
+        "deg": 0,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         0,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "t": 0.7,
+       "rot": {
+        "deg": -1031.32,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         0,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "t": 1,
+       "rot": {
+        "deg": -1031.32,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         0,
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "to": [
+      "core_3",
+      "ring_saw_0"
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "rot": {
+        "deg": 0,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         75,
+         50,
+         0
+        ]
+       }
+      },
+      {
+       "t": 0.7,
+       "rot": {
+        "deg": 1031.32,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         75,
+         50,
+         0
+        ]
+       }
+      },
+      {
+       "t": 1,
+       "rot": {
+        "deg": 1440,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         75,
+         50,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "verified": "A gentle 1 m/s pull gives about 1270 rpm; the tops stand above about 400 rpm (calculated).",
+   "notVerified": "Real spin time.",
+   "src": "docs/DECISIONS.md"
+  },
+  {
+   "id": "play_lift",
+   "stage": "play",
+   "title": "Lift off and launch the next top",
+   "dur": 3,
+   "text": "Lift straight up. Launch the others as fast as you can. Last top spinning wins.",
+   "camera": {
+    "focus": [
+     "body_0",
+     "spindle_0",
+     "lid_0",
+     "ripcord_0",
+     "core_0",
+     "core_1",
+     "core_2",
+     "core_3",
+     "ring_shield_0",
+     "ring_star_0",
+     "ring_flower_0",
+     "ring_saw_0"
+    ],
+    "az": 25,
+    "el": 34
+   },
+   "moves": [
+    {
+     "to": [
+      "@launcher"
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "pose": "use"
+      },
+      {
+       "t": 0.5,
+       "pose": "use",
+       "dp": [
+        0,
+        0,
+        70
+       ]
+      },
+      {
+       "t": 1,
+       "pose": "bench"
+      }
+     ]
+    },
+    {
+     "to": [
+      "core_3",
+      "ring_saw_0"
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "rot": {
+        "deg": 0,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         75,
+         50,
+         0
+        ]
+       }
+      },
+      {
+       "t": 1,
+       "rot": {
+        "deg": 1080,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         75,
+         50,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "src": "docs/DECISIONS.md"
+  },
+  {
+   "id": "reload",
+   "stage": "play",
+   "title": "Reload: push the ripcord back in",
+   "dur": 3,
+   "text": "Plain end first, teeth facing the spindle, up to the shoulder.",
+   "camera": {
+    "focus": [
+     "body_0",
+     "spindle_0",
+     "lid_0",
+     "ripcord_0"
+    ],
+    "az": 15,
+    "el": 48
+   },
+   "moves": [
+    {
+     "to": [
+      "ripcord_0"
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "dp": [
+        205,
+        0,
+        0
+       ]
+      },
+      {
+       "t": 0.35,
+       "dp": [
+        135,
+        0,
+        0
+       ]
+      },
+      {
+       "t": 1,
+       "dp": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "to": [
+      "spindle_0"
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "rot": {
+        "deg": -1031.32,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         0,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "t": 0.35,
+       "rot": {
+        "deg": -1031.32,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         0,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "t": 1,
+       "rot": {
+        "deg": 0,
+        "axis": [
+         0,
+         0,
+         1
+        ],
+        "pivot": [
+         0,
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "src": "docs/DECISIONS.md"
+  }
+ ],
+ "checks": [
+  {
+   "id": "contained_launcher",
+   "kind": "containment",
+   "text": "4 launcher instances are inside the design's own assembly module (launcher_all)",
+   "detail": "worst deviation 0.002%; control (body_0 moved 5 mm): 74.3% inside",
+   "pass": true
+  },
+  {
+   "id": "overlap_launcher",
+   "kind": "overlap",
+   "text": "launcher: sum of part volumes equals union volume (no part overlaps another)",
+   "detail": "sum 16462 mm3, union 16461 mm3, difference +0.006%",
+   "pass": true
+  },
+  {
+   "id": "contained_tops",
+   "kind": "containment",
+   "text": "8 tops instances are inside the design's own assembly module (tops_all)",
+   "detail": "worst deviation 0.002%; control (ring_shield_0 moved 5 mm): 77.5% inside",
+   "pass": true
+  },
+  {
+   "id": "overlap_tops",
+   "kind": "overlap",
+   "text": "tops: sum of part volumes equals union volume (no part overlaps another)",
+   "detail": "sum 16698 mm3, union 16697 mm3, difference +0.005%",
+   "pass": true
+  }
+ ],
+ "notes": [
+  "CAD only. Nothing here has been printed or test-fitted.",
+  "Not for children under 3: small parts."
+ ],
+ "bed": [
+  330.0,
+  320.0
+ ],
+ "pack": "assembly.vpk.gz",
+ "sources": {
+  "scad_sha1": "bbbebe13515d",
+  "design_sha1": "df25f888d2b5"
+ },
+ "disassembly": {
+  "title": "Taking it apart",
+  "stages": {
+   "launcher": "Build the launcher",
+   "tops": "Build the tops",
+   "play": "Play",
+   "apart": "Take it apart"
+  },
+  "steps": [
+   {
+    "id": "d_rings",
+    "stage": "apart",
+    "undo": "rings",
+    "title": "Pull the rings off",
+    "text": "Hold the tip and push the ring up.",
+    "camera": {
+     "focus": [
+      "core_0",
+      "core_1",
+      "core_2",
+      "core_3",
+      "ring_shield_0",
+      "ring_star_0",
+      "ring_flower_0",
+      "ring_saw_0"
+     ],
+     "az": 25,
+     "el": 42
+    },
+    "dur": 3.5,
+    "moves": [
+     {
+      "to": [
+       "ring_saw_0",
+       "ring_flower_0",
+       "ring_star_0",
+       "ring_shield_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "stagger": 0.12,
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         35
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_cores",
+    "stage": "apart",
+    "undo": "cores",
+    "title": "Put the cores away",
+    "text": "Keep them away from children under 3.",
+    "camera": {
+     "focus": [
+      "core_0",
+      "core_1",
+      "core_2",
+      "core_3"
+     ],
+     "az": 25,
+     "el": 42
+    },
+    "dur": 2.5,
+    "moves": [
+     {
+      "to": [
+       "core_3",
+       "core_2",
+       "core_1",
+       "core_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "stagger": 0.12,
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         40
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_ripcord",
+    "stage": "apart",
+    "undo": "ripcord",
+    "title": "Pull the ripcord out",
+    "text": "Straight out by its finger ring.",
+    "camera": {
+     "focus": [
+      "body_0",
+      "spindle_0",
+      "lid_0",
+      "ripcord_0"
+     ],
+     "az": 15,
+     "el": 48
+    },
+    "dur": 4,
+    "moves": [
+     {
+      "to": [
+       "ripcord_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "dp": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "t": 0.65,
+        "dp": [
+         135,
+         0,
+         0
+        ]
+       },
+       {
+        "t": 1,
+        "dp": [
+         205,
+         0,
+         0
+        ]
+       }
+      ],
+      "hideAfter": true
+     },
+     {
+      "to": [
+       "spindle_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "rot": {
+         "deg": 0,
+         "axis": [
+          0,
+          0,
+          1
+         ],
+         "pivot": [
+          0,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "t": 0.65,
+        "rot": {
+         "deg": -1031.32,
+         "axis": [
+          0,
+          0,
+          1
+         ],
+         "pivot": [
+          0,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "t": 1,
+        "rot": {
+         "deg": -1031.32,
+         "axis": [
+          0,
+          0,
+          1
+         ],
+         "pivot": [
+          0,
+          0,
+          0
+         ]
+        }
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_lid",
+    "stage": "apart",
+    "undo": "lid",
+    "title": "Pry the lid off",
+    "text": "Work round the edge with a fingernail or a flat tool.",
+    "notVerified": "How often the pegs can be pulled before they get loose.",
+    "camera": {
+     "focus": [
+      "body_0",
+      "lid_0"
+     ],
+     "az": 25,
+     "el": 42
+    },
+    "dur": 2.5,
+    "moves": [
+     {
+      "to": [
+       "lid_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         45
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_spindle",
+    "stage": "apart",
+    "undo": "spindle",
+    "title": "Lift the spindle out",
+    "text": "It is loose once the lid is off.",
+    "camera": {
+     "focus": [
+      "body_0",
+      "spindle_0"
+     ],
+     "az": 25,
+     "el": 42
+    },
+    "dur": 2.5,
+    "moves": [
+     {
+      "to": [
+       "spindle_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         45
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   },
+   {
+    "id": "d_body",
+    "stage": "apart",
+    "undo": "body",
+    "title": "Put the body away",
+    "text": "Done.",
+    "camera": {
+     "focus": [
+      "body_0"
+     ],
+     "az": 25,
+     "el": 42
+    },
+    "dur": 2,
+    "moves": [
+     {
+      "to": [
+       "body_0"
+      ],
+      "t": [
+       0,
+       1
+      ],
+      "keys": [
+       {
+        "t": 0
+       },
+       {
+        "t": 1,
+        "dp": [
+         0,
+         0,
+         50
+        ]
+       }
+      ],
+      "hideAfter": true
+     }
+    ]
+   }
+  ]
+ }
+}

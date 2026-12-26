@@ -73,6 +73,9 @@ project's `docs/`. Supports are then enabled **per object** in Studio, never glo
 | `fit_loose` | 0.50 | drops in, visible play |
 | `hole_d(d)` | +0.20 on diameter | printed round holes come out small |
 
+A **loose** drive (>= 0.3 mm/side, must fall out by itself) is a cross or a square, never a small hex: a 5.8 mm hex with 0.35 mm/side turns 19 deg
+before it bites, on 0.1 mm of each corner (spin-battle, Dec 26). Check the play angle and the overlap past it, not only that it fits.
+
 Name every clearance as a parameter (`snap_clearance`, `dovetail_clearance`, ...). Verify assemblies with a boolean interference check
 **and a positive control** (shrink the clearance below zero; the check must turn non-empty).
 
